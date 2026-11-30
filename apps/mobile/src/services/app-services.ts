@@ -1543,6 +1543,7 @@ export function createAppServices(deps: AppServicesDeps) {
     store: () => deps.manager.store,
     profile: getProfile,
     now: deps.now,
+    musclesOf: (id) => catalogueExercises().find((e) => e.id === id),
     projected: () => progress.projected(),
     summary: (sessionId, status) => loop.workout.summary(sessionId, status),
     coach,

@@ -4,6 +4,7 @@ import {
   liftBlockDetailView,
   liftInBlock,
   liveRoutines,
+  otherContextByLift,
   planBlockLine,
   planRoutines,
   thisBlockView,
@@ -14,6 +15,7 @@ import {
   type BlocksView,
   type CoachStatus,
   type LiftBlockDetailView,
+  type MusclesOf,
   type ProgressSession,
   type ThisBlockView,
   type TrainingBlock,
@@ -42,6 +44,8 @@ export interface BlockProgressDeps {
   store: () => Store;
   profile: () => Promise<UserProfile | null>;
   now: () => ZonedTimestamp;
+  /** SF5: the muscles of an exercise (for the context of a lift); absent: none known, nothing skipped. */
+  musclesOf?: MusclesOf;
   projected: () => Promise<{ sessions: readonly ProgressSession[]; nameOf: (exerciseId: string) => string | null } | null>;
   summary: (sessionId: string, coach: CoachStatus) => Promise<WorkoutSummary | null>;
   coach: {
@@ -74,12 +78,13 @@ export const BLOCK_SERVICE_COPY = {
 const REF_LIMIT = 4000;
 
 /** `painHeld`: per exercise, the workouts a pain flag held (rule 9, 8 Nov); ST2 skips them. */
-function blockSessions(sessions: readonly ProgressSession[], painHeld: ReadonlyMap<string, ReadonlySet<string>> = new Map()): BlockSession[] {
+function blockSessions(sessions: readonly ProgressSession[], painHeld: ReadonlyMap<string, ReadonlySet<string>> = new Map(), musclesOf?: MusclesOf): BlockSession[] {
+  const other = musclesOf === undefined ? new Map<string, Set<string>>() : otherContextByLift(sessions, musclesOf);
   return sessions.map((s) => ({
     sessionId: s.sessionId,
     startedAtUtc: s.startedAtUtc,
     date: s.date,
-    exercises: s.exercises.map((e) => ({ exerciseId: e.exerciseId, exerciseName: e.exerciseName, equipmentKind: e.equipmentKind, convention: e.convention, unit: e.unit, measurement: e.measurement, sets: e.sets, ...(painHeld.get(e.exerciseId)?.has(s.sessionId) === true ? { painHeld: true as const } : {}) })),
+    exercises: s.exercises.map((e) => ({ exerciseId: e.exerciseId, exerciseName: e.exerciseName, equipmentKind: e.equipmentKind, convention: e.convention, unit: e.unit, measurement: e.measurement, sets: e.sets, ...(painHeld.get(e.exerciseId)?.has(s.sessionId) === true ? { painHeld: true as const } : {}), ...(other.get(e.exerciseId)?.has(s.sessionId) === true ? { otherContext: true as const } : {}) })),
   }));
 }
 
@@ -113,7 +118,7 @@ export function createBlockProgressService(deps: BlockProgressDeps) {
     // Every finished workout counts its week by date (off-plan, empty and imported ones too).
     const blocks = trainingBlocks(plans, refs, nowMs, p.timezone, mains, projected?.sessions ?? []);
     const names = projected?.nameOf ?? (() => null);
-    return { p, blocks, sessions: blockSessions(projected?.sessions ?? [], painHeld), nameOf: (id) => names(id) ?? '' };
+    return { p, blocks, sessions: blockSessions(projected?.sessions ?? [], painHeld, deps.musclesOf), nameOf: (id) => names(id) ?? '' };
   }
 
   return {

@@ -2,6 +2,8 @@ import type { HistoryLike } from '../history-summary';
 import type { EquipmentKind, Laterality, Load, LoadConvention, Measurement, SetExclusion, SetSide, SetType, WeightUnit } from '@fizz/schemas';
 import { localDateOf } from '../calendar';
 import { isInHistory } from '../session/deletion';
+import type { WorkContext } from '../in-session-fatigue';
+import { earlierWorkOf } from '../in-session-fatigue';
 import { equipmentOfRow } from '../session/equipment-snapshot';
 import { workoutDurationMs } from '../session/view';
 import { toMs } from '../time';
@@ -55,6 +57,8 @@ export interface ProgressExercise {
   laterality: Laterality;
   /** Completed sets with a result, in the order they were done. */
   sets: readonly ProgressSet[];
+  /** (SF1/SF5) What was done before it in that workout; absent: order unknown (imported). */
+  context?: WorkContext;
 }
 
 export interface ProgressSession {
@@ -135,6 +139,10 @@ export function toProgressSession(aggregate: HistoryLike, ownerTz: string, nowMs
         measurement: ex.measurement,
         laterality: ex.laterality,
         sets,
+        ...((): { context?: WorkContext } => {
+          const context = earlierWorkOf(aggregate, ex.exerciseId);
+          return context === null ? {} : { context };
+        })(),
       };
     });
   const dateOnly = session.localDate !== undefined;

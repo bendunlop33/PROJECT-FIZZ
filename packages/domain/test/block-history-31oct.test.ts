@@ -11,6 +11,7 @@ import {
   buildPlanFromAnswers,
   liftBlockDetailView,
   liftInBlock,
+  otherContextByLift,
   pbNewPlanDraft,
   planBlockLine,
   planMainLiftIds,
@@ -18,6 +19,7 @@ import {
   trainingBlocks,
   type BlockSession,
   type PbFinishedRef,
+  type WorkContext,
 } from '../src/index';
 import { OWNER, TZ } from './fixtures';
 import { HISTORY_OF, KIT_OF, NOW, answers } from './plan-builder-fixture';
@@ -272,5 +274,52 @@ describe('All blocks › only once a block has finished (Ben, 2 Nov)', () => {
     expect(hasFinishedBlock(h.plans.slice(2))).toBe(false);
     const all = trainingBlocks(h.plans, h.refs, NOW_MS, TZ);
     expect(thisBlockView(blockOf(all, null) as NonNullable<ReturnType<typeof blockOf>>, h.sessions, nameOf, TZ, all).allBlocks).toBe(true);
+  });
+});
+
+// SF5 (Ben, 8 Nov; asked again 30 Nov): sessions of a lift done in another context than its newest known one are
+// skipped by the block view's stall check, like a deload week.
+describe('SF5 in the block view', () => {
+  const BENCH = 'bench';
+  const PRESS = 'db-shoulder-press';
+  const MUSCLES = new Map([
+    [BENCH, { primaryMuscles: ['chest', 'front_delts'], secondaryMuscles: ['triceps'] }],
+    [PRESS, { primaryMuscles: ['front_delts'], secondaryMuscles: ['triceps'] }],
+  ]);
+  const musclesOf = (id: string) => MUSCLES.get(id);
+  const FIRST: WorkContext = { earlier: [], supersetWith: [] };
+  const AFTER_BENCH: WorkContext = { earlier: [{ exerciseId: BENCH, sets: 3 }], supersetWith: [] };
+
+  const press = (date: string, load: number, context: WorkContext | undefined): BlockSession & { startedMs: number } => {
+    const s = session(date, PRESS, [[load, 8]]);
+    return { ...s, startedMs: ms(s.startedAtUtc), exercises: s.exercises.map((e) => ({ ...e, ...(context === undefined ? {} : { context }) })) };
+  };
+
+  /** Block 3 of `history()` at week 4: the press best was in week 1 (after bench); later weeks are first in the session. */
+  const read = (contexts: [WorkContext, WorkContext, WorkContext, WorkContext]) => {
+    const h = history();
+    const later = ms('2026-11-19T00:00:00.000Z');
+    const b = blockOf(trainingBlocks(h.plans, h.refs, later, TZ), null) as NonNullable<ReturnType<typeof blockOf>>;
+    const rows = [press('2026-10-27', 30, contexts[0]), press('2026-11-04', 28, contexts[1]), press('2026-11-10', 28, contexts[2]), press('2026-11-17', 28, contexts[3])];
+    const other = otherContextByLift(rows, musclesOf);
+    const sessions: BlockSession[] = rows.map((r) => ({ ...r, exercises: r.exercises.map((e) => ({ ...e, ...(other.get(PRESS)?.has(r.sessionId) === true ? { otherContext: true as const } : {}) })) }));
+    return { other, detail: liftBlockDetailView(liftInBlock(b, PRESS, sessions, () => 'Dumbbell shoulder press')), rows };
+  };
+
+  it('done after bench in the old slot and first in the newest: the old ones are skipped, never a stall', () => {
+    const r = read([AFTER_BENCH, FIRST, FIRST, FIRST]);
+    expect([...(r.other.get(PRESS) ?? [])]).toEqual([r.rows[0]?.sessionId]);
+    expect(r.detail.pill?.tone).not.toBe('stalled');
+  });
+
+  it('unchanged when every context is equal: the same sessions read as stalled', () => {
+    const r = read([FIRST, FIRST, FIRST, FIRST]);
+    expect(r.other.get(PRESS)?.size).toBe(0);
+    expect(r.detail.pill).toEqual({ text: 'Stalled 3 weeks', tone: 'stalled' });
+  });
+
+  it('an unknown context (imported) is never skipped', () => {
+    const rows = [press('2026-10-27', 30, undefined), press('2026-11-04', 28, FIRST)];
+    expect(otherContextByLift(rows, musclesOf).get(PRESS)?.size).toBe(0);
   });
 });

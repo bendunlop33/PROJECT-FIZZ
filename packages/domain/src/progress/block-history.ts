@@ -1,6 +1,7 @@
 import type { EquipmentKind, LoadConvention, PlanBuilderAnswers, PlanDraft, PlanWeeks, SetExclusion, SetType, Load, WeightUnit } from '@fizz/schemas';
 
 import { addDays, localDateOf, localWeekBounds, weekdayIndexOfDate } from '../calendar';
+import { otherContextSessions, type MusclesOf, type WorkContext } from '../in-session-fatigue';
 import { formatNumber, localDateText } from '../display';
 import { pbBlockWeekOf, type PbBlockWeek, type PbBlockWorkout, type PbFinishedRef } from '../plan-builder/block';
 import { pbIsDeload, type PbDeloadAnswers } from '../plan-builder/weeks';
@@ -210,7 +211,21 @@ export interface BlockSession {
     sets: readonly { setType: SetType; load: Load | null; reps: number | null; exclusions?: readonly SetExclusion[] | undefined }[];
     /** (Rule 9, 8 Nov) A pain flag held this lift in this workout: skipped by ST2, like a deload week. */
     painHeld?: true;
+    /** (SF5, 8 Nov) Done in another context than the lift's newest known one: skipped by the stall check, like a deload week. */
+    otherContext?: true;
   }[];
+}
+
+/**
+ * (SF5, 8 Nov) Per lift, the sessions done in another context than its newest known one (`otherContextSessions`): the
+ * block view marks those `otherContext`, so they are skipped like a deload week. Unknown contexts are never skipped.
+ */
+export function otherContextByLift(sessions: readonly { sessionId: string; startedMs: number; exercises: readonly { exerciseId: string; context?: WorkContext | undefined }[] }[], musclesOf: MusclesOf): Map<string, Set<string>> {
+  const byLift = new Map<string, { sessionId: string; context: WorkContext | undefined }[]>();
+  for (const s of [...sessions].sort((a, b) => a.startedMs - b.startedMs)) for (const e of s.exercises) byLift.set(e.exerciseId, [...(byLift.get(e.exerciseId) ?? []), { sessionId: s.sessionId, context: e.context }]);
+  const out = new Map<string, Set<string>>();
+  for (const [id, pts] of byLift) out.set(id, otherContextSessions(pts, id, musclesOf));
+  return out;
 }
 
 /** One block week: its number (0 the lead-in), Monday, and whether it is a deload / reached. */
@@ -278,8 +293,8 @@ export function liftInBlock(b: TrainingBlock, exerciseId: string, sessions: read
   const inputs: LiftWeekInput[] = slots.map((slot) => {
     const ss = (byWeek.get(slot.week) ?? []).filter((s) => s.exercises.some((e) => e.exerciseId === exerciseId));
     sessionIds.push(ss.map((s) => s.sessionId));
-    // Rule 9 (8 Nov): workouts a pain flag held don't count; a week of only those is skipped (never a stall, never a best).
-    const held = (s: BlockSession) => s.exercises.some((e) => e.exerciseId === exerciseId && e.painHeld === true);
+    // Rule 9 (8 Nov) and SF5: workouts a pain flag held, or done in another context, don't count; a week of only those is skipped (never a stall, never a best).
+    const held = (s: BlockSession) => s.exercises.some((e) => e.exerciseId === exerciseId && (e.painHeld === true || e.otherContext === true));
     const counted = ss.filter((s) => !held(s));
     const skip = ss.length > 0 && counted.length === 0;
     const sets = (skip ? ss : counted).flatMap((s) => s.exercises.filter((e) => e.exerciseId === exerciseId).flatMap((e) => e.sets));
