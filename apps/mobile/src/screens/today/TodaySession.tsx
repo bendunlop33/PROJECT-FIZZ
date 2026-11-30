@@ -6,7 +6,7 @@ import { TODAY_PICK_COPY, TODAY_V2_COPY, WORKOUT_LIST_COPY, type TodayDayRow, ty
 import type { TodayOptionChange, TodayOptions } from '../../builder/builder-service';
 import type { TodayCardView } from '../../services/today-session';
 import { useTheme } from '../../theme';
-import { AppText, BottomCard, Group, Icon, PrimaryButton, SecondaryButton, TextButton } from '../../ui';
+import { AppText, BottomCard, DeloadChip, Group, Icon, PrimaryButton, SecondaryButton, TextButton } from '../../ui';
 import { WorkoutList } from '../../ui/workout-list';
 import { AX_FONT_SCALE } from '../../workout/screen-rules';
 import { markStyle, TILE_LAYOUT, tileStyle } from '../../today/tile-style';
@@ -387,7 +387,10 @@ export function TodayCard({
           </AppText>
           <Icon name="chevron.down" size={16} color="text.secondary" />
         </Pressable>
-        <TextButton label={TODAY_V2_COPY.edit} onPress={onEdit} />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space['2'] }}>
+          {view.deload ? <DeloadChip /> : null}
+          <TextButton label={TODAY_V2_COPY.edit} onPress={onEdit} />
+        </View>
       </View>
       {movedByYou}
       <ValueRows

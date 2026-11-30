@@ -39,6 +39,7 @@ import {
   Icon,
   LinkLine,
   EffortHeading,
+  DeloadChip,
   CellKeypadBarView,
   NumberAccessory,
   ToastHost,
@@ -3202,6 +3203,7 @@ export function WorkoutScreen() {
           <AppText variant="sectionLabel" color="text.secondary" numberOfLines={1} style={{ flex: 1, minWidth: 64 }} accessibilityRole="header">
             {view.title}
           </AppText>
+          {session.deload !== undefined ? <DeloadChip /> : null}
           {/* (Ben, 27 Oct; redesign §E1) The gym is in ⋯ (`Gym: Main Gym ›`), so Finish fits beside it at every size. */}
           {/* (Ben, 25 Oct) A past log runs no clock: its date and start time instead of the elapsed time. */}
           {session.pastLog !== undefined ? (

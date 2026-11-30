@@ -22,7 +22,7 @@ import { useSaveToWorkouts } from '../routines/SaveWorkoutSheet';
 import { NameSheet } from '../routines/NameSheet';
 import { useDataChanged, useServices } from '../../shell/context';
 import { useTheme } from '../../theme';
-import { AppText, BottomCard, CheckInScale, Icon, PrimaryButton, SecondaryButton, StatusLine, TextButton, Toast, ToastHost } from '../../ui';
+import { AppText, BottomCard, CheckInScale, DeloadChip, Icon, PrimaryButton, SecondaryButton, StatusLine, TextButton, Toast, ToastHost } from '../../ui';
 import { useStartAlertsAsk } from '../../alerts/AlertsAskSheet';
 import { saveScore, scoreStepOf } from '../../workout/check-in-score';
 import { CoachAskBar } from '../../ui/coach-ask-bar';
@@ -729,9 +729,12 @@ export function BuilderWorkoutScreen() {
               {back === undefined && snap.from === null ? <TextButton label="Close" tone="secondary" onPress={() => { navigation.goBack(); }} /> : null}
             </View>
           </View>
-          <AppText variant="title1" accessibilityRole="header" numeric>
-            {v.title}
-          </AppText>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space['2'] }}>
+            <AppText variant="title1" accessibilityRole="header" numeric style={{ flexShrink: 1 }}>
+              {v.title}
+            </AppText>
+            {snap.deload ? <DeloadChip /> : null}
+          </View>
           {v.overLine !== null ? (
             <AppText variant="label" color="status.warning" numeric>
               {v.overLine}

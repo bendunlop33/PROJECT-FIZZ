@@ -345,6 +345,8 @@ export interface BuilderSnapshot {
   /** The item each slot's loads are worked out on (the keyboard's kg steps, §2.7). */
   items: Record<string, string | null>;
   startable: boolean;
+  /** (Ben, 30 Nov) The workout's loads come from the applied plan's deload week (`SlotLoadInput.deload`): the `Deload` chip. */
+  deload?: true;
   /** The gym the draft's loads were worked out at (null: none yet). */
   gymId: string | null;
   /** (22 Oct) The library workout, past workout or chat draft this was opened on; null: Set up, Today or a plan day. */
@@ -990,6 +992,7 @@ export function createBuilderService(deps: BuilderServiceDeps) {
       rests: restsOf(workout, env),
       items: Object.fromEntries(v.plan.slots.map((s) => [s.slotKey, s.checkedOn?.equipmentId ?? null])),
       startable: d.status === 'open' && v.plan.slots.length > 0,
+      ...(slotsOf(workout.blocks).some((x) => env.ctx.loads(x.exerciseId).deload === true) ? { deload: true as const } : {}),
       gymId: v.request.gymId,
       from: key?.from ?? null,
       canSave: planDay === null && stored?.templateRoutineId === undefined && key?.from?.kind !== 'routine' && !chatSaved,

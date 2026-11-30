@@ -69,3 +69,9 @@ export function withDeloadLoads(w: BuilderWorkout, ctx: Pick<BuilderContext, 'lo
   }));
   return changed.length === 0 ? { workout: w, changed } : { workout: { ...w, blocks }, changed };
 }
+
+/** (Ben, 30 Nov) The deload chip's `Why?`: what a deload week changes, from the same constants the draft uses. */
+export const DELOAD_CHIP_COPY = {
+  chip: 'Deload',
+  why: `Loads about ${String(Math.round((1 - DELOAD_LOAD_SHARE) * 100))}% lighter, one fewer working set, effort at RPE ${String(DELOAD_MAX_RPE)} or below.`,
+} as const;

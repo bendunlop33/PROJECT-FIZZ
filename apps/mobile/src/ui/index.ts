@@ -10,3 +10,4 @@ export * from './selection';
 export * from './set-shape';
 export * from './keyboard';
 export * from './row-text';
+export * from './deload-chip';

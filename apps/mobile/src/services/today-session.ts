@@ -536,6 +536,8 @@ export interface TodayCardView {
   leftOut: number;
   why: string[];
   startable: boolean;
+  /** (Ben, 30 Nov) The day's loads come from the applied plan's deload week (`block.deload`): the `Deload` chip. */
+  deload: boolean;
   /** For `commit` (the code draft; null when edited). */
   draft: TodayDraft | null;
   /** (Ben, 23 Oct) The carry-over of the sets Time cut, behind the Time note; null: none (no cut, not a plan day, under 2 sets). */
@@ -1506,6 +1508,7 @@ export function createTodaySessionService(deps: TodaySessionDeps) {
         leftOut: edited?.fit?.dropped.length ?? 0,
         why: [...whyLines(data, day, t, sel.controls, null, heldIn(held.workout), gap, coachWhyOf(data, coach)), ...deloadWhy(data)],
         startable: count > 0,
+        deload: data.block?.deload === true,
         draft: null,
         carry: edited !== null ? editedCarry(data, day, edited) : null,
       };
@@ -1537,6 +1540,7 @@ export function createTodaySessionService(deps: TodaySessionDeps) {
       // (Ben, 23 Oct) Sets carried over to this day: one line each behind Why?.
       why: [...whyLines(data, day, t, sel.controls, mainSlot === null ? null : todayBreakdown({ blocks: [{ slots: [mainSlot], auto: false }], restLevel: 'normal' }, info, worksOf, unit)[0]?.top ?? null, heldIn(d.workout), gap, coachWhyOf(data, coach)), ...d.carried.map((x) => TODAY_CARRIED(x)), ...deloadWhy(data)],
       startable: d.exerciseCount > 0,
+      deload: data.block?.deload === true,
       draft: d,
       carry: todayCarry(data, day, d, sel.controls.minutes),
     };
