@@ -145,9 +145,10 @@ describe('selectRowFlow: save the open row’s draft, then select (review S6, N9
 describe('Finish placement and the top bar menu (WT27, WT28, check 14)', () => {
   it('(Ben, 27 Oct; redesign §E1) Finish is in the top bar, not ⋯; the gym is in ⋯ at every text size; Focus view leads', () => {
     const m = workoutMenu({ view: 'table', paused: false, openEnded: false, ax: false, gymName: 'Main Gym' });
-    expect(m.map((x) => x.label)).toEqual(['Focus view', 'Pause workout', 'Rename workout', 'Gym: Main Gym ›', 'Ask the coach', 'Edit workout times', 'Discard workout']);
+    expect(m.map((x) => x.label)).toEqual(['Focus view', 'Add exercise', 'Pause workout', 'Rename workout', 'Gym: Main Gym ›', 'Ask the coach', 'Edit workout times', 'Discard workout']);
     expect(workoutMenu({ view: 'focus', paused: true, openEnded: true, ax: true, gymName: 'Main Gym' }).map((x) => x.label)).toEqual([
       'Table view',
+      'Add exercise',
       'Resume workout',
       'Gym: Main Gym ›',
       'Ask the coach',

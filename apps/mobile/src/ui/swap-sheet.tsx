@@ -36,6 +36,7 @@ export function SwapSheet({
   picker,
   partners,
   notHere,
+  recommended,
   toast,
 }: {
   visible: boolean;
@@ -66,6 +67,11 @@ export function SwapSheet({
   partners?: { title: string; rows: readonly { key: string; name: string; line: string; onPress: () => void }[] } | null;
   /** (Ben, 31 Oct) Swap mid-workout: `Not at this gym ›` at the top (tells the gym; the sheet stays open). */
   notHere?: { label: string; onPress: () => void } | null;
+  /**
+   * (Ben, 30 Nov) Add: a few deterministic suggestions at the top (`Suggested`): name, `60 kg × 8–10 · 3 sets`, and
+   * the short reason as a tag. A tap adds that one with those sets (the host's add, with Undo); nothing is added unasked.
+   */
+  recommended?: { rows: readonly { key: string; name: string; line: string; why: string; onPress: () => void }[] } | null;
   /** The host's toast, shown above `Back` while the sheet is open (e.g. `Not at this gym`'s Undo). */
   toast?: ReactNode;
 }) {
@@ -160,6 +166,19 @@ export function SwapSheet({
           </Pressable>
         </Table>
       ) : null}
+      {!searching && recommended != null && recommended.rows.length > 0 ? (
+        <View style={{ gap: theme.space['2'] }}>
+          <Eyebrow>{SWAP_SHEET_COPY.suggested}</Eyebrow>
+          <Table>
+            {recommended.rows.map((x, i) => (
+              <View key={x.key}>
+                {i > 0 ? <Divider /> : null}
+                <ChoiceRow title={x.name} line={x.line} tags={[{ text: x.why, tone: 'secondary' as const }]} accessibilityLabel={`${x.name}, ${x.line}, ${x.why}`} onPress={x.onPress} />
+              </View>
+            ))}
+          </Table>
+        </View>
+      ) : null}
       {partners != null && partnerRows.length > 0 ? (
         <View style={{ gap: theme.space['2'] }}>
           <Eyebrow>{partners.title}</Eyebrow>
@@ -187,7 +206,7 @@ export function SwapSheet({
       ) : null}
       {!searching && shown.length > 0 ? (
         <View style={{ gap: theme.space['2'] }}>
-          <Eyebrow>{SWAP_SHEET_COPY.suggested}</Eyebrow>
+          <Eyebrow>{recommended != null && recommended.rows.length > 0 ? SWAP_SHEET_COPY.more : SWAP_SHEET_COPY.suggested}</Eyebrow>
           {shown.map((sec) => (
             <View key={sec.focus} style={{ gap: theme.space['1'] }}>
               {shown.length > 1 ? (

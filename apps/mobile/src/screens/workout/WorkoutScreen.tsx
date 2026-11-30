@@ -2159,6 +2159,12 @@ export function WorkoutScreen() {
         // Back in Table: the open row's round again (check 10).
         if (next === 'table') setPickedRound(null);
       },
+      add_exercise: () => {
+        workoutEdits.openAdd();
+      },
+      time_left: () => {
+        setTimeLeftOpen(true);
+      },
       pause: () => void pauseOrResume(),
       rename: () => {
         renameOp.current = newUuid();
@@ -2179,7 +2185,7 @@ export function WorkoutScreen() {
     };
     const cuesOn = voiceCapability().speech ? prefs.voice.cuesOn : undefined;
     const undoFit = undoableTimeFit(loaded.aggregate, services.now()) !== null;
-    const items = workoutMenu({ view: mode, paused: session.pause !== null, openEnded: view?.openEnded ?? false, ax, gymName: loaded.gymName, cuesOn, undoFit, pastLog: session.pastLog !== undefined }).map((m) => ({ label: m.label, run: run[m.id] }));
+    const items = workoutMenu({ view: mode, paused: session.pause !== null, openEnded: view?.openEnded ?? false, ax, gymName: loaded.gymName, cuesOn, undoFit, pastLog: session.pastLog !== undefined, timeLeft: timeLeft !== null && timeLeft !== undefined }).map((m) => ({ label: m.label, run: run[m.id] }));
     const options = [...items.map((x) => x.label), 'Cancel'];
     ActionSheetIOS.showActionSheetWithOptions({ options, destructiveButtonIndex: items.length - 1, cancelButtonIndex: items.length }, (i) => {
       items[i]?.run();

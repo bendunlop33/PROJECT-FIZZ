@@ -242,7 +242,7 @@ export async function selectRowFlow(i: SelectRowInput): Promise<{ ok: true } | {
 
 export type WorkoutView = 'table' | 'focus';
 
-export type WorkoutMenuId = 'view' | 'pause' | 'rename' | 'gym' | 'cues' | 'coach' | 'undo_fit' | 'edit_times' | 'discard';
+export type WorkoutMenuId = 'view' | 'add_exercise' | 'time_left' | 'pause' | 'rename' | 'gym' | 'cues' | 'coach' | 'undo_fit' | 'edit_times' | 'discard';
 
 /**
  * The top bar's `⋯` (§4.6), in order. (Ben, 27 Oct; redesign §E1) `Finish` is always in the top bar itself (and in
@@ -260,10 +260,15 @@ export function workoutMenu(o: {
   undoFit?: boolean | undefined;
   /** (Ben, 25 Oct) A past log: no clock, so no Pause and no spoken cues. */
   pastLog?: boolean | undefined;
+  /** (Ben, 30 Nov) The Time left sheet has something to show (the elapsed time is tappable): `Time left` opens it too. */
+  timeLeft?: boolean | undefined;
 }): { id: WorkoutMenuId; label: string }[] {
   const past = o.pastLog === true;
   return [
     { id: 'view' as const, label: o.view === 'table' ? 'Focus view' : 'Table view' },
+    // (Ben, 30 Nov: "there's no in-workout option to add another exercise") Always here, in either view, not only on the last exercise.
+    { id: 'add_exercise' as const, label: 'Add exercise' },
+    ...(o.timeLeft === true && !past ? [{ id: 'time_left' as const, label: 'Time left' }] : []),
     ...(past ? [] : [{ id: 'pause' as const, label: o.paused ? 'Resume workout' : 'Pause workout' }]),
     ...(o.openEnded ? [] : [{ id: 'rename' as const, label: 'Rename workout' }]),
     // (Ben, 27 Oct; redesign §E1) The top bar keeps the name, the time, ⋯ and Finish: the gym is in ⋯ at every text size.

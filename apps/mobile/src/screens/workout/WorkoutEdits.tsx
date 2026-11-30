@@ -18,6 +18,7 @@ import {
 } from '@fizz/domain';
 import type { BuilderGroup, SessionAggregate, SessionCommand, SetType } from '@fizz/schemas';
 
+import type { AddSuggestionRow } from '../../workout/workout-edit-service';
 import { adviceToast } from '../../builder/builder-service';
 import { newUuid } from '../../device/runtime';
 import { haptic } from '../../device/haptics';
@@ -91,7 +92,7 @@ export interface WorkoutEditsInput {
 
 type Sheet =
   | { mode: 'swap'; sessionExerciseId: string; name: string; sections: ChoiceSection[]; notHere?: boolean }
-  | { mode: 'add'; sections: ChoiceSection[] }
+  | { mode: 'add'; sections: ChoiceSection[]; suggested?: AddSuggestionRow[] }
   /** (Ben, 26 Oct; review 26 Oct #2) `Superset with…`: the exercises in the workout it can pair with first, then everything. */
   | { mode: 'superset'; sessionExerciseId: string; name: string; sections: ChoiceSection[]; partners: SupersetPartner[] };
 /** Which row the sheet is for (kept across `＋ Add your own`). */
@@ -290,7 +291,14 @@ export function useWorkoutEdits(p: WorkoutEditsInput) {
     const sections = c?.sections ?? [];
     if (to.mode === 'swap') setSheet({ mode: 'swap', sessionExerciseId: to.sessionExerciseId, name: nameOf(a, to.sessionExerciseId), sections });
     else if (to.mode === 'superset') setSheet({ mode: 'superset', sessionExerciseId: to.sessionExerciseId, name: nameOf(a, to.sessionExerciseId), sections, partners: supersetPartners(current() ?? a, to.sessionExerciseId) });
-    else setSheet({ mode: 'add', sections });
+    else {
+      // (Ben, 30 Nov) Add: the sheet opens at once; the deterministic `Suggested` rows follow when read (a chip change keeps them).
+      setSheet((cur) => ({ mode: 'add', sections, ...(cur?.mode === 'add' && cur.suggested !== undefined && !opts.fresh ? { suggested: cur.suggested } : {}) }));
+      if (opts.fresh) {
+        const rows = await latest.current.services.workoutEdit.suggest(latest.current.sessionId).catch((): AddSuggestionRow[] => []);
+        setSheet((cur) => (cur?.mode === 'add' ? { ...cur, suggested: rows } : cur));
+      }
+    }
   }
 
   const openSwap = (sessionExerciseId: string) => openSheet({ mode: 'swap', sessionExerciseId }, { fresh: true });
@@ -325,7 +333,7 @@ export function useWorkoutEdits(p: WorkoutEditsInput) {
     picker.close();
   }
 
-  function pick(exerciseId: string) {
+  function pick(exerciseId: string, sets?: number) {
     const s = sheet;
     if (s === null) return;
     closeSheet();
@@ -337,7 +345,7 @@ export function useWorkoutEdits(p: WorkoutEditsInput) {
       const r =
         s.mode === 'swap'
           ? await latest.current.services.workoutEdit.swap(latest.current.sessionId, s.sessionExerciseId, exerciseId, opId)
-          : await latest.current.services.workoutEdit.add(latest.current.sessionId, exerciseId, opId, s.mode === 'superset' ? { supersetWith: s.sessionExerciseId } : {});
+          : await latest.current.services.workoutEdit.add(latest.current.sessionId, exerciseId, opId, s.mode === 'superset' ? { supersetWith: s.sessionExerciseId } : sets === undefined ? {} : { sets });
       if (!r.ok) {
         refused(r);
         void latest.current.reload();
@@ -513,8 +521,13 @@ export function useWorkoutEdits(p: WorkoutEditsInput) {
               }
             : null
         }
+        recommended={
+          sheet?.mode === 'add' && sheet.suggested !== undefined && sheet.suggested.length > 0
+            ? { rows: sheet.suggested.map((x) => ({ key: x.exerciseId, name: x.name, line: x.line, why: x.why, onPress: () => { pick(x.exerciseId, x.sets); } })) }
+            : null
+        }
         toast={p.toast}
-        onPick={pick}
+        onPick={(id) => { pick(id); }}
         onClose={closeSheet}
         onDismissed={addOwn.onDismissed}
         picker={{
