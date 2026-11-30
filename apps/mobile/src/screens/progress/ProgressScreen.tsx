@@ -1,6 +1,7 @@
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { useEffect, useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ACTIVITY_COPY, localDateOf, offsetHolding, toMs, type ActivityView, type PeriodSpan } from '@fizz/domain';
 
@@ -55,6 +56,9 @@ const LIFTS_VIEWS: readonly { key: LiftsView; label: string }[] = [
 
 export function ProgressScreen() {
   const theme = useTheme();
+  // (Ben, 30 Nov) This screen has no navigation header (`headerShown: false`): inset for the status bar and Dynamic Island
+  // itself, as Today and Library do, or the tab strip ran under the clock.
+  const insets = useSafeAreaInsets();
   const navigation = useNavigation();
   const services = useServices();
   const changed = useDataChanged();
@@ -270,12 +274,13 @@ export function ProgressScreen() {
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.colors['bg.canvas'] }}>
+    <View testID="progress-root" style={{ flex: 1, backgroundColor: theme.colors['bg.canvas'], paddingTop: insets.top }}>
       {/* Everything that floats (Ask, toast) lives in this area, which ends above the ResumeBar, so the bar never covers them (review S1). */}
       <View style={{ flex: 1 }}>
         <ScrollView
           ref={scroll}
-          contentInsetAdjustmentBehavior="automatic"
+          testID="progress-scroll"
+          contentInsetAdjustmentBehavior="never"
           // Design pass 6.2: one tap on a search result opens it; a drag hides the keyboard.
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"

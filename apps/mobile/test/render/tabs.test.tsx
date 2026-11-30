@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { LibraryScreen } from '../../src/screens/library/LibraryScreen';
 import { ProfileScreen } from '../../src/screens/profile/ProfileScreen';
+import { StyleSheet } from 'react-native';
+import { INSETS } from './stubs/native';
 import { ProgressScreen } from '../../src/screens/progress/ProgressScreen';
 import type { Harness } from '../harness';
 import { expectHealthy, renderScreen } from './render-screen';
@@ -26,6 +28,11 @@ describe('Progress', () => {
     const ben = await benWithHistory(h);
     const r = await renderScreen(h, ben.launched, ProgressScreen, { name: 'ProgressHome' }, (t) => t.includes('Bench press') && t.includes('Est. 1RM'));
     expectHealthy(r);
+    // (Ben, 30 Nov) No navigation header here: the root pads the status bar / Dynamic Island, the scroll content isn't padded again.
+    const root = r.all((n) => n.props.testID === 'progress-root')[0];
+    const scroll = r.all((n) => n.props.testID === 'progress-scroll')[0];
+    expect((StyleSheet.flatten(root?.props.style as never) as { paddingTop?: number }).paddingTop).toBe(INSETS.top);
+    expect(scroll?.props.contentInsetAdjustmentBehavior).toBe('never');
     // The lift's trend chart drew through its (Skia) canvas once laid out, not the no-Skia fallback.
     expect(r.all((n) => n.type === 'Canvas').length).toBeGreaterThan(0);
     await r.press('Training');
