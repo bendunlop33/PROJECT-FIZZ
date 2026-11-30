@@ -72,13 +72,19 @@ export function pbDeloadWeeks(a: PbDeloadAnswers): number[] {
  * `Week 4 of 6 · no planned deload weeks · lighter week (asked for): 3 · week 6 deload dropped: lighter week 3 was 3
  * weeks before (LW1)`.
  */
+/** The weeks line's marker for a block now in a deload (or asked-for lighter) week. */
+export const PB_THIS_WEEK_DELOAD = 'this week is a deload week';
+
 export function pbWeeksCoachLine(a: PbDeloadAnswers, now: { week: number; done: boolean; leadIn: boolean } | null): string {
   const parts: string[] = [];
   if (now !== null) parts.push(now.done ? `Plan finished (${String(a.weeks)} weeks)` : now.leadIn ? `Lead-in week, then week 1 of ${String(a.weeks)}` : `Week ${String(now.week)} of ${String(a.weeks)}`);
   else parts.push(`${String(a.weeks)} weeks`);
+  // (Ben, 30 Nov) This week's loads are the deload's: the coach's `deloadWeek` fact says what that means.
+  const thisWeekDeload = now !== null && !now.done && !now.leadIn && pbIsDeload(a, now.week);
   const lighter = (a.lighterWeeks ?? []).filter((w) => w >= 1 && w <= a.weeks).sort((x, y) => x - y);
   const deloads = pbDeloadWeeks(a).filter((w) => !lighter.includes(w));
   parts.push(deloads.length === 0 ? 'no planned deload weeks' : `planned deload ${deloads.length === 1 ? 'week' : 'weeks'}: ${deloads.join(', ')}`);
+  if (thisWeekDeload) parts.push(PB_THIS_WEEK_DELOAD);
   if (lighter.length > 0) parts.push(`${lighter.length === 1 ? 'lighter week' : 'lighter weeks'} (asked for): ${lighter.join(', ')}`);
   for (const d of [...(a.skippedDeloads ?? [])].sort((x, y) => x - y)) {
     const l = [...lighter].reverse().find((x) => x < d && d - x <= PB_LIGHTER_SKIP_WITHIN);

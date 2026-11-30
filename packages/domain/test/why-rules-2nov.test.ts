@@ -52,7 +52,8 @@ describe('plan.inUse.weeks carries the block week and LW1', () => {
 
   it('a later deload outside 3 weeks stays; Maintain has none; lead-in, finished and unknown block', () => {
     const push = { effort: 'push' as const, weeks: 12 as const, lighterWeeks: [2] };
-    expect(pbWeeksCoachLine(push, { week: 2, done: false, leadIn: false })).toBe('Week 2 of 12 · planned deload weeks: 4, 8, 12 · lighter week (asked for): 2');
+    expect(pbWeeksCoachLine(push, { week: 2, done: false, leadIn: false })).toBe('Week 2 of 12 · planned deload weeks: 4, 8, 12 · this week is a deload week · lighter week (asked for): 2');
+    expect(pbWeeksCoachLine(six, { week: 6, done: false, leadIn: false })).toBe('Week 6 of 6 · planned deload week: 6 · this week is a deload week');
     expect(pbWeeksCoachLine({ effort: 'maintain', weeks: 6 as const }, null)).toBe('6 weeks · no planned deload weeks');
     expect(pbWeeksCoachLine(six, { week: 1, done: false, leadIn: true })).toBe('Lead-in week, then week 1 of 6 · planned deload week: 6');
     expect(pbWeeksCoachLine(six, { week: 7, done: true, leadIn: false })).toBe('Plan finished (6 weeks) · planned deload week: 6');

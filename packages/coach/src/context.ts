@@ -1,4 +1,4 @@
-import { ageFromBirthYear, bodyweightEntries, type EnduranceSwitch, type EnduranceSwitchSession, lastDaysDetail, type LastDaysView, type HealthDailyValue, buildExecutionOrder, deriveId, doneSoFarByMuscle, earlierWorkFact, pendingEarlierWork, type MusclesOf, latestBodyweight, splitInUse, stableStringify, targetRpeOf, type ExerciseHistoryView, type LiftTargetCoachView, type MainLift } from '@fizz/domain';
+import { DELOAD_LOAD_SHARE, DELOAD_MAX_RPE, PB_THIS_WEEK_DELOAD, ageFromBirthYear, bodyweightEntries, type EnduranceSwitch, type EnduranceSwitchSession, lastDaysDetail, type LastDaysView, type HealthDailyValue, buildExecutionOrder, deriveId, doneSoFarByMuscle, earlierWorkFact, pendingEarlierWork, type MusclesOf, latestBodyweight, splitInUse, stableStringify, targetRpeOf, type ExerciseHistoryView, type LiftTargetCoachView, type MainLift } from '@fizz/domain';
 import type { CheckIn, HealthWeightSample, CoachMessage, CoachTarget, CoachTurnKind, Memory, PainFlag, PlaybookCandidate, SessionAggregate, SetType, SetValues, SplitBodyPart, TrainingProfile, TrainingSplit, WorkoutSet } from '@fizz/schemas';
 import playbookBundle from '../data/playbook-v1.json';
 import type { ModelInputItem } from './model-port';
@@ -344,6 +344,8 @@ export interface PlanPauseView {
      * week 6 deload dropped: lighter week 3 was 3 weeks before (LW1)`, so "why no deload?" is answered from it.
      */
     weeks?: string;
+    /** (Ben, 30 Nov) Present when `weeks` says this week is a deload week: what that does to today's session. */
+    deloadWeek?: string;
   } | null;
 }
 
@@ -559,6 +561,8 @@ export interface YourData {
     version: number;
     title: string | null;
     gym: string | null;
+    /** (Ben, 30 Nov) Started in the plan's deload week: why its loads are lighter. Absent: a normal workout. */
+    deloadWeek?: string;
     exercises: SessionExerciseView[];
     /** The set Ben logged last (null: none yet). */
     lastLogged: LoggedSetView | null;
@@ -688,6 +692,7 @@ export function workoutView(session: SessionAggregate, gymName: string | null, r
     version: session.session.version,
     title: session.session.routineName,
     gym: gymName,
+    ...(session.session.deload === undefined ? {} : { deloadWeek: `Week ${String(session.session.deload.week)} of ${String(session.session.deload.of)}: ${DELOAD_WEEK_FACT}` }),
     exercises,
     lastLogged: last.lastLogged,
     lastWorkingSet: last.lastWorkingSet,
@@ -733,6 +738,12 @@ export function lastLoggedSets(session: SessionAggregate, sessionExerciseId?: st
   return { lastLogged: view(done.at(-1)), lastWorkingSet: view(done.filter((s) => s.setType !== 'warmup').at(-1)) };
 }
 
+/**
+ * (Ben, 30 Nov) What a deload week does to a session, from the draft's own constants (never retyped): so "why is this
+ * lighter?" is answered from YOUR DATA.
+ */
+export const DELOAD_WEEK_FACT = `deload week: loads at ${String(Math.round(DELOAD_LOAD_SHARE * 100))}% of the last comparable top set, one fewer working set, a back-off set below the top, effort at RPE ${String(DELOAD_MAX_RPE)} or below`;
+
 /** SF7(a): the workout view with what each muscle has done so far, when the muscles are known. */
 function withDoneSoFar(view: NonNullable<YourData['workout']>, session: SessionAggregate, musclesOf: MusclesOf | undefined): NonNullable<YourData['workout']> {
   return musclesOf === undefined ? view : { ...view, doneSoFarToday: doneSoFarByMuscle(session, musclesOf) };
@@ -758,7 +769,7 @@ export function buildYourData(input: CoachContextInput): YourData {
     ...(input.linkedActivity === undefined ? {} : { linkedActivity: { ...input.linkedActivity } }),
     ...(input.lastDays === undefined ? {} : { lastDays: JSON.parse(JSON.stringify(input.lastDays)) as LastDaysView }),
     ...(input.enduranceSwitch === undefined ? {} : { enduranceSwitch: { on: input.enduranceSwitch.on, session: input.enduranceSwitch.session === null ? null : { ...input.enduranceSwitch.session }, rules: input.enduranceSwitch.on ? ('11, 12, 13 in use' as const) : ('11, 12, 13 not in use' as const) } }),
-    ...(input.plan === undefined ? {} : { plan: { today: input.plan.today, inUse: input.plan.inUse === null ? null : { name: input.plan.inUse.name, paused: input.plan.inUse.paused === null ? null : { until: input.plan.inUse.paused.until }, ...(input.plan.inUse.days === undefined ? {} : { days: input.plan.inUse.days.map((d) => ({ name: d.name, exercises: d.exercises.map((e) => ({ ...e })) })) }), ...(input.plan.inUse.muscles === undefined ? {} : { muscles: [...input.plan.inUse.muscles] }), ...(input.plan.inUse.weeks === undefined ? {} : { weeks: input.plan.inUse.weeks }) } } }),
+    ...(input.plan === undefined ? {} : { plan: { today: input.plan.today, inUse: input.plan.inUse === null ? null : { name: input.plan.inUse.name, paused: input.plan.inUse.paused === null ? null : { until: input.plan.inUse.paused.until }, ...(input.plan.inUse.days === undefined ? {} : { days: input.plan.inUse.days.map((d) => ({ name: d.name, exercises: d.exercises.map((e) => ({ ...e })) })) }), ...(input.plan.inUse.muscles === undefined ? {} : { muscles: [...input.plan.inUse.muscles] }), ...(input.plan.inUse.weeks === undefined ? {} : { weeks: input.plan.inUse.weeks }), ...(input.plan.inUse.weeks?.includes(PB_THIS_WEEK_DELOAD) === true ? { deloadWeek: DELOAD_WEEK_FACT } : {}) } } }),
     ...(input.behind === undefined ? {} : { behind: { ...JSON.parse(JSON.stringify(input.behind)) as BehindFacts, use: input.behind.longer === undefined ? BEHIND_USE_LINE : `${BEHIND_USE_LINE} ${BEHIND_LONGER_USE_LINE}` } }),
     ...(input.notPreferred === undefined || input.notPreferred.length === 0 ? {} : { notPreferred: input.notPreferred.map((e) => ({ catalogueId: e.catalogueId, name: e.name, use: 'never put this in his plan or a workout' as const })) }),
   };
