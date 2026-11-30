@@ -2185,7 +2185,7 @@ export function WorkoutScreen() {
     };
     const cuesOn = voiceCapability().speech ? prefs.voice.cuesOn : undefined;
     const undoFit = undoableTimeFit(loaded.aggregate, services.now()) !== null;
-    const items = workoutMenu({ view: mode, paused: session.pause !== null, openEnded: view?.openEnded ?? false, ax, gymName: loaded.gymName, cuesOn, undoFit, pastLog: session.pastLog !== undefined, timeLeft: timeLeft !== null && timeLeft !== undefined }).map((m) => ({ label: m.label, run: run[m.id] }));
+    const items = workoutMenu({ view: mode, paused: session.pause !== null, openEnded: view?.openEnded ?? false, ax, gymName: loaded.gymName, cuesOn, undoFit, pastLog: session.pastLog !== undefined, timeLeft: timeLeft !== null }).map((m) => ({ label: m.label, run: run[m.id] }));
     const options = [...items.map((x) => x.label), 'Cancel'];
     ActionSheetIOS.showActionSheetWithOptions({ options, destructiveButtonIndex: items.length - 1, cancelButtonIndex: items.length }, (i) => {
       items[i]?.run();
