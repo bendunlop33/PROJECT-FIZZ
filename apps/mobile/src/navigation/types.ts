@@ -219,7 +219,7 @@ export type RootStackParams = {
    * is the unsaved copy and `Save` creates the workout with the sheet's opId
    * (`save-edit-handoff.ts` holds the request and takes the result back).
    */
-  WorkoutEditor: { routineId: string | null; from: EditorFrom; selectName?: boolean; copyToast?: LibraryToastParam; draft?: { name: string; exercises: RoutineExercise[] }; saveAs?: string };
+  WorkoutEditor: { routineId: string | null; from: EditorFrom; selectName?: boolean; copyToast?: LibraryToastParam; draft?: { name: string; exercises: RoutineExercise[] }; saveAs?: string; /** (Ben, 3 Dec) A plan day's Edit: the scope switch (`This week only | Every week`) on the standard editor. */ planDay?: { planId: string; dayIndex: number; scope: 'week' | 'every' } };
   /** Exercise detail over the workout editor (`⋯` → `Exercise info`), read-only. */
   ExerciseInfo: ExerciseInfoParams;
   /**
@@ -305,7 +305,7 @@ export interface BuilderToastParam {
  * `PlanDay` (Ben, 23 Oct: one editor): back to Library › Plan › that day, with
  * the `Saved Push A` [Undo] toast handed off in memory (`library-toast.ts`).
  */
-export type EditorFrom = 'Library' | 'ExerciseInfo' | 'SaveSheet' | 'PlanDay';
+export type EditorFrom = 'Library' | 'ExerciseInfo' | 'SaveSheet' | 'PlanDay' | 'Today';
 
 /** `Plan applied · Undo` on Today (plan-builder §3): Undo of that Apply, only while the plan is still at `version`. */
 export interface PlanAppliedToastParam {

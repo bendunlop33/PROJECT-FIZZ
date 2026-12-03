@@ -13,6 +13,7 @@ import { openPlanSetup } from '../../navigation/actions';
 import type { PlanAppliedToastParam } from '../../navigation/types';
 import { PB_COPY } from '../../plan-builder/plan-builder-view';
 import { takeLibraryToast } from '../../workout/library-toast';
+import { takePlanDayToast } from '../../workout/plan-day-edit';
 import { undoTemplateSave } from '../../workout/template-editor';
 import { PLAN_COPY, type PreviousPlanRow } from '../../services/plan-services';
 import { useDataChanged, useScreenData, useServices } from '../../shell/context';
@@ -112,6 +113,29 @@ export function PlanTab({ scrollTopKey, planApplied, onPlanApplied }: { scrollTo
   // template's version before, only while it is still at the saved one; rule 5).
   useFocusEffect(
     useCallback(() => {
+      // (Ben, 3 Dec) A day sheet's Edit → the editor's Save (This week only, or Every week) comes back here.
+      const day = takePlanDayToast();
+      if (day !== null) {
+        reload();
+        const dayUndo = day.undo;
+        setToast(
+          dayUndo === null
+            ? { text: day.text }
+            : {
+                text: day.text,
+                action: PLAN_TAB_COPY.undo,
+                onAction: () => {
+                  setToast(null);
+                  void dayUndo().then((u) => {
+                    changed();
+                    reload();
+                    if (!u.ok) setToast({ text: u.message });
+                  });
+                },
+              },
+        );
+        return;
+      }
       const t = takeLibraryToast();
       if (t === null) return;
       reload();

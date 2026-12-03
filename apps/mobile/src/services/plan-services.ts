@@ -67,6 +67,7 @@ import {
   pbPickedWeekLine,
   movePlanDay,
   undoMovePlanDay,
+  editableExercises,
   oneExerciseChange,
   pbChangeWeek,
   pbDayWithEdits,
@@ -1140,7 +1141,8 @@ export function createPlanServices(deps: PlanServicesDeps) {
       const r = templates.find((x) => planWeekDayOf(plan, x, []).dayIndex === req.dayIndex);
       if (r === undefined) return null;
       const of = await exerciseOf();
-      const rows = pbDayWithEdits(r.exercises, pbWeekEditsOf(plan, pbChangeWeek(eb), req.dayIndex), (id) => of(id)?.measurement ?? 'reps').rows;
+      // As the editor opens a template: loads Auto unless Ben fixed them (`editableExercises`).
+      const rows = editableExercises({ ...r, exercises: pbDayWithEdits(r.exercises, pbWeekEditsOf(plan, pbChangeWeek(eb), req.dayIndex), (id) => of(id)?.measurement ?? 'reps').rows });
       return { planVersion: plan.version, routineId: r.id, templateVersion: r.version, rows };
     },
 

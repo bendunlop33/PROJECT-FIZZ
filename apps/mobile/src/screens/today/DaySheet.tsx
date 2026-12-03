@@ -18,11 +18,13 @@ import { WorkoutList } from '../../ui/workout-list';
 import { Chip } from '../../ui/workout';
 import { pairedDaySheetRows, type DaySheetOpen, type DaySheetRow, type PairedDaySheetRow } from '../../today/today-view';
 import { createAfterDismiss } from '../../workout/after-dismiss';
+import { planDayEditScope, type PlanDayEditParam } from '../../workout/plan-day-edit';
 
 /**
  * The day sheet (Ben, 29 Oct; docs/design/day-sheet.md): tap a day on Today's week (or a day row on Library › Plan)
  * → `Thu · Push B`, its status, the day's exercises as Today's card lists them, and this week's actions: `Start`
- * (today), `Do today instead`, `Move to…`, `Skip this week`, `Edit`. Edit lists the exercises: tap one for `Swap` or
+ * (today), `Do today instead`, `Move to…`, `Skip this week`, `Edit`. (Ben, 3 Dec) Edit opens the standard workout editor on
+ * the plan day (`onEditDay`), with the scope switch at its top; the list below is the fallback. It lists the exercises: tap one for `Swap` or
  * `Remove`, or `Add exercise`, with the scope `This week only` (from Today) or `Every week` (from Library). Every
  * change is one versioned write with one Undo (the toast); the tiles and Up next follow on the next read. Values and
  * actions only (minimal copy); every value is the services'. Self-contained, so Today and Library open the same flow.
@@ -44,6 +46,7 @@ export function DaySheetFlow({
   onChanged,
   onToast,
   onMore,
+  onEditDay,
 }: {
   /** The tile's date or Library's plan day; null: closed. */
   target: DaySheetTarget | null;
@@ -65,6 +68,12 @@ export function DaySheetFlow({
   onToast: (t: Toast | null) => void;
   /** (Library) The plan day's own page (Open, Make next, Ask coach). */
   onMore?: (() => void) | undefined;
+  /**
+   * (Ben, 3 Dec) `Edit` opens the standard workout editor on this plan day, scope switch at its top (This week only from
+   * Today, Every week from Library). The host navigates; absent (or the day isn't an editable plan day): the sheet's own
+   * small exercise list below stays as the fallback.
+   */
+  onEditDay?: ((e: PlanDayEditParam & { routineId: string }) => void) | undefined;
 }) {
   const theme = useTheme();
   const services = useServices();
@@ -491,7 +500,18 @@ export function DaySheetFlow({
             />
           ) : null}
           {a.moveTo.length > 0 ? <TextButton label={DAY_SHEET_COPY.moveTo} onPress={() => { setMoving((m) => !m); }} /> : null}
-          {a.edit ? <TextButton label={DAY_SHEET_COPY.edit} onPress={() => { setMode('edit'); }} /> : null}
+          {a.edit ? (
+            <TextButton
+              label={DAY_SHEET_COPY.edit}
+              onPress={() => {
+                if (onEditDay !== undefined && planId !== null && day?.dayIndex != null && rows !== null) {
+                  onEditDay({ planId, dayIndex: day.dayIndex, routineId: rows.routineId, scope: planDayEditScope(from) });
+                  return;
+                }
+                setMode('edit');
+              }}
+            />
+          ) : null}
           {a.skip && day?.dayIndex != null ? <TextButton label={DAY_SHEET_COPY.skip} tone="secondary" onPress={() => void weekWrite({ kind: 'skip', dayIndex: day.dayIndex ?? 0 }, DAY_SHEET_COPY.skipped(day.name))} /> : null}
           {onMore !== undefined ? <TextButton label={DAY_SHEET_COPY.more} tone="secondary" onPress={onMore} /> : null}
           {a.unskip && day?.dayIndex != null ? <TextButton label={DAY_SHEET_COPY.unskip} onPress={() => void weekWrite({ kind: 'unskip', dayIndex: day.dayIndex ?? 0 }, DAY_SHEET_COPY.unskipped(day.name))} /> : null}

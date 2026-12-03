@@ -13,6 +13,7 @@ import {
   type GymEdit,
   mergeRoutineEdits,
   pairAddedWith,
+  pbWeekEditsFromRows,
   routineAbsOff,
   routineAbsOnPick,
   routineEditDirty,
@@ -49,6 +50,7 @@ import { useExercisePicker, usePickerView } from '../../ui/use-exercise-picker';
 import { Divider, Table, ValueRow } from '../../ui/table-parts';
 import { conflictLines, conflictText, EDITOR_COPY, editorPrimary, restChoices } from '../../workout/library-view';
 import { handOffLibraryToast } from '../../workout/library-toast';
+import { handOffPlanDayToast, PLAN_DAY_EDIT_COPY, planDayPrimary, type PlanDayScope } from '../../workout/plan-day-edit';
 import { settleSaveEdit } from '../../workout/save-edit-handoff';
 import { slotRepsDraft, SET_SHAPE_COPY } from '../../workout/set-shape-view';
 import {
@@ -65,6 +67,7 @@ import {
   templateTableView,
   templateTarget,
   TEMPLATE_COPY,
+  undoTemplateSave,
   type TemplateEditOp,
   type TemplateEditorCtx,
   type TemplateOptionsView,
@@ -94,7 +97,12 @@ export function EditWorkoutScreen() {
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
   const params = useRoute<RouteProp<RootStackParams, 'WorkoutEditor'>>().params;
-  const { routineId, from, selectName, copyToast, draft, saveAs } = params;
+  const { routineId, from, selectName, copyToast, draft, saveAs, planDay } = params;
+  // (Ben, 3 Dec) A plan day's Edit: the scope at the top. `week`: this block week only (what a week can carry); `every`: the template.
+  const [scope, setScope] = useState<PlanDayScope>(planDay?.scope ?? 'every');
+  const [weekOff, setWeekOff] = useState(false);
+  const weekRef = useRef<{ planVersion: number } | null>(null);
+  const weekMode = planDay !== undefined && scope === 'week' && !weekOff;
   const target = useMemo(() => templateTarget({ routineId, copyToast, saveAs }), [routineId, copyToast, saveAs]);
   const [data, setData] = useState<RoutineEditorData | null | 'loading'>('loading');
   const [name, setName] = useState('');
@@ -141,7 +149,8 @@ export function EditWorkoutScreen() {
   // The version Save expects: the one opened, or the one resumed edits started from (rule 5).
   const expected = useRef<number | null>(null);
   // (Ben, 26 Oct) Unsaved edits kept on the phone; autosave waits until the resume question is answered.
-  const draftKey = editorDraftKey(target);
+  // (Ben, 3 Dec) This week's edits are not kept as a template draft: they are not the template's.
+  const draftKey = weekMode ? null : editorDraftKey(target);
   const [draftReady, setDraftReady] = useState(draftKey === null);
   // (Ben, 26 Oct) `Time ±`: the list before the first step (Undo), its estimate and length then, and what the fit changed.
   const [fit, setFit] = useState<{ before: RoutineExercise[]; fromMinutes: number | null; fromLength: number | null; steps: BuilderFitStep[] } | null>(null);
@@ -153,10 +162,26 @@ export function EditWorkoutScreen() {
 
   const load = useCallback(() => {
     setData('loading');
-    void openTemplate(services, { routineId, draft, saveAs }).then((o) => {
-      if (o === null) {
+    void openTemplate(services, { routineId, draft, saveAs }).then(async (o0) => {
+      if (o0 === null) {
         setData(null);
         return;
+      }
+      let o = o0;
+      weekRef.current = null;
+      if (planDay !== undefined && scope === 'week') {
+        // This week's rows: the template with this block week's changes on top (null: the day is done or gone, Every week only).
+        const w = await services.plans.weekDay({ planId: planDay.planId, dayIndex: planDay.dayIndex }).catch(() => null);
+        if (w === null) {
+          setWeekOff(true);
+          setScope('every');
+        } else {
+          const ids = [...new Set(w.rows.map((e) => e.exerciseId))];
+          const more = await services.routines.exerciseInfo(ids).catch((): Record<string, EditorExerciseInfo> => ({}));
+          const moreFacts = await services.builder.templateFacts({ gymId: o0.data.gym?.id ?? null, exerciseIds: ids }).catch((): Record<string, TemplateFact> => ({}));
+          weekRef.current = { planVersion: w.planVersion };
+          o = { ...o0, base: { name: o0.name, exercises: w.rows }, list: [...w.rows], info: { ...o0.info, ...more }, facts: { ...o0.facts, ...moreFacts } };
+        }
       }
       base.current = o.base;
       expected.current = o.data.routine?.version ?? null;
@@ -198,7 +223,7 @@ export function EditWorkoutScreen() {
           ]);
         });
     });
-  }, [services, routineId, draft, saveAs, setList, draftKey]);
+  }, [services, routineId, draft, saveAs, setList, draftKey, planDay, scope]);
   useEffect(load, [load]);
 
   /** `Resume edits`: the kept edits on the page, against the version they started from, with their Save's op ID. */
@@ -315,7 +340,9 @@ export function EditWorkoutScreen() {
   const issues = routineIssues(edit, (id) => info[id]?.measurement === 'distance', ctx.stored);
   const isNew = target.kind !== 'edit';
   const dirty = routineEditDirty(base.current, edit);
-  const primary = editorPrimary({ issues, dirty, isNew });
+  // (Ben, 3 Dec) This week only keeps what a week change can carry; anything else leaves Save off (Every week only).
+  const weekEdits = weekMode ? pbWeekEditsFromRows(base.current.exercises, list, (id) => info[id]?.measurement ?? 'reps') : null;
+  const primary = planDayPrimary({ scope: weekMode ? 'week' : null, supported: weekEdits?.supported ?? true, primary: editorPrimary({ issues, dirty, isNew }) });
   const table = templateTableView(list, ctx);
   const nameOfSlot = (slotId: string) => info[list.find((e) => e.id === slotId)?.exerciseId ?? '']?.name ?? 'Exercise';
   // (Ben, 27 Oct) The live estimate of the list on the page, and the steps from it.
@@ -354,6 +381,21 @@ export function EditWorkoutScreen() {
     showToast({ text: TEMPLATE_COPY.deleted(label), before });
   }
 
+  /** The scope switch: the page reopens on the other scope's rows; edits not saved are discarded (asked first). */
+  function switchScope(next: PlanDayScope) {
+    if (next === scope) return;
+    const go = () => {
+      forgetDraft();
+      setError(null);
+      setScope(next);
+    };
+    if (!dirty) {
+      go();
+      return;
+    }
+    Alert.alert(EDITOR_COPY.discardTitle, undefined, [{ text: EDITOR_COPY.keepEditing, style: 'cancel' }, { text: EDITOR_COPY.discard, style: 'destructive', onPress: go }]);
+  }
+
   function cancel() {
     if (!dirty) {
       forgetDraft();
@@ -373,7 +415,41 @@ export function EditWorkoutScreen() {
     ]);
   }
 
+  /** (Ben, 3 Dec) `This week only`: the page's changes as one plan week change (one write, one Undo), against the plan version read. */
+  async function saveWeek() {
+    const w = weekRef.current;
+    if (busy || planDay === undefined || w === null || weekEdits === null || !weekEdits.supported || weekEdits.edits.length === 0 || primary.disabled) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const r = await services.plans.weekChange({ planId: planDay.planId, expectedVersion: w.planVersion, opId: opId.current, change: { kind: 'exercises', dayIndex: planDay.dayIndex, edits: weekEdits.edits } });
+      if (!r.ok) {
+        setError(r.reason === 'stale' ? PLAN_DAY_EDIT_COPY.stale : r.message);
+        return;
+      }
+      changed();
+      const after = r.plan;
+      const drafts = r.draftEdits ?? [];
+      handOffPlanDayToast({
+        text: PLAN_DAY_EDIT_COPY.savedWeek(name.trim()),
+        undo: async () => {
+          const u = await services.plans.undoWeekChange({ planId: after.id, expectedVersion: after.version, opId: newUuid() });
+          // The same changes on today's Your workout come back out with it.
+          if (u.ok) for (const d of drafts) await services.builder.undo(d.draftId, d.opId, newUuid()).catch(() => null);
+          return u.ok ? { ok: true } : { ok: false, message: u.message };
+        },
+      });
+      navigation.goBack();
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function save(next: RoutineEdit = edit, expectedVersion: number | null = expected.current) {
+    if (weekMode) {
+      await saveWeek();
+      return;
+    }
     if (busy || (next === edit && primary.disabled)) return;
     setBusy(true);
     setError(null);
@@ -384,6 +460,11 @@ export function EditWorkoutScreen() {
           forgetDraft();
           changed();
           if (from === 'ExerciseInfo' || from === 'PlanDay') handOffLibraryToast(r.toast);
+          else if (from === 'Today') {
+            // (Ben, 3 Dec) Today's day sheet: `Saved Push B · Undo`, the template's version before (only while it is still the saved one).
+            const undo = r.toast.undo;
+            handOffPlanDayToast({ text: r.toast.text, undo: undo === null ? null : () => undoTemplateSave(services.routines, undo, newUuid()) });
+          }
           navigation.dispatch(popToFromEditor(from, r.toast));
           return;
         case 'saved_as':
@@ -763,11 +844,22 @@ export function EditWorkoutScreen() {
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
             <TextButton label={EDITOR_COPY.cancel} tone="secondary" onPress={cancel} />
           </View>
+          {/* (Ben, 3 Dec) A plan day's scope: this block week only, or the day's template for every week. */}
+          {planDay !== undefined && !weekOff ? (
+            <View style={{ gap: theme.space['1'] }}>
+              <View style={{ flexDirection: 'row', gap: theme.space['2'] }}>
+                <Chip size="min" label={PLAN_DAY_EDIT_COPY.thisWeek} selected={scope === 'week'} onPress={() => { switchScope('week'); }} />
+                <Chip size="min" label={PLAN_DAY_EDIT_COPY.everyWeek} selected={scope === 'every'} onPress={() => { switchScope('every'); }} />
+              </View>
+              {weekMode ? <AppText variant="callout" color="text.secondary">{PLAN_DAY_EDIT_COPY.limits}</AppText> : null}
+            </View>
+          ) : null}
           <TextField
             accessibilityLabel={TEMPLATE_COPY.name}
             placeholder={isNew ? TEMPLATE_COPY.newTitle : TEMPLATE_COPY.name}
             value={name}
             onChangeText={setName}
+            editable={!weekMode}
             autoFocus={(target.kind === 'new' && name.trim() === '') || selectName === true}
             selectTextOnFocus={selectName === true}
             returnKeyType="done"

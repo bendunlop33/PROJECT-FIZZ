@@ -546,6 +546,10 @@ export function YourPlanBlock({ plan, changes, onToast }: { plan: PlanOverviewWi
           setDaySheet(null);
           navigation.dispatch(todayWithDay(key, newUuid()));
         }}
+        onEditDay={(e) => {
+          setDaySheet(null);
+          navigation.navigate('WorkoutEditor', { routineId: e.routineId, from: 'PlanDay', planDay: { planId: e.planId, dayIndex: e.dayIndex, scope: e.scope } });
+        }}
         onMore={
           daySheet === null
             ? undefined

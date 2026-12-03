@@ -25,6 +25,7 @@ import { listEnterMotion, TIMING, useTheme } from '../theme';
 import { MovedByYou } from '../today/MovedByYou';
 import { behindChoicesView, behindOfferView, behindRowView, daySheetRows, daySheetTitle, doneCardRows, followLatestDraft, followUpNext, hasOwnDraftFor, movedOffToday, plannedDayDetail, plannedOnOf, todayCardLabel, todayCardReducer, todayDateLine, todayRecentRows, todayTickMs, todayTitle, TODAY_SCREEN_COPY, type TodayCardState } from '../today/today-view';
 import { applyBehindLonger } from '../today/behind-apply';
+import { takePlanDayToast } from '../workout/plan-day-edit';
 import { AppText, FadeIn, HeroHeader, Icon, LinkLine, PrimaryButton, RowText, SecondaryButton, StatusLine, TextButton, Toast, type SymbolName } from '../ui';
 import { BannerList } from './BannerList';
 import { createAfterDismiss } from '../workout/after-dismiss';
@@ -433,6 +434,32 @@ export function TodayScreen() {
     setToast({ text: handed });
     navigation.setParams({ toast: undefined });
   }, [handed, navigation]);
+
+  // (Ben, 3 Dec) Back from a plan day's editor (the day sheet's Edit): `Saved … · Undo`, handed off in memory, once.
+  useFocusEffect(
+    useCallback(() => {
+      const t = takePlanDayToast();
+      if (t === null) return;
+      reload();
+      const undo = t.undo;
+      setToast(
+        undo === null
+          ? { text: t.text }
+          : {
+              text: t.text,
+              action: 'Undo',
+              onAction: () => {
+                setToast(null);
+                void undo().then((u) => {
+                  changed();
+                  reload();
+                  if (!u.ok) setToast({ text: u.message });
+                });
+              },
+            },
+      );
+    }, [reload, changed]),
+  );
 
   // (Plan builder) Back from Apply plan: `Plan applied · Undo`, once per Apply; Undo only at that plan version (rule 5).
   const planApplied = route.params?.planApplied;
@@ -1306,6 +1333,10 @@ export function TodayScreen() {
           const initial = session?.initial[key];
           if (initial === undefined) return;
           void startCard({ dayKey: key, controls: selection?.dayKey === key ? selection.controls : initial });
+        }}
+        onEditDay={(e) => {
+          setDaySheet(null);
+          navigation.navigate('WorkoutEditor', { routineId: e.routineId, from: 'Today', planDay: { planId: e.planId, dayIndex: e.dayIndex, scope: e.scope } });
         }}
         onPick={(key) => {
           setDaySheet(null);
