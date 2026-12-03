@@ -103,7 +103,7 @@ import { createVersionMemo } from './version-memo';
 import { readPlanLinks } from './plan-day-links';
 import { planWeekDayOf, planWeekWorkoutOf, planWeekdaysNow } from './plan-week';
 import { editBlockOf, readPlanBlock, slotKits, weekViews, type WeekViewsInput } from './plan-edit-read';
-import type { ActionRecord, Exercise, Load, PlanApplyMode, PlanBuilderAnswers, PlanDayDraft, PlanDraft, PlanWeekExerciseEdit, Routine, SessionAggregate, SplitBodyPart, UserProfile, ZonedTimestamp } from '@fizz/schemas';
+import type { ActionRecord, Exercise, Load, PlanApplyMode, PlanBuilderAnswers, PlanDayDraft, PlanDraft, PlanWeekExerciseEdit, Routine, RoutineExercise, SessionAggregate, SplitBodyPart, UserProfile, ZonedTimestamp } from '@fizz/schemas';
 
 /**
  * Coach-built plans (Ben, 19 Oct): the plan card and its day view, Apply
@@ -431,6 +431,10 @@ export function createPlanServices(deps: PlanServicesDeps) {
 
   /** A typed weight is in the exercise's own load convention (per dumbbell, plates, stack…), never the screen's guess. */
   async function withConvention(c: PbWeekChangeRequest): Promise<PbWeekChangeRequest> {
+    if (c.kind === 'exercises') {
+      const of = await exerciseOf();
+      return { ...c, edits: c.edits.map((e) => (e.load == null || e.toExerciseId === null ? e : { ...e, load: { ...e.load, convention: of(e.toExerciseId)?.defaultLoadConvention ?? e.load.convention } })) };
+    }
     if (c.kind !== 'exercise' || c.edit.load == null || c.edit.toExerciseId === null) return c;
     const x = (await exerciseOf())(c.edit.toExerciseId);
     const convention = x?.defaultLoadConvention ?? c.edit.load.convention;
@@ -1070,15 +1074,20 @@ export function createPlanServices(deps: PlanServicesDeps) {
       const eb = editBlockOf(await readPlanBlock(deps.store(), p.id, plan, toMs(at.utc), p.timezone));
       if (eb === null) return { ok: false, reason: 'stale', message: PLAN_COPY.stale };
       const c = await withConvention(req.change);
-      if (c.kind === 'exercise' && !plan.opIds.includes(req.opId)) {
+      if ((c.kind === 'exercise' || c.kind === 'exercises') && !plan.opIds.includes(req.opId)) {
         // The row as this week has it now (the template with this week's changes): a swap or remove names it as seen.
+        const dayIndex = c.kind === 'exercise' ? c.edit.dayIndex : c.dayIndex;
         const templates = planRoutines(plan, liveRoutines(await deps.store().repos.routines.listByOwner(p.id)));
-        const r = templates.find((x) => planWeekDayOf(plan, x, []).dayIndex === c.edit.dayIndex);
+        const r = templates.find((x) => planWeekDayOf(plan, x, []).dayIndex === dayIndex);
         if (r === undefined) return { ok: false, reason: 'missing', message: PLAN_COPY.missing };
-        const rows = pbDayWithEdits(r.exercises, pbWeekEditsOf(plan, pbChangeWeek(eb), c.edit.dayIndex)).rows;
-        const row = rows.find((x) => x.id === c.edit.rowId);
-        const ok = c.edit.kind === 'add' ? row === undefined && (c.edit.afterRowId == null || rows.some((x) => x.id === c.edit.afterRowId)) : row !== undefined && row.exerciseId === c.edit.fromExerciseId;
-        if (!ok) return { ok: false, reason: 'stale', message: PLAN_COPY.stale };
+        let rows = pbDayWithEdits(r.exercises, pbWeekEditsOf(plan, pbChangeWeek(eb), dayIndex)).rows;
+        // A whole Save checks each change against the rows the changes before it leave (they replay in order).
+        for (const e of c.kind === 'exercise' ? [c.edit] : c.edits) {
+          const row = rows.find((x) => x.id === e.rowId);
+          const ok = e.kind === 'add' ? row === undefined && (e.afterRowId == null || rows.some((x) => x.id === e.afterRowId)) : row !== undefined && row.exerciseId === e.fromExerciseId;
+          if (!ok) return { ok: false, reason: 'stale', message: PLAN_COPY.stale };
+          rows = oneExerciseChange(rows, e);
+        }
       }
       const todayWeekday = weekdayIndexOfDate(localDateOf(toMs(at.utc), p.timezone));
       const r = await repo().move(p.id, req.planId, (cur) => pbWeekChange(cur, { expectedVersion: req.expectedVersion, opId: req.opId, at, block: eb, todayWeekday, change: c })).catch(() => null);
@@ -1112,6 +1121,27 @@ export function createPlanServices(deps: PlanServicesDeps) {
       const was = last?.before.moves.find((m) => m.week === week && m.dayIndex === dayIndex)?.weekday ?? null;
       const undo = last !== null && last.versionAfter === plan.version && was !== today ? 'last' : 'unmove';
       return { planId: plan.id, version: plan.version, dayIndex, undo };
+    },
+
+    /**
+     * (Ben, 3 Dec) The standard editor on a plan day, `This week only`: the day's template (its routine and version, for
+     * `Every week`) and its rows as this block week has them (the template with this week's changes on top), with the
+     * plan's version as read (a Save writes against it, rule 5). Null: not a plan day to edit (no plan, a day done this
+     * week, the block done). Local read only.
+     */
+    async weekDay(req: { planId: string; dayIndex: number }): Promise<{ planVersion: number; routineId: string; templateVersion: number; rows: RoutineExercise[] } | null> {
+      const p = await owner();
+      if (p === null) return null;
+      const plan = await repo().get(req.planId).catch(() => null);
+      if (plan === null || plan.ownerId !== p.id || plan.status !== 'applied') return null;
+      const eb = editBlockOf(await readPlanBlock(deps.store(), p.id, plan, toMs(deps.now().utc), p.timezone));
+      if (eb === null || eb.doneThisWeek.includes(req.dayIndex)) return null;
+      const templates = planRoutines(plan, liveRoutines(await deps.store().repos.routines.listByOwner(p.id)));
+      const r = templates.find((x) => planWeekDayOf(plan, x, []).dayIndex === req.dayIndex);
+      if (r === undefined) return null;
+      const of = await exerciseOf();
+      const rows = pbDayWithEdits(r.exercises, pbWeekEditsOf(plan, pbChangeWeek(eb), req.dayIndex), (id) => of(id)?.measurement ?? 'reps').rows;
+      return { planVersion: plan.version, routineId: r.id, templateVersion: r.version, rows };
     },
 
     async undoWeekChange(req: { planId: string; expectedVersion: number; opId: string }): Promise<PlanWriteOutcome> {

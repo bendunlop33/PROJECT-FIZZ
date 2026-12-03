@@ -1450,7 +1450,14 @@ export function createAppServices(deps: AppServicesDeps) {
     },
     async weekChange(req) {
       const r = await plans.weekChange(req);
-      if (!r.ok || r.duplicate || req.change.kind !== 'exercise') return r;
+      if (!r.ok || r.duplicate) return r;
+      if (req.change.kind === 'exercises') {
+        const day = req.change.dayIndex;
+        const out: { draftId: string; opId: string }[] = [];
+        for (const e of req.change.edits) out.push(...(await weekToDrafts(req.planId, { ...e, dayIndex: day })));
+        return { ...r, draftEdits: out };
+      }
+      if (req.change.kind !== 'exercise') return r;
       return { ...r, draftEdits: await weekToDrafts(req.planId, req.change.edit) };
     },
   };
