@@ -42,7 +42,12 @@ export type PbWeekChangeRequest =
    * weekday again; a day the move put on another weekday to make room (a swap) goes back too.
    */
   | { kind: 'unmove'; dayIndex: number }
-  | { kind: 'exercise'; edit: Omit<PlanWeekExerciseEdit, 'week' | 'opId' | 'atUtc'> };
+  | { kind: 'exercise'; edit: Omit<PlanWeekExerciseEdit, 'week' | 'opId' | 'atUtc'> }
+  /**
+   * (Ben, 3 Dec: Edit on a plan day opens the standard editor) Every exercise change one Save made on a day, this week
+   * only: one versioned write, one Undo for all of them (`pbWeekEditsFromRows` makes them).
+   */
+  | { kind: 'exercises'; dayIndex: number; edits: Omit<PlanWeekExerciseEdit, 'week' | 'opId' | 'atUtc' | 'dayIndex'>[] };
 
 export interface PbWeekChangeInput {
   expectedVersion: number;
@@ -163,6 +168,17 @@ export function pbWeekChange(current: PlanDraft, input: PbWeekChangeInput): Plan
       if (!open(e.dayIndex) || (e.kind !== 'remove' && e.toExerciseId === null) || (e.kind !== 'add' && e.fromExerciseId === null)) return { kind: 'invalid', current };
       const folded = foldEdit(edits, { ...e, week, opId: input.opId, atUtc: input.at.utc });
       if (folded === null) return { kind: 'invalid', current };
+      next = { moves, skips, edits: folded.slice(-200) };
+      break;
+    }
+    case 'exercises': {
+      if (!open(c.dayIndex) || c.edits.length === 0 || c.edits.length > 40) return { kind: 'invalid', current };
+      let folded: PlanWeekExerciseEdit[] | null = [...edits];
+      for (const e of c.edits) {
+        if ((e.kind !== 'remove' && e.toExerciseId === null) || (e.kind !== 'add' && e.fromExerciseId === null)) return { kind: 'invalid', current };
+        folded = foldEdit(folded, { ...e, dayIndex: c.dayIndex, week, opId: input.opId, atUtc: input.at.utc });
+        if (folded === null) return { kind: 'invalid', current };
+      }
       next = { moves, skips, edits: folded.slice(-200) };
       break;
     }
@@ -299,4 +315,84 @@ export function pbDayWithEdits(rows: readonly RoutineExercise[], edits: readonly
     } else changed.add(e.rowId);
   }
   return { rows: out, changed, removed };
+}
+
+// ---------------------------------------------------------------------------
+// The standard editor on a plan day, this week only
+
+const workingSets = (r: RoutineExercise) => r.setTemplates.filter((t) => t.setType !== 'warmup');
+
+/** A row with what the editor shows and a week change can carry: no IDs of its own, keys in a fixed order. */
+function canon(v: unknown): unknown {
+  if (Array.isArray(v)) return v.map(canon);
+  if (v !== null && typeof v === 'object') {
+    const o = v as Record<string, unknown>;
+    return Object.fromEntries(
+      Object.keys(o)
+        .filter((k) => k !== 'structureChangedAtUtc' && k !== 'id' && o[k] !== undefined && !(k === 'main' && o[k] === false))
+        .sort()
+        .map((k) => [k, canon(o[k])]),
+    );
+  }
+  return v;
+}
+
+/** The one load all of a row's working sets share (kept as typed); null: none, or they differ. */
+function uniformLoad(r: RoutineExercise): Load | null {
+  const [first, ...rest] = workingSets(r);
+  const l = first?.targetLoad ?? null;
+  if (l === null || rest.some((t) => t.targetLoad === null || t.targetLoad.value !== l.value || t.targetLoad.unit !== l.unit || t.targetLoad.convention !== l.convention)) return null;
+  return { value: l.value, unit: l.unit, convention: l.convention };
+}
+
+export interface PbWeekEditsFromRows {
+  /** The changes this week's edits can store, in the order to apply them (removes, swaps, then adds). */
+  edits: Omit<PlanWeekExerciseEdit, 'week' | 'opId' | 'atUtc' | 'dayIndex'>[];
+  /** False: the edited day differs in something a week change can't carry (sets, reps or loads of a row already there, rest, order, warm-ups, supersets, main lift); nothing should be saved for this week. */
+  supported: boolean;
+}
+
+/**
+ * (Ben, 3 Dec) What `This week only` can save from the standard editor: the day's rows as this week has them (`base`)
+ * against the edited list. A row taken out is a `remove`; a row with another exercise (or a load typed for it) a `swap`;
+ * a new row an `add` (sets x reps, a load, a time). The result is checked by replaying it on `base`: unless it gives
+ * exactly the edited list the change is `supported: false`, so nothing is saved half-way (never silently dropped).
+ */
+export function pbWeekEditsFromRows(base: readonly RoutineExercise[], edited: readonly RoutineExercise[], measurementOf: (exerciseId: string) => Measurement = () => 'reps'): PbWeekEditsFromRows {
+  const was = [...base].sort((a, b) => a.order - b.order);
+  const now = [...edited].sort((a, b) => a.order - b.order);
+  const edits: PbWeekEditsFromRows['edits'] = [];
+  for (const r of was) if (!now.some((x) => x.id === r.id)) edits.push({ kind: 'remove', rowId: r.id, fromExerciseId: r.exerciseId, toExerciseId: null });
+  for (const r of now) {
+    const old = was.find((x) => x.id === r.id);
+    if (old === undefined) continue;
+    const load = uniformLoad(r);
+    if (r.exerciseId !== old.exerciseId) edits.push({ kind: 'swap', rowId: r.id, fromExerciseId: old.exerciseId, toExerciseId: r.exerciseId, ...(load === null ? {} : { load }) });
+    else if (load !== null && JSON.stringify(canon(uniformLoad(old))) !== JSON.stringify(canon(load))) edits.push({ kind: 'swap', rowId: r.id, fromExerciseId: old.exerciseId, toExerciseId: r.exerciseId, load });
+  }
+  now.forEach((r, i) => {
+    if (was.some((x) => x.id === r.id)) return;
+    const first = workingSets(r)[0];
+    const timed = measurementOf(r.exerciseId) === 'duration' || measurementOf(r.exerciseId) === 'cardio';
+    const load = uniformLoad(r);
+    const prev = now[i - 1];
+    edits.push({
+      kind: 'add',
+      rowId: r.id,
+      fromExerciseId: null,
+      toExerciseId: r.exerciseId,
+      ...(prev === undefined ? { first: true } : { afterRowId: prev.id }),
+      sets: Math.max(1, Math.min(10, workingSets(r).length)),
+      ...(!timed && first?.targetReps != null ? { reps: { min: first.targetReps.min, max: first.targetReps.max } } : {}),
+      ...(load === null ? {} : { load }),
+      ...(timed && first?.targetDurationS != null ? { durationS: first.targetDurationS } : {}),
+      ...(timed && first?.targetDistanceM != null ? { distanceM: first.targetDistanceM } : {}),
+      ...(r.warmup === true ? { warmup: true as const } : {}),
+    });
+  });
+  if (edits.length > 40) return { edits: [], supported: false };
+  const replay = edits.reduce<RoutineExercise[]>((rows, e) => oneExerciseChange(rows, e, measurementOf), was);
+  const same = JSON.stringify(canon(replay.map((r) => ({ ...r, order: 0 })))) === JSON.stringify(canon(now.map((r) => ({ ...r, order: 0 }))));
+  const ids = replay.map((r) => r.id).join(',') === now.map((r) => r.id).join(',');
+  return same && ids ? { edits, supported: true } : { edits: [], supported: false };
 }
