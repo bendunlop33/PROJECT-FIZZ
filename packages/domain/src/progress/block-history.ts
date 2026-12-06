@@ -256,7 +256,7 @@ const plainSpaces = (t: string) => t.replaceAll('\u00a0', ' ');
 const mondayOf = (date: string) => addDays(date, -weekdayIndexOfDate(date));
 
 /** The sessions inside a block (its window and its weeks), by block week. */
-function sessionsByWeek(b: Pick<TrainingBlock, 'startedAtUtc' | 'endedAtUtc'>, slots: readonly BlockWeekSlot[], sessions: readonly BlockSession[]): Map<number, BlockSession[]> {
+export function blockSessionsByWeek(b: Pick<TrainingBlock, 'startedAtUtc' | 'endedAtUtc'>, slots: readonly BlockWeekSlot[], sessions: readonly BlockSession[]): Map<number, BlockSession[]> {
   const startMs = toMs(b.startedAtUtc);
   const endMs = b.endedAtUtc === null ? Number.POSITIVE_INFINITY : toMs(b.endedAtUtc);
   const weekOfMonday = new Map(slots.flatMap((s) => (s.monday === null || !s.reached ? [] : [[s.monday, s.week] as const])));
@@ -282,7 +282,7 @@ export interface LiftInBlock {
 /** One lift's weeks in a block. */
 export function liftInBlock(b: TrainingBlock, exerciseId: string, sessions: readonly BlockSession[], nameOf: (id: string) => string): LiftInBlock {
   const slots = blockWeekSlots(b);
-  const byWeek = sessionsByWeek(b, slots, sessions);
+  const byWeek = blockSessionsByWeek(b, slots, sessions);
   const rows = [...byWeek.values()].flat().flatMap((s) => s.exercises.filter((e) => e.exerciseId === exerciseId && (e.measurement === undefined || e.measurement === 'reps')));
   const conventions = rows.flatMap((e) => [e.convention, ...e.sets.flatMap((x) => (x.load === null ? [] : [x.load.convention]))]);
   const equipmentKind = rows.find((e) => e.equipmentKind !== null)?.equipmentKind ?? null;

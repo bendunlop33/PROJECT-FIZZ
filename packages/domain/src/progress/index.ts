@@ -24,5 +24,6 @@ export * from './period-bar';
 export * from './training-period';
 export * from './block-lifts';
 export * from './block-history';
+export * from './block-review';
 export * from './plan-muscles';
 export * from './health-sessions';

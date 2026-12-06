@@ -214,6 +214,19 @@ export const ReviewProposalSchema = z.object({
 });
 export type ReviewProposal = z.infer<typeof ReviewProposalSchema>;
 
+/**
+ * (Ben, 7 Dec; training-blocks.md §2.5, stage 1) A block review's own state, Your data. The facts are never stored:
+ * they are worked out from the stored workouts and plan documents each time, so the recap stays readable after End,
+ * Replace, Undo or a restore. Only Ben's `How did it feel?` tap and what he did with the next-block proposal are kept.
+ */
+export const BlockReviewStateSchema = z.object({
+  /** `Too easy` / `About right` / `Too hard`; absent: not answered. */
+  feel: z.enum(['easy', 'right', 'hard']).optional(),
+  /** The next-block proposal (built-in rule): what Ben did. Absent: still open. `planId`: the plan Apply made. */
+  next: z.object({ status: z.enum(['applied', 'skipped', 'undone']), planId: IdSchema.optional(), opId: OperationIdSchema, atUtc: UtcTimestampSchema }).optional(),
+});
+export type BlockReviewState = z.infer<typeof BlockReviewStateSchema>;
+
 /** A training review (named apart from `@fizz/catalogue`'s entry `ReviewSchema`; review b3-data N2). */
 export const TrainingReviewSchema = RecordMetaSchema.extend({
   subject: ReviewSubjectSchema,
@@ -233,5 +246,7 @@ export const TrainingReviewSchema = RecordMetaSchema.extend({
    * and `NEW` until it. Absent: not seen.
    */
   seenAtUtc: UtcTimestampSchema.optional(),
+  /** (Block review, stage 1) Ben's feel tap and the next-block proposal's state. Absent: none (every other review). */
+  blockReview: BlockReviewStateSchema.optional(),
 }).refine((r) => (r.status === 'superseded') === (r.supersededById !== null), { message: 'Only a superseded review names its successor', path: ['supersededById'] });
 export type TrainingReview = z.infer<typeof TrainingReviewSchema>;

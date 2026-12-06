@@ -1,0 +1,237 @@
+import type { MuscleGroup } from '@fizz/schemas';
+
+import { formatNumber } from '../display';
+import {
+  blockDates,
+  blockSessionsByWeek,
+  blockWeekSlots,
+  liftInBlock,
+  type BlockSession,
+  type TrainingBlock,
+} from './block-history';
+import { BLOCK_LIFT_COPY, type BlockBestSet } from './block-lifts';
+import { addMuscleSets, PLAN_MUSCLE_GROUPS, type MuscleCreditInfo, type MuscleSetTotals } from './muscle-sets';
+
+/**
+ * (Ben, 7 Dec; docs/design/training-blocks.md §2.5 and §3.3, stage 1: no AI) The end-of-block recap's facts. Pure.
+ *
+ * Everything here is derived from the stored workouts and plan documents through the block views Progress already
+ * uses (`liftInBlock`, `blockWeekSlots`), so it reads the same on the day the block ends and months later, after
+ * End, Replace, Undo of End or a restore (Your data, rule 10). Nothing is stored but Ben's feel tap and what he did
+ * with the next-block proposal (`TrainingReview.blockReview`).
+ *
+ * Deload weeks (DL1–DL3, SF5, rule 9): their sessions count as sessions done and as the muscle sets of that week, but
+ * they never steer: a deload week's best set is never a lift's `done` or its end estimate, a pain-held or
+ * other-context workout is skipped as the block view skips it, and `Targets hit` leaves deload workouts out.
+ * Estimates read `est.` (rule 6). With no planned path in hand (a coach plan) the plan column is simply left out.
+ */
+
+export const BLOCK_REVIEW_COPY = {
+  title: 'Block review',
+  /** `Block 1 · 6 weeks`; stopped early: `Block 1 · 4 of 6 weeks`. */
+  head: (n: number, done: number, of: number | null) => (of === null || done >= of ? `Block ${String(n)} · ${String(done)} ${done === 1 ? 'week' : 'weeks'}` : `Block ${String(n)} · ${String(done)} of ${String(of)} weeks`),
+  sessions: (done: number, aim: number | null) => (aim === null ? `Sessions ${String(done)}` : `Sessions ${String(done)} of ${String(aim)}`),
+  targets: (hit: number, of: number) => `Targets hit ${String(hit)} of ${String(of)}`,
+  plan: 'Plan',
+  done: 'Done',
+  est: BLOCK_LIFT_COPY.est,
+  feelHead: 'How did it feel?',
+  feelOptions: [
+    { value: 'easy', label: 'Too easy' },
+    { value: 'right', label: 'About right' },
+    { value: 'hard', label: 'Too hard' },
+  ] as const,
+  workouts: 'Workouts',
+  setsPerWeek: 'Sets per week',
+  nextHead: 'Next block',
+  apply: 'Apply',
+  skip: 'Skip',
+  undo: 'Undo',
+  applied: 'Block started',
+  skipped: 'Skipped',
+  startNext: 'Start next block',
+  recap: 'Recap',
+  review: 'Review',
+  why: 'Built-in rule',
+  whyText: 'Same days and accessories. Each main lift starts from where you finished. Deload weeks and pain-held lifts do not steer it.',
+} as const;
+
+export type BlockFeel = 'easy' | 'right' | 'hard';
+
+/** A main lift's planned top set in the block's last build week (`pbAtWeek`); absent: no plan path to show. */
+export interface PlannedTop {
+  value: number;
+  unit: 'kg' | 'lb';
+  reps: number;
+}
+
+export interface BlockReviewInput {
+  block: TrainingBlock;
+  sessions: readonly BlockSession[];
+  nameOf: (exerciseId: string) => string;
+  tz: string;
+  /** By main lift: its planned top set in the last build week. */
+  planned?: ReadonlyMap<string, PlannedTop>;
+  /** By main lift: sessions that hit the target of those judged (`exerciseTargetHistory`, deload workouts left out). */
+  targets?: ReadonlyMap<string, { hit: number; of: number }>;
+  /** Per-workout `How did it feel?` answers of the block's workouts, by session. */
+  workoutFeels?: ReadonlyMap<string, 'easy' | 'good' | 'hard'>;
+  infoOf?: (exerciseId: string) => MuscleCreditInfo | null;
+}
+
+export type LiftMark = 'on' | 'below' | null;
+
+export interface BlockReviewLift {
+  exerciseId: string;
+  name: string;
+  /** `110 × 6`; null: no plan path. */
+  plan: string | null;
+  /** The last non-deload week's best set, `107.5 × 6`; null: not trained outside a deload. */
+  done: string | null;
+  /** `✓` (met the plan) or `▼` (under it); null: nothing to compare. */
+  mark: LiftMark;
+  /** `5 of 6`; null: none judged. */
+  targets: string | null;
+  /** `120 → 126 est.`; null where an estimate isn't meaningful. */
+  e1rm: string | null;
+  /** The load as it ended, for the next-block line (value in the lift's own unit); null: none. */
+  endLoad: { value: number; unit: 'kg' | 'lb' } | null;
+  line: string;
+}
+
+export interface BlockReviewMuscle {
+  group: MuscleGroup;
+  /** Average direct sets per counted (non-deload) week, one decimal at most. */
+  perWeek: number;
+}
+
+export interface BlockReviewFacts {
+  blockKey: string;
+  title: string;
+  dates: string;
+  weeksDone: number;
+  weeksOf: number | null;
+  /** The block stopped before its last week (End or Replace); the facts are those so far. */
+  partial: boolean;
+  sessionsDone: number;
+  sessionsAim: number | null;
+  sessionsLine: string;
+  lifts: BlockReviewLift[];
+  targetsHit: { hit: number; of: number } | null;
+  targetsLine: string | null;
+  /** `Easy 2 · Good 9 · Hard 3`; null: no workout answered. */
+  workoutFeel: { easy: number; good: number; hard: number; text: string } | null;
+  muscles: BlockReviewMuscle[];
+}
+
+const oneDecimal = (n: number): number => Math.round(n * 10) / 10;
+
+const setText = (value: number, reps: number): string => `${formatNumber(value)} × ${String(reps)}`;
+
+/** The recap's facts for one block. */
+export function blockReviewFacts(input: BlockReviewInput): BlockReviewFacts {
+  const { block: b, sessions, nameOf } = input;
+  const slots = blockWeekSlots(b);
+  const reachedBuild = slots.filter((s) => s.week > 0 && s.reached);
+  const weeksOf = b.answers?.weeks ?? null;
+  const weeksDone = b.week.done ? (weeksOf ?? reachedBuild.length) : reachedBuild.length;
+  const partial = !b.current && !b.week.done ? true : weeksOf !== null && weeksDone < weeksOf && !b.current;
+  const aim = b.answers === null ? null : b.answers.sessions * b.answers.weeks;
+
+  const lifts = b.mainLiftIds.map((id): BlockReviewLift => {
+    const l = liftInBlock(b, id, sessions, nameOf);
+    const planned = input.planned?.get(id) ?? null;
+    // The end of the lift: the last trained build week that isn't a deload or skipped (never steers).
+    const steering = [...l.progress.weeks].reverse().find((w) => w.week > 0 && !w.deload && w.skip !== true && w.best !== null);
+    const end: BlockBestSet | null = steering?.best ?? null;
+    const first = l.progress.first;
+    const plan = planned === null ? null : setText(planned.value, planned.reps);
+    const done = end === null ? null : setText(end.value, end.reps);
+    const comparable = planned !== null && end !== null && end.kind === 'load' && end.unit === planned.unit;
+    const mark: LiftMark = !comparable ? null : end.value >= planned.value ? 'on' : 'below';
+    const t = input.targets?.get(id);
+    const targets = t === undefined || t.of === 0 ? null : `${String(t.hit)} of ${String(t.of)}`;
+    const e1rm = first !== null && end !== null && first.kind === 'load' && first.e1rm !== null && end.e1rm !== null ? `${formatNumber(Math.round(first.e1rm))} → ${formatNumber(Math.round(end.e1rm))} ${BLOCK_REVIEW_COPY.est}` : null;
+    const tail = end === null ? '' : end.kind === 'load' ? ` ${end.unit}${end.convention === 'per_hand' ? ` ${BLOCK_LIFT_COPY.ea}` : ''}` : '';
+    const line = [l.name, plan === null ? null : `${BLOCK_REVIEW_COPY.plan} ${plan}`, done === null ? '—' : `done ${done}${tail}`].filter((x): x is string => x !== null).join(' · ');
+    return { exerciseId: id, name: l.name, plan, done, mark, targets, e1rm, endLoad: end !== null && end.kind === 'load' ? { value: end.value, unit: end.unit } : null, line };
+  });
+
+  const hit = lifts.reduce((n, l) => n + (input.targets?.get(l.exerciseId)?.hit ?? 0), 0);
+  const of = lifts.reduce((n, l) => n + (input.targets?.get(l.exerciseId)?.of ?? 0), 0);
+
+  // Feel counts: the block's own workouts (its window and weeks, deload included: how it felt is how it felt).
+  const inBlock = [...blockSessionsByWeek(b, slots, sessions).values()].flat();
+  const counts = { easy: 0, good: 0, hard: 0 };
+  for (const s of inBlock) {
+    const f = input.workoutFeels?.get(s.sessionId);
+    if (f !== undefined) counts[f] += 1;
+  }
+  const answered = counts.easy + counts.good + counts.hard;
+
+  const muscles = muscleWeekly(b, slots, sessions, input.infoOf);
+
+  return {
+    blockKey: b.key,
+    title: BLOCK_REVIEW_COPY.head(b.n, weeksDone, weeksOf),
+    dates: blockDates(b, input.tz),
+    weeksDone,
+    weeksOf,
+    partial,
+    sessionsDone: b.sessionsDone,
+    sessionsAim: aim,
+    sessionsLine: BLOCK_REVIEW_COPY.sessions(b.sessionsDone, aim),
+    lifts,
+    targetsHit: of === 0 ? null : { hit, of },
+    targetsLine: of === 0 ? null : BLOCK_REVIEW_COPY.targets(hit, of),
+    workoutFeel: answered === 0 ? null : { ...counts, text: [`Easy ${String(counts.easy)}`, `Good ${String(counts.good)}`, `Hard ${String(counts.hard)}`].join(' · ') },
+    muscles,
+  };
+}
+
+/** Weekly direct sets per muscle: the average over the counted (reached, non-deload, trained) weeks. */
+function muscleWeekly(b: TrainingBlock, slots: ReturnType<typeof blockWeekSlots>, sessions: readonly BlockSession[], infoOf: BlockReviewInput['infoOf']): BlockReviewMuscle[] {
+  if (infoOf === undefined) return [];
+  const byWeek = blockSessionsByWeek(b, slots, sessions);
+  const weeks = slots.filter((s) => s.week > 0 && s.reached && !s.deload && (byWeek.get(s.week)?.length ?? 0) > 0);
+  if (weeks.length === 0) return [];
+  const total: MuscleSetTotals = new Map();
+  for (const w of weeks) {
+    for (const s of byWeek.get(w.week) ?? []) {
+      for (const e of s.exercises) addMuscleSets(total, infoOf(e.exerciseId), e.sets.filter((x) => x.setType !== 'warmup' && x.reps !== null && x.reps > 0).length);
+    }
+  }
+  return PLAN_MUSCLE_GROUPS.flatMap((g) => {
+    const t = total.get(g);
+    return t === undefined || t.direct <= 0 ? [] : [{ group: g, perWeek: oneDecimal(t.direct / weeks.length) }];
+  });
+}
+
+// ---------------------------------------------------------------------------
+// The next block (built-in rule)
+
+export interface NextBlockRow {
+  exerciseId: string;
+  name: string;
+  /** Where he finished (the top set's load); null: nothing trained. */
+  from: number | null;
+  /** The next block's week-1 top set, from the builder's own rule. */
+  to: number;
+  unit: 'kg' | 'lb';
+}
+
+/** `Bench 107.5 → 115` (`Bench 107.5` when it holds; no `from`: just the start). */
+export function nextBlockRowText(r: Pick<NextBlockRow, 'name' | 'from' | 'to'>): string {
+  if (r.from === null || r.from === r.to) return `${r.name} ${formatNumber(r.to)}`;
+  return `${r.name} ${formatNumber(r.from)} → ${formatNumber(r.to)}`;
+}
+
+/** `6 weeks · Bench 107.5 → 115 · Squat 125 → 135`. */
+export function nextBlockText(weeks: number, rows: readonly NextBlockRow[]): string {
+  return [`${String(weeks)} weeks`, ...rows.map(nextBlockRowText)].join(' · ');
+}
+
+/** Whether a stored recap's next-block proposal can still be answered (open, or undone and open again). */
+export function nextBlockOpen(status: 'applied' | 'skipped' | 'undone' | undefined): boolean {
+  return status === undefined || status === 'undone';
+}
