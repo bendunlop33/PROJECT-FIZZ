@@ -1,10 +1,91 @@
 # Plan builder B: one page, answers as rows
 
-Status: **Spec for Ben's decision of 7 Dec 2026** (CHANGELOG 2026-12-07: "Plan builder: option B"). Nothing built, nothing committed. Prototype: [prototypes/plan-builder-onepage-7dec.html](prototypes/plan-builder-onepage-7dec.html) (390 pt frame, Direction D tokens, opens on the new design, all values are labelled example data; minutes and splits come from a toy table in the page, not the engine).
+Status: **v2 visual redesign, 7 Dec 2026, for Ben's review.** Structure (option B, CHANGELOG 2026-12-07) is unchanged; the look is redrawn from the real app's screens (§0). Nothing built, nothing committed. Prototype v2: [prototypes/plan-builder-onepage-v2-7dec.html](prototypes/plan-builder-onepage-v2-7dec.html) (390 pt frame, Direction D dark tokens from `tokens.ts`, all values labelled example data, a `Compare with Library` view). The v1 prototype [prototypes/plan-builder-onepage-7dec.html](prototypes/plan-builder-onepage-7dec.html) is kept only for the diff.
 
 Chosen from [options-7dec.md](options-7dec.md) §4 (option B). Size **L**; sliced in §8. Tokens and components: [design-system.md](design-system.md) (Direction D values as in `apps/mobile/src/theme/tokens.ts`).
 
 > Ben, 22 Oct: "the plan should be built around goals etc." · 7 Dec: option B.
+
+## 0. v2: what changed and why (7 Dec)
+
+Ben liked the idea (answers as rows, the built week underneath) and not the design. Two comments, one earlier remark, and what each caused:
+
+| Ben said | Cause in v1 | v2 change |
+|---|---|---|
+| (1) On `✓ Accept` / `✕ Reject` under `− Face pull`: "I don't understand what this is. Why is it standing out so much and bigger than everything else." | A two-segment control, 44 pt tall with filled segments and text, sat under the line and looked like the primary action. Nothing else on the page had a button that size except `Apply`. | **Change line = one 44 pt row of the day list**: the change in 16 pt text (`− Face pull`), then a bare tick and a bare cross (icon buttons, 44 x 44 hit area, 16 pt glyph, no fill, no border). The chosen one gets a small `bg.raised` disc. Same weight as the `⋯` button on a Library day row. It is never a button with a label. `Accept all` / `Reject all` become two underlined text links under the list (the `TextButton` look). Only `Apply plan` / `Apply changes` is a filled pill. VoiceOver keeps the words: `Accept change: − Face pull`. |
+| (2) On the day cards: "This is all quite jumbled up and not clear and clean." Earlier: "looks different to the rest of the app". | Each day was a card with name, minutes, exercise count, three text values and three bars: five ideas per row. Rounded boxes inside a rounded box. Muscle bars repeated on every day. Spacing and sizes were invented in the mockup. | **The week is Library › Plan's flat day list**, same `DayRow`: mark, name, one grey line, date or minutes, chevron, 60 pt, hairline divider, on the canvas (no card). No bars, no counts on a day. Muscles are one line under the week (`Muscles · Biceps low ›`, as Library's `PlanMusclesLine`) and it opens the existing Muscles page. Answers use the `ChangePlanSheet` row (title, grey value, chevron) in one `Group`. Sheets are `BottomCard`. All text is the app's type tokens, nothing under 16 pt except the section label (13 pt, the design system's one exemption). |
+| Liked the icons in the mockups, the real app lacks them | The v1 mockup invented icons. The tab bar is text-only (Direction D). | **Only icons the app already uses** (`apps/mobile/src/ui/Icon.tsx` names in use): `chevron.right`, `checkmark`, `xmark`, `wifi.slash`, `nosign`, `sparkles`, `exclamationmark.triangle`. No new icon is needed. Proposals if Ben wants more, none used: `calendar` is already used on coach cards (could mark the Days row); `scope` / `target` for Goal and `timer` for Length would be new. Recommendation: add none. Icons stay where they carry state (warning, offline, AI off, the tick and cross, the coach row). |
+
+Other v2 simplifications that follow from the same rule (one idea per row, minimal copy):
+
+- **Bottom bar is only the button.** The `4 days · ~230 min` / `Starts Mon 14 Dec` line is gone: the week's own header already says `4 days · ~220 min` (running: `2 of 2 accepted`).
+- **`Apply to` is one row** (`Apply to` / `This week onwards ›`, opens an action sheet with the three scopes) at the end of the answers group, not a row of three chips.
+- **The coach box is a row**, not a text field (`✦ Ask coach ›`, same as `ChangePlanSheet`). It opens the existing coach sheet with the plan as context (what §4.8 already said it did). No keyboard on this page, so the primary button never needs to dodge one.
+- **Status is one line under the title** (`StatusLine` pattern: icon + words), not a chip in the top bar: `Offline · Not reviewed`, `AI off · Not reviewed`, or the stale warning with `Refresh`.
+- **The muscle opens the existing page, not a new sheet** (was §2.1 / §4.3). See open question 1.
+- **Week strip** is Library's `WeekStrip`, shown on a running plan only, between the answers and the week.
+- **Done days are locked the way Library shows them**: green check, date, no chevron, no change line is editable except a `next week` line (rule 2 unchanged).
+
+Unchanged: all five answers and what each sheet holds (§2.1), the states' behaviour (§3), the rules, data, slices (§8), reuse map (§6) and risks. Edits to those sections are marked inline `v2`.
+
+### 0.1 Reuse map: v2 screen part to real component
+
+| v2 part | Real component (exact reuse) |
+|---|---|
+| Screen shell, 20 pt margin, 20 pt gaps, pinned bar | `Screen` with `footer` (`BottomBar`, canvas, no rule) |
+| `Close` | `TextButton` tone secondary |
+| Title | `AppText` `title1` (30/36) |
+| Answer rows and `Apply to` | `Group` + the `row()` of `ChangePlanSheet` (52 pt min, body title, callout grey value, `chevron.right` 14 pt `text.tertiary`) |
+| Status line | `StatusLine` (`wifi.slash` / `nosign` / `exclamationmark.triangle`) + `TextButton` `Refresh` |
+| `YOUR WEEK` and its right-hand text | `Eyebrow` + callout `text.secondary` (Library's `listTitle` / `listMeta`, 36 pt header) |
+| Day rows | `YourPlanBlock.DayRow` and `Mark` (60 pt, 24 pt mark, `Next` tag, callout grey sub line, trailing callout) minus the swipe and `⋯` (not needed here) |
+| Change line | new small `ChangeLine` using `AppText` callout + two 44 pt `Pressable` icon buttons (`Icon` `checkmark`, `xmark`); the nearest existing pattern is `TweakRow`'s `TextButton` beside a title |
+| `Accept all` / `Reject all` | two `TextButton` tone secondary |
+| Muscles line | `PlanMusclesLine` (44 pt, callout grey, chevron) |
+| Week strip | `WeekStrip` (week labels there are 12 pt; the prototype draws them at 16 pt to hold the floor, recommend the component is raised too) |
+| Coach row | `ChangePlanSheet` Ask-the-coach row (`sparkles`); disabled: `nosign` and `Ask coach · AI off` |
+| Sheets | `BottomCard` (title2, callout result line, `Chip` size `min` choices, footer `TextButton` `Done`) |
+| `Apply plan` / `Apply changes` / `Refresh` | `PrimaryButton` (60 pt pill), the only one on the screen |
+| Check your lifts | existing page; `Continue` is the `PrimaryButton` |
+
+### 0.2 Side by side: Library › Plan (real) and the builder (new)
+
+Both are on the canvas, 20 pt margin, with the same four parts in the same order. The builder swaps the header card for a title and the answers group, and drops `Edit plan` for `Apply changes`. Open the prototype's `Compare with Library` button to see the two at 390 pt.
+
+```
+LIBRARY > PLAN (real, YourPlanBlock)        BUILDER (new, running plan)
+┌───────────────────────────────┐          ┌───────────────────────────────┐
+│                               │          │ Close                         │
+│ ┌───────────────────────────┐ │          │ Edit plan                     │
+│ │ Muscle · 6 weeks       ⋯  │ │          │ ┌───────────────────────────┐ │
+│ │ Week 3 of 6 · ends Sun 6D │ │          │ │ Goal                      │ │
+│ │ ▇▇ ▇▇ ▇▇ ▁▁ ▁▁ ┄┄         │ │          │ │ Balanced · Standard     › │ │
+│ │ 4 days/wk │ ~55 min │ Std │ │          │ │ Days                      │ │
+│ │ Muscles · Biceps low    › │ │          │ │ Mon Tue Thu Sat · U/L   › │ │
+│ └───────────────────────────┘ │          │ │ Length / Block / Prefs  › │ │
+│                               │          │ │ Apply to                  │ │
+│ THIS WEEK            2 of 4   │          │ │ This week onwards       › │ │
+│ ✓ Upper A                     │          │ └───────────────────────────┘ │
+│   Mon · Bench press, Row      │          │ ▇▇ ▇▇ ▇▇ ▁▁ ▁▁ ┄┄  (week strip) │
+│                  Mon 30 Nov   │          │                               │
+│ ✓ Lower A                     │          │ YOUR WEEK     2 of 2 accepted │
+│   Tue · Squat, RDL  Tue 1 Dec │          │ ✓ Upper A       Mon 30 Nov    │
+│ ② Upper B  NEXT               │          │ ✓ Lower A        Tue 1 Dec    │
+│   Thu · OHP, Pulldown ~58 min›│          │     Calf raise 3 → 4          │
+│ ○ Lower B                     │          │     next week        ✓  ✕     │
+│   Sat · Deadlift   ~52 min  › │          │ ② Upper B  NEXT   ~58 min   › │
+│                               │          │     − Face pull      ✓  ✕     │
+│ ┌───────────────────────────┐ │          │ ○ Lower B         ~52 min   › │
+│ │        Edit plan          │ │          │ Accept all   Reject all       │
+│ └───────────────────────────┘ │          │ Muscles · Biceps low        › │
+│   (outline pill)              │          │ ┌───────────────────────────┐ │
+│                               │          │ │ ✦ Ask coach             › │ │
+└───────────────────────────────┘          │ └───────────────────────────┘ │
+                                           │ [        Apply changes      ] │
+                                           └───────────────────────────────┘
+```
+
+What is deliberately the same: the day row (mark, name, grey line, date or minutes), the `Next` tag, the week strip, the muscles line, the grouped rows with chevrons, text sizes and dividers. What differs, and only because the job differs: answer rows instead of the header card; tick and cross under changed days; one filled button.
 
 ## 1. Purpose
 
@@ -36,7 +117,64 @@ Answers are five rows. Each row shows its answer in one line and opens a small s
 
 Not touched: Library's `Change plan` sheet keeps its rows; its `Days and time` and `Goal` rows open this page with the matching sheet already open (`openPlanChange(planId, 'week' | 'goals')` already exists). `A day's exercises` and the duplicate route it makes to the day editor are left as they are (not part of option B).
 
-## 2. Layout
+## 2. Layout (v2)
+
+Top to bottom, iPhone 390 pt wide, 20 pt side margins, dark (Direction D is dark only). Built from the §0.1 components.
+
+1. `Close` (text link, left). Title `Plan` or `Edit plan`.
+2. **Status line** (only when true): `Offline · Not reviewed` (`wifi.slash`), `AI off · Not reviewed` (`nosign`), or `Out of date. Nothing changed.` + `Refresh` (`exclamationmark.triangle`, `status.warning`). Offline wins over AI off; stale can sit above either.
+3. **Answers group:** `Goal`, `Days`, `Length`, `Block`, `Preferences` (value under each, e.g. `4 days · Upper / Lower · any days`); `Lifts` / `1 to check` with a warning triangle only when a lift needs checking; running plan: `Apply to` / `This week onwards`.
+4. **Week strip** (running plan only).
+5. **YOUR WEEK** header, right text `4 days · ~220 min` (new), `2 of 2 accepted` (running with changes) or `Updating`.
+6. **Day list**, flat, as Library. Rest days are not listed (Library does not list them; a Set days plan shows the weekday in the grey line). A change is a line under its day (below).
+7. `Accept all` · `Reject all` (running with changes).
+8. **`Muscles · Biceps low ›`** (or `Muscles · all in range ›`).
+9. **Coach row** `✦ Ask coach ›`.
+10. **Bottom bar:** the one `PrimaryButton`.
+
+```
+┌──────────────────────────────────────┐
+│ Close                                │
+│ Plan                                 │
+│ ⚠ Offline · Not reviewed             │   only when true
+│ ┌──────────────────────────────────┐ │
+│ │ Goal                             │ │
+│ │ Balanced · Standard            › │ │
+│ │ Days                             │ │
+│ │ 4 days · Upper / Lower · any…  › │ │
+│ │ Length / Block / Preferences   › │ │
+│ │ ⚠ Lifts   1 to check           › │ │   only when true
+│ └──────────────────────────────────┘ │
+│ YOUR WEEK            4 days · ~220 min│
+│ ○ Upper A                            │
+│   Day 1 · Bench press, Row ~55 min › │
+│ ──────────────────────────────────── │
+│ ○ Lower A                            │
+│   Day 2 · Squat, RDL       ~55 min › │
+│ …                                    │
+│ Muscles · Biceps low               › │
+│ ┌──────────────────────────────────┐ │
+│ │ ✦ Ask coach                    › │ │
+│ └──────────────────────────────────┘ │
+│ [            Apply plan             ]│
+└──────────────────────────────────────┘
+```
+
+A change under its day (running plan; the line lines up with the day's name, 36 pt in):
+
+```
+ ② Upper B  NEXT                ~58 min ›
+     − Face pull                  ✓   ✕      accepted: ✓ has a small disc
+ ✓ Lower A                    Tue 1 Dec
+     Calf raise 3 → 4 next week   ✓   ✕
+ Accept all   Reject all                     (text links)
+```
+
+A rejected line is struck through and grey with the ✕ disc. Tick and cross are 44 x 44 hit areas with a 16 pt glyph and no border; nothing about them is larger than a day row's chevron area.
+
+Everything below in this section up to §2.1 is the **v1 layout, superseded**, kept for the diff.
+
+### 2.0 v1 layout (superseded)
 
 Top to bottom, iPhone 390 pt wide, 20 pt side margins, dark default.
 
@@ -138,6 +276,18 @@ Unchanged page, shown first only when `session.needsCheck` is true. Its primary 
 | **Applied** | Today with toast `Plan applied · Undo` (new) or `Plan updated · This week onwards · Undo` (running). Existing 4 s Undo toast. | Undo → previous setup exactly (`undo` / `undoEdit`), refused if changed since |
 | **Discard?** | `Close` on a running plan whose answers differ from the plan: sheet `Discard changes?` `Discard` (destructive) / `Keep editing`. New plan: closes (the draft is saved). | |
 
+### 3.1a v2 states as drawn (prototype buttons in brackets)
+
+| State | What differs from the plain page |
+|---|---|
+| **New plan** [New plan] | Five answers (+ `Lifts` row if needed), week of `~min` rows, `Muscles` line, coach row, `Apply plan`. |
+| **Running, 2 proposed changes** [Running plan] | `Edit plan`, `Apply to` row, week strip, `2 of 2 accepted`, tick / cross lines under `Upper B` (`− Face pull`) and the done `Lower A` (`Calf raise 3 → 4 next week`), `Accept all` / `Reject all`, `Apply changes` (disabled at 0 accepted). Done days: green check, date, no chevron. |
+| **Check lifts** [Check lifts] | The existing page: `Check your lifts`, each lift with `est.` load, `Still right` / `Edit`, `Continue`. The page's `Lifts` row returns here. |
+| **Offline** [Offline] | Status line `Offline · Not reviewed`; coach row greyed `Ask coach · Offline` with `nosign`, no chevron. Everything else works. |
+| **AI off** [AI off] | Status line `AI off · Not reviewed`; coach row `Ask coach · AI off`. |
+| **Stale** [Stale] | Warning line `Out of date. Nothing changed.` + `Refresh`; the primary button also reads `Refresh`. |
+| **Updating** [Updating] | The week stays, dimmed to 60 %, header right text `Updating`; taps never blocked. |
+
 ### 3.2 Answer rows and sheets
 
 Row states: default; ✦ is not shown on the row (kept to the sheet). A row whose answer produced a warning shows the warning icon before its value (`Days`: `Pick 2 days or more`). A row never greys out.
@@ -165,17 +315,19 @@ Rebalance is not offered inside the builder (the builder itself is the rebuild).
 
 1. **Row tap** opens its sheet. **Sheet controls** apply live; `Done` or swipe-down closes. A control change is one tap, one redraw.
 2. **Day row tap** opens the day sheet: exercises with sets × reps and loads, each load labelled `target`; a load from a similar lift or an entered set also carries `est.` (rule 6, `row.est`). Main lift bold. Actions: `Open in builder ›` (today's rule; carries the day's template). Done days: `Done`, read-only.
-3. **Muscles line tap** opens the Muscles sheet (ten bars, text values, `Why?`), read-only in the builder.
-4. **Accept / Reject** are a two-segment control (44 pt each, `aria-pressed`), per line; the bottom line and the muscles line update. No Undo needed (nothing written); Apply has Undo.
+3. **Muscles line tap** (v2) opens the existing Plan › Muscles page for the built week (ten bars, `Why?`), read-only in the builder. See open question 1.
+4. **Tick / cross** (v2) are two bare icon buttons per line (44 x 44, `aria-pressed`); the chosen one has a small disc, a rejected line is struck through. The header text (`2 of 2 accepted`) and the muscles line update. No Undo needed (nothing written); Apply has Undo. `Apply to` opens an action sheet with the three scopes.
 5. **Scope** (`This week onwards` default, `From week N`, `Only week N`): N follows the week strip's selection; choosing a strip week changes the labels.
 6. **Apply plan** = `planBuilder.save` (open plan, op ID) then `planBuilder.apply` (op ID, `mode: 'replace'`), run in one tap. **Apply changes** = `applyEdit` (one versioned, idempotent write). A double tap replays the same op ID. Undo is the toast's, 4 s, as built.
 7. **Draft save (new plan).** Each sheet's `Done` calls `save` with an op ID derived from the answers (`deriveId(stableStringify(answers))`), so a force-close keeps the page via `lastDraft` / `Continue last draft`. No save while a sheet is open and none for a build that did not change the days.
-8. **Coach box.** In S4 it sends the words to the existing coach sheet with the plan as context (the route `Change plan › Ask the coach` already uses). It never applies anything: the coach's change comes back as a proposal (rule 3). An in-page "answers patch" tool does not exist yet (see §9).
+8. **Coach row (v2: a row, not a text field).** In S4 it opens the coach sheet (focused) with the plan as context. Before, it sent the words to the existing coach sheet with the plan as context (the route `Change plan › Ask the coach` already uses). It never applies anything: the coach's change comes back as a proposal (rule 3). An in-page "answers patch" tool does not exist yet (see §9).
 9. **Keyboard.** Only the coach box and `Other` (session length, custom days) use the keyboard. The primary button stays above it. `Done` on the keyboard bar closes it and keeps what was typed, logging nothing.
 10. **Voice.** No in-app voice command on this page (voice.md covers workouts). The keyboard's dictation key works in the coach box. VoiceOver: each row reads `Goal, Balanced, Standard. Opens a sheet`; each day row reads its minutes and muscles in words; Accept / Reject are one segmented control per line; the status chip is read first.
 11. **Undo paths:** Apply plan / Apply changes (toast). A sheet edit is undone by changing it back (no destructive step).
 
 ## 5. Copy
+
+**v2 changes to the table below:** no `Starts Mon 14 Dec`, `N days · ~M min` or `From this week` in a bottom line (they are gone; the week header carries the numbers). `✓ Accept` / `✕ Reject` become glyphs only, with VoiceOver names `Accept change: …` / `Reject change: …`; `Accept all` / `Reject all` stay as words. New: `Apply to` / `This week onwards` row; `✦ Ask coach`; status lines `Offline · Not reviewed`, `AI off · Not reviewed`. `Muscles` opens the existing page. Everything shown is a target or an estimate (`~` minutes, `est.` loads) until applied.
 
 Values are targets or estimates until applied; the page never shows an actual result.
 
@@ -228,7 +380,10 @@ Labels: minutes per day and per week are estimates (`~`); session length and set
 9. Stale: after the plan changes elsewhere, `Apply changes` shows `Out of date. Nothing changed.` and writes nothing; `Refresh` re-reads.
 10. `Apply plan` writes the draft then applies; killing the app between them leaves `Continue last draft`, never a half-applied plan.
 11. Check your lifts appears first only when `needsCheck`; `Continue` opens the page; a later answer that creates a need adds the `Lifts` row without blocking Apply.
-12. Keyboard: focusing the coach box keeps `Apply plan` visible above the keyboard; the bottom line collapses.
+12. Keyboard: the only text entry is `Other` inside a sheet; `Apply plan` stays visible above it (v2: the coach is a row, so the page has no keyboard).
+16. (v2) Day rows have the Library `DayRow` height (60 pt), mark, name, one grey line, trailing text; no bar, count or muscle name appears on a day. Put the builder and Library › Plan side by side: type sizes, row heights, dividers and margins match.
+17. (v2) A change line's tick and cross are 44 x 44, glyph 16 pt, unfilled; no control on the page except the primary button has a filled pill or a visible border; only one filled button is on screen.
+18. (v2) Only the SF Symbols named in §0 appear; no tab or nav icon is added.
 13. Targets: every row, chip, Accept / Reject segment and Done is at least 44 pt; body text is at least 16 pt (the tracked-caps section labels are the design system's one 13 pt exemption); at the largest Dynamic Type size rows wrap, bars hide and the text values remain.
 14. Status is never colour alone: warnings carry the triangle and words; Accept / Reject carry ✓ / ✕ and words; bars carry numbers.
 15. Both themes render from tokens (light values are unreviewed for contrast, as in the 7 Dec caveat).
