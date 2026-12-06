@@ -91,7 +91,7 @@ import { setRowCaption } from '../../workout/notes';
 import { whyPanelReducer, type WhyEvent, type WhyPanel } from '../../workout/target-why';
 import { AX_FONT_SCALE } from '../../workout/screen-rules';
 import { createDraftSaver } from '../../workout/draft-saver';
-import { cellEditReducer, cellKeypadBar, correctionPatch, keypadCommitKey, doneRowEditing, editsInPlace, keypadNextAction, mergeCorrection, openCellTap, openRowEditing, selectRowFlow, workoutMenu, workoutViewOf, type CellEdit, type CellEditEvent, type CellField, type KeypadNextAction, type RowTap } from '../../workout/table';
+import { cellEditReducer, cellKeypadBar, correctionPatch, keypadCommitKey, focusKeypadPrimary, doneRowEditing, editsInPlace, keypadNextAction, mergeCorrection, openCellTap, openRowEditing, selectRowFlow, workoutMenu, workoutViewOf, type CellEdit, type CellEditEvent, type CellField, type KeypadNextAction, type RowTap } from '../../workout/table';
 import { bottomChrome, buildRounds, clockText, lastLogMs, offRoundPill, overTimeText, overviewRows, overviewTitle, positionKey, queueSelect, resetsPick, roundPrimary, roundStrip, SELECT_IDLE, selectLanded, selectOnShow, setClockMs, setClockStartMs, shownRoundIndex, stepRound, timerRoundIndex, upNextText, whyView, type SelectQueue } from '../../workout/rounds';
 import { CorrectionEditor, EmptyRoundPage, OpenSetRow, RestBar, RoundPage, RoundStrip, SetClockBar } from './WorkoutTable';
 import { WorkoutRoundsSheet, WhySheet } from './RoundSheets';
@@ -2978,6 +2978,9 @@ export function WorkoutScreen() {
           : roundStep.kind === 'next_round'
             ? { label: roundStep.label, onPress: () => { goToRound(roundStep.index); } }
             : primary;
+  // (Ben, 6 Dec) Focus view: with the keyboard up the primary reads `Done` (closes it, keeps the typed value); Log is back after.
+  const kbPrimary = focusKeypadPrimary({ tableMode, keypadOpen });
+  const barPrimaryShown = kbPrimary === null ? barPrimary : { label: kbPrimary.label, onPress: () => { Keyboard.dismiss(); closeCellEditors(); } };
   // §1.5: the SET clock counts up from the rest's end or the last log; frozen while paused.
   const setClockStart = setClockStartMs({ rest, lastLogMs: lastLogMs(loaded.aggregate.sets), startedAtMs: toMs(session.startedAt.utc) });
   const setClock = clockText(setClockMs({ startMs: setClockStart, nowMs: now, pausedMs: pausedMsWithin(loaded.aggregate, setClockStart, now, now) }));
@@ -3121,8 +3124,8 @@ export function WorkoutScreen() {
           }),
         })
       : null;
-  // (Ben, 27 Oct; redesign §E1) The keypad bar's last key: `Log ✓` on the open row, `Done` on a done row's correction.
-  const keypadCommit = keypadCommitKey({ row: barCell?.row ?? 'done', logLabel: focus?.logLabel ?? null, canLog: focus !== null && !busy && !guard && !switchBlocksLog, missing: focus?.missing ?? null });
+  // (Ben, 6 Dec) The keypad bar's last key is `Done` on the open row and a done row's correction alike: closes, logs nothing.
+  const keypadCommit = keypadCommitKey();
   // (Ben, 26 Oct) The keypad bar's `RIR` key: the set being typed in (the open row, or a done row's correction).
   const barSetId = barCell === null ? null : barCell.row === 'open' ? (focus?.setId ?? null) : (doneEdit?.setId ?? null);
   const barRirSetId = barSetId !== null && rirItem(barSetId).length > 0 ? barSetId : null;
@@ -3492,7 +3495,7 @@ export function WorkoutScreen() {
           <SetClockBar text={setClock} paused={view.paused} slim={keypadOpen} />
         ) : null}
         {/* v3 §1.6: the shared coach ask bar (✦ + on-device mic) + Log; the coach sheet shows its own honest status. On the keypad, or with the cell bar under it: no home-indicator room (0.2; the cell bar takes it). */}
-        {chrome.actionBar ? <ActionBar talk={<CoachAskBar icons page="active" reach={coachReach} speech={speech} onOpen={openCoach} />} primary={barPrimary} guard={guard || switchBlocksLog} keypadOpen={keypadOpen || cellBar !== null} /> : null}
+        {chrome.actionBar ? <ActionBar talk={<CoachAskBar icons page="active" reach={coachReach} speech={speech} onOpen={openCoach} />} primary={barPrimaryShown} guard={guard || switchBlocksLog} keypadOpen={keypadOpen || cellBar !== null} /> : null}
         {/* Ben, 20 Oct: the cell is the field; its − / +, Next › and Done sit on the keypad, under Log. */}
         {cellBar !== null ? (
           <CellKeypadBarView
@@ -3517,14 +3520,8 @@ export function WorkoutScreen() {
             commit={{
               ...keypadCommit,
               onPress: () => {
-                if (keypadCommit.kind === 'close') {
-                  Keyboard.dismiss();
-                  closeCellEditors();
-                  return;
-                }
-                // (Ben, 27 Oct) `Log ✓` logs the set being typed in, as Log does (it closes the pad first).
+                Keyboard.dismiss();
                 closeCellEditors();
-                void log();
               },
             }}
           />

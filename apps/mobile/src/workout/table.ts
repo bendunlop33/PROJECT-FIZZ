@@ -410,19 +410,24 @@ export function cellKeypadBar(p: { field: CellField | null; fields: CellFields |
 }
 
 /**
- * (Ben, 27 Oct; redesign §E1) The keypad bar's last key. Typing in the open row: `Log ✓` logs that set (VoiceOver
- * reads what it logs, `Log 26 kg each × 8`), off while the set can't be logged yet (a missing value; the hint names
- * it). A done row's correction: `Done` saves the correction and closes the pad (a logged set is never logged again).
+ * The keypad bar's last key, open row or done row's correction alike: `Done` closes the keypad and keeps what was
+ * typed (saved to the set's target, or the correction saved); nothing is logged and it is never disabled. Logging is
+ * one tap away once the keypad is closed (Log in the action bar).
+ * Ben asked 6 Dec; reverses the 27 Oct `Log ✓` key on the open row (redesign §E1).
  */
-export type KeypadCommitKey =
-  | { kind: 'log'; label: 'Log ✓'; accessibilityLabel: string; enabled: boolean; hint: string | null }
-  | { kind: 'close'; label: 'Done'; accessibilityLabel: 'Done'; enabled: true; hint: null };
+export type KeypadCommitKey = { kind: 'close'; label: 'Done'; accessibilityLabel: 'Done'; enabled: true; hint: null };
 
-export function keypadCommitKey(p: { row: 'open' | 'done'; logLabel: string | null; canLog: boolean; missing?: 'load' | 'reps' | 'time' | 'distance' | null }): KeypadCommitKey {
-  if (p.row === 'done') return { kind: 'close', label: 'Done', accessibilityLabel: 'Done', enabled: true, hint: null };
-  const enabled = p.logLabel !== null && p.canLog;
-  const hint = enabled || p.logLabel !== null ? null : `Enter ${p.missing ?? 'reps'}`;
-  return { kind: 'log', label: 'Log ✓', accessibilityLabel: p.logLabel ?? 'Log set', enabled, hint };
+export function keypadCommitKey(): KeypadCommitKey {
+  return { kind: 'close', label: 'Done', accessibilityLabel: 'Done', enabled: true, hint: null };
+}
+
+/**
+ * The Focus view's primary button while a number field is being edited (Ben, 6 Dec): `Done` closes the keyboard and
+ * keeps the typed value; once it is closed the normal primary (`Log ...`) is back. Table view has no action bar
+ * under the keypad (its own Done key is `keypadCommitKey`), so it is left alone.
+ */
+export function focusKeypadPrimary(p: { tableMode: boolean; keypadOpen: boolean }): { label: 'Done' } | null {
+  return !p.tableMode && p.keypadOpen ? { label: 'Done' } : null;
 }
 
 /**

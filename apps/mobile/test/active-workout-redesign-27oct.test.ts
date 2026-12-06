@@ -3,36 +3,36 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { keypadCommitKey, workoutMenu } from '../src/workout/table';
+import { focusKeypadPrimary, keypadCommitKey, workoutMenu } from '../src/workout/table';
 
 /**
- * (Ben, 27 Oct; redesign-27oct.md §E1) The active workout: `Log ✓` on the keypad replaces Done, Finish is always in
+ * (Ben, 27 Oct; redesign-27oct.md §E1) The active workout: the keypad's last key is Done (6 Dec; was `Log ✓`), Finish is always in
  * the top bar (its sheet: the sets done, Finish, Keep going, Discard), and an empty workout uses the same table.
  */
 
 const read = (f: string) => readFileSync(join(import.meta.dirname, '..', 'src', f), 'utf8');
 const flat = (s: string) => s.replace(/\s+/g, ' ');
 
-describe('keypad: Log ✓ replaces Done', () => {
-  it('typing in the open row: `Log ✓`, read as what it logs; off with a hint while a value is missing or Log can’t run', () => {
-    expect(keypadCommitKey({ row: 'open', logLabel: 'Log 26 kg each × 8', canLog: true })).toEqual({ kind: 'log', label: 'Log ✓', accessibilityLabel: 'Log 26 kg each × 8', enabled: true, hint: null });
-    expect(keypadCommitKey({ row: 'open', logLabel: null, canLog: true, missing: 'reps' })).toMatchObject({ kind: 'log', enabled: false, hint: 'Enter reps' });
-    expect(keypadCommitKey({ row: 'open', logLabel: null, canLog: true, missing: 'load' })).toMatchObject({ hint: 'Enter load' });
-    // Busy, a guard or a gym switch in the way: off, no hint (the reason shows where it always has).
-    expect(keypadCommitKey({ row: 'open', logLabel: 'Log 100 kg × 5', canLog: false })).toMatchObject({ kind: 'log', enabled: false, hint: null });
+describe('keypad: the last key is Done (Ben, 6 Dec; reverses the 27 Oct `Log ✓`)', () => {
+  const done = { kind: 'close', label: 'Done', accessibilityLabel: 'Done', enabled: true, hint: null };
+
+  it('the open row and a done row’s correction share an always-enabled `Done`; nothing is logged', () => {
+    expect(keypadCommitKey()).toEqual(done);
   });
 
-  it('a done row’s correction is never logged again: `Done` saves it and closes the pad (rule 2: Ben’s own edit)', () => {
-    expect(keypadCommitKey({ row: 'done', logLabel: 'Log 100 kg × 5', canLog: true })).toEqual({ kind: 'close', label: 'Done', accessibilityLabel: 'Done', enabled: true, hint: null });
+  it('Focus view: the primary reads `Done` while the keyboard is up, the normal primary otherwise; Table is left alone', () => {
+    expect(focusKeypadPrimary({ tableMode: false, keypadOpen: true })).toEqual({ label: 'Done' });
+    expect(focusKeypadPrimary({ tableMode: false, keypadOpen: false })).toBeNull();
+    expect(focusKeypadPrimary({ tableMode: true, keypadOpen: true })).toBeNull();
   });
 
-  it('the bar takes the key; the screen logs through the one `log()` (closing the cell first)', () => {
+  it('the screen only closes the keypad from Done, in both views (no log() from the keypad)', () => {
     const bar = read('ui/workout.tsx');
     expect(bar).toContain('commit.onPress();');
-    expect(bar).toContain("accessibilityState={{ disabled: !commit.enabled }}");
     const screen = flat(read('screens/workout/WorkoutScreen.tsx'));
-    expect(screen).toContain('commit={{ ...keypadCommit, onPress: () => {');
-    expect(screen).toContain('closeCellEditors(); void log(); }');
+    expect(screen).toContain('commit={{ ...keypadCommit, onPress: () => { Keyboard.dismiss(); closeCellEditors(); }, }}');
+    expect(screen).toContain('primary={barPrimaryShown}');
+    expect(screen).not.toContain('Log ✓');
   });
 });
 

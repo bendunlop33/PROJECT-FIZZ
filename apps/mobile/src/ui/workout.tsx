@@ -80,8 +80,7 @@ export function CellKeypadBarView({
   commit = null,
 }: {
   /**
-   * (Ben, 27 Oct; redesign §E1) The last key: `Log ✓` on the open row (logs the set; off with a hint while a value is
-   * missing), `Done` on a done row's correction. Null: `Done`.
+   * The last key: `Done` (closes the keypad, keeps what was typed; Ben, 6 Dec, reversing the 27 Oct `Log ✓`). Null: `Done`.
    */
   commit?: { label: string; accessibilityLabel: string; enabled: boolean; hint: string | null; onPress: () => void } | null;
   /** (Ben, 26 Oct) `RIR` on the bar: enter this set's reps in reserve (null: the row has no RIR, e.g. a warm-up). */
