@@ -1,4 +1,4 @@
-import type { MuscleGroup } from '@fizz/schemas';
+import type { BlockSummary, MuscleGroup } from '@fizz/schemas';
 
 import { formatNumber } from '../display';
 import {
@@ -10,7 +10,7 @@ import {
   type TrainingBlock,
 } from './block-history';
 import { BLOCK_LIFT_COPY, type BlockBestSet } from './block-lifts';
-import { addMuscleSets, PLAN_MUSCLE_GROUPS, type MuscleCreditInfo, type MuscleSetTotals } from './muscle-sets';
+import { addMuscleSets, directRange, muscleStatus, PLAN_MUSCLE_GROUPS, volumeGoalOfFocus, type MuscleCreditInfo, type MuscleSetTotals } from './muscle-sets';
 
 /**
  * (Ben, 7 Dec; docs/design/training-blocks.md §2.5 and §3.3, stage 1: no AI) The end-of-block recap's facts. Pure.
@@ -96,6 +96,12 @@ export interface BlockReviewLift {
   e1rm: string | null;
   /** The load as it ended, for the next-block line (value in the lift's own unit); null: none. */
   endLoad: { value: number; unit: 'kg' | 'lb' } | null;
+  /** The numbers behind `plan`, `done` and `e1rm` (for the stored summary). */
+  plannedSet: PlannedTop | null;
+  doneSet: PlannedTop | null;
+  e1rmValues: { start: number; end: number } | null;
+  /** The lift hit a stall in this block (block-progress ST2). */
+  stalled: boolean;
   line: string;
 }
 
@@ -154,7 +160,7 @@ export function blockReviewFacts(input: BlockReviewInput): BlockReviewFacts {
     const e1rm = first !== null && end !== null && first.kind === 'load' && first.e1rm !== null && end.e1rm !== null ? `${formatNumber(Math.round(first.e1rm))} → ${formatNumber(Math.round(end.e1rm))} ${BLOCK_REVIEW_COPY.est}` : null;
     const tail = end === null ? '' : end.kind === 'load' ? ` ${end.unit}${end.convention === 'per_hand' ? ` ${BLOCK_LIFT_COPY.ea}` : ''}` : '';
     const line = [l.name, plan === null ? null : `${BLOCK_REVIEW_COPY.plan} ${plan}`, done === null ? '—' : `done ${done}${tail}`].filter((x): x is string => x !== null).join(' · ');
-    return { exerciseId: id, name: l.name, plan, done, mark, targets, e1rm, endLoad: end !== null && end.kind === 'load' ? { value: end.value, unit: end.unit } : null, line };
+    return { exerciseId: id, name: l.name, stalled: l.progress.status === 'stalled', plannedSet: planned, doneSet: end === null ? null : { value: end.value, unit: end.unit, reps: end.reps }, e1rmValues: first !== null && end !== null && first.kind === 'load' && first.e1rm !== null && end.e1rm !== null ? { start: Math.round(first.e1rm), end: Math.round(end.e1rm) } : null, plan, done, mark, targets, e1rm, endLoad: end !== null && end.kind === 'load' ? { value: end.value, unit: end.unit } : null, line };
   });
 
   const hit = lifts.reduce((n, l) => n + (input.targets?.get(l.exerciseId)?.hit ?? 0), 0);
@@ -234,4 +240,58 @@ export function nextBlockText(weeks: number, rows: readonly NextBlockRow[]): str
 /** Whether a stored recap's next-block proposal can still be answered (open, or undone and open again). */
 export function nextBlockOpen(status: 'applied' | 'skipped' | 'undone' | undefined): boolean {
   return status === undefined || status === 'undone';
+}
+
+// ---------------------------------------------------------------------------
+// The stored summary (Your data) and the seam for what comes next
+
+/** What the summary adds to the facts: the plan's own answers and days (not in the facts). */
+export interface BlockSummaryContext {
+  takenAtUtc: string;
+  goal: string;
+  focus: 'strength' | 'muscle' | 'balanced' | 'fitness' | null;
+  effort: 'maintain' | 'standard' | 'push' | null;
+  deloadWeeks: readonly number[];
+  days: readonly { name: string; exerciseIds: readonly string[] }[];
+  n: number;
+  feel?: BlockFeel | undefined;
+}
+
+/** The compact structured snapshot of a block: numbers and ids only. Pure; the service stores it once. */
+export function blockSummaryOf(facts: BlockReviewFacts, c: BlockSummaryContext): BlockSummary {
+  const goal = c.focus === null ? null : volumeGoalOfFocus(c.focus);
+  return {
+    v: 1,
+    n: c.n,
+    takenAtUtc: c.takenAtUtc,
+    goal: c.goal,
+    effort: c.effort,
+    weeks: { planned: facts.weeksOf, done: facts.weeksDone },
+    endedEarly: facts.partial,
+    deloadWeeks: [...c.deloadWeeks],
+    sessions: { done: facts.sessionsDone, aim: facts.sessionsAim },
+    days: c.days.map((d) => ({ name: d.name, exerciseIds: [...d.exerciseIds] })),
+    lifts: facts.lifts.map((l) => ({
+      exerciseId: l.exerciseId,
+      planned: l.plannedSet,
+      done: l.doneSet,
+      e1rm: l.e1rmValues,
+      targets: l.targets === null ? null : (() => { const [h, o] = l.targets.split(' of ').map(Number); return { hit: h ?? 0, of: o ?? 0 }; })(),
+      stalled: l.stalled,
+    })),
+    muscles: facts.muscles.map((m) => {
+      const range = goal === null ? null : directRange(goal, { priority: false, assisted: 0 });
+      const st = range === null ? null : muscleStatus(m.perWeek, range);
+      return { group: m.group, perWeek: m.perWeek, status: st === null ? null : st === 'below' ? 'low' : st === 'above' ? 'high' : 'in' };
+    }),
+    ...(c.feel === undefined ? {} : { feel: c.feel }),
+  };
+}
+
+/**
+ * Seam for stage 2 and the builder (not wired into the coach context: its request size cap has no headroom): the last
+ * `n` summaries, newest block first. Blocks are ordered by their number, then when the snapshot was taken.
+ */
+export function recentBlockSummaries(all: readonly BlockSummary[], n = 3): BlockSummary[] {
+  return [...all].sort((a, b) => b.n - a.n || (a.takenAtUtc < b.takenAtUtc ? 1 : -1)).slice(0, Math.max(0, n));
 }

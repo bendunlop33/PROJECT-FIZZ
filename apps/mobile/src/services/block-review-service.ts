@@ -1,5 +1,8 @@
 import {
   blockReviewFacts,
+  blockSummaryOf,
+  pbDeloadWeeks,
+  recentBlockSummaries,
   catalogueExerciseId,
   deriveId,
   exerciseTargetHistory,
@@ -18,7 +21,7 @@ import {
   type TrainingBlock,
 } from '@fizz/domain';
 import type { Store } from '@fizz/persistence';
-import type { BlockReviewState, Exercise, TrainingReview, UserProfile, ZonedTimestamp } from '@fizz/schemas';
+import type { BlockReviewState, BlockSummary, Exercise, TrainingReview, UserProfile, ZonedTimestamp } from '@fizz/schemas';
 
 import type { BlockProgressService } from './block-progress-service';
 import type { PlanBuilderService } from './plan-builder-service';
@@ -118,6 +121,16 @@ export function createBlockReviewService(deps: BlockReviewDeps) {
       if (t.load !== null && kit !== null) out.set(slot.exerciseId, { value: t.load, unit: kit.unit, reps: t.reps });
     }
     return out;
+  }
+
+  /** The block's compact summary (Your data): its facts and what the plan contained. */
+  async function summaryOf(block: TrainingBlock, facts: BlockReviewFacts, feel: BlockFeel | null): Promise<BlockSummary> {
+    const plans = await Promise.all(block.planIds.map((id) => repos().planDrafts.get(id).catch(() => null)));
+    const plan = [...plans].reverse().find((p) => p !== null) ?? null;
+    const version = plan === null ? undefined : (plan.versions.find((v) => v.n === plan.currentVersion) ?? plan.versions.find((v) => v.n === plan.applied?.versionN));
+    const a = version?.builder?.answers ?? null;
+    const days = [...(version?.days ?? [])].sort((x, y) => x.index - y.index).map((d) => ({ name: d.name, exerciseIds: [...d.plan.slots].sort((x, y) => x.order - y.order).map((x) => x.exerciseId) }));
+    return blockSummaryOf(facts, { takenAtUtc: deps.now().utc, goal: block.goal, focus: a?.focus ?? null, effort: a?.effort ?? null, deloadWeeks: a === null ? [] : pbDeloadWeeks(a), days, n: block.n, ...(feel === null ? {} : { feel }) });
   }
 
   async function stateOf(ownerId: string, block: TrainingBlock, tz: string): Promise<TrainingReview | null> {
@@ -226,14 +239,34 @@ export function createBlockReviewService(deps: BlockReviewDeps) {
     /** The recap of a block (facts always; the proposal while the block is the plan in use and over). Local reads only. */
     async recap(ref: BlockRecapRef): Promise<BlockRecap | null> {
       const r = await build(ref);
-      return r.ok ? r.recap : null;
+      if (!r.ok) return null;
+      // Once the block is over (done, ended or replaced) its summary is kept with the review row: the same op every time,
+      // so a retry or a second open writes nothing new. A running block has none yet.
+      if ((r.block.week.done || !r.block.current) && r.review?.blockReview?.summary === undefined) {
+        const summary = await summaryOf(r.block, r.recap.facts, r.recap.feel).catch(() => null);
+        if (summary !== null) {
+          const w = await write({ blockKey: r.block.key }, `block-summary:${r.block.key}`, (st) => (st.summary === undefined ? { ...st, summary } : st)).catch(() => null);
+          if (w?.ok === true) return w.recap;
+        }
+      }
+      return r.recap;
+    },
+
+    /** The stored summaries of every block (Your data), for the builder and a later coach read; newest first. */
+    async summaries(limit = 3): Promise<BlockSummary[]> {
+      const p = await deps.profile();
+      if (p === null) return [];
+      const all = (await repos().reviews.listCurrent(p.id, 'block', 200).catch(() => [])).flatMap((x) => (x.blockReview?.summary === undefined ? [] : [x.blockReview.summary]));
+      return recentBlockSummaries(all, limit);
     },
 
     /** `How did it feel?`: one tap, optional; null clears it. Versioned, idempotent on `opId`. */
     setFeel(ref: BlockRecapRef, feel: BlockFeel | null, opId: string): Promise<BlockRecapOutcome> {
       return write(ref, opId, (s) => {
         const { feel: _drop, ...rest } = s;
-        return feel === null ? rest : { ...rest, feel };
+        const sum = rest.summary === undefined ? {} : { summary: { ...rest.summary, ...(feel === null ? {} : { feel }) } };
+        if (feel === null && rest.summary !== undefined) delete (sum as { summary: { feel?: unknown } }).summary.feel;
+        return feel === null ? { ...rest, ...sum } : { ...rest, ...sum, feel };
       });
     },
 

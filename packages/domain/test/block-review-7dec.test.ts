@@ -8,6 +8,7 @@ import {
   buildPlanFromAnswers,
   nextBlockOpen,
   nextBlockRowText,
+  recentBlockSummaries,
   nextBlockText,
   pbNewPlanDraft,
   planMainLiftIds,
@@ -142,5 +143,13 @@ describe('next block text', () => {
     expect(nextBlockOpen('undone')).toBe(true);
     expect(nextBlockOpen('applied')).toBe(false);
     expect(nextBlockOpen('skipped')).toBe(false);
+  });
+});
+
+describe('recentBlockSummaries', () => {
+  const mk = (n: number) => ({ v: 1 as const, n, takenAtUtc: '2026-12-0' + String(n) + 'T00:00:00.000Z', goal: 'Muscle', effort: 'standard' as const, weeks: { planned: 6, done: 6 }, endedEarly: false, deloadWeeks: [6], sessions: { done: 1, aim: 1 }, days: [], lifts: [], muscles: [] });
+  it('returns the last N, newest block first', () => {
+    expect(recentBlockSummaries([mk(1), mk(3), mk(2), mk(4)], 3).map((x) => x.n)).toEqual([4, 3, 2]);
+    expect(recentBlockSummaries([mk(1)], 0)).toEqual([]);
   });
 });

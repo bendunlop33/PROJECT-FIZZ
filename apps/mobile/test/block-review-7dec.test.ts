@@ -174,4 +174,21 @@ describe('block recap, stage 1', () => {
     const { services: s2 } = await h.launch();
     expect((await s2.blockReview.recap({ planId: built.planId }))?.facts.title).toBe('Block 1 · 3 of 6 weeks');
   });
+
+  it('keeps a compact structured summary with the review row (Your data), once, readable after the plan is replaced', async () => {
+    const { s, planId } = await finishedBlock();
+    const first = await s.blockReview.recap({ current: true });
+    const key = first?.blockKey ?? '';
+    await s.blockReview.setFeel({ blockKey: key }, 'hard', 'op-sum-feel');
+    // Opening again writes nothing new (the same op), and the replaced plan keeps its summary.
+    await s.blockReview.recap({ current: true });
+    expect((await s.blockReview.applyNext({ blockKey: key }, 'op-sum-apply')).ok).toBe(true);
+    const [sum] = await s.blockReview.summaries(3);
+    expect(sum).toMatchObject({ v: 1, n: 1, weeks: { planned: 6, done: 6 }, endedEarly: false, sessions: { done: 6, aim: 18 }, feel: 'hard' });
+    expect(sum?.days.length).toBe(3);
+    expect(sum?.lifts.length).toBeGreaterThan(0);
+    expect(sum?.deloadWeeks).toEqual([6]);
+    expect(JSON.stringify(sum)).not.toMatch(/undefined/);
+    expect((await s.blockReview.recap({ planId }))?.feel).toBe('hard');
+  });
 });
