@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActionSheetIOS, Alert, AppState, Keyboard, Linking, Modal, Pressable, ScrollView, useWindowDimensions, View, type TextInput } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { canAddWarmupNow, canDropRound, cardioTimeText, effortRir, checkRoutineName, movableSetIds, roundDraggable, roundMoves, midSwapSlot, setMoveSteps, discardCommand, gymLearnDoneText, gymLearnKey, gymLearnToast, type GymLearn, discardConfirmation, editFitsCurrentEquipment, formatDuration, formatElapsed, gymSwitchRefusal, latestCommittedSetId, pausedMsWithin, reconcileDraftEdits, saveDraftCommand, setStepName, targetLineLabel, targetLineText, TIME_LEFT, timelineOf, tickAllDoneText, tickAllPlannedSets, TICK_ALL_LABEL, timingUndoCommand, toIso, toMs, undoableTimeFit, workoutTimeBounds, type CommandOutcome, type DraftEdits, type FocusView, type RestView, type TimeFitOffer, rpeOfRir } from '@fizz/domain';
+import { canAddWarmupNow, type PlannedSetEdits, canDropRound, cardioTimeText, effortRir, checkRoutineName, movableSetIds, roundDraggable, roundMoves, midSwapSlot, setMoveSteps, discardCommand, gymLearnDoneText, gymLearnKey, gymLearnToast, type GymLearn, discardConfirmation, editFitsCurrentEquipment, formatDuration, formatElapsed, gymSwitchRefusal, latestCommittedSetId, pausedMsWithin, reconcileDraftEdits, saveDraftCommand, setStepName, targetLineLabel, targetLineText, TIME_LEFT, timelineOf, tickAllDoneText, tickAllPlannedSets, TICK_ALL_LABEL, timingUndoCommand, toIso, toMs, undoableTimeFit, workoutTimeBounds, type CommandOutcome, type DraftEdits, type FocusView, type RestView, type TimeFitOffer, rpeOfRir } from '@fizz/domain';
 import type { SessionCommand, SetSide, SetValues } from '@fizz/schemas';
 
 import { alertsOff, alertsOffAction, alertsOffLabel } from '../../alerts/ask';
@@ -91,7 +91,7 @@ import { setRowCaption } from '../../workout/notes';
 import { whyPanelReducer, type WhyEvent, type WhyPanel } from '../../workout/target-why';
 import { AX_FONT_SCALE } from '../../workout/screen-rules';
 import { createDraftSaver } from '../../workout/draft-saver';
-import { cellEditReducer, cellKeypadBar, correctionPatch, keypadCommitKey, focusKeypadPrimary, doneRowEditing, editsInPlace, keypadNextAction, mergeCorrection, openCellTap, openRowEditing, selectRowFlow, workoutMenu, workoutViewOf, type CellEdit, type CellEditEvent, type CellField, type KeypadNextAction, type RowTap } from '../../workout/table';
+import { cellEditReducer, cellKeypadBar, correctionPatch, keypadCommitKey, focusKeypadPrimary, doneRowEditing, editsInPlace, keypadNextAction, laterDraftCommand, laterEditorFields, laterEditsAfter, laterRowEditing, laterSavePatch, mergeCorrection, openCellTap, openRowEditing, selectRowFlow, workoutMenu, workoutViewOf, type CellEdit, type CellEditEvent, type CellField, type KeypadNextAction, type LaterValue, type RowTap } from '../../workout/table';
 import { bottomChrome, buildRounds, clockText, lastLogMs, offRoundPill, overTimeText, overviewRows, overviewTitle, positionKey, queueSelect, resetsPick, roundPrimary, roundStrip, SELECT_IDLE, selectLanded, selectOnShow, setClockMs, setClockStartMs, shownRoundIndex, stepRound, timerRoundIndex, upNextText, whyView, type SelectQueue } from '../../workout/rounds';
 import { CorrectionEditor, EmptyRoundPage, OpenSetRow, RestBar, RoundPage, RoundStrip, SetClockBar } from './WorkoutTable';
 import { WorkoutRoundsSheet, WhySheet } from './RoundSheets';
@@ -215,7 +215,7 @@ export function WorkoutScreen() {
    */
   const [chromeKeypad, setChromeKeypad] = useState(false);
   /** The number field the keypad is on (1.4): its accessory offers `Next ›` from it. */
-  const [keypadField, setKeypadField] = useState<{ row: 'open' | 'done'; field: CellField } | null>(null);
+  const [keypadField, setKeypadField] = useState<{ row: 'open' | 'done' | 'later'; field: CellField } | null>(null);
   /** The done row's distance field (cardio pair), so `Next ›` from its time can focus it. */
   const correctionDistanceRef = useRef<TextInput>(null);
   /** The bottom chrome's height (Now chip, rest bar, action bar): the toast floats on it (0.6). */
@@ -279,6 +279,11 @@ export function WorkoutScreen() {
   }, []);
   /** A done row's in-place correction as edited (null values: untouched); saved once on close. */
   const [correction, setCorrection] = useState<{ setId: string; values: SetValues | null; opId: string } | null>(null);
+  /**
+   * (Ben, 7 Dec) A pending row that isn't current, edited in place: its edits as the Edit set sheet holds them, saved
+   * once on close as `edit_planned_set` (versioned, Undo). Editing it never makes it the set Log logs.
+   */
+  const [laterEdit, setLaterEdit] = useState<{ setId: string; edits: PlannedSetEdits; opId: string } | null>(null);
   const activeSetId = data !== 'loading' && data !== null ? data.aggregate.session.activeSetId : null;
   const editingCell = openRowEditing(cellEdit, activeSetId);
   useEffect(() => {
@@ -296,6 +301,16 @@ export function WorkoutScreen() {
       cancelAnimationFrame(id);
     };
   }, [focusRequest, showNextSet, activeSetId, editingCell, editCell]);
+
+  // (Ben, 7 Dec) A later row's editor closes (and saves) if that set becomes current some other way, so one set never has two editors.
+  const laterEditSetId = laterEdit?.setId ?? null;
+  useEffect(() => {
+    if (laterEditSetId !== null && laterEditSetId === activeSetId) {
+      void saveLaterRef.current();
+      editCell({ kind: 'close' });
+    }
+  }, [laterEditSetId, activeSetId, editCell]);
+  const saveLaterRef = useRef<() => Promise<void>>(() => Promise.resolve());
 
   /** Counts workout reads as they start, so a slow older read never brings back older pain flags or names. */
   const loadSeq = useRef(0);
@@ -1028,11 +1043,24 @@ export function WorkoutScreen() {
       setEdits({ setId, values, copied: true, setVersion: focus.setVersion, ...(edits?.side !== undefined ? { side: edits.side } : {}) });
       return;
     }
-    if (!(await selectRow(setId))) return;
-    const d = await reload();
-    const set = d?.aggregate.sets.find((x) => x.id === setId);
-    if (set === undefined || set.status !== 'pending') return;
-    setEdits({ setId, values, copied: true, setVersion: set.version });
+    // (Ben, 7 Dec) A later row's copy goes to that set's own draft; it never becomes the set Log logs.
+    await saveLaterDraft(setId, values);
+  }
+
+  /** (Ben, 7 Dec) Values for a pending set that isn't current, saved as its draft (versioned); nothing is selected or logged. */
+  async function saveLaterDraft(setId: string, patch: Partial<SetValues>) {
+    const set = loaded.aggregate.sets.find((x) => x.id === setId);
+    const ex = set === undefined ? undefined : loaded.aggregate.exercises.find((e) => e.id === set.sessionExerciseId);
+    const cmd = set === undefined || ex === undefined ? null : laterDraftCommand(set, ex, patch, services.now());
+    if (cmd === null) return;
+    const r = await services.workout.dispatch(session.id, cmd);
+    changed();
+    if (!r.ok) {
+      showToast({ icon: 'info.circle', text: refusalText(r.error.code, r.error.message) });
+      void reload();
+      return;
+    }
+    setData((cur) => withCommandResult(cur, loaded, r.aggregate));
   }
 
   function editLoad(f: FocusView, v: number | null) {
@@ -1056,6 +1084,7 @@ export function WorkoutScreen() {
     // F5: Log closes the number pad; the rest screen shouldn't open under it.
     Keyboard.dismiss();
     if (correction !== null) void saveCorrection();
+    if (laterEdit !== null) void saveLater();
     setBusy(true);
     const cmd: SessionCommand = {
       type: 'log_set',
@@ -1531,6 +1560,7 @@ export function WorkoutScreen() {
   async function selectRow(setId: string, o: { keepAfterSet?: boolean; version?: number; onLanded?: (version: number) => void } = {}): Promise<boolean> {
     if (o.keepAfterSet !== true) setAfterSetFor(null);
     if (correction !== null) void saveCorrection();
+    if (laterEdit !== null) void saveLater();
     editCell({ kind: 'selected' });
     // The open row keeps its unsaved edit: saved now, not left to the 300 ms debounce the select would cancel.
     // A queued round select (`o.version`) goes after one that already saved it.
@@ -1727,8 +1757,8 @@ export function WorkoutScreen() {
       if (v === undefined) return;
       if (done) void correctRir(setId, set.version, v, stepName);
       else {
-        setPendingRir({ setId, rir: v });
-        if (focus?.setId !== setId) void selectRow(setId);
+        if (focus?.setId === setId) setPendingRir({ setId, rir: v });
+        else void saveLaterDraft(setId, effortPatch(v));
       }
     });
   }
@@ -1756,21 +1786,64 @@ export function WorkoutScreen() {
     });
   }
 
+  /**
+   * (Ben, 7 Dec) A later row's edit, saved once on close: one versioned `edit_planned_set` with Undo, to that set only.
+   * The set Log logs is not touched. A refusal (stale, work timer running) reloads and says so; Ben's typed value is
+   * never dropped quietly.
+   */
+  async function saveLater() {
+    const c = laterEdit;
+    setLaterEdit(null);
+    if (c === null) return;
+    const view = services.workout.plannedEditView(loaded, c.setId, c.edits);
+    const patch = laterSavePatch(view);
+    if (view === null || patch === null) return;
+    const send = (v: number, p: typeof patch) => services.workout.editPlannedSet({ sessionId: session.id, setId: c.setId, expectedSetVersion: v, patch: p, opId: c.opId });
+    let r = await send(view.setVersion, patch);
+    // The screen was behind the stored set (S2): re-read, re-base Ben's typed values on it, send once more.
+    if (!r.ok && r.error.code === 'stale_version') {
+      const d = await reload();
+      const fresh = d === null ? null : services.workout.plannedEditView(d, c.setId, c.edits);
+      const again = laterSavePatch(fresh);
+      if (fresh !== null && again !== null) r = await send(fresh.setVersion, again);
+    }
+    changed();
+    if (!r.ok) {
+      showToast({ icon: 'info.circle', text: refusalText(r.error.code, r.error.message) });
+      void reload();
+      return;
+    }
+    setData((cur) => withCommandResult(cur, loaded, r.aggregate));
+    if (!r.duplicate) toastUndoOp(UNDO_TOAST.correctedNamed(view.stepName), c.opId, session.id);
+  }
+
+  saveLaterRef.current = saveLater;
+
   /** Done, a tap elsewhere or a drag: any cell editor closes; a done row's correction is saved (review S4). */
   function closeCellEditors() {
     if (correction !== null) void saveCorrection();
+    if (laterEdit !== null) void saveLater();
     if (cellEdit !== null) editCell({ kind: 'close' });
   }
 
   /** A pending or done row's KG / REPS cell (18 Oct): edited in place, never on another screen (review B1). */
-  function cellTap(tap: Extract<RowTap, { kind: 'select_edit' | 'correct' }>) {
-    if (tap.kind === 'select_edit') {
-      void selectRow(tap.setId).then((ok) => {
-        // 1.4: the cell opens with its field focused, so typing starts at once.
-        if (ok) setFocusRequest({ field: tap.field });
-      });
+  function cellTap(tap: Extract<RowTap, { kind: 'plan_edit' | 'correct' }>) {
+    if (tap.kind === 'plan_edit') {
+      // (Ben, 7 Dec) Editing a later set never makes it up next: its editor opens in its row and saves to that set.
+      const open = laterRowEditing(cellEdit);
+      if (correction !== null) void saveCorrection();
+      if (open !== null && open.setId === tap.setId && open.field === tap.field) {
+        if (laterEdit !== null) void saveLater();
+        editCell({ kind: 'close' });
+        return;
+      }
+      // Another field of the same row keeps its edits and op ID; another row saves the first one.
+      if (laterEdit !== null && laterEdit.setId !== tap.setId) void saveLater();
+      setLaterEdit((c) => (c !== null && c.setId === tap.setId ? c : { setId: tap.setId, edits: {}, opId: newUuid() }));
+      editCell({ kind: 'tap', setId: tap.setId, field: tap.field, row: 'later' });
       return;
     }
+    if (laterEdit !== null) void saveLater();
     const same = cellEdit !== null && cellEdit.row === 'done' && cellEdit.setId === tap.setId && cellEdit.field === tap.field;
     if (correction !== null) void saveCorrection();
     if (same) {
@@ -3047,8 +3120,56 @@ export function WorkoutScreen() {
       editCorrection({ distanceM: v === null ? null : Math.max(0, v) });
     },
   };
+  // (Ben, 7 Dec) A pending row that isn't current, edited in its row: the same editor, saved as its target on close.
+  const laterRow = laterRowEditing(cellEdit);
+  const laterView = laterRow !== null && laterEdit !== null && laterEdit.setId === laterRow.setId ? services.workout.plannedEditView(loaded, laterRow.setId, laterEdit.edits) : null;
+  const laterFields = laterView === null ? null : laterEditorFields(laterView);
+  const laterCardio = laterFields !== null && laterFields.duration !== null && laterFields.distance !== null;
+  const editLater = (v: LaterValue) => {
+    setLaterEdit((c) => (c === null ? c : { ...c, edits: laterEditsAfter(c.edits, v) }));
+  };
+  const laterInput = {
+    onLoad: (v: number | null) => {
+      editLater({ field: 'load', value: v });
+    },
+    onReps: (v: number | null) => {
+      editLater({ field: 'reps', value: v });
+    },
+    onTime: (v: number | null) => {
+      editLater({ field: 'time', value: v });
+    },
+    onDistance: (v: number | null) => {
+      editLater({ field: 'distance', value: v });
+    },
+  };
+  const laterEditorNode =
+    laterRow !== null && laterView !== null && laterFields !== null ? {
+      setId: laterRow.setId,
+      field: laterRow.field,
+      inCell: editsInPlace({ field: laterRow.field, cardio: laterCardio }),
+      node: (
+        <CorrectionEditor
+          field={laterRow.field}
+          ax={ax}
+          stepName={laterView.stepName}
+          loadField={laterFields.loadField}
+          reps={laterFields.reps}
+          duration={laterFields.duration}
+          distance={laterFields.distance}
+          {...laterInput}
+          onFocusField={(field) => {
+            setKeypadField({ row: 'later', field });
+          }}
+          distanceRef={correctionDistanceRef}
+          onDone={() => {
+            Keyboard.dismiss();
+            closeCellEditors();
+          }}
+        />
+      ),
+    } : null;
   const rowEditorNode =
-    doneEdit !== null && correctionView !== null ? {
+    laterEditorNode ?? (doneEdit !== null && correctionView !== null ? {
       setId: doneEdit.setId,
       field: doneEdit.field,
       inCell: editsInPlace({ field: doneEdit.field, cardio: correctionCardio }),
@@ -3072,18 +3193,25 @@ export function WorkoutScreen() {
           }}
         />
       ),
-    } : null;
+    } : null);
+  // The row being typed in that isn't the open one: a done row's correction or a later row's edit (same fields, same `Next ›`).
+  const otherRowFields =
+    laterRow !== null && laterFields !== null
+      ? { setId: laterRow.setId, reps: laterFields.reps !== null, distance: laterFields.distance !== null, cardio: laterCardio }
+      : doneEdit !== null && correctionView !== null
+        ? { setId: doneEdit.setId, reps: correctionView.reps !== null, distance: correctionView.distance !== null, cardio: correctionView.duration !== null && correctionView.distance !== null }
+        : null;
   // 1.4: `Next ›` from the weight to the reps (a cardio time to its distance), on the open row, Focus or a
   // done row's correction; on the last field `Done` closes the keypad and the editor together.
   const keypadAction = keypadNextAction({
     keypad: keypadField,
     open: focus ? { reps: focus.reps !== null, distance: focus.distance !== null, cardio: focus.measurement === 'cardio' } : null,
-    done: doneEdit !== null && correctionView !== null ? { setId: doneEdit.setId, reps: correctionView.reps !== null, distance: correctionView.distance !== null, cardio: correctionView.duration !== null && correctionView.distance !== null } : null,
+    done: otherRowFields,
   });
   const runKeypadNext = (a: KeypadNextAction) => {
     if (a.kind === 'focus_open') setFocusRequest({ field: a.field });
     else if (a.kind === 'focus_done_distance') correctionDistanceRef.current?.focus();
-    else editCell({ kind: 'tap', setId: a.setId, field: a.field, row: 'done' });
+    else editCell({ kind: 'tap', setId: a.setId, field: a.field, row: laterRow !== null ? 'later' : 'done' });
   };
   const onKeypadNext =
     keypadAction === null
@@ -3109,25 +3237,26 @@ export function WorkoutScreen() {
       }
     : null;
   // The keypad bar for the cell being typed in (Ben, 20 Oct): the open row's, else a done row's correction.
-  const barCell: { row: 'open' | 'done'; field: CellField } | null = editingCell !== null ? { row: 'open', field: editingCell } : doneEdit !== null && correctionView !== null ? { row: 'done', field: doneEdit.field } : null;
-  const barInput = barCell?.row === 'open' ? openInput : barCell?.row === 'done' ? correctionInput : null;
+  const barCell: { row: 'open' | 'done' | 'later'; field: CellField } | null =
+    editingCell !== null ? { row: 'open', field: editingCell } : laterRow !== null && laterView !== null ? { row: 'later', field: laterRow.field } : doneEdit !== null && correctionView !== null ? { row: 'done', field: doneEdit.field } : null;
+  const barInput = barCell?.row === 'open' ? openInput : barCell?.row === 'later' ? laterInput : barCell?.row === 'done' ? correctionInput : null;
   const cellBar =
     tableMode && barCell !== null
       ? cellKeypadBar({
           field: barCell.field,
-          fields: barCell.row === 'open' ? (focus ? { load: focus.loadField, reps: focus.reps, duration: focus.duration, distance: focus.distance } : null) : correctionView !== null ? { load: correctionView.loadField, reps: correctionView.reps, duration: correctionView.duration, distance: correctionView.distance } : null,
-          cardio: barCell.row === 'open' ? focus?.measurement === 'cardio' : correctionCardio,
+          fields: barCell.row === 'open' ? (focus ? { load: focus.loadField, reps: focus.reps, duration: focus.duration, distance: focus.distance } : null) : barCell.row === 'later' ? (laterFields === null ? null : { load: laterFields.loadField, reps: laterFields.reps, duration: laterFields.duration, distance: laterFields.distance }) : correctionView !== null ? { load: correctionView.loadField, reps: correctionView.reps, duration: correctionView.duration, distance: correctionView.distance } : null,
+          cardio: barCell.row === 'open' ? focus?.measurement === 'cardio' : barCell.row === 'later' ? laterCardio : correctionCardio,
           next: keypadNextAction({
             keypad: barCell,
             open: focus ? { reps: focus.reps !== null, distance: focus.distance !== null, cardio: focus.measurement === 'cardio' } : null,
-            done: doneEdit !== null && correctionView !== null ? { setId: doneEdit.setId, reps: correctionView.reps !== null, distance: correctionView.distance !== null, cardio: correctionCardio } : null,
+            done: otherRowFields,
           }),
         })
       : null;
   // (Ben, 6 Dec) The keypad bar's last key is `Done` on the open row and a done row's correction alike: closes, logs nothing.
   const keypadCommit = keypadCommitKey();
   // (Ben, 26 Oct) The keypad bar's `RIR` key: the set being typed in (the open row, or a done row's correction).
-  const barSetId = barCell === null ? null : barCell.row === 'open' ? (focus?.setId ?? null) : (doneEdit?.setId ?? null);
+  const barSetId = barCell === null ? null : barCell.row === 'open' ? (focus?.setId ?? null) : barCell.row === 'later' ? (laterRow?.setId ?? null) : (doneEdit?.setId ?? null);
   const barRirSetId = barSetId !== null && rirItem(barSetId).length > 0 ? barSetId : null;
   const stepCell = (field: CellField, v: number) => {
     if (barInput === null) return;
@@ -3313,7 +3442,7 @@ export function WorkoutScreen() {
                 warmUp={warmUpNode}
                 focusRef={openHeaderRef}
                 positionKey={positionKey(shownRound, activeSetId)}
-                editingSetId={editingCell !== null ? activeSetId : doneEdit !== null ? doneEdit.setId : null}
+                editingSetId={editingCell !== null ? activeSetId : laterRow !== null ? laterRow.setId : doneEdit !== null ? doneEdit.setId : null}
                 keyboardHeight={keyboardHeight}
                 highlightSetId={addedSetId}
                 onHighlightShown={() => {

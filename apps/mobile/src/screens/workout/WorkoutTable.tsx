@@ -74,7 +74,7 @@ export interface RoundPageProps {
   onRound: (direction: 'prev' | 'next') => void;
   onEditSet: (setId: string) => void;
   onSelectSet: (setId: string) => void;
-  onCellTap: (tap: Extract<RowTap, { kind: 'select_edit' | 'correct' }>) => void;
+  onCellTap: (tap: Extract<RowTap, { kind: 'plan_edit' | 'correct' }>) => void;
   /** A done row's ✓: undo that log (the domain refuses anything but the latest). */
   onUntick: (setId: string) => void;
   /** Swipe left on a row (or VoiceOver's Delete): delete with Undo. */
@@ -253,9 +253,9 @@ export function RoundPage(props: RoundPageProps) {
               p.onTapElsewhere();
               p.onSelectSet(setId);
             },
-            selectEdit: (setId, field) => {
+            planEdit: (setId, field) => {
               haptic('step');
-              p.onCellTap({ kind: 'select_edit', setId, field });
+              p.onCellTap({ kind: 'plan_edit', setId, field });
             },
             correct: (setId, field) => {
               haptic('step');

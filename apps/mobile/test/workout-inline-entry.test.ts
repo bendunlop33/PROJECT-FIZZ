@@ -76,7 +76,7 @@ describe('Next › from weight to reps (1.4)', () => {
   it('the screen wires it: the accessory, a focus request per cell tap, Done closes the editor', () => {
     expect(screen).toContain('<NumberAccessory onNext={onKeypadNext} onDone={closeCellEditors} />');
     expect(flat(screen)).toContain('const keypadAction = keypadNextAction({');
-    expect(flat(screen)).toContain("else editCell({ kind: 'tap', setId: a.setId, field: a.field, row: 'done' });");
+    expect(flat(screen)).toContain("else editCell({ kind: 'tap', setId: a.setId, field: a.field, row: laterRow !== null ? 'later' : 'done' });");
     expect(flat(screen)).toContain('setCorrection((c) => mergeCorrection(c, correctionView.values, patch));');
     expect(flat(screen)).toContain('const t = openCellTap(editingCell, field);');
     expect(flat(screen)).toContain('} else setFocusRequest({ field: t.field });');

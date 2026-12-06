@@ -362,7 +362,7 @@ The block lasts until the next Log, until another row is selected, or until that
 | Control | Tap | Notes |
 |---|---|---|
 | Log pill | `commitSetAndBeginRest` with the view's op ID (§4.1). `timing.commitGuard`, `haptic.commit`, toast `✓ Set 2 saved · 100 kg × 8` [Undo] (8 s), cue if on. Then auto-advance (§2A.4) | Resting: saves the open row and ends rest early (P2) |
-| Pending row (not current), anywhere including its ring | `setActiveSet(setId)`. The row opens with its draft, the previous open row keeps its draft (`saveSetDraft`), and Log retargets. **It never logs** (Ben, decision 4) | Rest keeps running. No toast: nothing changed |
+| Pending row (not current): its **ring** (VoiceOver `Make set 3 current`) | `setActiveSet(setId)`. This is the only select gesture. A KG or REPS cell on that row is an edit instead: it opens in its row and saves to that set as one versioned `edit_planned_set` with Undo, and the current set stays put (Ben, 7 Dec; changes decision 4). Below: the ring. The row opens with its draft, the previous open row keeps its draft (`saveSetDraft`), and Log retargets. **It never logs** (Ben, decision 4) | Rest keeps running. No toast: nothing changed |
 | Open row | No tick or ring. Log is the only way to save it (plus voice in Phase 5) | Keeps one primary action and stops a stray thumb from logging |
 | Done row | The correction sheet (§4.4): values, effort, `Set type` chips, Side, exclusion chips, target RPE chips (CHANGELOG 11 Oct), `Note`, `Delete set` | A tick never toggles off. Undo comes from the toast or the sheet |
 | Skipped row | Not a button. `Undo` on the skip toast, or `Add set`, brings the exercise back | — |

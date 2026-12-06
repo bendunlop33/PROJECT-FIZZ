@@ -40,11 +40,11 @@ describe('workout keyboard (F5)', () => {
 
   it('in the Table, tapping another KG or REPS cell keeps the pad up and moves the typing there (Ben, 23 Oct)', () => {
     const cols = { loadLabel: 'KG', valueLabel: 'REPS' } as const;
-    for (const [state, part, action] of [['pending', 'load', 'selectEdit'], ['pending', 'value', 'selectEdit'], ['done', 'load', 'correct'], ['done', 'value', 'correct']] as const) {
-      const h = { dismissKeyboard: vi.fn(), edit: vi.fn(), select: vi.fn(), selectEdit: vi.fn(), correct: vi.fn(), untick: vi.fn() };
+    for (const [state, part, action] of [['pending', 'load', 'plan_edit'], ['pending', 'value', 'plan_edit'], ['done', 'load', 'correct'], ['done', 'value', 'correct']] as const) {
+      const h = { dismissKeyboard: vi.fn(), edit: vi.fn(), select: vi.fn(), planEdit: vi.fn(), correct: vi.fn(), untick: vi.fn() };
       runRowTap({ state, setId: 's1', columns: cols }, h, part);
       expect(h.dismissKeyboard).not.toHaveBeenCalled();
-      expect(h[action]).toHaveBeenCalledWith('s1', part === 'load' ? 'load' : 'reps');
+      expect(h[action === 'plan_edit' ? 'planEdit' : action]).toHaveBeenCalledWith('s1', part === 'load' ? 'load' : 'reps');
     }
     // A done cell's correction opens without closing the pad first (its field takes the focus).
     const tap = screen.slice(screen.indexOf('function cellTap('), screen.indexOf('\n  }\n', screen.indexOf('function cellTap(')));
@@ -54,14 +54,14 @@ describe('workout keyboard (F5)', () => {
   it('in the Table, tapping another row’s number or ring closes it before selecting or editing (review S3)', () => {
     for (const [state, part, action] of [['pending', 'marker', 'select'], ['pending', 'row', 'edit'], ['done', 'row', 'edit']] as const) {
       const calls: string[] = [];
-      const h = { dismissKeyboard: vi.fn(() => calls.push('dismiss')), edit: vi.fn(() => calls.push('edit')), select: vi.fn(() => calls.push('select')), selectEdit: vi.fn(), correct: vi.fn(), untick: vi.fn() };
+      const h = { dismissKeyboard: vi.fn(() => calls.push('dismiss')), edit: vi.fn(() => calls.push('edit')), select: vi.fn(() => calls.push('select')), planEdit: vi.fn(), correct: vi.fn(), untick: vi.fn() };
       expect(runRowTap({ state, setId: 's1' }, h, part).kind).toBe(action);
       expect(calls).toEqual(['dismiss', action]);
       expect(h[action]).toHaveBeenCalledWith('s1');
     }
     // The open and skipped rows do nothing, and leave the pad as it is.
     for (const state of ['open', 'skipped'] as const) {
-      const h = { dismissKeyboard: vi.fn(), edit: vi.fn(), select: vi.fn(), selectEdit: vi.fn(), correct: vi.fn(), untick: vi.fn() };
+      const h = { dismissKeyboard: vi.fn(), edit: vi.fn(), select: vi.fn(), planEdit: vi.fn(), correct: vi.fn(), untick: vi.fn() };
       expect(runRowTap({ state, setId: 's1' }, h).kind).toBe('none');
       expect(h.dismissKeyboard).not.toHaveBeenCalled();
     }
@@ -84,14 +84,25 @@ describe('workout keyboard (F5)', () => {
 
 describe('the table stays a table (18 Oct; review B1, S3, S4, S6)', () => {
   const fn = (name: string) => screen.slice(screen.indexOf(name), screen.indexOf('\n  }\n', screen.indexOf(name)));
-  it('a pending or done row’s cell edits in place: no navigation from a cell tap', () => {
+  it('a pending or done row’s cell edits in place: no navigation from a cell tap, and a later set is never selected by it (Ben, 7 Dec)', () => {
     const tap = fn('function cellTap(');
-    expect(tap).toContain("void selectRow(tap.setId).then((ok) => {");
-    // A pending row's cell opens with its field focused (design pass 1.4).
-    expect(tap).toContain('if (ok) setFocusRequest({ field: tap.field });');
+    // A pending row's cell opens its own editor and saves to that set; it never calls the select.
+    expect(tap).toContain("if (tap.kind === 'plan_edit') {");
+    expect(tap).not.toContain('selectRow(');
+    expect(tap).not.toContain('set_active_set');
+    expect(tap).toContain("row: 'later' });");
     expect(tap).toContain("row: 'done' });");
     expect(tap).not.toContain('navigate(');
     expect(screen).toContain('onCellTap={cellTap}');
+  });
+  it('a later row’s edit is one versioned edit_planned_set with its opId, sent on close, with Undo; stale re-reads and re-sends', () => {
+    const save = fn('async function saveLater(');
+    expect(save).toContain('expectedSetVersion: v');
+    expect(save).toContain('opId: c.opId');
+    expect(save).toContain("r.error.code === 'stale_version'");
+    expect(save).toContain('toastUndoOp(UNDO_TOAST.correctedNamed(view.stepName), c.opId, session.id)');
+    expect(save).not.toContain('selectRow(');
+    expect(save).not.toContain('log_set');
   });
   it('a done row’s correction is one versioned correctSet with its opId, sent on close, with Undo (rule 2)', () => {
     const save = fn('async function saveCorrection(');
