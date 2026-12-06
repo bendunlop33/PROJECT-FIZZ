@@ -207,7 +207,7 @@ No readiness, recovery, sleep or `% ready` score (rule 6). `~` and `est.` on eve
 - `4 days · ~60 min · Standard` as one line under the strip (was three boxed facts). Solves: busy.
 - `Plan notes` group under the list holds block lifts, muscles and coach changes (one row each, only if present). Solves: four overlapping blocks above the list.
 - `Edit plan` beside the title; sheet drops `A day's exercises`. Solves: two routes to one editor; `Edit plan` at the bottom.
-- `92% sets` stays.
+- `92% sets` stays. Done strip bars get a tick (status was fill only). Offline / AI-off chip beside the title; `Ask coach` in ⋯ says why it is off. (B and C carry the chip and the tick too.)
 
 **B. Block ladder**
 - Rows `W1 ✓ 4 of 4 · W2 ✓ · W3 ✓ · W4 ✓ 3 of 4 · W5 now · W6 Deload`. The current week is open with its days. Solves: nothing says what is ahead or that a deload is coming.
