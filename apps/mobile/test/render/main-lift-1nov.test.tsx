@@ -32,7 +32,7 @@ async function tapLabel(r: Rendered, label: RegExp, last = false): Promise<void>
 }
 
 describe('the day sheet’s Edit: Make main lift', () => {
-  it('Every week only; writes the template with Undo; no React warning', async () => {
+  it('Edit opens the standard editor on the plan day (Make main lift lives there, under Every week); no React warning', async () => {
     const ben = await benWithHistory(h);
     await withPlan(h, ben, { sessions: 4, schedule: 'set', days: [0, 2, 4, 5] });
     const wed = (await todayData(ben.s)).week.planned.find((d) => d.localDate === '2026-10-21')?.name ?? 'no day';
@@ -40,19 +40,9 @@ describe('the day sheet’s Edit: Make main lift', () => {
     await tapLabel(r, /^Wednesday 21: /);
     await r.waitFor((t) => t.includes(`Wed · ${wed}`), 'the day sheet');
     await tapLabel(r, /^Edit$/, true);
-    await r.waitFor((t) => t.includes('Every week') && t.includes('＋ Add exercise'), 'the day editor');
-
-    // A compound that isn't the day's main lift.
-    await tapLabel(r, /^Lat pulldown/, true);
-    await r.waitFor((t) => t.includes('Swap'), 'the row’s actions');
-    // From Today the scope starts at This week only: no Make main lift there.
-    expect(r.text()).not.toContain('Make main lift');
-    await r.press('Every week');
-    await r.waitFor((t) => t.includes('Make main lift'), 'Make main lift under Every week');
-    await r.press('Make main lift');
-    await r.waitFor((t) => t.includes('main lift every week') && t.includes('Undo'), 'the toast');
-    await r.press('Undo');
-    await r.waitFor((t) => !t.includes('main lift every week'), 'undone');
+    // (Ben, 3 Dec) The small inline list is the fallback only; Today hands the day to the standard editor.
+    await r.waitFor(() => r.nav.some((c) => c.method === 'navigate' && JSON.stringify(c.args).includes('WorkoutEditor')), 'the standard editor');
+    expect(r.text()).not.toContain('＋ Add exercise');
     expectHealthy(r);
     await r.unmount();
   });

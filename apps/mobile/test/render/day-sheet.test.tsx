@@ -45,7 +45,11 @@ describe('the day sheet', () => {
     for (const w of ['Planned', 'Do today instead', 'Move to…', 'Skip this week', 'Edit', 'Exercise', 'Sets']) expect(text).toContain(w);
     // The sheet's Edit (the card has its own, above it).
     await tapLabel(r, /^Edit$/, true);
-    await r.waitFor((t) => t.includes('This week only') && t.includes('Every week') && t.includes('＋ Add exercise'), 'the day editor');
+    // (Ben, 3 Dec) Edit opens the standard workout editor on this plan day, the scope switch at its top (This week only from Today).
+    await r.waitFor(() => r.nav.some((c) => c.method === 'navigate' && JSON.stringify(c.args).includes('WorkoutEditor')), 'the standard editor');
+    const open = r.nav.find((c) => c.method === 'navigate' && JSON.stringify(c.args).includes('WorkoutEditor'));
+    expect(JSON.stringify(open?.args)).toContain('planDay');
+    expect(JSON.stringify(open?.args)).toContain('"from":"Today"');
     expectHealthy(r);
     await r.unmount();
   });
