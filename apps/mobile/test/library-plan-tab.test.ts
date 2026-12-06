@@ -47,7 +47,8 @@ describe('tabs, links and the set-up hook', () => {
     expect(today).not.toMatch(/navigate\('Coach'[^)]*Build me a plan/);
     // (Ben, 23 Oct: plan length = block 1) Today's only way to Your plan is the block week in the header, never Set up.
     expect(today.match(/openYourPlan\(/g)).toHaveLength(1);
-    expect(today).toMatch(/onRight=\{\(\) => \{\s*navigation\.dispatch\(openYourPlan\(newUuid\(\)\)\);/);
+    // (7 Dec) Once the block is done the same control opens the block review instead.
+    expect(today).toMatch(/onRight=\{\(\) => \{[\s\S]*?navigation\.dispatch\(blockLine\?\.done === true \? openBlockReview\(\) : openYourPlan\(newUuid\(\)\)\);/);
     expect(code(read('screens/profile/SplitScreen.tsx'))).toContain('navigation.dispatch(openYourPlan(newUuid()))');
   });
 
