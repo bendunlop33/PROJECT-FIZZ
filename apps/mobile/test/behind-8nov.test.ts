@@ -6,7 +6,7 @@ import { BEHIND_COPY } from '@fizz/domain';
 import { parsePrefs } from '../src/device/prefs';
 import type { AppServices } from '../src/services/app-services';
 import type { TodaySessionData } from '../src/services/today-session';
-import { behindOfferView, behindRowView } from '../src/today/today-view';
+import { behindOfferView, behindRowView, missedDayNames } from '../src/today/today-view';
 import { CONNECTED, replyWith, StepModel, toolCall } from './coach-model';
 import { createHarness, type Harness } from './harness';
 import { benWithHistory, DAY, MONDAY, todayData, withPlan, type Ben } from './render/seed';
@@ -68,10 +68,21 @@ describe('Behind this week: Today’s offer, no AI (MS1, MS2, MS6)', () => {
     return { ben, d: await todayData(ben.s) };
   }
 
+  it('(7 Dec, Today A) the row names the days the tiles mark missed, not behind.builtIn (the built-in offer’s day)', async () => {
+    const { ben, d } = await thursday();
+    const tiles = ben.s.todaySession.week(d, nameOf(d, d.nextKey));
+    const names = missedDayNames(tiles);
+    expect(names.sort()).toEqual(['Push A', 'Push B']);
+    // builtIn is one day (MS4's top-scored not-done day), so naming it would hide the other missed day.
+    expect(d.behind?.builtIn?.name).toBe('Push A');
+    const r = behindRowView(d.behind, { today: d.localDate, dismissedOn: null, picked: false, coach: false, missed: names });
+    expect(r).toEqual({ text: '2 days behind', missed: 'Push A, Push B missed', adjust: 'Adjust today?', accessibilityLabel: '2 days behind, Push A, Push B missed. Adjust today?' });
+  });
+
   it('Thursday: 2 days behind · Adjust today?, the tiles show the two that don’t fit, nothing on the Friday rest day', async () => {
     const { ben, d } = await thursday();
     expect(d.behind).toMatchObject({ k: 2, line: '2 days behind', mode: 'set' });
-    expect(row(d)).toEqual({ text: '2 days behind', adjust: 'Adjust today?', accessibilityLabel: '2 days behind. Adjust today?' });
+    expect(row(d)).toEqual({ text: '2 days behind', missed: null, adjust: 'Adjust today?', accessibilityLabel: '2 days behind. Adjust today?' });
     const tiles = ben.s.todaySession.week(d, nameOf(d, d.nextKey));
     expect(tiles.flatMap((t) => t.marks.filter((m) => m.shape === 'missed'))).toHaveLength(d.behind?.k ?? -1);
     expect(tiles[4]).toMatchObject({ state: 'plain', marks: [] });

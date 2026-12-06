@@ -2,6 +2,8 @@
 
 > **Superseded (Ben, 20–23 Oct 2026).** Today is now Today v2 ([workout-builder-v3.md](workout-builder-v3.md) §2.0), with a plan the lean card of 22–23 Oct (rows, Start, Time, Edit; §2.0.2) and the block week in the header ([training-blocks.md](training-blocks.md) §3.1). Kept for history and for the states v2 keeps unchanged (Resume, stale workout, check-in line, pain check line, banners; workout-builder-v3 §2.0.9).
 
+> **Revision 2026-12-07 (Ben, Today option A, [options-7dec.md](options-7dec.md) §3).** The dock's primary reads `Start <day name>` (generic only for a rest day's next day, a second session or a paused plan); tile letters and dates, card rows, links and notes are 16 pt (tiles 72 pt tall); `Est. time` has a `~`; the behind row is `⚠ 1 day behind · Lower B missed · Adjust today?` with the missed day's name read from the week tiles (never `behind.builtIn`) and a triangle on that tile (Any days plans have no missed tile, so the row is the count alone); the header shows one word, `Offline` or `AI off`, hidden when the coach is reachable. Start and logging never read it.
+
 > **Revision 2026-10-26 (Ben, 26 Oct).** `Empty workout` is a visible one-tap action on Today in every state (under Start on the card, else its own row), hidden while a workout is open; still in `⋯`; on Library › Workouts' top row. See [workout-builder-v3.md](workout-builder-v3.md) §2.0.
 
 > **Revision 2026-10-08.** Aligned with [ADR 0003](../decisions/0003-domain-review-decisions.md) S4 and S5: the stale card's Finish passes the chosen end time to `finishWorkout(…, endedAt)` in one call, and is blocked with a Stop prompt if a work timer was left running. `Empty workout` now opens the empty-workout state. Discard of a 0-set workout has no Undo.

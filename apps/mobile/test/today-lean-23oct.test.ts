@@ -138,7 +138,7 @@ describe('D3: Today with a plan is lean (V5: without a plan too)', () => {
     expect(sc).toContain('todayCardRows(view, gymLabel)');
     expect(sc).toContain('<WorkoutList rows={view.list}');
     for (const gone of ['TODAY_V2_COPY.mainLift', 'TODAY_V2_COPY.accessories', 'TODAY_V2_COPY.abs', 'TODAY_V2_COPY.supersets', 'TODAY_V2_COPY.breakdown']) expect(sc).not.toContain(gone);
-    expect(card).toContain('<PrimaryButton label={TODAY_PICK_COPY.startPlan}');
+    expect(card).toContain('<PrimaryButton label={planLabel}');
     expect(sc).toContain('<TextButton label={TODAY_V2_COPY.edit} onPress={onEdit} />');
     // `↻ Mix it up` went with them (it is on Your workout).
     expect(sc).not.toContain('TODAY_V2_COPY.mix');

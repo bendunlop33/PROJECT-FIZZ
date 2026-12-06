@@ -55,7 +55,7 @@ describe('Today: behind, the longer choice (no AI)', () => {
     const longer = ben.s.todaySession.behindLonger(d);
     if (longer === null) throw new Error('no longer choice');
     const r = await renderScreen(h, ben.launched, TodayScreen, { name: 'Today' }, (t) => t.includes('2 days behind'));
-    await r.press('2 days behind· Adjust today?');
+    await r.press('2 days behind · Push A, Push B missed · Adjust today?');
     await r.waitFor((t) => t.includes(`Usual · ~${String(longer.usualMinutes)} min`) && t.includes(`Longer · ~${String(longer.minutes)} min · + `), 'both choices');
     expect(r.text()).toContain('Built-in');
     const longerRow = r.text().split('|').find((x) => x.startsWith('Longer · ')) ?? '';

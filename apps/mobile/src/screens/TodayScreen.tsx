@@ -23,7 +23,7 @@ import { loadBanners } from '../shell/system-banners';
 import { useInstallStatus } from '../shell/useInstallStatus';
 import { listEnterMotion, TIMING, useTheme } from '../theme';
 import { MovedByYou } from '../today/MovedByYou';
-import { behindChoicesView, behindOfferView, behindRowView, daySheetRows, daySheetTitle, doneCardRows, followLatestDraft, followUpNext, hasOwnDraftFor, movedOffToday, plannedDayDetail, plannedOnOf, todayCardLabel, todayCardReducer, todayDateLine, todayRecentRows, todayTickMs, todayTitle, TODAY_SCREEN_COPY, type TodayCardState } from '../today/today-view';
+import { behindChoicesView, behindOfferView, behindRowView, daySheetRows, daySheetTitle, doneCardRows, followLatestDraft, followUpNext, hasOwnDraftFor, missedDayNames, movedOffToday, plannedDayDetail, plannedOnOf, startPlanLabel, todayCardLabel, todayCardReducer, todayDateLine, todayRecentRows, todayStatusChip, todayTickMs, todayTitle, TODAY_SCREEN_COPY, type TodayCardState } from '../today/today-view';
 import { applyBehindLonger } from '../today/behind-apply';
 import { takePlanDayToast } from '../workout/plan-day-edit';
 import { AppText, FadeIn, HeroHeader, Icon, LinkLine, PrimaryButton, RowText, SecondaryButton, StatusLine, TextButton, Toast, type SymbolName } from '../ui';
@@ -122,6 +122,8 @@ export function TodayScreen() {
   const [selection, setSelection] = useState<TodayCardState | null>(null);
   // The builder coach (§2.0.5, §6.1): its reach for the bar, the card's pre-session nudge, Mix it up picks.
   const [reach, setReach] = useState<BuilderCoachReach>('not_connected');
+  // The header chip waits for the first read (no `AI off` flash at launch).
+  const [reachRead, setReachRead] = useState(false);
   const [speech] = useState(createOnDeviceSpeech);
   const [nudge, setNudge] = useState<{ key: string; result: NudgeResult } | null>(null);
   const [nudgeBusy, setNudgeBusy] = useState(false);
@@ -197,7 +199,10 @@ export function TodayScreen() {
     void services.builderCoach
       .status()
       .catch((): BuilderCoachReach => 'not_connected')
-      .then(setReach);
+      .then((r) => {
+        setReach(r);
+        setReachRead(true);
+      });
   }, [services, session]);
   const cardDayId = view === null || session === null ? null : ([...session.days, ...session.others].find((d) => d.key === view.dayKey)?.splitDayId ?? null);
   useEffect(() => {
@@ -276,7 +281,6 @@ export function TodayScreen() {
   // Apply/Undo on its card), or with no coach that day whole (`Make next`, Undo).
   // (Ben, 21 Nov: MS3 amended) The longer choice (+15–20 min): `Usual · ~60 min` / `Longer · ~78 min · + …`.
   const behindLonger = useMemo(() => (session === null ? null : services.todaySession.behindLonger(session)), [services, session]);
-  const behindRow = session === null ? null : behindRowView(session.behind, { today: session.localDate, dismissedOn: prefs.behindDismissedOn ?? null, picked: pickedKey.current !== null, coach: reach === 'ok', longer: behindLonger !== null });
   const behindDay = session?.behind?.builtIn ?? null;
   const behindCard = session === null || behindDay === null || session.initial[behindDay.dayKey] === undefined ? null : services.todaySession.card(session, { dayKey: behindDay.dayKey, controls: session.initial[behindDay.dayKey] as TodayControls });
   const behindChoices = session === null ? null : behindChoicesView(session.behind, behindLonger, { coach: reach === 'ok' });
@@ -851,6 +855,8 @@ export function TodayScreen() {
   );
   const chosenName = view === null || restDay !== null ? null : (session?.days.find((d) => d.key === view.dayKey)?.name ?? session?.others.find((d) => d.key === view.dayKey)?.name ?? null);
   const cardTiles = useMemo(() => (session === null ? [] : services.todaySession.week(session, chosenName, picked && pickedKey.current === selectedKey)), [services, session, chosenName, picked, selectedKey]);
+  // (Ben, 7 Dec) `1 day behind · Lower B missed`: the missed day is the tile's own name (not `behind.builtIn`, the day the built-in offer builds).
+  const behindRow = session === null ? null : behindRowView(session.behind, { today: session.localDate, dismissedOn: prefs.behindDismissedOn ?? null, picked: pickedKey.current !== null, coach: reach === 'ok', longer: behindLonger !== null, missed: missedDayNames(cardTiles) });
   // (Ben, 28 Oct) While a workout is open the card's session isn't read, but the week still is (the open workout ringed).
   const openWeek = useOpenWorkoutWeek(data.state === 'ready' ? data.value.active : null);
   const tiles = useMemo(() => (workoutOpen ? (openWeek?.tiles ?? []) : cardTiles), [workoutOpen, openWeek, cardTiles]);
@@ -1184,6 +1190,8 @@ export function TodayScreen() {
 
   // The dock's primary: the card's day; a rest day's next day early; done or nothing picked: the day sheet.
   const dockPlan: 'enabled' | 'disabled' | 'hidden' = openWorkout || session === null ? 'hidden' : restDay !== null || doneMain !== null ? 'enabled' : view !== null ? (view.startable ? 'enabled' : 'disabled') : session.days.length > 0 || session.others.length > 0 ? 'enabled' : 'hidden';
+  // (Ben, 7 Dec) `Start Upper B` when the button starts the card's day; generic for a rest day's next day or a second session.
+  const dockLabel = startPlanLabel(restDay === null && doneMain === null && view !== null ? view.title : null);
   const onDockPlan = () => {
     if (session === null) return;
     if (restDay !== null) {
@@ -1211,6 +1219,7 @@ export function TodayScreen() {
         <TodayHeader
           title={todayTitle(zoned.utc, zoned.tz)}
           date={todayDateLine(zoned.utc, zoned.tz)}
+          status={todayStatusChip(reach, reachRead)}
           coach={
             <CoachAskBar
               page="today"
@@ -1308,7 +1317,7 @@ export function TodayScreen() {
           </View>
         ) : null}
       </ScrollView>
-      {!openWorkout ? <StartDock plan={dockPlan} busy={starting} onPlan={onDockPlan} onEmpty={startEmptyNow} bottom={theme.space['2']} /> : null}
+      {!openWorkout ? <StartDock plan={dockPlan} planLabel={dockLabel} busy={starting} onPlan={onDockPlan} onEmpty={startEmptyNow} bottom={theme.space['2']} /> : null}
       <ActivitySheet
         visible={activitySheet !== null}
         activity={activitySheet?.activity ?? null}

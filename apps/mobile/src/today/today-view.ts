@@ -1,3 +1,4 @@
+import type { BuilderCoachReach } from '@fizz/coach';
 import { BEHIND_COPY, BEHIND_LONGER_COPY, behindOfferShown, clampMinutes, localDateOf, stepTodayMinutes, toMs, toggleTodayAbs, TODAY_PICK_COPY, TODAY_V2_COPY, weekdayIndexOfDate, withTodayControl, type FeedItem, type PlannedLinkChoice, type PlannedLinkState, planDayColourKey, type TodayControls, type TodayDay, type TodayMain, type WeekTile, type WeekTileMark } from '@fizz/domain';
 
 /**
@@ -308,7 +309,8 @@ export function todayCardRows(v: { list: readonly { main: boolean; fullName: str
     ...(main === null ? [] : [{ label: TODAY_PICK_COPY.mainLift, value: main }]),
     // (Ben, 27 Oct) `Exercises  5 (1 left out)`: only when Time left something out; the note opens the fit with Undo.
     { label: TODAY_PICK_COPY.exercises, value: String(v.exerciseCount), ...(left > 0 ? { note: TODAY_PICK_COPY.leftOut(left) } : {}) },
-    { label: TODAY_PICK_COPY.estTime, value: TODAY_V2_COPY.minutesValue(v.time?.minutes ?? v.minutes) },
+    // (Ben, 7 Dec, Today A; rule 6) An estimate: `~45 min`.
+    { label: TODAY_PICK_COPY.estTime, value: `~${TODAY_V2_COPY.minutesValue(v.time?.minutes ?? v.minutes)}` },
     ...(gymName === null ? [] : [{ label: TODAY_PICK_COPY.gym, value: gymName }]),
   ];
 }
@@ -483,11 +485,45 @@ export interface BehindRowInput {
  * the coach can build or the built-in rule has a day other than the card's (else the status only). `picked`: Ben
  * picked the card's day on this visit. `dismissedOn`: this phone's Skip or ✕ date. Pure.
  */
-export function behindRowView(b: BehindRowInput | null, o: { today: string; dismissedOn: string | null; picked: boolean; coach: boolean; /** (21 Nov) A longer choice exists. */ longer?: boolean }): { text: string; adjust: string | null; accessibilityLabel: string } | null {
+export function behindRowView(b: BehindRowInput | null, o: { today: string; dismissedOn: string | null; picked: boolean; coach: boolean; /** (21 Nov) A longer choice exists. */ longer?: boolean; /** (Ben, 7 Dec) The missed days' names from the week tiles (`missedDayNames`). */ missed?: readonly string[] }): { text: string; /** `Lower B missed`; null: no tile is marked missed (Any days plans have none). */ missed: string | null; adjust: string | null; accessibilityLabel: string } | null {
   if (b === null || !behindOfferShown(b, { ...b.gate, pickedToday: b.gate.pickedToday || o.picked, today: o.today, dismissedOn: o.dismissedOn })) return null;
   const adjust = o.coach || b.builtIn !== null || o.longer === true ? BEHIND_COPY.adjust : null;
-  return { text: b.line, adjust, accessibilityLabel: adjust === null ? b.line : `${b.line}. ${adjust}` };
+  const names = o.missed ?? [];
+  const missed = names.length === 0 ? null : `${names.join(', ')} missed`;
+  const said = missed === null ? b.line : `${b.line}, ${missed}`;
+  return { text: b.line, missed, adjust, accessibilityLabel: adjust === null ? said : `${said}. ${adjust}` };
 }
+
+/**
+ * (Ben, 7 Dec, Today A) The names of the days the week tiles mark missed, in week order: the tile's own name, not
+ * `behind.builtIn` (that is the day the built-in offer builds: MS4's top-scored not-done day, which can be a day that
+ * is not missed, and is null when it is the card's day). Pure.
+ */
+export function missedDayNames(tiles: readonly Pick<WeekTile, 'items'>[]): string[] {
+  const out: string[] = [];
+  for (const t of tiles) for (const it of t.items) if (it.kind === 'missed' && !out.includes(it.text)) out.push(it.text);
+  return out;
+}
+
+/**
+ * (Ben, 7 Dec, Today A) The dock's primary: `Start Upper B` when it starts the card's day; the generic label for a rest
+ * day's next day, a second session after one is done, and a paused plan (nothing named to start). Pure.
+ */
+export function startPlanLabel(dayTitle: string | null): string {
+  return dayTitle === null || dayTitle === '' ? TODAY_PICK_COPY.startPlan : `Start ${dayTitle}`;
+}
+
+/**
+ * (Ben, 7 Dec, Today A; rule 1) The header's one-word status: `Offline` or `AI off`; null when the coach is reachable
+ * or its status isn't read yet (no flash at launch). Only a label: Start and logging are never gated on it.
+ */
+export function todayStatusChip(reach: BuilderCoachReach, read: boolean): { word: string; accessibilityLabel: string } | null {
+  if (!read || reach === 'ok') return null;
+  const word = reach === 'offline' ? TODAY_STATUS_WORD.offline : TODAY_STATUS_WORD.aiOff;
+  return { word, accessibilityLabel: word };
+}
+
+export const TODAY_STATUS_WORD = { offline: 'Offline', aiOff: 'AI off' } as const;
 
 /** The built-in offer's sheet (MS6): the day whole, `13 sets · ~52 min` (the card's own estimate), `Built-in`. Pure. */
 export function behindOfferView(b: BehindRowInput | null, minutes: number | null): { title: string; line: string; label: string } | null {

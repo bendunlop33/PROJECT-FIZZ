@@ -26,7 +26,7 @@ describe('the card (option C)', () => {
     expect(todayCardRows(view, 'Main Gym').map((r) => [r.label, plain(r.value), r.note ?? null])).toEqual([
       ['Main lift', 'Barbell bench press', null],
       ['Exercises', '5', null],
-      ['Est. time', '45 min', null],
+      ['Est. time', '~45 min', null],
       ['Gym', 'Main Gym', null],
     ]);
   });
@@ -104,7 +104,7 @@ describe('tile style (option B)', () => {
       expect(markStyle({ shape: 'ring', colour: 'activity', planned: false }, theme)).toMatchObject({ backgroundColor: 'transparent', borderColor: ACTIVITY_COLOUR[scheme] });
     });
   }
-  it('≈64 pt tiles, 7 pt gaps, 11 pt letter, 15 pt date', () => {
-    expect(TILE_LAYOUT).toMatchObject({ height: 64, gap: 7, letterSize: 11, dateSize: 15 });
+  it('(7 Dec) 72 pt tiles, 7 pt gaps, letter and date at the 16 pt floor', () => {
+    expect(TILE_LAYOUT).toMatchObject({ height: 72, gap: 7, letterSize: 16, dateSize: 16 });
   });
 });

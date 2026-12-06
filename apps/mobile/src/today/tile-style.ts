@@ -5,13 +5,13 @@ import type { ResolvedTheme } from '../theme';
 
 /**
  * (Redesign v3 option B, Ben 27 Oct) Today's week tiles, pure so they are tested without a renderer: seven equal
- * tiles ≈64 pt tall with ≈7 pt gaps; done days tinted light green (Progress's done fill), planned days transparent with
+ * tiles 72 pt tall (7 Dec: letters and dates at the 16 pt floor; a missed day's mark is a 12 pt warning triangle) with ≈7 pt gaps; done days tinted light green (Progress's done fill), planned days transparent with
  * a 1 pt outline, other days the faint shaded surface; today outlined 1.5 pt in the primary text colour. Marks are
  * 7 pt: a filled dot per done session in its plan day's colour, a hollow ring per activity, an empty ring in the
  * session's colour for a planned one. Colour is never the only signal (each tile's VoiceOver label says it).
  */
 
-export const TILE_LAYOUT = { height: 64, gap: 7, radius: 10, letterSize: 11, dateSize: 15, mark: 7, markGap: 3, todayBorder: 1.5, plannedBorder: 1 } as const;
+export const TILE_LAYOUT = { height: 72, gap: 7, radius: 10, letterSize: 16, dateSize: 16, mark: 7, markGap: 3, todayBorder: 1.5, plannedBorder: 1, missedIcon: 12 } as const;
 
 /** Plan-day colours: Progress's shared palette (`PLAN_DAY_HEX`, checked for colour-blind separation), so Today and the calendar agree. */
 const HUE_OF: Readonly<Record<PlanDayColourKey, PlanDayColour>> = { push: 'orange', pull: 'blue', legs: 'violet', upper: 'aqua', lower: 'crimson', full: 'amber', neutral: 'neutral' };

@@ -27,7 +27,10 @@ describe('Today', () => {
     const data = await todayData(ben.s);
     const day = data.days.find((d) => d.key === data.nextKey)?.name ?? 'no day';
     const r = await renderScreen(h, ben.launched, TodayScreen, { name: 'Today' }, (t) => t.includes('Up next') && t.includes(day));
-    expect(r.text()).toContain('Start Plan Workout');
+    expect(r.text()).toContain(`Start ${day}`);
+    // (Ben, 7 Dec) No AI connected in this harness: the header says so in one word, and Start is there regardless.
+    expect(r.text()).toContain('AI off');
+    expect(r.text()).toContain('Start Empty Workout');
     expectHealthy(r);
     await r.unmount();
   });

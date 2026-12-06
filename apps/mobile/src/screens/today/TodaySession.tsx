@@ -1,4 +1,5 @@
 import { type ReactNode } from 'react';
+import { SymbolView } from 'expo-symbols';
 import { Pressable, Switch, View, useWindowDimensions } from 'react-native';
 
 import { TODAY_PICK_COPY, TODAY_V2_COPY, WORKOUT_LIST_COPY, type TodayDayRow, type TodayHealthLine, type TodayHealthShows, type WeekTile, type WeekTileMark } from '@fizz/domain';
@@ -30,7 +31,7 @@ export const TODAY_SPACING = { labelToContent: 7, aboveCardLabel: 7, labelColumn
 // ---------------------------------------------------------------------------
 // Header: `Tuesday` over `27 October`, ✦ and mic as 44 pt icon buttons
 
-export function TodayHeader({ title, date, coach }: { title: string; /** `27 October`. */ date: string; /** `CoachAskBar compact round`. */ coach: ReactNode }) {
+export function TodayHeader({ title, date, coach, status = null }: { title: string; /** `27 October`. */ date: string; /** `CoachAskBar compact round`. */ coach: ReactNode; /** (Ben, 7 Dec) `Offline` / `AI off`; null: everything is available. */ status?: { word: string; accessibilityLabel: string } | null }) {
   const theme = useTheme();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.space['2'] }}>
@@ -42,7 +43,22 @@ export function TodayHeader({ title, date, coach }: { title: string; /** `27 Oct
           {date}
         </AppText>
       </View>
-      {coach}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space['2'], flexShrink: 0 }}>
+        {status === null ? null : <StatusChip word={status.word} accessibilityLabel={status.accessibilityLabel} />}
+        {coach}
+      </View>
+    </View>
+  );
+}
+
+/** One word, informational (not a button): 16 pt, outlined, never colour alone. */
+export function StatusChip({ word, accessibilityLabel }: { word: string; accessibilityLabel: string }) {
+  const theme = useTheme();
+  return (
+    <View accessible accessibilityRole="text" accessibilityLabel={accessibilityLabel} style={{ minHeight: 32, paddingHorizontal: theme.space['3'], justifyContent: 'center', borderRadius: theme.radius.pill, borderWidth: 1, borderColor: theme.colors['border.control'] }}>
+      <AppText variant="callout" color="text.secondary" accessible={false} maxFontSizeMultiplier={1.3} style={{ fontSize: 16, lineHeight: 20 }}>
+        {word}
+      </AppText>
     </View>
   );
 }
@@ -112,12 +128,12 @@ export function SectionLabel({ title, right, onRight, rightLabel }: { title: str
       {right != null && right !== '' ? (
         onRight !== undefined ? (
           <Pressable accessibilityRole="button" accessibilityLabel={rightLabel ?? right} hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }} onPress={onRight} style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
-            <AppText variant="callout" color="text.secondary" numeric style={{ fontSize: 13, lineHeight: 18 }}>
+            <AppText variant="callout" color="text.secondary" numeric style={{ ...CARD_TEXT.small, flexShrink: 1, textAlign: 'right' }}>
               {right}
             </AppText>
           </Pressable>
         ) : (
-          <AppText variant="callout" color="text.secondary" numeric style={{ fontSize: 13, lineHeight: 18 }}>
+          <AppText variant="callout" color="text.secondary" numeric style={{ ...CARD_TEXT.small, flexShrink: 1, textAlign: 'right' }}>
             {right}
           </AppText>
         )
@@ -164,16 +180,21 @@ export function WeekTiles({ tiles, onDay }: { tiles: readonly WeekTile[]; onDay:
             }}
             style={({ pressed }) => ({ flex: 1, flexBasis: 0, minWidth: 0, height: L.height, borderRadius: L.radius, backgroundColor: st.backgroundColor, borderWidth: st.borderWidth, borderColor: st.borderColor, alignItems: 'center', justifyContent: 'center', gap: 2, opacity: pressed ? 0.7 : 1 })}
           >
-            <AppText variant="callout" color="text.tertiary" maxFontSizeMultiplier={1} style={{ fontSize: L.letterSize, lineHeight: 13 }}>
+            <AppText variant="callout" color="text.tertiary" maxFontSizeMultiplier={1} style={{ fontSize: L.letterSize, lineHeight: 20 }}>
               {t.letter}
             </AppText>
-            <AppText variant="label" numeric color={st.dateColor} maxFontSizeMultiplier={1} style={{ fontSize: L.dateSize, lineHeight: 19, fontWeight: '600' }}>
+            <AppText variant="label" numeric color={st.dateColor} maxFontSizeMultiplier={1} style={{ fontSize: L.dateSize, lineHeight: 20, fontWeight: '600' }}>
               {String(t.dayOfMonth)}
             </AppText>
-            <View style={{ flexDirection: 'row', gap: L.markGap, height: L.mark + 1, alignItems: 'center' }}>
-              {t.marks.slice(0, 3).map((m, i) => (
-                <View key={`${m.shape}:${String(i)}`} style={{ width: L.mark, height: L.mark, borderRadius: L.mark / 2, ...markStyle(m, theme) }} />
-              ))}
+            <View style={{ flexDirection: 'row', gap: L.markGap, height: L.missedIcon + 1, alignItems: 'center' }}>
+              {t.marks.slice(0, 3).map((m, i) =>
+                m.shape === 'missed' ? (
+                  // (Ben, 7 Dec) A missed day's tile carries a warning triangle (the dashed ring stays on the day sheet and Recent rows).
+                  <SymbolView key={`${m.shape}:${String(i)}`} name="exclamationmark.triangle.fill" tintColor={theme.colors['status.warning']} size={L.missedIcon} style={{ width: L.missedIcon, height: L.missedIcon }} accessible={false} importantForAccessibility="no" />
+                ) : (
+                  <View key={`${m.shape}:${String(i)}`} style={{ width: L.mark, height: L.mark, borderRadius: L.mark / 2, ...markStyle(m, theme) }} />
+                ),
+              )}
             </View>
           </Pressable>
         );
@@ -256,8 +277,8 @@ export function TodayPickSheet({
 // ---------------------------------------------------------------------------
 // Cards: the workout (collapsed / expanded), rest day, done
 
-/** (Ben, 27 Oct) One text scale on the card: label/value rows 15 pt (labels regular secondary, values semibold). */
-export const CARD_TEXT = { row: { fontSize: 15, lineHeight: 20 }, small: { fontSize: 14, lineHeight: 18 } } as const;
+/** (Ben, 27 Oct; 7 Dec: the 16 pt floor, design-system §3) One text scale on the card: label/value rows and notes 16 pt (labels regular secondary, values semibold). */
+export const CARD_TEXT = { row: { fontSize: 16, lineHeight: 21 }, small: { fontSize: 16, lineHeight: 21 } } as const;
 
 function ValueRows({ rows, onNote, onValue }: { rows: readonly LabelValueRow[]; /** The row's small note (`(1 left out)`) was tapped. */ onNote?: () => void; /** Rows whose value is a control (`Gym  Main Gym ⌄`), by label. */ onValue?: Readonly<Record<string, { onPress: () => void; accessibilityLabel: string }>> }) {
   const theme = useTheme();
@@ -306,7 +327,7 @@ function ValueRows({ rows, onNote, onValue }: { rows: readonly LabelValueRow[]; 
   );
 }
 
-/** A secondary link or note on the card: 14 pt, secondary (Ben, 27 Oct). */
+/** A secondary link or note on the card: 16 pt, secondary (Ben, 27 Oct; 7 Dec). */
 function SmallLink({ label, onPress, accessibilityLabel, tone = 'text.secondary' }: { label: string; onPress: () => void; accessibilityLabel?: string; tone?: 'text.secondary' | 'accent' }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label} hitSlop={{ top: 12, bottom: 12, left: 4, right: 8 }} onPress={onPress} style={({ pressed }) => ({ minHeight: 28, justifyContent: 'center', alignSelf: 'flex-start', opacity: pressed ? 0.7 : 1 })}>
@@ -327,7 +348,7 @@ function CardShell({ children }: { children: ReactNode }) {
  * `Exercises  5 (1 left out)` (the note opens the fit with Undo), `Est. time`, `Gym  Main Gym ⌄`. `Show exercises`
  * (remembered on this phone) and, when the coach has changes for today, `✦ 1 change` (the offer: Apply/Skip, rule 3).
  * Expanded: the moved / clash lines, `Back to plan day` on an edited card, the WorkoutList with the coach's value on its
- * row, `Why?`, and `Hide exercises` at the bottom. One text scale: rows 15 pt, notes and links 14 pt.
+ * row, `Why?`, and `Hide exercises` at the bottom. One text scale: rows, notes and links 16 pt.
  */
 export function TodayCard({
   view,
@@ -471,19 +492,18 @@ export function DoneCard({ title, rows, onSummary }: { title: string; rows: read
  * (Ben, 8 Nov: MS2) `2 days behind · Adjust today?` above Today's card, with ✕ (gone for the day). Minimal copy; the
  * status alone when there's nothing to adjust (MS6).
  */
-export function BehindRow({ row, onAdjust, onDismiss }: { row: { text: string; adjust: string | null; accessibilityLabel: string }; onAdjust: () => void; onDismiss: () => void }) {
+export function BehindRow({ row, onAdjust, onDismiss }: { row: { text: string; missed: string | null; adjust: string | null; accessibilityLabel: string }; onAdjust: () => void; onDismiss: () => void }) {
   const theme = useTheme();
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space['2'], minHeight: 36 }}>
-      <Pressable accessibilityRole="button" accessibilityLabel={row.accessibilityLabel} disabled={row.adjust === null} onPress={onAdjust} style={({ pressed }) => ({ flex: 1, minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: theme.space['1'], opacity: pressed ? 0.7 : 1 })}>
-        <AppText variant="callout" color="text.secondary" numeric style={CARD_TEXT.small}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space['2'], minHeight: 44 }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={row.accessibilityLabel} disabled={row.adjust === null} onPress={onAdjust} style={({ pressed }) => ({ flex: 1, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: theme.space['2'], opacity: pressed ? 0.7 : 1 })}>
+        <Icon name="exclamationmark.triangle.fill" size={16} color="status.warning" />
+        {/* Wraps at large text, never clipped: `1 day behind · Lower B missed · Adjust today?` */}
+        <AppText variant="callout" color="text.secondary" numeric style={[CARD_TEXT.small, { flex: 1 }]}>
           {row.text}
+          {row.missed === null ? null : ` · ${row.missed}`}
+          {row.adjust === null ? null : <AppText variant="callout" color="accent" style={CARD_TEXT.small}>{` · ${row.adjust}`}</AppText>}
         </AppText>
-        {row.adjust === null ? null : (
-          <AppText variant="callout" color="accent" style={CARD_TEXT.small}>
-            {`· ${row.adjust}`}
-          </AppText>
-        )}
       </Pressable>
       <Pressable accessibilityRole="button" accessibilityLabel="Dismiss for today" hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} onPress={onDismiss} style={({ pressed }) => ({ minHeight: 36, minWidth: 36, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
         <Icon name="xmark" size={14} color="text.secondary" />
@@ -651,11 +671,11 @@ export function RecentList({ rows }: { rows: readonly { key: string; mark: WeekT
 // ---------------------------------------------------------------------------
 // The pinned dock (redesign v3 §A6)
 
-export function StartDock({ plan, onPlan, onEmpty, busy, bottom }: { plan: 'enabled' | 'disabled' | 'hidden'; onPlan: () => void; onEmpty: () => void; busy: boolean; bottom: number }) {
+export function StartDock({ plan, planLabel = TODAY_PICK_COPY.startPlan, onPlan, onEmpty, busy, bottom }: { plan: 'enabled' | 'disabled' | 'hidden'; /** (Ben, 7 Dec) `Start Upper B`. */ planLabel?: string; onPlan: () => void; onEmpty: () => void; busy: boolean; bottom: number }) {
   const theme = useTheme();
   return (
     <View style={{ paddingHorizontal: theme.components.screenMargin, paddingTop: theme.space['2'], paddingBottom: bottom, gap: theme.space['2'], backgroundColor: theme.colors['bg.canvas'], borderTopWidth: theme.dividerWidth, borderTopColor: theme.colors['border.divider'] }}>
-      {plan !== 'hidden' ? <PrimaryButton label={TODAY_PICK_COPY.startPlan} busy={busy} disabled={plan === 'disabled'} onPress={onPlan} /> : null}
+      {plan !== 'hidden' ? <PrimaryButton label={planLabel} busy={busy} disabled={plan === 'disabled'} onPress={onPlan} /> : null}
       <SecondaryButton label={TODAY_PICK_COPY.startEmpty} disabled={busy} onPress={onEmpty} />
     </View>
   );
