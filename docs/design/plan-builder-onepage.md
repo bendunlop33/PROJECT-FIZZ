@@ -28,6 +28,32 @@ Other v2 simplifications that follow from the same rule (one idea per row, minim
 
 Unchanged: all five answers and what each sheet holds (§2.1), the states' behaviour (§3), the rules, data, slices (§8), reuse map (§6) and risks. Edits to those sections are marked inline `v2`.
 
+### 0.0 Revision 2 (7 Dec, after Ben's comments on the v2 prototype)
+
+| Ben said | Change |
+|---|---|
+| "Don't need these bullets; replace with Day column ... We don't need the days [Mon/Tue/Thu], can have session 1,2,3 etc as a column on the left." | **Session column.** Left column is the session number `1 2 3 4` (24 pt wide, tabular, grey). Done = a green check in that column (Library's real `DayRow` also shows a green check for done, so the family holds). Next = its number in accent, semibold. The ring marks and the `NEXT` tag are gone: the accent number is enough, and in a new plan nothing is next. Second line is only the main lifts (`Bench press, Row`): no weekday, no `Day 1`. Right: `~55 min`, or the date done (`30 Nov`) with no chevron and no tap (locked). The `Days` answer row still says `Mon Tue Thu Sat`. |
+| (weekday on Set days plans) | The weekday moves into the **session sheet** (tap a not-done session: exercises, then `Weekday` chips on Set days plans). Library's `Move day` stays on Library. |
+| "I don't know how this page comes into play w everything else." | New **Where this page sits** map (§0.3 and the top of the prototype): every entry, what it opens, where it exits, what it replaces. |
+
+Library's real `DayRow` today still draws rings, the weekday line and `NEXT`. The prototype's compare view shows Library with the same column, as a proposal; changing Library is outside this task and Ben decides. If he declines, the builder keeps its column (it is a different job: sessions, not dates).
+
+### 0.3 Where this page sits
+
+```
+ Today: Set up a plan ›  ─────────┐
+ Library › Plan: Set up a plan ───┤                          ┌─> Apply plan / Apply changes
+ Library › Plan: Block done ·     ├─> THIS PAGE ─────────────┤     -> Today, toast "Plan applied · Undo"
+   Start next block › ────────────┤   new plan: "Plan"       ├─> Close -> where you came from
+ Edit plan › Change plan ›        │   running: "Edit plan"   │     (new: draft kept; running: Discard?)
+   Days and time / Goal ──────────┤   (Profile › Training    │
+ Coach "build me a plan" ─────────┘    details > session too) └─ replaces: the three setup pages,
+   (proposed, not in code)                                        PlanSetupScreen, the pages behind
+                                                                  Change plan's Days and time / Goal
+```
+
+Entries are checked against `openPlanSetup` (Today, Library `Set up a plan`), `openNextBlock` (`Start next block`), `openPlanChange(planId, 'week' | 'goals')` (Change plan, and Profile › Training details). New plan vs running: `Set up a plan` and `Start next block` open a new plan (`Plan`); `Change plan` opens the running plan with changes to review (`Edit plan`). **Not confirmed in code:** the block recap's Apply opening this page, and the coach opening it pre-filled (the coach today proposes a plan card in chat; the builder is its offline fallback). Both are proposals. `Change plan` keeps its other rows (a day's exercises, Ask the coach, End plan). Title: the running page says `Edit plan` while the sheet that opens it says `Change plan`; see open question.
+
 ### 0.1 Reuse map: v2 screen part to real component
 
 | v2 part | Real component (exact reuse) |
@@ -146,11 +172,11 @@ Top to bottom, iPhone 390 pt wide, 20 pt side margins, dark (Direction D is dark
 │ │ ⚠ Lifts   1 to check           › │ │   only when true
 │ └──────────────────────────────────┘ │
 │ YOUR WEEK            4 days · ~220 min│
-│ ○ Upper A                            │
-│   Day 1 · Bench press, Row ~55 min › │
+│ 1  Upper A                  ~55 min ›│
+│    Bench press, Row                  │
 │ ──────────────────────────────────── │
-│ ○ Lower A                            │
-│   Day 2 · Squat, RDL       ~55 min › │
+│ 2  Lower A                  ~55 min ›│
+│    Squat, Romanian deadlift          │
 │ …                                    │
 │ Muscles · Biceps low               › │
 │ ┌──────────────────────────────────┐ │
@@ -163,10 +189,12 @@ Top to bottom, iPhone 390 pt wide, 20 pt side margins, dark (Direction D is dark
 A change under its day (running plan; the line lines up with the day's name, 36 pt in):
 
 ```
- ② Upper B  NEXT                ~58 min ›
-     − Face pull                  ✓   ✕      accepted: ✓ has a small disc
- ✓ Lower A                    Tue 1 Dec
-     Calf raise 3 → 4 next week   ✓   ✕
+ 3  Upper B                    ~58 min ›      (3 in accent: next)
+    Overhead press, Pulldown
+    − Face pull                  ✓   ✕      accepted: ✓ has a small disc
+ ✓  Lower A                      1 Dec        (green check: done, locked)
+    Squat, Romanian deadlift
+    Calf raise 3 → 4 next week   ✓   ✕
  Accept all   Reject all                     (text links)
 ```
 
