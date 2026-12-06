@@ -11,6 +11,7 @@ import {
   sessionTopSet,
   sessionTotalWeight,
   setEquipmentKind,
+  mondayOf,
   type ExerciseSeries,
   type SeriesKind,
   type SeriesSession,
@@ -30,6 +31,9 @@ import { inRange, periodProgressWindow, PROGRESS_PERIODS, type DateRange } from 
  * gym, equipment item and import merged, loads in his display unit) and the
  * per-session metrics in `exercise.ts`. Estimates carry `≈` and `Est.`.
  */
+
+/** How the Total weight chart groups sessions: one point per session (default) or per calendar week (Monday to Sunday, Ben 7 Dec). */
+export type ExerciseGrouping = 'session' | 'week';
 
 export type ExerciseMeasure = 'e1rm' | 'weight' | 'reps' | 'top_set' | 'total' | 'hold' | 'distance';
 
@@ -262,6 +266,8 @@ function measureUnit(series: ExerciseSeries, measure: ExerciseMeasure): string {
 export interface ExerciseTabPoint {
   sessionId: string;
   date: string;
+  /** Week grouping: every session the point sums (its own `sessionId` is the week's last); absent per session. */
+  sessionIds?: string[];
   value: number;
   /** The trailing average at this session (over the last N sessions with a value, earlier ones before the period included). */
   average: number;
@@ -290,6 +296,10 @@ export interface ExerciseTabView {
   measure: ExerciseMeasure;
   measureLabel: string;
   trailing: number;
+  /** The grouping in use; `week` only for Total weight. */
+  grouping: ExerciseGrouping;
+  /** The Session | Week switch is offered (Total weight only). */
+  groupable: boolean;
   stats: { value: string; label: string }[];
   statsWords: string;
   chart: {
@@ -338,6 +348,51 @@ export interface ExerciseTabInput {
   sessionExerciseId?: string | null;
   measure?: ExerciseMeasure | null;
   trailing?: number | null;
+  /** `week`: Total weight as one point per calendar week. Ignored for other measures. Default `session`. */
+  grouping?: ExerciseGrouping | null;
+}
+
+/** A week's sessions summed: Monday of the week, the sessions in order, and the total. */
+export interface WeekTotal {
+  week: string;
+  sessionIds: string[];
+  /** The week's last session (the point's date and the workout a tap opens). */
+  lastDate: string;
+  lastSessionId: string;
+  value: number;
+  estimate: boolean;
+}
+
+/**
+ * Sessions with a total summed per calendar week (Monday to Sunday, the dates
+ * are already the profile's local dates). Weeks with no session are absent
+ * (gaps, never zeros). A week is kept when at least one of its sessions falls in
+ * `window`; it then sums all of its sessions, so a week cut by the window's start
+ * is not understated. A week with any estimated total is an estimate.
+ */
+export function weeklyTotals(valued: readonly { ss: Pick<SeriesSession, 'sessionId' | 'date'>; value: number; estimate: boolean }[], window: DateRange): WeekTotal[] {
+  const weeks = new Map<string, WeekTotal & { inWindow: boolean }>();
+  for (const x of valued) {
+    const week = mondayOf(x.ss.date);
+    const cur = weeks.get(week);
+    const inside = inRange(x.ss.date, window);
+    if (cur === undefined) {
+      weeks.set(week, { week, sessionIds: [x.ss.sessionId], lastDate: x.ss.date, lastSessionId: x.ss.sessionId, value: x.value, estimate: x.estimate, inWindow: inside });
+      continue;
+    }
+    cur.sessionIds.push(x.ss.sessionId);
+    cur.value += x.value;
+    cur.estimate = cur.estimate || x.estimate;
+    cur.inWindow = cur.inWindow || inside;
+    if (x.ss.date >= cur.lastDate) {
+      cur.lastDate = x.ss.date;
+      cur.lastSessionId = x.ss.sessionId;
+    }
+  }
+  return [...weeks.values()]
+    .filter((w) => w.inWindow)
+    .sort((a, b) => a.week.localeCompare(b.week))
+    .map((w) => ({ week: w.week, sessionIds: w.sessionIds, lastDate: w.lastDate, lastSessionId: w.lastSessionId, value: Math.round(w.value * 100) / 100, estimate: w.estimate }));
 }
 
 function openSeries(all: readonly ExerciseSeries[], input: ExerciseTabInput): ExerciseSeries | undefined {
@@ -404,25 +459,55 @@ export function buildExerciseTabView(input: ExerciseTabInput): ExerciseTabView |
   const trailing = normaliseTrailing(input.trailing);
   const label = measureLabel(measure);
 
-  // The trailing average runs over every session with a value, so the period's first points average earlier sessions too.
   const valued = series.sessions.map((ss) => ({ ss, v: measureValue(ss, series, measure, impl) })).filter((x): x is { ss: SeriesSession; v: MeasureValue } => x.v !== null);
-  const averages = trailingAverage(
-    valued.map((x) => x.v.value),
-    trailing,
-  );
+  const groupable = measure === 'total';
+  const grouping: ExerciseGrouping = groupable && input.grouping === 'week' ? 'week' : 'session';
   const points: ExerciseTabPoint[] = [];
-  valued.forEach((x, i) => {
-    if (!inRange(x.ss.date, input.window)) return;
-    const date = shortDate(x.ss.date, input.today);
-    points.push({
-      sessionId: x.ss.sessionId,
-      date: x.ss.date,
-      value: x.v.value,
-      average: averages[i] ?? x.v.value,
-      readout: `${date} · ${label} ${x.v.text}`,
-      words: `${weekdayLongDate(x.ss.date, input.today)}, ${label}${x.v.estimate ? ', an estimate,' : ''} ${x.v.text.replace('≈', 'about ')}`,
+  // Per week the average runs over earlier weeks' totals; per session over earlier sessions (earlier ones before the period included).
+  if (grouping === 'week') {
+    const weeks = weeklyTotals(
+      valued.map((x) => ({ ss: x.ss, value: x.v.value, estimate: x.v.estimate })),
+      input.window,
+    );
+    const all = weeklyTotals(
+      valued.map((x) => ({ ss: x.ss, value: x.v.value, estimate: x.v.estimate })),
+      { from: '0000-01-01', to: '9999-12-31' },
+    );
+    const avg = trailingAverage(
+      all.map((w) => w.value),
+      trailing,
+    );
+    for (const w of weeks) {
+      const text = `${w.estimate ? '≈' : ''}${thousands(w.value)}${NBSP}${series.key.unit}`;
+      const i = all.findIndex((a) => a.week === w.week);
+      points.push({
+        sessionId: w.lastSessionId,
+        sessionIds: w.sessionIds,
+        date: w.lastDate,
+        value: w.value,
+        average: avg[i] ?? w.value,
+        readout: `Week of ${shortDate(w.week, input.today)} · ${label} ${text}`,
+        words: `Week of ${longDate(w.week, input.today)}, ${countNoun(w.sessionIds.length, 'session', 'sessions')}, ${label}${w.estimate ? ', an estimate,' : ''} ${text.replace('≈', 'about ')}`,
+      });
+    }
+  } else {
+    const averages = trailingAverage(
+      valued.map((x) => x.v.value),
+      trailing,
+    );
+    valued.forEach((x, i) => {
+      if (!inRange(x.ss.date, input.window)) return;
+      const date = shortDate(x.ss.date, input.today);
+      points.push({
+        sessionId: x.ss.sessionId,
+        date: x.ss.date,
+        value: x.v.value,
+        average: averages[i] ?? x.v.value,
+        readout: `${date} · ${label} ${x.v.text}`,
+        words: `${weekdayLongDate(x.ss.date, input.today)}, ${label}${x.v.estimate ? ', an estimate,' : ''} ${x.v.text.replace('≈', 'about ')}`,
+      });
     });
-  });
+  }
 
   const inWindow = series.sessions.filter((ss) => inRange(ss.date, input.window));
   const stats: { value: string; label: string }[] = [];
@@ -438,7 +523,7 @@ export function buildExerciseTabView(input: ExerciseTabInput): ExerciseTabView |
   stats.push({ value: String(inWindow.length), label: 'Sessions' });
 
   const unit = seriesUnitText(series);
-  const readouts = new Map(points.map((p) => [p.sessionId, p.readout]));
+  const readouts = new Map(points.flatMap((p) => (p.sessionIds ?? [p.sessionId]).map((id): [string, string] => [id, p.readout])));
   const rows: ExerciseTabRow[] = [...inWindow].reverse().map((ss) => {
     const top = series.kind === 'bodyweight' ? mostReps(ss, series) : (sessionTopSet(ss, series)?.fromSet ?? null);
     const loaded = top !== null && top.load !== null && series.kind !== 'bodyweight';
@@ -482,6 +567,8 @@ export function buildExerciseTabView(input: ExerciseTabInput): ExerciseTabView |
     measure,
     measureLabel: label,
     trailing,
+    grouping,
+    groupable,
     stats,
     statsWords: stats.map((s) => `${s.label}${s.label === 'Est. 1RM' ? ', an estimate,' : ''} ${s.value.replace('≈', 'about ')}`).join('. '),
     chart: {
@@ -490,7 +577,7 @@ export function buildExerciseTabView(input: ExerciseTabInput): ExerciseTabView |
       unit: measureUnit(series, measure),
       format: measure === 'hold' ? 'duration' : 'number',
       points,
-      words: `${label}${measure === 'e1rm' ? ', an estimate' : ''}, ${countNoun(points.length, 'session', 'sessions')}, ${range}. Trailing average of the last ${String(trailing)}.`,
+      words: `${label}${measure === 'e1rm' ? ', an estimate' : ''}, ${grouping === 'week' ? countNoun(points.length, 'week', 'weeks') : countNoun(points.length, 'session', 'sessions')}, ${range}. Trailing average of the last ${String(trailing)}.`,
     },
     table: { unit, totalUnit: offered.includes('total') ? series.key.unit : null, rows },
     info: [convertedText(inWindow), totalAssumed ? TOTAL_ASSUMED : null, measure === 'total' && series.kind === 'added_bodyweight' ? TOTAL_ADDED_ONLY : null].filter((x): x is string => x !== null).join('\n') || null,

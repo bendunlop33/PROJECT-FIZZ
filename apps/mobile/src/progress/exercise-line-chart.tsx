@@ -53,7 +53,7 @@ export function ExerciseLineChart({
   const axis = useAxisWidth(trendLayout({ ...base, axisWidth: 44 }).yTicks.map((t) => t.label));
   const layout = trendLayout({ ...base, axisWidth: axis.width });
   const canvas = loadTrendCanvas();
-  const index = selected === null ? -1 : chart.points.findIndex((p) => p.sessionId === selected);
+  const index = selected === null ? -1 : chart.points.findIndex((p) => p.sessionId === selected || (p.sessionIds?.includes(selected) ?? false));
   const point = index >= 0 ? chart.points[index] : undefined;
   const shown = point?.readout ?? (selected === null ? null : readout);
   const grid = theme.a11y.increaseContrast ? theme.colors['border.control'] : theme.colors['chart.grid'];

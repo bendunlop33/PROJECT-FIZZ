@@ -518,3 +518,55 @@ describe('D2 muscle sub-rows', () => {
     expect(back?.subRows[2]?.words).toBe('Traps, 1 session, 1 and a half sets');
   });
 });
+
+describe('Total weight by week (Session | Week switch, Ben 7 Dec)', () => {
+  // 21 Sep, then none in the week of 28 Sep, then 5, 8 and 11 Oct (one week; the 11th is a Sunday), then 12 Oct (the next Monday).
+  const sessions = () => [bench('2026-09-21', [[100, 5]]), bench('2026-10-05', [[100, 5]]), bench('2026-10-08', [[100, 6]]), bench('2026-10-11', [[100, 4]]), bench('2026-10-12', [[110, 3]])];
+  const input = (grouping?: 'session' | 'week', measure: 'total' | 'top_set' = 'total') => ({ sessions: sessions(), exerciseId: 'bench', today: TODAY, window: WINDOW, measure, grouping: grouping ?? null });
+
+  it('defaults to one point per session', () => {
+    const v = buildExerciseTabView(input());
+    expect(v).toMatchObject({ grouping: 'session', groupable: true });
+    expect(v?.chart.points.map((p) => p.value)).toEqual([500, 500, 600, 400, 330]);
+  });
+
+  it('sums per Monday-to-Sunday week; a week with no session is a gap, not a zero', () => {
+    const v = buildExerciseTabView(input('week'));
+    expect(v?.grouping).toBe('week');
+    expect(v?.chart.points.map((p) => p.value)).toEqual([500, 1500, 330]);
+    expect(v?.chart.points.map((p) => p.date)).toEqual(['2026-09-21', '2026-10-11', '2026-10-12']);
+    expect(v?.chart.points[1]?.sessionIds).toHaveLength(3);
+    expect(sp(v?.chart.points[1]?.readout)).toBe('Week of 5 Oct · Total weight 1,500 kg');
+    expect(v?.chart.words).toContain('3 weeks');
+  });
+
+  it('selecting any session in a week reads the week; the table stays per session', () => {
+    const v = buildExerciseTabView(input('week'));
+    const mid = v?.table.rows.find((r) => r.date === '2026-10-08');
+    expect(sp(mid?.readout)).toBe('Week of 5 Oct · Total weight 1,500 kg');
+    expect(v?.table.rows).toHaveLength(5);
+  });
+
+  it('a week cut by the window start still sums all its sessions', () => {
+    const v = buildExerciseTabView({ ...input('week'), window: { from: '2026-10-08', to: TODAY } });
+    expect(v?.chart.points.map((p) => p.value)).toEqual([1500, 330]);
+  });
+
+  it('the trailing average runs over weeks', () => {
+    const v = buildExerciseTabView({ ...input('week'), trailing: 2 });
+    expect(v?.chart.points.map((p) => p.average)).toEqual([500, 1000, 915]);
+  });
+
+  it('is ignored for other measures', () => {
+    const v = buildExerciseTabView(input('week', 'top_set'));
+    expect(v).toMatchObject({ grouping: 'session', groupable: false });
+    expect(v?.chart.points).toHaveLength(5);
+  });
+
+  it('a week with a per-hand total sums both dumbbells', () => {
+    const db = (date: string) => session(date, [row([set(kg(20, 'per_hand'), 10)], { exerciseId: 'db', exerciseName: 'DB press', convention: 'per_hand', equipmentKind: 'dumbbells' })]);
+    const v = buildExerciseTabView({ sessions: [db('2026-10-05'), db('2026-10-08')], exerciseId: 'db', today: TODAY, window: WINDOW, measure: 'total', grouping: 'week', implements: 2 });
+    expect(v?.chart.points).toHaveLength(1);
+    expect(v?.chart.points[0]?.value).toBe(800);
+  });
+});
