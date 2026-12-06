@@ -95,14 +95,20 @@ h1{font-size:28px;line-height:34px;font-weight:700;margin:0}
 .vr .k{color:var(--t2)}
 .chip{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--control)}
 .scrim{position:absolute;inset:0;background:var(--scrim);display:flex;align-items:flex-end;z-index:5}
-.sheet{width:100%;max-height:88%;overflow-y:auto;background:var(--surface);border-radius:16px 16px 0 0;padding:8px 16px 20px;display:flex;flex-direction:column;gap:4px}
-.grab{width:36px;height:5px;border-radius:3px;background:var(--control);margin:0 auto 4px}
-.sheet h3{margin:0;font-size:18px;line-height:24px;font-weight:600}
-.sheet .vr{min-height:40px}
-.sheet .pri{height:52px;font-size:17px;margin-top:4px}
-.ar{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.ar button{min-height:44px;border-radius:10px;border:1.5px solid var(--control);background:transparent;line-height:1.25}
-.ar button[aria-pressed=true]{border-color:var(--accent);background:var(--accent);color:var(--onaccent)}
+/* ONE sheet template (BottomCard): grab, title, rows (value left, control right), footer = primary then secondary. Scrim tap dismisses. */
+.sheet{width:100%;max-height:88%;background:var(--surface);border-radius:16px 16px 0 0;padding:8px 16px 20px;display:flex;flex-direction:column;gap:8px}
+.grab{width:36px;height:5px;border-radius:3px;background:var(--control);margin:0 auto}
+.sheet h3{margin:0;font-size:22px;line-height:28px;font-weight:600}
+.sh-body{display:flex;flex-direction:column;gap:8px;overflow-y:auto;min-height:0}
+.sh-foot{display:flex;flex-direction:column;gap:8px;padding-top:4px}
+.sh-foot .pri{height:52px;font-size:17px}
+.sr{display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-height:52px;padding:6px 16px;border:1px solid var(--control);border-radius:12px;background:transparent;width:100%;text-align:left}
+.sr[aria-checked=true]{border-color:var(--accent)}
+.sr .tx{flex:1;min-width:120px}.sr .t{display:block}.sr .s{display:block;color:var(--t2)}
+.sr .rt{display:flex;align-items:center;gap:4px;margin-left:auto}
+.sr .rb{min-height:44px;min-width:44px;padding:0 10px;background:none;border:0;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.sw{min-width:56px;min-height:44px;border-radius:999px;border:1.5px solid var(--control);background:transparent;font-weight:600;padding:0 14px}
+.sw[aria-checked=true]{background:var(--accent);color:var(--onaccent);border-color:var(--accent)}
 .toast{position:absolute;left:16px;right:16px;bottom:96px;z-index:6;background:var(--raised);border-radius:14px;padding:4px 8px 4px 16px;display:flex;align-items:center;gap:8px;justify-content:space-between;min-height:52px}
 .toast button{min-height:44px;min-width:44px;background:none;border:0;font-weight:600;text-decoration:underline}
 .why{max-width:640px;margin:20px auto 0;padding:0 8px;overflow-wrap:anywhere}
@@ -161,7 +167,7 @@ h1{font-size:28px;line-height:34px;font-weight:700;margin:0}
 <script>
 (function () {
   'use strict';
-  var S = { st: 'normal', off: false, ai: false, rv: 'reviewed', rr: 'new', cl: 'neutral', screen: 'plan', strip: null, sheet: null, toast: null, dis: {}, run: 'idle', runText: '', fixed: false, chg: null, rebAcc: true, rvd: 'Mon 7 Dec' };
+  var S = { st: 'normal', off: false, ai: false, rv: 'reviewed', rr: 'new', cl: 'neutral', screen: 'plan', strip: null, sheet: null, toast: null, dis: {}, run: 'idle', runText: '', fixed: false, chg: null, rebAcc: true, beh: 'u', rvd: 'Mon 7 Dec' };
   var toastTimer = null, runTimer = null;
   function freshChg() { return [{ id: 'r1', t: 'Bench press 82.5 → 85 kg', sub: 'Upper A', state: 'made' }, { id: 'r2', t: 'Cable lateral raise 3 → 4 sets', sub: 'Upper B', state: 'offer' }, { id: 'r3', t: 'Barbell row 4 → 3 sets', sub: 'Upper A', state: 'offer' }]; }
   S.chg = freshChg();
@@ -292,16 +298,40 @@ h1{font-size:28px;line-height:34px;font-weight:700;margin:0}
 
   /* ---------- sheets ---------- */
   function sheet() {
-    var t = S.sheet, title = '', body = '';
+    var t = S.sheet, title = '', rows = '', pri = '', sec = 'Close';
     if (!t) return '';
+    /* slots: title, rows[value left, control right], primary, secondary (same position, size, style in every sheet) */
+    function row(txt, sub, right, extra) { return '<div class="sr"' + (extra || '') + '><span class="tx"><span class="t num">' + txt + '</span>' + (sub ? '<span class="s num">' + sub + '</span>' : '') + '</span><span class="rt">' + (right || '') + '</span></div>'; }
+    function radio(txt, sub, on, v) { return '<button class="sr" role="radio" aria-checked="' + on + '" data-a="beh" data-v="' + v + '"><span class="tx"><span class="t num">' + txt + '</span><span class="s num">' + sub + '</span></span><span class="rt">' + (on ? ic('check') : '') + '</span></button>'; }
     if (t === 'behind') {
       title = 'Lower A missed';
-      body = '<div class="ar" role="group" aria-label="Usual or longer"><button aria-pressed="true"><b>Usual</b><br><span class="num ln">~55 min</span></button><button aria-pressed="false" data-a="toast" data-v="Longer chosen"><b>Longer</b><br><span class="num ln">~78 min · + 2 exercises</span></button></div><div class="ln">Today only</div>';
+      rows = radio('Usual', '~55 min', S.beh === 'u', 'u') + radio('Longer', '~78 min · + 2 exercises', S.beh === 'l', 'l');
+      pri = '<button class="btn pri" data-a="behapply">Apply</button>'; sec = 'Skip';
     } else if (t === 'rebalance') {
-      title = 'Rebalance';
-      body = '<div class="vr"><span class="num">Upper B: + Hammer curl 2 sets</span><span class="ar" style="display:flex;gap:6px"><button data-a="reb" data-v="1" aria-pressed="' + S.rebAcc + '" style="min-width:56px">On</button><button data-a="reb" data-v="0" aria-pressed="' + (!S.rebAcc) + '" style="min-width:56px">Off</button></span></div><div class="vr"><span class="k">Biceps sets</span><span class="num">4 → ' + (S.rebAcc ? 6 : 4) + '</span></div><div class="vr"><span class="k">Upper B</span><span class="num">~55 → ~58 min</span></div><button class="btn pri" data-a="rebapply"' + (S.rebAcc ? '' : ' disabled style="opacity:.45"') + '>Apply</button>';
+      title = 'Biceps low';
+      rows = row('Hammer curl + 2 sets', 'Upper B', '<button class="sw" role="switch" aria-checked="' + S.rebAcc + '" data-a="reb" data-v="' + (S.rebAcc ? 0 : 1) + '">' + (S.rebAcc ? 'On' : 'Off') + '</button>') + row('Biceps sets', '', '<span class="num">4 → ' + (S.rebAcc ? 6 : 4) + '</span>') + row('Upper B', '', '<span class="num">~55 → ~58 min</span>');
+      pri = '<button class="btn pri" data-a="rebapply"' + (S.rebAcc ? '' : ' disabled style="opacity:.45"') + '>Apply</button>'; sec = 'Skip';
+    } else if (t === 'changes') {
+      title = count() + (count() === 1 ? ' change' : ' changes') + ' · next week';
+      rows = S.chg.map(function (c) {
+        var r = c.state === 'made' ? '<button class="rb" data-a="chg" data-v="' + c.id + ':undo">Undo</button>' : c.state === 'offer' ? '<button class="rb" data-a="chg" data-v="' + c.id + ':apply">Apply</button><button class="rb" data-a="chg" data-v="' + c.id + ':skip">Skip</button>' : '<span class="ln">' + (c.state === 'skipped' ? 'Skipped' : 'Undone') + '</span>';
+        return row(c.t + (c.isNew ? ' <span class="tag">New</span>' : ''), c.sub, r);
+      }).join('') + row(statusLine(), '', '');
+      pri = '<button class="btn pri" data-a="reviewnow"' + (S.run === 'running' || !coachOk() ? ' disabled style="opacity:.45"' : '') + '>Review now</button>';
+    } else if (t === 'deload') {
+      title = 'Week 6 is a deload';
+      rows = row('Lighter, fewer sets', '', '') + row('Starts', '', '<span class="num">Mon 14 Dec</span>');
+      pri = '<button class="btn pri" data-a="sel6">Show week 6</button>';
+    } else if (t === 'stall') {
+      title = '1 lift stalled';
+      rows = row('Bench press', '', '<span class="num">3 weeks</span>');
+      pri = '<button class="btn pri" data-a="stall">Open block</button>';
+    } else if (t === 'bd') {
+      title = 'Block done';
+      rows = row('Strength block', '', '<span class="num">6 of 6 weeks</span>');
+      pri = '<button class="btn pri" data-a="nb">Start next block</button>';
     }
-    return '<div class="scrim" data-a="scrim"><div class="sheet" role="dialog" aria-label="' + title + '"><div class="grab"></div><h3>' + title + '</h3>' + body + '<button class="lnk" data-a="close" style="align-self:center">' + (t === 'behind' ? 'Close' : 'Cancel') + '</button></div></div>';
+    return '<div class="scrim" data-a="scrim"><div class="sheet" role="dialog" aria-label="' + title + '"><div class="grab"></div><h3>' + title + '</h3><div class="sh-body">' + rows + '</div><div class="sh-foot">' + pri + '<button class="btn sec" data-a="close">' + sec + '</button></div></div></div>';
   }
 
   function tabs() {
@@ -362,6 +392,11 @@ h1{font-size:28px;line-height:34px;font-weight:700;margin:0}
     else if (a === 'close' || a === 'scrim') S.sheet = null;
     else if (a === 'reviewnow') { reviewNow(); return; }
     else if (a === 'reb') S.rebAcc = v === '1';
+    else if (a === 'beh') S.beh = v;
+    else if (a === 'behapply') { S.sheet = null; toast('Today updated · Undo', true); }
+    else if (a === 'sel6') { S.sheet = null; S.screen = 'plan'; S.strip = 6; }
+    else if (a === 'stall') { S.sheet = null; toast('Opens This block › Bench press', false); }
+    else if (a === 'nb') { S.sheet = null; toast('Opens the builder with the same answers', false); }
     else if (a === 'rebapply') { S.fixed = true; S.sheet = null; toast('Plan updated · From this week · Undo', true); }
     else if (a === 'undo') { S.fixed = false; S.toast = null; toast('Undone', false); }
     else if (a === 'chg') {
@@ -374,12 +409,12 @@ h1{font-size:28px;line-height:34px;font-weight:700;margin:0}
     }
     else if (a === 'act') {
       if (v === 'cu') { S.screen = 'today'; S.sheet = 'behind'; }
-      else if (v === 'ch') S.screen = 'changes';
+      else if (v === 'ch') S.sheet = 'changes';
       else if (v === 'mu') S.sheet = 'rebalance';
-      else if (v === 'dl') { S.screen = 'plan'; S.strip = 6; toast('Week 6 selected on the strip', false); }
-      else if (v === 'st') toast('Opens This block › Bench press', false);
-      else if (v === 'bd') toast('Opens the builder with the same answers', false);
-      else if (v === 'rv') { S.screen = 'changes'; reviewNow(); return; }
+      else if (v === 'dl') S.sheet = 'deload';
+      else if (v === 'st') S.sheet = 'stall';
+      else if (v === 'bd') S.sheet = 'bd';
+      else if (v === 'rv') { S.sheet = 'changes'; reviewNow(); return; }
     }
     render(false);
   });

@@ -146,6 +146,19 @@ The two must never share a row, a verb or a sheet. (A missed day that would leav
 - **Dynamic Type:** rows wrap; the verb moves under the text at AX sizes (never truncated).
 - **Undo paths:** inside the destinations (Changes: Undo; Rebalance: `Plan updated · Undo`; Catch up: today's workout Undo).
 
+### A.7.1 One sheet template for every action destination (Ben, 7 Dec)
+
+Every row's destination is the same bottom sheet (the app's `BottomCard`, as in `BehindChoiceSheet` and `OfferSheet`): grab handle, title (title2, 22/28, semibold), rows, footer. Rows: min 52 pt, 12 pt radius, 1 pt border, value left, control right (check, On/Off switch, text action or value). Footer: primary button (52 pt, full width) above secondary (52 pt outline, full width), always in that order. Dismiss: tap outside, or the secondary button. No Cancel links, no screens, no per-sheet button styles. Changes is a sheet now, not a screen.
+
+| Sheet (row) | Title | Rows (left / right) | Primary | Secondary |
+|---|---|---|---|---|
+| Behind (Catch up) | Lower A missed | Usual ~55 min / check; Longer ~78 min · + 2 exercises / check | Apply | Skip |
+| Rebalance (Biceps low) | Biceps low | Hammer curl + 2 sets / On-Off; Biceps sets / 4 → 6; Upper B / ~55 → ~58 min | Apply | Skip |
+| Changes (Open, Review now) | 3 changes · next week | change / Undo or Apply, Skip; status line | Review now | Close |
+| Deload (View) | Week 6 is a deload | Lighter, fewer sets; Starts / Mon 14 Dec | Show week 6 | Close |
+| Stalled (View) | 1 lift stalled | Bench press / 3 weeks | Open block | Close |
+| Block done (Start next block) | Block done | Strength block / 6 of 6 weeks | Start next block | Close |
+
 ## A.8 Copy (exact)
 
 `ACTIONS` · `Block done` · `Start next block` · `Lower B missed` · `2 days missed` · `Catch up` · `3 changes · next week` · `1 change · next week` · `Open` · `Biceps low` · `Biceps, Calves low` · `Chest high` · `4 sets a week planned · aim 6–10` · `Rebalance` · `Week 6 is a deload` · `Lighter, fewer sets · Mon 14 Dec` · `View` · `1 lift stalled` · `3 lifts stalled` · `Bench press · 3 weeks` · `Not reviewed` · `Week of Mon 30 Nov` · `Review now` · header chip `Offline` / `AI off` · card lines `Muscles ›` / `5 lifts up ›` (when a row repeats them).
