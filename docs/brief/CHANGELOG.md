@@ -1535,3 +1535,5 @@ Ben, on Library › Plan › a week's day › Edit: "When I click edit a plan it
 - 2026-12-07 (Built): Today option A, as above. Start names the day, 16 pt floor with `~` on the estimate, behind row with triangle and the tile's own missed-day name, header `Offline` / `AI off` chip. Not yet seen on a device.
 
 - 2026-12-07 (Ben asked): Progress charts get a fuller X axis (date, Monday-week, month or year labels by range, at least 4 when there is room); the Exercises tab replaces the scrolling lift chips with one Exercise button opening a compact searchable list, main lifts first with a `Main` tag.
+
+- 2026-12-07 (Ben, comments on the plan builder mockup): the one-page plan builder (option B) stays as the direction, but its first drawing is rejected: the Accept / Reject buttons stood out too much and the day cards were jumbled and unlike the rest of the app. The designer redraws it from the real Library and builder screens (flat day list, one quiet line per proposed change, `Apply plan` the only prominent button) before any build.
