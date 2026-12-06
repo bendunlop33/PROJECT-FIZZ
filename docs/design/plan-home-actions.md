@@ -148,7 +148,7 @@ The two must never share a row, a verb or a sheet. (A missed day that would leav
 
 ### A.7.1 One sheet template for every action destination (Ben, 7 Dec)
 
-Every row's destination is the same bottom sheet (the app's `BottomCard`, as in `BehindChoiceSheet` and `OfferSheet`): grab handle, title (title2, 22/28, semibold), rows, footer. Rows: min 52 pt, 12 pt radius, 1 pt border, value left, control right (check, On/Off switch, text action or value). Footer: primary button (52 pt, full width) above secondary (52 pt outline, full width), always in that order. Dismiss: tap outside, or the secondary button. No Cancel links, no screens, no per-sheet button styles. Changes is a sheet now, not a screen.
+Every row's destination is the same bottom sheet (the app's `BottomCard`, as in `BehindChoiceSheet` and `OfferSheet`): grab handle, title (18/24 semibold, never larger than a card or section title on the page behind), rows, footer. Sheet type matches the page rows behind it, no larger: row text and sub-lines 16 pt regular (sub-line secondary colour), switch/action text 16 pt semibold. Rows: min 48 pt, 12 pt radius, 1 pt border, value left, control right (check, On/Off switch, text action or value). Footer: primary button (48 pt, 16 pt semibold, full width) above secondary (48 pt outline, same type, full width), always in that order. Dismiss: tap outside, or the secondary button. No Cancel links, no screens, no per-sheet button styles. Changes is a sheet now, not a screen.
 
 | Sheet (row) | Title | Rows (left / right) | Primary | Secondary |
 |---|---|---|---|---|
