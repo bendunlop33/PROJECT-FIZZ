@@ -95,19 +95,19 @@ export function loadCheckEquipment(
 }
 
 /**
- * `+ Weight` / back to bodyweight for a row: null when the row can't switch,
- * or is bodyweight and the gym has nothing to add.
+ * `+ Weight` / back to bodyweight for a row: null when the row can't switch.
+ * (Ben, 7 Dec: "more flexibility on adding weights") It no longer depends on
+ * what the gym lists: Ben types any added weight, which is kept as typed and
+ * taught to the gym. The gym's dumbbells and plates only supply the steps.
  */
 export function addWeightToggle(
   row: Row & { unit: WeightUnit },
   equipment: Kind,
-  gymEquipment: readonly EquipmentInstance[],
+  _gymEquipment: readonly EquipmentInstance[],
   bodyweightExercise = false,
 ): { on: boolean } | null {
   if (!canAddWeight(row, equipment, bodyweightExercise)) return null;
-  const on = row.loadConvention === 'added';
-  if (!on && addedWeightItems(gymEquipment, row.unit).length === 0) return null;
-  return { on };
+  return { on: row.loadConvention === 'added' };
 }
 
 /**

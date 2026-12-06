@@ -13,6 +13,7 @@ import {
   setAddedWeight,
   slotLoadConvention,
   startWorkout,
+  typedLoadPlan,
 } from '../src/index';
 import { at, barbell, dumbbells, exercise, GYM, id, idGen, kg, lb, ms, plateMachine, profile, routine, routineExercise, template, values } from './fixtures';
 import { apply, expectError, expectOk, logCmd } from './session-fixture';
@@ -78,14 +79,71 @@ describe('added weight options (gym dumbbells and plates)', () => {
     expect(isLoadAchievable(lb(10, 'added'), eq)).toBe(false);
   });
 
-  it('offers + Weight only on bodyweight exercises, and only when the gym has something to add', () => {
+  it('offers + Weight on bodyweight exercises whatever the gym lists (7 Dec), never on others', () => {
     expect(addWeightToggle({ loadConvention: 'bodyweight', unit: 'kg' }, null, gym)).toEqual({ on: false });
-    expect(addWeightToggle({ loadConvention: 'bodyweight', unit: 'kg' }, null, [])).toBeNull();
+    // No dumbbells or plates at the gym: still offered, Ben types the weight.
+    expect(addWeightToggle({ loadConvention: 'bodyweight', unit: 'kg' }, null, [])).toEqual({ on: false });
+    expect(addWeightToggle({ loadConvention: 'bodyweight', unit: 'lb' }, null, [dumbbells({ unit: 'kg' })])).toEqual({ on: false });
+    // A bodyweight station is still a bodyweight exercise; a machine or a bar is not.
+    expect(addWeightToggle({ loadConvention: 'bodyweight', unit: 'kg' }, { kind: 'bodyweight_station' }, [])).toEqual({ on: false });
+    expect(addWeightToggle({ loadConvention: 'bodyweight', unit: 'kg' }, { kind: 'weight_stack' }, gym)).toBeNull();
+    expect(addWeightToggle({ loadConvention: 'assistance', unit: 'kg' }, null, gym)).toBeNull();
     // A row with no equipment already in `added` is a sled or a leg press without its machine unless the catalogue says bodyweight.
     expect(addWeightToggle({ loadConvention: 'added', unit: 'kg' }, null, gym)).toBeNull();
     expect(addWeightToggle({ loadConvention: 'added', unit: 'kg' }, null, gym, true)).toEqual({ on: true });
     expect(addWeightToggle({ loadConvention: 'added', unit: 'kg' }, plateMachine(), gym, true)).toBeNull();
     expect(addWeightToggle({ loadConvention: 'per_hand', unit: 'kg' }, dumbbells(), gym, true)).toBeNull();
+  });
+});
+
+describe('+ Weight with a gym that lists nothing to add (7 Dec)', () => {
+  const bare = [plateMachine({ plates: [] })];
+  const view = (agg: SessionAggregate) => buildActiveSetView({ aggregate: agg, nowMs: ms(10), gymName: 'Hotel', previous: {}, painFlagged: new Set(), edits: null, bodyweightExercises: BODYWEIGHT }).focus;
+
+  it('the set card and the correction sheet offer it', () => {
+    const s = start({ equipment: bare });
+    expect(view(s)?.addWeight).toEqual({ on: false });
+    const first = setsOf(s, BACK_EXT)[0];
+    const done = apply(s, logCmd(first?.id ?? '', values(kg(0, 'bodyweight'), 12), 60));
+    expect(buildSetEditView(done, first?.id ?? '', null, null, { bodyweightExercises: BODYWEIGHT })?.addWeight).toEqual({ on: false });
+  });
+
+  it('a row that can’t take added weight (on a bar or machine) is not offered it', () => {
+    const s = start({ equipment: bare });
+    expect(view(expectOk(mode(s, 'added')).state)?.addWeight).toEqual({ on: true });
+    const leg = buildActiveSetView({ aggregate: s, nowMs: ms(10), gymName: 'Hotel', previous: {}, painFlagged: new Set(), edits: null, bodyweightExercises: BODYWEIGHT });
+    expect(leg.focus?.sessionExerciseId).toBe(row(s, BACK_EXT).id);
+    const legRow = row(s, LEG_PRESS);
+    const onLeg: SessionAggregate = { ...s, sets: s.sets.filter((x) => x.sessionExerciseId === legRow.id) };
+    expect(buildActiveSetView({ aggregate: onLeg, nowMs: ms(10), gymName: 'Hotel', previous: {}, painFlagged: new Set(), edits: null, bodyweightExercises: BODYWEIGHT }).focus?.addWeight ?? null).toBeNull();
+  });
+
+  it('a typed added weight is kept as typed and the gym learns it as a dumbbell', () => {
+    const s = start();
+    const set = setsOf(s, BACK_EXT)[0];
+    // On a bodyweight row the typed kg switches it to + Weight first, carrying what the gym learns (12 kg is not a rack step).
+    expect(typedLoadPlan(s, set?.id ?? '', 12, BODYWEIGHT)).toMatchObject({ kind: 'add_weight', load: kg(12, 'added'), learn: { kind: 'add_dumbbell', value: 12 } });
+    // A weight a dumbbell can't be (not a half kg) is kept, nothing learned.
+    expect(typedLoadPlan(s, set?.id ?? '', 12.3, BODYWEIGHT)).toMatchObject({ kind: 'add_weight', learn: null });
+    const weighted = expectOk(mode(s, 'added')).state;
+    const plan = typedLoadPlan(weighted, setsOf(weighted, BACK_EXT)[0]?.id ?? '', 11, BODYWEIGHT);
+    expect(plan).toMatchObject({ kind: 'exact', load: kg(11, 'added'), offKit: true, learn: { kind: 'add_dumbbell', unit: 'kg', value: 11 } });
+    // On the kit: nothing to learn.
+    expect(typedLoadPlan(weighted, setsOf(weighted, BACK_EXT)[0]?.id ?? '', 10, BODYWEIGHT)).toMatchObject({ kind: 'exact', offKit: false, learn: null });
+    // Never a unit conversion: an lb row's learn would need an lb rack.
+    const noRack = start({ equipment: bare });
+    const w2 = expectOk(mode(noRack, 'added')).state;
+    expect(typedLoadPlan(w2, setsOf(w2, BACK_EXT)[0]?.id ?? '', 7.5, BODYWEIGHT)).toMatchObject({ kind: 'exact', load: kg(7.5, 'added'), offKit: true, learn: null });
+  });
+
+  it('a typed load is saved as typed with loadAsTyped and refused without it', () => {
+    const s = expectOk(mode(start({ equipment: bare }), 'added')).state;
+    const set = setsOf(s, BACK_EXT)[0];
+    const patch = (extra: object, opId: string) =>
+      reduceSession(s, { type: 'edit_planned_set', at: at(10), opId, setId: set?.id ?? '', expectedSetVersion: set?.version ?? 0, patch: { load: kg(12.5, 'added'), ...extra } });
+    expectError(patch({}, 'p-plain'), 'invalid_values');
+    const r = expectOk(patch({ loadAsTyped: true }, 'p-typed'));
+    expect(r.state.sets.find((x) => x.id === set?.id)?.planned.load).toEqual(kg(12.5, 'added'));
   });
 });
 

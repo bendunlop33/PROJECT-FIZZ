@@ -195,7 +195,7 @@ export type PopupCellWrite =
    */
   | { kind: 'planned'; setId: string; expectedSetVersion: number; patch: { reps?: { min: number; max: number }; load?: Load; targetRpe?: number; loadAsTyped?: true }; note: string | null; learn?: GymLearn | null }
   /** (Ben, 27 Oct) kg on a bodyweight exercise: the row goes to `+ Weight` (added), then this target, as typed. */
-  | { kind: 'add_weight'; setId: string; sessionExerciseId: string; load: Load }
+  | { kind: 'add_weight'; setId: string; sessionExerciseId: string; load: Load; learn?: GymLearn | null }
   /** Nothing to write: the value (after rounding to the kit) is already the row's (`Nearest here: 100 kg`), never a silent `updated`. */
   | { kind: 'unchanged'; note: string | null }
   | { kind: 'refused'; text: string };
@@ -236,7 +236,7 @@ export function popupCellWrite(a: SessionAggregate, setId: string, field: 'reps'
   // (Ben, 27 Oct: "If I add it it should work") Kept exactly as typed, never refused for the kit or rounded.
   const plan = typedLoadPlan(a, setId, value, bodyweightExercises);
   if (plan.kind === 'refused') return { kind: 'refused', text: plan.reason };
-  if (plan.kind === 'add_weight') return { kind: 'add_weight', setId, sessionExerciseId: plan.sessionExerciseId, load: plan.load };
+  if (plan.kind === 'add_weight') return { kind: 'add_weight', setId, sessionExerciseId: plan.sessionExerciseId, load: plan.load, learn: plan.learn };
   const stored = shown.load;
   if (stored !== null && stored.convention !== 'bodyweight' && Math.abs(stored.value - value) < 1e-9) return { kind: 'unchanged', note: null };
   return { kind: 'planned', setId, expectedSetVersion: set.version, patch: { load: plan.load, loadAsTyped: true }, note: null, learn: plan.learn };
