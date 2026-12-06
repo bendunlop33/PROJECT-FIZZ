@@ -131,7 +131,7 @@ export function ExerciseLineChart({
           />
         ) : null}
       </View>
-      <XLabels labels={layout.months.map((m) => ({ key: `${m.label}${String(Math.round(m.x))}`, x: m.x, text: m.label }))} width={width} />
+      <XLabels labels={layout.xTicks.map((m) => ({ key: `${m.label}${String(Math.round(m.x))}`, x: m.x, text: m.label }))} width={width} />
     </View>
   );
 }

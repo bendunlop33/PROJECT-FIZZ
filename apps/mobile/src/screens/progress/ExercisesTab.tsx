@@ -2,7 +2,7 @@ import { useNavigation } from '@react-navigation/native';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
-import { measureMetric, type ExerciseGrouping, parseTrailing, PLAN_VERDICT_WORD, TRAILING_OPTIONS, type DateRange, type ExerciseExtrasView, type LiftChip, type ExerciseMeasure, type ExerciseTabView, type ExerciseTargetHistory } from '@fizz/domain';
+import { measureMetric, selectorRows, type ExerciseGrouping, parseTrailing, PLAN_VERDICT_WORD, TRAILING_OPTIONS, type DateRange, type ExerciseExtrasView, type LiftChip, type ExerciseMeasure, type ExerciseTabView, type ExerciseTargetHistory } from '@fizz/domain';
 import type { ProgressPeriodKey } from '@fizz/schemas';
 
 import { useDevicePrefs } from '../../device/DevicePrefsContext';
@@ -16,11 +16,11 @@ import { unreadableText } from '../../progress/copy';
 import type { ExerciseTab } from '../../services/progress-service';
 import { useScreenData, useServices } from '../../shell/context';
 import { useTheme } from '../../theme';
-import { AppText, Chip, Icon, InfoLine, StatStrip, StatusLine, TextButton, TextField } from '../../ui';
+import { AppText, Icon, InfoLine, StatStrip, StatusLine, TextButton, TextField } from '../../ui';
 
 /**
  * Progress › Lifts (Ben, 13–14 Oct 2026; ideas-2026-10-12 D3; layout Ben
- * 26 Oct): his main lifts as chips with `More` (searchable), the line chart
+ * 26 Oct): one Exercise button opening a searchable list (main lifts first), the line chart
  * with a dashed trailing average straight under them, then the series,
  * Measure and Period dropdowns, one stat line and the sessions table. In
  * Progress the period is the shared period bar's (redesign v3 C2); Exercise
@@ -169,11 +169,11 @@ export function ExercisesTab({
   const extras = tab.extras;
   const sections: Record<LiftsTabSection, React.ReactNode> = {
     lifts: only !== null ? null : (
-      <LiftChipRow
+      <ExerciseSelector
         chips={tab.lifts.chips}
         selectedId={view.exerciseId}
-        moreOpen={open === 'exercise'}
-        onMore={() => {
+        open={open === 'exercise'}
+        onToggle={() => {
           toggle('exercise');
         }}
         onPick={pick}
@@ -371,41 +371,34 @@ export function ExercisesTab({
 }
 
 /**
- * The lift chips (Ben, 26 Oct): his main lifts in a row that scrolls sideways (names are never cut), the
- * one showing selected, and `More` for any other exercise (the searchable list, in place under the row).
+ * The Exercise selector (Ben, 7 Dec: one button, not a scrolling row): the current exercise and a chevron;
+ * it opens the list in place under the button, like the measure and period dropdowns.
  */
-function LiftChipRow({ chips, selectedId, moreOpen, onMore, onPick }: { chips: readonly LiftChip[]; selectedId: string; moreOpen: boolean; onMore: () => void; onPick: (id: string) => void }) {
+function ExerciseSelector({ chips, selectedId, open, onToggle, onPick }: { chips: readonly LiftChip[]; selectedId: string; open: boolean; onToggle: () => void; onPick: (id: string) => void }) {
   const theme = useTheme();
+  const name = chips.find((c) => c.exerciseId === selectedId)?.label ?? '';
   return (
     <View style={{ gap: theme.space['2'] }}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel="Lifts" contentContainerStyle={{ gap: theme.space['2'] }}>
-        {chips.map((c) => (
-          <Chip
-            key={c.exerciseId}
-            size="min"
-            label={c.label}
-            selected={c.selected}
-            onPress={() => {
-              if (!c.selected) onPick(c.exerciseId);
-            }}
-          />
-        ))}
-        <Chip size="min" label="More" accessibilityLabel="More exercises" selected={moreOpen} onPress={onMore} />
-      </ScrollView>
-      {moreOpen ? <ExercisePicker onPick={onPick} selectedId={selectedId} /> : null}
+      <DropdownButton label={name} accessibilityLabel={`Exercise, ${name}`} open={open} onPress={onToggle} />
+      {open ? <ExercisePicker mainIds={chips.filter((c) => c.main).map((c) => c.exerciseId)} onPick={onPick} selectedId={selectedId} /> : null}
     </View>
   );
 }
 
-/** `More`: every exercise with history, searchable; a tap opens it. */
-function ExercisePicker({ onPick, selectedId }: { onPick: (id: string) => void; selectedId: string }) {
+/**
+ * Every exercise with history in one compact, searchable list: his main lifts first, each with a `Main`
+ * tag (a word, not colour), then `All` and the rest by last done. Rows are one 16 pt line at the 44 pt
+ * touch minimum (no second line; the sessions and last date stay in VoiceOver). A tap selects and closes.
+ */
+function ExercisePicker({ mainIds, onPick, selectedId }: { mainIds: readonly string[]; onPick: (id: string) => void; selectedId: string }) {
   const theme = useTheme();
   const [query, setQuery] = useState('');
   const [data, reload] = useScreenData((s) => s.progress.exercises({ query }));
-  const rows = data.state === 'ready' ? (data.value?.view.rows ?? []) : [];
+  const rows = selectorRows(data.state === 'ready' ? (data.value?.view.rows ?? []) : [], mainIds);
   const noMatches = data.state === 'ready' ? (data.value?.view.noMatches ?? null) : null;
+  const firstOther = rows.findIndex((r) => !r.main);
   return (
-    <View style={{ gap: theme.space['2'], borderRadius: theme.radius.md, backgroundColor: theme.colors['bg.surface'], borderWidth: theme.dividerWidth, borderColor: theme.colors['border.divider'], padding: theme.space['2'] }}>
+    <View style={{ gap: theme.space['1'], borderRadius: theme.radius.md, backgroundColor: theme.colors['bg.surface'], borderWidth: theme.dividerWidth, borderColor: theme.colors['border.divider'], padding: theme.space['2'] }}>
       <TextField
         value={query}
         placeholder="Search"
@@ -423,29 +416,40 @@ function ExercisePicker({ onPick, selectedId }: { onPick: (id: string) => void; 
           {noMatches}
         </AppText>
       ) : null}
-      <ScrollView style={{ maxHeight: 320 }} nestedScrollEnabled keyboardShouldPersistTaps="handled">
-        {rows.map((r) => {
+      <ScrollView style={{ maxHeight: 420 }} nestedScrollEnabled keyboardShouldPersistTaps="handled">
+        {rows.map((r, i) => {
           const on = r.exerciseId === selectedId;
           return (
-            <Pressable
-              key={r.exerciseId}
-              accessibilityRole="button"
-              accessibilityLabel={r.words}
-              accessibilityState={{ selected: on }}
-              onPress={() => {
-                setQuery('');
-                onPick(r.exerciseId);
-              }}
-              style={({ pressed }) => ({ minHeight: theme.target.min.height, paddingVertical: theme.space['2'], paddingHorizontal: theme.space['2'], flexDirection: 'row', alignItems: 'center', gap: theme.space['2'], backgroundColor: pressed ? theme.colors['bg.raised'] : 'transparent' })}
-            >
-              <View style={{ flex: 1, gap: 2 }}>
-                <AppText variant="body">{r.name}</AppText>
-                <AppText variant="callout" color="text.secondary" numeric>
-                  {r.line}
+            <View key={r.exerciseId}>
+              {i === firstOther && i > 0 ? (
+                <AppText variant="label" color="text.secondary" accessibilityRole="header" style={{ paddingHorizontal: theme.space['2'], paddingTop: theme.space['2'] }}>
+                  All
                 </AppText>
-              </View>
-              {on ? <Icon name="checkmark" color="text.primary" /> : null}
-            </Pressable>
+              ) : null}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={r.main ? `${r.words} Main lift.` : r.words}
+                accessibilityState={{ selected: on }}
+                onPress={() => {
+                  setQuery('');
+                  onPick(r.exerciseId);
+                }}
+                style={({ pressed }) => ({ minHeight: theme.target.min.height, paddingHorizontal: theme.space['2'], flexDirection: 'row', alignItems: 'center', gap: theme.space['2'], backgroundColor: pressed ? theme.colors['bg.raised'] : 'transparent' })}
+              >
+                <AppText variant="callout" numberOfLines={1} style={{ flexShrink: 1 }}>
+                  {r.name}
+                </AppText>
+                {r.main ? (
+                  <View style={{ paddingHorizontal: theme.space['2'], borderRadius: theme.radius.sm, backgroundColor: theme.colors['bg.raised'] }}>
+                    <AppText variant="label" color="text.secondary">
+                      Main
+                    </AppText>
+                  </View>
+                ) : null}
+                <View style={{ flex: 1 }} />
+                {on ? <Icon name="checkmark" color="text.primary" /> : null}
+              </Pressable>
+            </View>
           );
         })}
       </ScrollView>

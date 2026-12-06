@@ -1,4 +1,4 @@
-import { addDays, daysBetween } from '@fizz/domain';
+import { addDays, daysBetween, weekdayIndexOfDate } from '@fizz/domain';
 
 /**
  * Pure geometry for the exercise `TrendChart` (progress.md §7.1,
@@ -48,7 +48,8 @@ export interface TrendLayout {
   /** Runs of point indexes joined by the line; a gap starts a new run (PG12). */
   segments: number[][];
   yTicks: { y: number; label: string }[];
-  months: { x: number; label: string }[];
+  /** X-axis labels chosen by the range shown (`axisTicks`). */
+  xTicks: { x: number; label: string }[];
   bars: Rect[];
   /** `overlay`'s y per point; empty without one. */
   overlayYs?: number[];
@@ -123,6 +124,46 @@ export function monthTicks(from: string, to: string, plot: Pick<Rect, 'x' | 'wid
     });
 }
 
+/** Ranges up to this many days (about 6 months) label dates; longer ones label months, quarters or years. */
+export const DATE_TICK_MAX_DAYS = 190;
+/** Room one date label (`30 Sep`) needs at the capped tick scale; `XLabels` still thins by measured widths. */
+const DATE_LABEL_ROOM = 60;
+
+function dateLabel(date: string): string {
+  return `${String(Number(date.slice(8, 10)))} ${MONTHS[Number(date.slice(5, 7)) - 1] ?? ''}`;
+}
+
+/**
+ * X-axis ticks chosen by the range shown (Ben, 7 Dec: the axis was empty), the same for every
+ * measure and grouping (Session or Week points sit on dates either way):
+ * - up to 3 weeks: a date every 1, 2 or 3 days;
+ * - up to about 6 months: Mondays (`5 Oct`), every 1, 2, 3, 4, 6, 8 or 13 weeks, the fewest ticks
+ *   that fit; at least 4 whenever the range holds 4;
+ * - longer: first-of-month ticks, thinned to quarters, half-years or years (`monthTicks`).
+ */
+export function axisTicks(from: string, to: string, plot: Pick<Rect, 'x' | 'width'>): { x: number; label: string }[] {
+  const span = daysBetween(from, to);
+  if (span > DATE_TICK_MAX_DAYS) return monthTicks(from, to, plot);
+  const room = Math.max(3, Math.floor(plot.width / DATE_LABEL_ROOM));
+  let dates: string[] = [];
+  if (span < 21) {
+    for (const step of [1, 2, 3]) {
+      dates = [];
+      for (let d = 0; d <= span; d += step) dates.push(addDays(from, d));
+      if (dates.length <= room + 1) break;
+    }
+  } else {
+    const monday = addDays(from, (7 - weekdayIndexOfDate(from)) % 7);
+    const all: string[] = [];
+    for (let d = monday; d <= to; d = addDays(d, 7)) all.push(d);
+    // Keep the first Monday inside the range; a run of 4+ is thinned to the room, never below 4.
+    const want = Math.max(4, room);
+    const step = [1, 2, 3, 4, 6, 8, 13].find((st) => Math.ceil(all.length / st) <= want) ?? 13;
+    dates = all.filter((_, i) => i % step === 0);
+  }
+  return dates.map((d) => ({ x: dateX(d, from, to, plot), label: dateLabel(d) }));
+}
+
 export function trendLayout(input: TrendLayoutInput): TrendLayout {
   const plot: Rect = { x: input.axisWidth, y: 8, width: Math.max(1, input.width - input.axisWidth - input.inset), height: Math.max(1, input.height - 16) };
   const target = input.target ?? null;
@@ -169,7 +210,7 @@ export function trendLayout(input: TrendLayoutInput): TrendLayout {
     ys,
     segments,
     yTicks: ticks.filter((v) => v >= lo - 1e-9 && v <= hi + 1e-9).map((v) => ({ y: yOf(v), label: axisLabel(v, input.format) })),
-    months: monthTicks(input.from, input.to, plot),
+    xTicks: axisTicks(input.from, input.to, plot),
     bars,
     overlayYs: (input.overlay ?? []).map(yOf),
     ...(target === null || input.bars ? {} : { targetY: yOf(target) }),

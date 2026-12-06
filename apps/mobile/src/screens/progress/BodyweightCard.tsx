@@ -210,7 +210,7 @@ function BodyweightPlot({ card }: { card: CardData }) {
         ))}
       </View>
       <View style={{ height: 22 }}>
-        {layout.months.map((m) => (
+        {layout.xTicks.map((m) => (
           <View key={`${m.label}${String(Math.round(m.x))}`} style={{ position: 'absolute', left: m.x - 24, width: 48, alignItems: 'center' }}>
             <AppText variant="label" color="chart.axisText" numberOfLines={1} maxFontSizeMultiplier={1.4}>
               {m.label}

@@ -36,7 +36,7 @@ export function activityLineLayout(counts: readonly number[], yTicks: readonly n
     ys: counts.map(yOf),
     segments: n === 0 ? [] : [counts.map((_, i) => i)],
     yTicks: yTicks.map((v) => ({ y: yOf(v), label: String(v) })),
-    months: [],
+    xTicks: [],
     bars: [],
   };
 }

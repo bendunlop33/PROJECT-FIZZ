@@ -128,10 +128,22 @@ export interface LiftChip {
   exerciseId: string;
   label: string;
   selected: boolean;
+  /** One of his main lifts (a pick); a lift opened from elsewhere leads the list without the flag. */
+  main: boolean;
 }
 
 /** The chip row: the picks in order; a lift opened from elsewhere (not a pick) leads, so it is always in view. */
 export function liftChips(picks: readonly string[], selected: string | null, nameOf: (exerciseId: string) => string): LiftChip[] {
   const ids = selected !== null && !picks.includes(selected) ? [selected, ...picks] : [...picks];
-  return ids.map((id) => ({ exerciseId: id, label: nameOf(id), selected: id === selected }));
+  return ids.map((id) => ({ exerciseId: id, label: nameOf(id), selected: id === selected, main: picks.includes(id) }));
+}
+
+/**
+ * The Exercise selector's list (Ben, 7 Dec): every exercise with history in one list, his main lifts
+ * first in their own order and flagged `Main`, the rest after in the order given (last done first).
+ */
+export function selectorRows<R extends { exerciseId: string }>(rows: readonly R[], mainIds: readonly string[]): (R & { main: boolean })[] {
+  const main = mainIds.flatMap((id) => rows.filter((r) => r.exerciseId === id));
+  const rest = rows.filter((r) => !mainIds.includes(r.exerciseId));
+  return [...main.map((r) => ({ ...r, main: true })), ...rest.map((r) => ({ ...r, main: false }))];
 }

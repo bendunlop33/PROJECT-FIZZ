@@ -143,3 +143,11 @@ describe('exerciseTab', () => {
     expect(goblet?.chart.points.map((p) => p.value)).toEqual([400]);
   });
 });
+
+describe('exercise selector rows', () => {
+  it('main lifts first and flagged, the rest keep their order', async () => {
+    const { selectorRows } = await import('@fizz/domain');
+    const rows = [{ exerciseId: 'a' }, { exerciseId: 'b' }, { exerciseId: 'c' }];
+    expect(selectorRows(rows, ['c', 'a']).map((r) => `${r.exerciseId}${r.main ? '*' : ''}`)).toEqual(['c*', 'a*', 'b']);
+  });
+});

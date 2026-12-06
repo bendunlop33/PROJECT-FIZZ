@@ -138,7 +138,7 @@ export function TrendChart({ points, markers, from, to, bars, axisUnit, axisForm
         ) : null}
       </View>
       <View style={{ height: 22 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        {layout.months.map((m) => (
+        {layout.xTicks.map((m) => (
           <View key={`${m.label}${String(Math.round(m.x))}`} style={{ position: 'absolute', left: m.x - 24, width: 48, alignItems: 'center' }}>
             <AppText variant="label" color="chart.axisText" numberOfLines={1} maxFontSizeMultiplier={1.4}>
               {m.label}

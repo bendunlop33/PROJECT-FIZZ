@@ -115,13 +115,13 @@ describe('liftsTabSelection and liftChips', () => {
   it('chips keep the picks’ order; a lift opened from elsewhere leads, selected', () => {
     const name = (id: string) => id.toUpperCase();
     expect(liftChips(['bench', 'squat'], 'squat', name)).toEqual([
-      { exerciseId: 'bench', label: 'BENCH', selected: false },
-      { exerciseId: 'squat', label: 'SQUAT', selected: true },
+      { exerciseId: 'bench', label: 'BENCH', selected: false, main: true },
+      { exerciseId: 'squat', label: 'SQUAT', selected: true, main: true },
     ]);
-    expect(liftChips(['bench', 'squat'], 'curl', name).map((c) => [c.exerciseId, c.selected])).toEqual([
-      ['curl', true],
-      ['bench', false],
-      ['squat', false],
+    expect(liftChips(['bench', 'squat'], 'curl', name).map((c) => [c.exerciseId, c.selected, c.main])).toEqual([
+      ['curl', true, false],
+      ['bench', false, true],
+      ['squat', false, true],
     ]);
   });
 });

@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { E1RM_SHEET_LINES } from '../src/progress/copy';
-import { axisLabel, dateX, markerX, monthTicks, nearestPointIndex, niceTicks, trendLayout } from '../src/progress/trend-layout';
+import { axisLabel, dateX, markerX, axisTicks, monthTicks, nearestPointIndex, niceTicks, trendLayout } from '../src/progress/trend-layout';
 
 /**
  * The exercise `TrendChart`'s pure geometry (progress.md §7.1, design-system
@@ -98,5 +98,36 @@ describe('slice B static checks', () => {
     const text = [E1RM_SHEET_LINES.join(' '), read('screens/progress/ExerciseDetailScreen.tsx'), read('screens/progress/ExercisesTab.tsx')].join(' ');
     expect(text).not.toMatch(/recovery|readiness|fatigue|streak|\bscore\b/i);
     expect(E1RM_SHEET_LINES.join(' ')).toMatch(/estimate/);
+  });
+});
+
+describe('axisTicks by range (Ben, 7 Dec: a fuller x axis)', () => {
+  const plot = { x: 44, width: 296 };
+  const labels = (from: string, to: string) => axisTicks(from, to, plot).map((t) => t.label);
+
+  it('a week of sessions labels days', () => {
+    const l = labels('2026-10-05', '2026-10-11');
+    expect(l.length).toBeGreaterThanOrEqual(4);
+    expect(l[0]).toBe('5 Oct');
+  });
+  it('4 weeks and 3 months label Mondays, at least 4, never crowded', () => {
+    for (const [from, to] of [['2026-09-14', '2026-10-11'], ['2026-07-13', '2026-10-11']] as const) {
+      const t = axisTicks(from, to, plot);
+      expect(t.length).toBeGreaterThanOrEqual(4);
+      expect(t.length).toBeLessThanOrEqual(6);
+      expect(t.every((x) => /^\d{1,2} [A-Z][a-z]{2}$/.test(x.label))).toBe(true);
+    }
+    expect(labels('2026-09-14', '2026-10-11')).toEqual(['14 Sep', '21 Sep', '28 Sep', '5 Oct']);
+  });
+  it('a year labels months, several years labels years or half-years', () => {
+    const year = labels('2025-10-09', '2026-10-08');
+    expect(year.length).toBeGreaterThanOrEqual(4);
+    expect(year.every((l) => /^[A-Z][a-z]{2}$|^\d{4}$/.test(l))).toBe(true);
+    expect(labels('2019-02-03', '2026-10-08').length).toBeGreaterThanOrEqual(4);
+  });
+  it('ticks stay inside the plot and are the same for any grouping of the same range', () => {
+    const t = axisTicks('2026-07-13', '2026-10-11', plot);
+    expect(t.every((x) => x.x >= plot.x && x.x <= plot.x + plot.width)).toBe(true);
+    expect(trendLayout({ points: [], from: '2026-07-13', to: '2026-10-11', width: 340, height: 200, bars: false, format: 'number', axisWidth: 44, inset: 10 }).xTicks.length).toBeGreaterThanOrEqual(4);
   });
 });
