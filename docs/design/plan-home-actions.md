@@ -225,7 +225,7 @@ Today A, top to bottom: header (day, date, chip, ✦, mic) → `THIS WEEK` tiles
 │ PLAN                                 │
 │ ✦ 3 changes · next week     Open ›  ✕│   row 1
 │ ⚠ Biceps low             Rebalance › ✕│   row 2
-│ 2 more ›                             │
+│ ✦ 1 lift stalled              View › ✕│   row 3 (all rows shown)
 │ RECENT ...                           │
 ├──────────────────────────────────────┤
 │ [          Start Upper B            ]│
@@ -241,7 +241,8 @@ Each row: a 52 pt rounded surface (`bg.surface`), icon, **one line** (title only
   - **`Catch up` never appears on Today.** The behind row is its Today form (`1 day behind · Lower B missed · Adjust today?`). This is the dedupe rule: a missed day has exactly one Today surface, the behind row. When Ben dismisses the behind row (✕), nothing else on Today says "missed" that day; the Plan group still carries `Catch up`.
   - **`Review now` never appears on Today** (it is housekeeping, not a plan decision; it lives on Plan and Changes).
 - Today's order: Block done, Changes, Muscles, Deload coming, Stalled.
-- **Cap: 2 rows + `N more ›`.** More than 2 rows: show the first two and a 44 pt text row `2 more ›` that opens Library › Plan (Plan segment, scrolled to `ACTIONS`). Exactly 3 rows: show 2 and `1 more ›` (a third row is never squeezed in).
+- **No cap (Ben, 7 Dec).** Every row shows, on Plan and on Today. There is no `N more ›` row.
+- **Up next card:** the rows between day name, `Exercises` and `Est. time` are tight (28 pt min height, was 36), and `Edit` is an outlined accent button, 44 pt tall or more, 16 pt text, labelled `Edit Upper B` for VoiceOver.
 - **Never while a workout is in progress** (Today shows Resume instead), with no plan, or while the plan is paused: none of the rows show.
 - **Deload week:** rows show as they apply; `Deload coming` is not a row (the `Deload` chip on the card carries it).
 - The card's own `✦ 1 change` chip (today's pre-start offer) is a different thing from `3 changes · next week`; the words `· next week` keep them apart.
@@ -250,7 +251,7 @@ Each row: a 52 pt rounded surface (`bg.surface`), icon, **one line** (title only
 
 | State | Rows |
 |---|---|
-| **Normal** | Up to 2 rows + `N more ›` |
+| **Normal** | All rows |
 | **Deload** | As Normal, without Deload coming |
 | **Behind** | Behind row above the card; rows below as Normal; no Catch up row |
 | **No plan / paused / workout open** | None |
@@ -258,7 +259,7 @@ Each row: a 52 pt rounded surface (`bg.surface`), icon, **one line** (title only
 | **Offline** | Rows unchanged; all are local reads. The header chip says `Offline`. Opening Changes, Rebalance or Muscles works offline |
 | **AI off** | Rows unchanged; chip `AI off`; no coach text is generated here |
 | **Loading** | The card and the dock draw first. The `PLAN` block appears when its reads settle; it sits below the card, so nothing above it moves. A failed read omits its own row only |
-| **Dismissed** | The row is gone; `N more` recounts |
+| **Dismissed** | The row is gone |
 
 ## B.5 Interactions: dismiss, seen
 
@@ -266,12 +267,12 @@ Each row: a 52 pt rounded surface (`bg.surface`), icon, **one line** (title only
 - **`✕` (44 pt):** hides that row **until its key changes**, not just for the day (these are standing facts; a daily nag on the home page is the cost we avoid). Keys: Changes = review ID + `changesContentKey`; Muscles = `planMuscleKey` (changes only when the plan changes); Deload coming = plan ID + block week; Stalled = the set of stalled lifts; Block done = plan ID. Stored in the same place as the behind row's `dismissedOn`; it never touches plan data; the same rows stay on Plan, so nothing is lost.
 - **No "seen on tap".** Opening a row's destination does not hide it; resolving it (apply, skip, rebalance) does, because rows are derived. Opening and leaving unresolved leaves it, which is honest.
 - **No undo** is needed for a dismissal (it hides a reminder); it comes back when the key changes or on Plan any time.
-- **VoiceOver:** each row one stop, with the custom action `Dismiss`; the `N more` row is a button.
+- **VoiceOver:** each row one stop, with the custom action `Dismiss`.
 - **Keyboard / voice:** none.
 
 ## B.6 Copy
 
-`PLAN` · `3 changes · next week` · `Biceps low` · `Week 6 is a deload` · `1 lift stalled` · `Block done` with verb `Start next block` · verbs `Open` · `Rebalance` · `View` · `2 more ›` · accessibility `Dismiss`. Titles only (no second lines on Today); the numbers behind `Biceps low` are on Plan and in Why?.
+`PLAN` · `3 changes · next week` · `Biceps low` · `Week 6 is a deload` · `1 lift stalled` · `Block done` with verb `Start next block` · verbs `Open` · `Rebalance` · `View` · accessibility `Dismiss`. Titles only (no second lines on Today); the numbers behind `Biceps low` are on Plan and in Why?.
 
 ## B.7 Data needed
 
@@ -279,7 +280,7 @@ Each row: a 52 pt rounded surface (`bg.surface`), icon, **one line** (title only
 
 ## B.8 Acceptance checks (Today)
 
-1. With three actions, Today shows two rows and `1 more ›`; the Up next card and the dock are unchanged and no row appears above the card.
+1. With three actions, Today shows all three and no `more` row; the Up next card and the dock are unchanged and no row appears above the card.
 2. With a missed day, Today shows the behind row and **no** Catch up row; with the behind row dismissed there is still no Catch up row on Today and the Plan group still has it.
 3. `✕` on `Biceps low` hides it on Today until the plan changes; it remains on Plan; no plan data changes.
 4. During a workout, with no plan, or with the plan paused, no plan rows show.
