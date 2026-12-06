@@ -46,7 +46,7 @@ h1{font-size:28px;line-height:34px;font-weight:700;margin:0}
 .sbtn[disabled]{opacity:.5;cursor:default}
 .card{background:var(--surface);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:8px}
 .grp{background:var(--surface);border-radius:16px;overflow:hidden}
-.li{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 16px;width:100%;background:none;border:0;text-align:left}
+.li{display:flex;align-items:center;gap:12px;min-height:52px;padding:6px 16px;width:100%;background:none;border:0;text-align:left}
 .li+.li{border-top:1px solid var(--divider)}
 .li .tx{flex:1;min-width:0}.li .t{display:block}.li .s{display:block;color:var(--t2)}
 .row2{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
@@ -68,17 +68,18 @@ h1{font-size:28px;line-height:34px;font-weight:700;margin:0}
 .mk.next{background:var(--accent);color:var(--onaccent);border-color:var(--accent);font-weight:700}
 .mk.miss{border-color:var(--warn);color:var(--warn)}
 .acts{background:var(--accsub);border-radius:16px;overflow:hidden}
-.act{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 14px;width:100%;background:none;border:0;text-align:left}
+.act{display:flex;align-items:center;gap:10px;min-height:48px;padding:6px 12px;width:100%;background:none;border:0;text-align:left}
 .act+.act{border-top:1px solid var(--divider)}
-.act .ico{width:32px;height:32px;border-radius:16px;background:var(--surface);display:grid;place-items:center;flex:none}
+.act .ico{width:24px;height:24px;display:grid;place-items:center;flex:none}
+.act .ico svg{width:20px;height:20px}
 .act.w .ico{color:var(--warn)}
-.act .tx{flex:1;min-width:0}.act .t{display:block;font-weight:600}.act .s{display:block;color:var(--t2)}
-.act .vb{font-weight:700;color:var(--t1);display:inline-flex;align-items:center;gap:2px;white-space:nowrap}
+.act .tx{flex:1;min-width:0}.act .t{display:block;font-weight:500}.act .s{display:block;color:var(--t2)}
+.act .vb{font-weight:600;color:var(--t1);display:inline-flex;align-items:center;gap:2px;white-space:nowrap}
 .act.dis{opacity:.55;cursor:default}
-.trow{display:flex;align-items:center;gap:4px;min-height:52px;background:var(--surface);border-radius:14px;padding:0 0 0 12px}
-.trow .main{flex:1;display:flex;align-items:center;gap:10px;min-height:52px;background:none;border:0;text-align:left;min-width:0}
-.trow .main .t{flex:1;font-weight:600;min-width:0}
-.trow .main .vb{font-weight:700;white-space:nowrap}
+.trow{display:flex;align-items:center;gap:2px;min-height:48px;background:var(--surface);border-radius:12px;padding:0 0 0 12px}
+.trow .main{flex:1;display:flex;align-items:center;gap:10px;min-height:48px;background:none;border:0;text-align:left;min-width:0}
+.trow .main .t{flex:1;font-weight:400;min-width:0}
+.trow .main .vb{font-weight:600;white-space:nowrap}
 .trow.w .ic1{color:var(--warn)}
 .x{width:44px;height:44px;background:none;border:0;display:grid;place-items:center;color:var(--t2)}
 .brow{display:flex;align-items:center;min-height:48px;gap:4px;background:var(--warnsub);border-radius:12px;padding-left:12px}
@@ -94,11 +95,13 @@ h1{font-size:28px;line-height:34px;font-weight:700;margin:0}
 .vr .k{color:var(--t2)}
 .chip{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--control)}
 .scrim{position:absolute;inset:0;background:var(--scrim);display:flex;align-items:flex-end;z-index:5}
-.sheet{width:100%;max-height:88%;overflow-y:auto;background:var(--surface);border-radius:16px 16px 0 0;padding:10px 20px 28px;display:flex;flex-direction:column;gap:10px}
-.grab{width:40px;height:5px;border-radius:3px;background:var(--control);margin:0 auto 4px}
-.sheet h3{margin:0;font-size:22px;line-height:28px;font-weight:600}
+.sheet{width:100%;max-height:88%;overflow-y:auto;background:var(--surface);border-radius:16px 16px 0 0;padding:8px 16px 20px;display:flex;flex-direction:column;gap:4px}
+.grab{width:36px;height:5px;border-radius:3px;background:var(--control);margin:0 auto 4px}
+.sheet h3{margin:0;font-size:18px;line-height:24px;font-weight:600}
+.sheet .vr{min-height:40px}
+.sheet .pri{height:52px;font-size:17px;margin-top:4px}
 .ar{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.ar button{min-height:44px;border-radius:10px;border:1.5px solid var(--control);background:transparent}
+.ar button{min-height:44px;border-radius:10px;border:1.5px solid var(--control);background:transparent;line-height:1.25}
 .ar button[aria-pressed=true]{border-color:var(--accent);background:var(--accent);color:var(--onaccent)}
 .toast{position:absolute;left:16px;right:16px;bottom:96px;z-index:6;background:var(--raised);border-radius:14px;padding:4px 8px 4px 16px;display:flex;align-items:center;gap:8px;justify-content:space-between;min-height:52px}
 .toast button{min-height:44px;min-width:44px;background:none;border:0;font-weight:600;text-decoration:underline}
@@ -187,8 +190,8 @@ h1{font-size:28px;line-height:34px;font-weight:700;margin:0}
     if (m.bd) a.push({ key: 'bd', k: 'bd', ic: 'flag', title: 'Block done', sub: '', verb: 'Start next block', warn: false, today: true });
     if (m.bh) a.push({ key: 'cu', k: 'cu', ic: 'warn', title: 'Lower A missed', sub: 'Tue 8 Dec', verb: 'Catch up', warn: true, today: false });
     if (count() > 0) a.push({ key: 'ch', k: 'ch', ic: 'star', title: count() + (count() === 1 ? ' change' : ' changes') + ' · next week', sub: '', verb: 'Open', warn: false, today: true });
-    if (!S.fixed) a.push({ key: 'mu', k: 'mu', ic: 'warn', title: 'Biceps low', sub: '4 sets a week planned · aim 6–10', verb: 'Rebalance', warn: true, today: true });
-    if (!m.dl && !m.bd && !m.np) a.push({ key: 'dl', k: 'dl', ic: 'dn', title: 'Week 6 is a deload', sub: 'Lighter, fewer sets · Mon 14 Dec', verb: 'View', warn: false, today: true });
+    if (!S.fixed) a.push({ key: 'mu', k: 'mu', ic: 'warn', title: 'Biceps low', sub: '4 sets · aim 6–10', verb: 'Rebalance', warn: true, today: true });
+    if (!m.dl && !m.bd && !m.np) a.push({ key: 'dl', k: 'dl', ic: 'dn', title: 'Week 6 is a deload', sub: 'Mon 14 Dec', verb: 'View', warn: false, today: true });
     a.push({ key: 'st', k: 'st', ic: 'flat', title: '1 lift stalled', sub: 'Bench press · 3 weeks', verb: 'View', warn: false, today: true });
     if (S.rv === 'not' && coachOk()) a.push({ key: 'rv', k: 'rv', ic: 'ref', title: 'Not reviewed', sub: 'Week of Mon 30 Nov', verb: 'Review now', warn: false, today: false });
     return a;
@@ -274,8 +277,7 @@ h1{font-size:28px;line-height:34px;font-weight:700;margin:0}
   }
   function viewChanges() {
     var s = '<div class="hd"><button class="lnk" data-a="back" style="padding-left:0">‹ Plan</button>' + chip() + '</div><h1>Changes</h1>';
-    s += '<div class="row2" style="flex-wrap:wrap;gap:8px"><span class="num" style="flex:1;min-width:150px" aria-live="polite">' + statusLine() + '</span><button class="sbtn" data-a="reviewnow"' + (S.run === 'running' || !coachOk() ? ' disabled' : '') + '>Review now</button></div>';
-    s += '<button class="lnk" style="padding-left:0" data-a="toast" data-v="Reviews the week just ended, or this week from Sunday 18:00. Uses your ChatGPT plan. Never your API key.">Why?</button>';
+    s += '<div class="row2" style="flex-wrap:wrap;gap:8px"><span class="num" style="flex:1;min-width:150px" aria-live="polite">' + statusLine() + '</span><button class="sbtn" data-a="reviewnow"' + (S.run === 'running' || !coachOk() ? ' disabled' : '') + '>Review now</button><button class="lnk" data-a="toast" data-v="Reviews the week just ended, or this week from Sunday 18:00. Uses your ChatGPT plan. Never your API key.">Why?</button></div>';
     s += '<div class="cap">NEXT WEEK</div><div class="grp">';
     S.chg.forEach(function (c) {
       var tail = '';
@@ -294,12 +296,12 @@ h1{font-size:28px;line-height:34px;font-weight:700;margin:0}
     if (!t) return '';
     if (t === 'behind') {
       title = 'Lower A missed';
-      body = '<div class="ar" role="group" aria-label="Usual or longer"><button aria-pressed="true"><b>Usual</b><br><span class="num ln">~55 min</span></button><button aria-pressed="false" data-a="toast" data-v="Longer chosen"><b>Longer</b><br><span class="num ln">~78 min · + 2 exercises</span></button></div><div class="ln">Today only. The plan is not edited. Undo after.</div>';
+      body = '<div class="ar" role="group" aria-label="Usual or longer"><button aria-pressed="true"><b>Usual</b><br><span class="num ln">~55 min</span></button><button aria-pressed="false" data-a="toast" data-v="Longer chosen"><b>Longer</b><br><span class="num ln">~78 min · + 2 exercises</span></button></div><div class="ln">Today only</div>';
     } else if (t === 'rebalance') {
       title = 'Rebalance';
-      body = '<div class="ln">A proposal. Nothing changes until Apply.</div><div class="card" style="background:var(--raised)"><span class="num">Upper B: + Hammer curl 2</span><div class="ar"><button data-a="reb" data-v="1" aria-pressed="' + S.rebAcc + '">✓ Accept</button><button data-a="reb" data-v="0" aria-pressed="' + (!S.rebAcc) + '">✕ Reject</button></div></div><div class="num">Biceps 4 → ' + (S.rebAcc ? 6 : 4) + ' · aim 6–10</div><div class="ln num">Upper B ~55 → ~58 min · 60</div><button class="btn pri" data-a="rebapply"' + (S.rebAcc ? '' : ' disabled style="opacity:.45"') + '>Apply</button>';
+      body = '<div class="vr"><span class="num">Upper B: + Hammer curl 2 sets</span><span class="ar" style="display:flex;gap:6px"><button data-a="reb" data-v="1" aria-pressed="' + S.rebAcc + '" style="min-width:56px">On</button><button data-a="reb" data-v="0" aria-pressed="' + (!S.rebAcc) + '" style="min-width:56px">Off</button></span></div><div class="vr"><span class="k">Biceps sets</span><span class="num">4 → ' + (S.rebAcc ? 6 : 4) + '</span></div><div class="vr"><span class="k">Upper B</span><span class="num">~55 → ~58 min</span></div><button class="btn pri" data-a="rebapply"' + (S.rebAcc ? '' : ' disabled style="opacity:.45"') + '>Apply</button>';
     }
-    return '<div class="scrim" data-a="scrim"><div class="sheet" role="dialog" aria-label="' + title + '"><div class="grab"></div><h3>' + title + '</h3>' + body + '<button class="lnk" data-a="close">' + (t === 'behind' ? 'Close' : 'Cancel') + '</button></div></div>';
+    return '<div class="scrim" data-a="scrim"><div class="sheet" role="dialog" aria-label="' + title + '"><div class="grab"></div><h3>' + title + '</h3>' + body + '<button class="lnk" data-a="close" style="align-self:center">' + (t === 'behind' ? 'Close' : 'Cancel') + '</button></div></div>';
   }
 
   function tabs() {
