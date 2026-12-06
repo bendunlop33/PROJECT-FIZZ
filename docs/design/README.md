@@ -78,6 +78,9 @@ Credentials (ChatGPT sign-in, API keys) are in the Keychain, in neither domain, 
 | File | Purpose |
 |---|---|
 | `plan-builder.md` | **Current.** Goal-led plan builder: Check your lifts, Gym goals, Your week, Your plan (✦ answers preselected, Build at any step, optional preferences; D7), weights and back-offs, editing a running plan with the Changes card, Library › Plan, Apply / End with Undo |
+| `plan-builder-onepage.md` | **New (Ben chose option B, 7 Dec).** Plan builder as one page: Goal, Days, Length, Block, Preferences rows opening sheets, the built week underneath (split, minutes, muscle bars), running-plan Changes as lines with Accept / Reject and scope, one muscle count, slicing plan (L). Replaces D7's three-page flow; D7's answers, ✦ defaults and Check your lifts stay. Prototype `prototypes/plan-builder-onepage-7dec.html` |
+| `plan-home-actions.md` | **New (Ben's variant, 7 Dec).** Library › Plan: an ACTIONS group under the summary card (changes, missed day / Catch up, Biceps low / Rebalance, deload coming, stalled lift, block done, Review now) with `This week` below it; the same rows summarised on Today (cap 2 + N more, ✕, no Catch up row beside the behind row); what `Biceps low` means (typical week only) and its separate fix. Prototype `prototypes/plan-home-actions-7dec.html` |
+| `review-now.md` | **New (7 Dec).** A manual `Review now` for the weekly review (Changes screen and the actions group): states, honest AI status, never a paid route. Same prototype as plan-home-actions |
 | `routines.md` | Workouts library v1.0 (Part A): Library › Workouts, duplicate/delete with Undo, `Save to Workouts`. Part B: v0.1 reference (superseded where Part A differs; rows now open Your workout) |
 | `exercise-library.md` | One exercise picker in four modes (pick one, pick several, swap, browse), custom exercises, history shortcut, substitutions. Library › Exercises filters use the broad groups (D5) |
 | `exercise-guides-v2.md` | Exercise guides v2: detailed figure, muscle focus, what not to do |
@@ -172,6 +175,8 @@ Single owners of shared things (other specs link here rather than redefine):
 | `prototypes/training-blocks.html` | Today with a plan (lean card), Progress with a plan, block review |
 | `prototypes/workout-builder-v3.html` | The builder: Set up (broad groups), Your workout (today controls, coach offer line) |
 | `prototypes/plan-builder.html` | Plan setup and Your plan |
+| `prototypes/plan-builder-onepage-7dec.html` | The one-page plan builder (new plan, running plan, Check your lifts; offline, AI off, stale, updating). Example data |
+| `prototypes/plan-home-actions-7dec.html` | Library › Plan with the actions group, Today with plan rows, Changes with Review now (normal, deload, behind, block done, no plan; offline, AI off). Example data |
 | `prototypes/workout-active-v3.html` | The active workout |
 | `prototypes/progress-simple.html` | Progress without a plan |
 | `prototypes/today-v2.html`, `progress-goals.html`, `progress-reviews.html`, `mockups/*` | Older studies (superseded by the files above; kept for history, still date-checked by `build_app.py`) |
