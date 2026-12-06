@@ -12,6 +12,7 @@ import {
   pbAtWeek,
   pbExerciseOfSlot,
   pbIsDeload,
+  toIso,
   toMs,
   BLOCK_REVIEW_COPY,
   type BlockFeel,
@@ -168,8 +169,8 @@ export function createBlockReviewService(deps: BlockReviewDeps) {
     const block = blockOfRef(r.blocks, ref);
     if (block === null) return { ok: false, reason: 'missing', message: BLOCK_REVIEW_SERVICE_COPY.missing };
     const { p } = r;
-    const from = new Date(Math.min(toMs(block.startedAtUtc), toMs(block.week.mondays[0] ?? block.startedAtUtc)) - 7 * 86_400_000).toISOString();
-    const to = block.endedAtUtc ?? new Date(toMs(deps.now().utc) + 86_400_000).toISOString();
+    const from = toIso(Math.min(toMs(block.startedAtUtc), toMs(block.week.mondays[0] ?? block.startedAtUtc)) - 7 * 86_400_000);
+    const to = block.endedAtUtc ?? toIso(toMs(deps.now().utc) + 86_400_000);
     const workouts = await repos()
       .sessions.listFinishedBetween(p.id, from, to)
       .catch(() => []);
@@ -212,7 +213,7 @@ export function createBlockReviewService(deps: BlockReviewDeps) {
     const at = deps.now();
     for (let attempt = 0; attempt < 2; attempt += 1) {
       const current = await stateOf(p.id, block, p.timezone);
-      if (current?.opIds.includes(opId) === true) return (await build(ref)) as BlockRecapOutcome;
+      if (current?.opIds.includes(opId) === true) return build(ref);
       const next = change(current?.blockReview ?? {}, at);
       if (next === null) return { ok: false, reason: 'stale', message: BLOCK_REVIEW_SERVICE_COPY.stale };
       const subject = subjectOf(block, p.timezone);
@@ -263,7 +264,8 @@ export function createBlockReviewService(deps: BlockReviewDeps) {
     /** `How did it feel?`: one tap, optional; null clears it. Versioned, idempotent on `opId`. */
     setFeel(ref: BlockRecapRef, feel: BlockFeel | null, opId: string): Promise<BlockRecapOutcome> {
       return write(ref, opId, (s) => {
-        const { feel: _drop, ...rest } = s;
+        const rest = { ...s };
+        delete rest.feel;
         const sum = rest.summary === undefined ? {} : { summary: { ...rest.summary, ...(feel === null ? {} : { feel }) } };
         if (feel === null && rest.summary !== undefined) delete (sum as { summary: { feel?: unknown } }).summary.feel;
         return feel === null ? { ...rest, ...sum } : { ...rest, ...sum, feel };

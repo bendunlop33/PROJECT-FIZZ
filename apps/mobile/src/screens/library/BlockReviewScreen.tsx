@@ -178,12 +178,18 @@ export function BlockReviewScreen() {
           ) : null}
           {next.status === 'open' ? (
             <View style={{ gap: theme.space['2'] }}>
-              <PrimaryButton label={BLOCK_REVIEW_COPY.apply} onPress={() => run('apply', (id) => services.blockReview.applyNext(key, id))} />
-              <SecondaryButton label={BLOCK_REVIEW_COPY.skip} onPress={() => run('skip', (id) => services.blockReview.skipNext(key, id))} />
+              <PrimaryButton label={BLOCK_REVIEW_COPY.apply} onPress={() => {
+                run('apply', (id) => services.blockReview.applyNext(key, id));
+              }} />
+              <SecondaryButton label={BLOCK_REVIEW_COPY.skip} onPress={() => {
+                run('skip', (id) => services.blockReview.skipNext(key, id));
+              }} />
             </View>
           ) : next.status === 'applied' && next.made !== null ? (
             <View style={{ alignItems: 'flex-start' }}>
-              <TextButton label={BLOCK_REVIEW_COPY.undo} onPress={() => run('undo', (id) => services.blockReview.undoNext(key, id))} />
+              <TextButton label={BLOCK_REVIEW_COPY.undo} onPress={() => {
+                run('undo', (id) => services.blockReview.undoNext(key, id));
+              }} />
             </View>
           ) : null}
         </View>
