@@ -134,6 +134,11 @@ export function openNextBlock(fromPlanId: string) {
   return { type: 'NAVIGATE', payload: { name: 'PlanSetup', params: { fromPlanId } } } as const;
 }
 
+/** (Ben, 7 Dec) The block review sheet: the current block, or one block by key or by any of its plans. */
+export function openBlockReview(ref: { blockKey?: string; planId?: string } = {}) {
+  return { type: 'NAVIGATE', payload: { name: 'BlockReview', params: ref } } as const;
+}
+
 /** `Edit plan` on a plan's Your plan: the builder opens on that plan's overview with its answers (the only entry that does). */
 export function openPlanEdit(editPlanId: string) {
   return { type: 'NAVIGATE', payload: { name: 'PlanSetup', params: { editPlanId } } } as const;
