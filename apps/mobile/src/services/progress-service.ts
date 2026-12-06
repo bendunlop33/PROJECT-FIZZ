@@ -6,6 +6,7 @@ import {
   type ExerciseExtrasView,
   buildExerciseListView,
   buildExerciseTabView,
+  type ExerciseGrouping,
   buildProgressHomeView,
   customProgressWindow,
   listProgressExercises,
@@ -218,6 +219,8 @@ export interface ExerciseTabRequest {
   range?: DateRange | null;
   measure?: ExerciseMeasure | null;
   trailing?: number | null;
+  /** Total weight per `session` (default) or calendar `week`; this view only, not remembered. */
+  grouping?: ExerciseGrouping | null;
   seriesId?: string | null;
   /** Opened from a home record: that workout's series, and a period wide enough to show it. */
   open?: { sessionId: string; sessionExerciseId: string | null } | null;
@@ -564,6 +567,7 @@ export function createProgressService(deps: ProgressServiceDeps) {
               sessionExerciseId: req.open?.sessionExerciseId ?? null,
               measure: req.measure ?? null,
               trailing: req.trailing ?? null,
+              grouping: req.grouping ?? null,
             });
       const targets = exerciseId === null ? null : await targetsFor(profile, ctx.sessions, exerciseId, req.targetsHit === true).catch(() => null);
       let extras: ExerciseExtrasView | null = null;

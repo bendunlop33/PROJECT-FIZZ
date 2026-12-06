@@ -86,3 +86,25 @@ describe('XLabels and FrequencySubRows (review S6)', () => {
     expect(sub).toContain('width: FREQUENCY_COLUMNS.sets');
   });
 });
+
+describe('Total weight Session | Week switch (Ben, 7 Dec)', () => {
+  const tab = read('screens/progress/ExercisesTab.tsx');
+  const chart = read('progress/exercise-line-chart.tsx');
+  const service = read('services/progress-service.ts');
+
+  it('is a two-segment switch with no copy, shown only when the view offers it, defaulting to Session', () => {
+    expect(tab).toContain("useState<ExerciseGrouping>('session')");
+    expect(tab).toMatch(/view\.groupable \? \(\s*<Segmented\s+options=\{\[\s*\{ key: 'session' as const, label: 'Session' \},\s*\{ key: 'week' as const, label: 'Week' \},\s*\]\}\s*selected=\{view\.grouping\}/);
+  });
+
+  it('passes the grouping to the service and on to the domain; nothing is remembered', () => {
+    expect(tab).toMatch(/trailing,\s*grouping,/);
+    expect(service).toContain('grouping: req.grouping ?? null');
+    expect(tab).not.toMatch(/update\(\{[^}]*grouping/);
+  });
+
+  it('the screen sums nothing; a week point is selected by any of its sessions', () => {
+    expect(tab).not.toMatch(/weeklyTotals|mondayOf/);
+    expect(chart).toContain('p.sessionIds?.includes(selected)');
+  });
+});

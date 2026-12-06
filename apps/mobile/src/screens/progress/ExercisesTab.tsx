@@ -2,7 +2,7 @@ import { useNavigation } from '@react-navigation/native';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
-import { measureMetric, parseTrailing, PLAN_VERDICT_WORD, TRAILING_OPTIONS, type DateRange, type ExerciseExtrasView, type LiftChip, type ExerciseMeasure, type ExerciseTabView, type ExerciseTargetHistory } from '@fizz/domain';
+import { measureMetric, type ExerciseGrouping, parseTrailing, PLAN_VERDICT_WORD, TRAILING_OPTIONS, type DateRange, type ExerciseExtrasView, type LiftChip, type ExerciseMeasure, type ExerciseTabView, type ExerciseTargetHistory } from '@fizz/domain';
 import type { ProgressPeriodKey } from '@fizz/schemas';
 
 import { useDevicePrefs } from '../../device/DevicePrefsContext';
@@ -73,6 +73,8 @@ export function ExercisesTab({
   const [range, setRange] = useState<DateRange | null>(null);
   const [measure, setMeasure] = useState<ExerciseMeasure | null>(null);
   const [trailing, setTrailing] = useState<number | null>(null);
+  // Total weight per session or per week: this view only, nothing remembered (Ben, 7 Dec).
+  const [grouping, setGrouping] = useState<ExerciseGrouping>('session');
   const [seriesId, setSeriesId] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(opening?.sessionId ?? null);
   const [open, setOpen] = useState<Open>(null);
@@ -91,6 +93,7 @@ export function ExercisesTab({
         range: shared?.range ?? range,
         measure,
         trailing,
+        grouping,
         seriesId,
         open: shared === null ? opened : null,
         targetsHit: prefs.targetsHit,
@@ -182,7 +185,23 @@ export function ExercisesTab({
           {view.empty}
         </AppText>
       ) : (
-        <ChartWithTarget view={view} selected={selected} readout={selectedRow?.readout ?? null} onOpen={openWorkout} />
+        <View style={{ gap: theme.space['2'] }}>
+          {view.groupable ? (
+            <Segmented
+              options={[
+                { key: 'session' as const, label: 'Session' },
+                { key: 'week' as const, label: 'Week' },
+              ]}
+              selected={view.grouping}
+              onSelect={(k) => {
+                setGrouping(k);
+                reload();
+              }}
+              label="Group by"
+            />
+          ) : null}
+          <ChartWithTarget view={view} selected={selected} readout={selectedRow?.readout ?? null} onOpen={openWorkout} />
+        </View>
       ),
     pain:
       extras?.pain == null ? null : (
