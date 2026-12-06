@@ -83,6 +83,7 @@ import { createPlanChangeService } from './plan-change-service';
 import { createRestSettingsService } from './rest-settings-service';
 import { createPlanMusclesService } from './plan-muscles-service';
 import { createExercisePrefsService } from './exercise-prefs-service';
+import { createBlockReviewService } from './block-review-service';
 import { createPlanBuilderService } from './plan-builder-service';
 import { createWeekServices } from './week-services';
 import { createHistoryServices } from './history-services';
@@ -1558,6 +1559,12 @@ export function createAppServices(deps: AppServicesDeps) {
   });
 
   /**
+   * (Ben, 7 Dec; training-blocks.md §2.5, stage 1) The end-of-block recap: facts, `How did it feel?` and the next-block
+   * proposal through the plan builder's own `Start next block` path. Local only; no model (stage 2 adds the coach).
+   */
+  const blockReview = createBlockReviewService({ store: () => deps.manager.store, profile: getProfile, now: deps.now, blocks: blockProgress, planBuilder, catalogueExercises });
+
+  /**
    * (workout-table-v3 §7) Same editing as the builder mid-workout: its Swap / Add sheet and load sources,
    * `Why this weight?` and advice, over the workout's own versioned commands (today only).
    */
@@ -1603,6 +1610,7 @@ export function createAppServices(deps: AppServicesDeps) {
     reviews,
     libraryChanges,
     blockProgress,
+    blockReview,
     workoutEdit,
     exercisePicker,
     library,
