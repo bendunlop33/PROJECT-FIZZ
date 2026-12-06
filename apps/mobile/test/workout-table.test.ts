@@ -7,7 +7,7 @@ import { NBSP, tableLogLabel, type TableRow } from '@fizz/domain';
 import type { SessionCommand } from '@fizz/schemas';
 
 import type { AppServices } from '../src/services/app-services';
-import { cellEditReducer, correctionPatch, doneRowEditing, loadCellA11y, valueCellA11y, openRowEditing, runRowTap, rowTap, selectCommand, selectRowFlow, workoutMenu, workoutViewOf, type SelectOutcome } from '../src/workout/table';
+import { cellEditReducer, correctionPatch, doneRowEditing, keypadCommitKey, keypadNextAction, laterDraftCommand, laterEditorFields, laterEditsAfter, laterRowEditing, laterSavePatch, loadCellA11y, valueCellA11y, openRowEditing, runRowTap, rowTap, selectCommand, selectRowFlow, workoutMenu, workoutViewOf, type SelectOutcome } from '../src/workout/table';
 import { buildRounds, queueSelect, resetsPick, roundPrimary, roundStrip, SELECT_IDLE, selectLanded, selectOnShow, shownRoundIndex } from '../src/workout/rounds';
 import { createHarness, setUpGym, type Harness } from './harness';
 
@@ -34,8 +34,8 @@ describe('row taps (WT10, WT11, WT12; Ben decision 4)', () => {
   });
   it('a KG or REPS cell edits in place (18 Oct): pending selects then opens the cell, done corrects in its row; no full-screen editor', () => {
     const cols = { loadLabel: 'KG', valueLabel: 'REPS' } as const;
-    expect(rowTap({ ...row('pending'), columns: cols }, 'load')).toEqual({ kind: 'select_edit', setId: 'set-pending', field: 'load' });
-    expect(rowTap({ ...row('pending'), columns: cols }, 'value')).toEqual({ kind: 'select_edit', setId: 'set-pending', field: 'reps' });
+    expect(rowTap({ ...row('pending'), columns: cols }, 'load')).toEqual({ kind: 'plan_edit', setId: 'set-pending', field: 'load' });
+    expect(rowTap({ ...row('pending'), columns: cols }, 'value')).toEqual({ kind: 'plan_edit', setId: 'set-pending', field: 'reps' });
     expect(rowTap({ ...row('done'), columns: cols }, 'load')).toEqual({ kind: 'correct', setId: 'set-done', field: 'load' });
     expect(rowTap({ ...row('done'), columns: { loadLabel: null, valueLabel: 'TIME' } }, 'value')).toEqual({ kind: 'correct', setId: 'set-done', field: 'time' });
     expect(rowTap({ ...row('done'), columns: { loadLabel: 'KG', valueLabel: 'DIST' } }, 'value')).toEqual({ kind: 'correct', setId: 'set-done', field: 'distance' });
@@ -44,12 +44,12 @@ describe('row taps (WT10, WT11, WT12; Ben decision 4)', () => {
     expect(rowTap({ ...row('open'), columns: cols }, 'load')).toEqual({ kind: 'none' });
     expect(rowTap({ ...row('skipped'), columns: cols }, 'value')).toEqual({ kind: 'none' });
     const calls: string[] = [];
-    const h = { dismissKeyboard: () => calls.push('dismiss'), edit: () => calls.push('edit'), select: () => calls.push('select'), selectEdit: (id: string, f: string) => calls.push(`selectEdit:${id}:${f}`), correct: (id: string, f: string) => calls.push(`correct:${id}:${f}`), untick: (id: string) => calls.push(`untick:${id}`) };
+    const h = { dismissKeyboard: () => calls.push('dismiss'), edit: () => calls.push('edit'), select: () => calls.push('select'), planEdit: (id: string, f: string) => calls.push(`planEdit:${id}:${f}`), correct: (id: string, f: string) => calls.push(`correct:${id}:${f}`), untick: (id: string) => calls.push(`untick:${id}`) };
     runRowTap({ ...row('pending'), columns: cols }, h, 'load');
     runRowTap({ ...row('done'), columns: cols }, h, 'value');
     runRowTap({ ...row('done'), columns: cols }, h, 'marker');
     // A cell tap keeps the number pad up (Ben, 23 Oct); the ✓ closes it.
-    expect(calls).toEqual(['selectEdit:set-pending:load', 'correct:set-done:reps', 'dismiss', 'untick:set-done']);
+    expect(calls).toEqual(['planEdit:set-pending:load', 'correct:set-done:reps', 'dismiss', 'untick:set-done']);
   });
 });
 
@@ -282,6 +282,68 @@ describe('the Table loop end to end, offline (WT1, WT6, WT10, WT13, WT42)', () =
     data = await s.workout.load();
     if (!data) throw new Error('no workout');
     expect(s.workout.view(data, h.clockMs, null).focus?.draft).toMatchObject({ load: load60, reps: 5 });
+  });
+
+  it('editing a later set saves to that set and leaves the up-next set and the primary label where they were (Ben, 7 Dec)', async () => {
+    const { services: s } = await h.launch();
+    const sessionId = await benchWorkout(s);
+    let data = await s.workout.load();
+    if (!data) throw new Error('no workout');
+    const t = s.workout.tableView(data, h.clockMs, null);
+    const rows = t.blocks[0]?.kind === 'exercise' ? t.blocks[0].card.rows : [];
+    const [open, , third] = rows;
+    if (!open || !third) throw new Error('rows');
+    // The tap on a later row's cell is an edit, not a select.
+    expect(rowTap({ ...third, columns: { loadLabel: 'KG', valueLabel: 'REPS' } }, 'load')).toMatchObject({ kind: 'plan_edit', setId: third.setId });
+    const activeBefore = data.aggregate.session.activeSetId;
+    const labelBefore = plain(tableLogLabel(s.workout.view(data, h.clockMs, null).primary, s.workout.tableView(data, h.clockMs, null).log, { offscreen: false }).label);
+    expect(activeBefore).toBe(open.setId);
+
+    // The row editor's edits, closed as one versioned edit_planned_set with its own opId.
+    const edits = laterEditsAfter(laterEditsAfter({}, { field: 'load', value: 62.5 }), { field: 'reps', value: 9 });
+    const view = s.workout.plannedEditView(data, third.setId, edits);
+    const patch = laterSavePatch(view);
+    if (view === null || patch === null) throw new Error('no patch');
+    const saved = await s.workout.editPlannedSet({ sessionId, setId: third.setId, expectedSetVersion: view.setVersion, patch, opId: 'later-edit-1' });
+    if (!saved.ok) throw new Error(saved.error.message);
+
+    data = await s.workout.load();
+    if (!data) throw new Error('no workout');
+    const set = data.aggregate.sets.find((x) => x.id === third.setId);
+    expect(set?.planned.load).toMatchObject({ value: 62.5 });
+    expect(set?.planned.reps).toEqual({ min: 9, max: 9 });
+    expect(data.aggregate.session.activeSetId).toBe(activeBefore);
+    expect(data.aggregate.sets.filter((x) => x.status === 'completed')).toHaveLength(0);
+    const after = s.workout.tableView(data, h.clockMs, null);
+    expect(after.anchor?.setId).toBe(open.setId);
+    expect(plain(tableLogLabel(s.workout.view(data, h.clockMs, null).primary, after.log, { offscreen: false }).label)).toBe(labelBefore);
+
+    // Idempotent: the same opId again changes nothing; a stale version is refused, never applied.
+    const dup = await s.workout.editPlannedSet({ sessionId, setId: third.setId, expectedSetVersion: view.setVersion + 1, patch, opId: 'later-edit-1' });
+    expect(dup.ok ? dup.duplicate : 'refused').not.toBe(false);
+    const stale = await s.workout.editPlannedSet({ sessionId, setId: third.setId, expectedSetVersion: view.setVersion, patch: { reps: { min: 3, max: 3 } }, opId: 'later-edit-2' });
+    expect(stale.ok).toBe(false);
+    data = await s.workout.load();
+    expect(data?.aggregate.session.activeSetId).toBe(activeBefore);
+
+    // Undo puts the target back and still leaves the up-next set alone.
+    const undone = await s.workout.undoOp({ sessionId, targetOpId: 'later-edit-1' });
+    expect(undone.ok).toBe(true);
+    data = await s.workout.load();
+    expect(data?.aggregate.session.activeSetId).toBe(activeBefore);
+    expect(data?.aggregate.sets.find((x) => x.id === third.setId)?.planned.reps).not.toEqual({ min: 9, max: 9 });
+
+    // A reps-in-reserve pick on a later row goes to its own draft, versioned, with no select.
+    const cur = data?.aggregate.sets.find((x) => x.id === third.setId);
+    const ex = data?.aggregate.exercises.find((e) => e.id === cur?.sessionExerciseId);
+    if (!cur || !ex || !data) throw new Error('set');
+    const cmd = laterDraftCommand(cur, ex, { rir: 2, rpe: null }, h.now());
+    if (cmd === null) throw new Error('cmd');
+    expect(cmd.expectedSetVersion).toBe(cur.version);
+    const drafted = await s.workout.dispatch(sessionId, cmd);
+    if (!drafted.ok) throw new Error(drafted.error.message);
+    expect(drafted.aggregate.sets.find((x) => x.id === third.setId)?.draft).toMatchObject({ rir: 2 });
+    expect(drafted.aggregate.session.activeSetId).toBe(activeBefore);
   });
 
   it('force-close mid-rest: relaunch lands on the same open row, its unsaved edit and the stored rest deadline', async () => {
@@ -566,5 +628,58 @@ describe('the v3 round page over real SQLite: supersets, relaunch, round change 
     ({ d } = await roundsNow(s));
     expect(d.aggregate.sets.find((x) => x.id === done?.id)?.status).toBe('completed');
     expect(d.aggregate.sets.find((x) => x.id === done?.id)?.actual).toEqual(done?.actual);
+  });
+});
+
+describe('editing a later set does not select it (Ben, 7 Dec; changes §2A.7 decision 4)', () => {
+  const cols = { loadLabel: 'KG', valueLabel: 'REPS' } as const;
+  const pending = { state: 'pending', setId: 'later', columns: cols } as const;
+  it('a pending row’s KG or REPS cell is an edit; only its ring selects; the set number opens Edit set', () => {
+    expect(rowTap(pending, 'load')).toEqual({ kind: 'plan_edit', setId: 'later', field: 'load' });
+    expect(rowTap(pending, 'value')).toEqual({ kind: 'plan_edit', setId: 'later', field: 'reps' });
+    expect(rowTap(pending, 'marker')).toEqual({ kind: 'select', setId: 'later' });
+    expect(rowTap(pending, 'row')).toEqual({ kind: 'edit', setId: 'later' });
+    const calls: string[] = [];
+    const h = { dismissKeyboard: () => calls.push('dismiss'), edit: () => calls.push('edit'), select: () => calls.push('select'), planEdit: () => calls.push('planEdit'), correct: () => calls.push('correct'), untick: () => calls.push('untick') };
+    runRowTap(pending, h, 'load');
+    runRowTap(pending, h, 'value');
+    expect(calls).toEqual(['planEdit', 'planEdit']);
+    runRowTap(pending, h, 'marker');
+    expect(calls).toEqual(['planEdit', 'planEdit', 'dismiss', 'select']);
+  });
+  it('a later row’s edit is its own cell edit; the open row’s editing field does not include it', () => {
+    const s = cellEditReducer(null, { kind: 'tap', setId: 'later', field: 'load', row: 'later' });
+    expect(s).toEqual({ setId: 'later', field: 'load', row: 'later' });
+    expect(laterRowEditing(s)).toEqual(s);
+    expect(openRowEditing(s, 'later')).toBeNull();
+    expect(doneRowEditing(s)).toBeNull();
+    expect(cellEditReducer(s, { kind: 'tap', setId: 'later', field: 'load', row: 'later' })).toBeNull();
+  });
+  it('Next › moves to the same row’s reps; Done only closes the pad and never logs', () => {
+    const fields = { setId: 'later', reps: true, distance: false, cardio: false };
+    expect(keypadNextAction({ keypad: { row: 'later', field: 'load' }, open: null, done: fields })).toEqual({ kind: 'done_cell', setId: 'later', field: 'reps' });
+    expect(keypadNextAction({ keypad: { row: 'later', field: 'reps' }, open: null, done: fields })).toBeNull();
+    expect(keypadCommitKey()).toMatchObject({ kind: 'close', label: 'Done', enabled: true });
+  });
+  it('typed values merge field by field; reps become exact; empty clears; a view with no change sends nothing', () => {
+    const e = laterEditsAfter(laterEditsAfter({}, { field: 'load', value: 30 }), { field: 'reps', value: 7.4 });
+    expect(e).toEqual({ load: 30, reps: { min: 7, max: 7 } });
+    expect(laterEditsAfter(e, { field: 'reps', value: null }).reps).toBeNull();
+    expect(laterEditsAfter({}, { field: 'time', value: 45.6 })).toEqual({ durationS: 46 });
+    expect(laterEditsAfter({}, { field: 'distance', value: -3 })).toEqual({ distanceM: 0 });
+    expect(laterSavePatch(null)).toBeNull();
+    expect(laterSavePatch({ patch: null })).toBeNull();
+    const step = { enabled: true, value: 1, label: '1' } as const;
+    expect(laterEditorFields({ loadField: null, reps: { range: true, min: { value: 6, down: step, up: step }, max: { value: 8, down: step, up: step } }, duration: null, distance: null }).reps?.value).toBe(6);
+  });
+  it('laterDraftCommand is versioned, refuses a set that is not pending, and keeps what the draft had', () => {
+    const planned = { load: { value: 32, unit: 'kg', convention: 'total' }, reps: { min: 6, max: 8 }, durationS: null, rpe: null, rir: null } as const;
+    const ex = { unit: 'kg', loadConvention: 'total', measurement: 'reps' } as const;
+    const at = { utc: '2026-12-07T10:00:00Z', tz: 'UTC' };
+    const set = { id: 's', status: 'pending', draft: null, planned, version: 4 } as never;
+    expect(laterDraftCommand(set, ex, { rir: 1 }, at)).toMatchObject({ type: 'save_draft', setId: 's', expectedSetVersion: 4, values: { reps: 8, rir: 1, load: { value: 32 } } });
+    expect(laterDraftCommand({ ...(set as object), status: 'completed' } as never, ex, { rir: 1 }, at)).toBeNull();
+    const drafted = { ...(set as object), draft: { load: null, reps: 5, durationS: null, rpe: null, rir: null } } as never;
+    expect(laterDraftCommand(drafted, ex, { rir: 2 }, at)?.values).toMatchObject({ reps: 5, rir: 2 });
   });
 });

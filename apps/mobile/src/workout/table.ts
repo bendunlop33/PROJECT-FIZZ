@@ -6,8 +6,8 @@
  * a target, a load or a label: those come from `buildWorkoutTableView` and
  * `buildActiveSetView` (domain).
  */
-import type { StepTarget, TableColumns, TableRow } from '@fizz/domain';
-import type { SessionCommand, SetValues, ZonedTimestamp } from '@fizz/schemas';
+import { shownPlanned, type LoadField, type PlannedSetEditView, type PlannedSetEdits, type StepTarget, type TableColumns, type TableRow } from '@fizz/domain';
+import type { DraftValues, SessionCommand, SessionExercise, SetValues, WorkoutSet, ZonedTimestamp } from '@fizz/schemas';
 
 /** The open row's number cells (`OpenSetRow`); the keypad bar follows the one that has focus. */
 export type TileId = 'load' | 'time' | 'distance' | 'reps';
@@ -21,8 +21,11 @@ export type CellField = 'load' | 'reps' | 'time' | 'distance';
 export type RowTap =
   | { kind: 'edit'; setId: string }
   | { kind: 'select'; setId: string }
-  /** A pending row's cell: it becomes the open row, then that cell's editor opens (`set_active_set`, no new command). */
-  | { kind: 'select_edit'; setId: string; field: CellField }
+  /**
+   * A pending row's cell (Ben, 7 Dec): its editor opens in the row and the edit is saved to that set
+   * (`edit_planned_set`, versioned, with Undo). It never makes the set current: the up-next set stays where it was.
+   */
+  | { kind: 'plan_edit'; setId: string; field: CellField }
   /** A done row's cell: its editor opens under the row; saved as one versioned correction on close (rule 2). */
   | { kind: 'correct'; setId: string; field: CellField }
   /** A done row's ✓ (v3 §3): unticks it (`undo_log`; the domain allows only the latest log). */
@@ -41,9 +44,10 @@ export function valueFieldOf(columns: Pick<TableColumns, 'valueLabel'>): CellFie
 /**
  * A row tap (§2A.7; 18 Oct, Ben: "the table stays a table"): a KG or REPS
  * cell edits in place, never on a separate screen. A pending row's cell
- * makes it the open row and opens that cell; a done row's cell opens a
+ * opens that cell's editor in its row and saves to that set, leaving the
+ * current set where it was (Ben, 7 Dec); a done row's cell opens a
  * correction in its row. The row's set number (or a long-press) opens Edit
- * set for type, side and notes. A pending row's ring only makes it current
+ * set for type, side and notes. A pending row's ring is the one gesture that makes it current
  * (Ben's decision 3: never a log). The open and skipped rows do nothing here.
  */
 export function rowTap(row: Pick<TableRow, 'state' | 'setId'> & { columns?: Pick<TableColumns, 'loadLabel' | 'valueLabel'> }, part: RowPart = 'row'): RowTap {
@@ -53,7 +57,7 @@ export function rowTap(row: Pick<TableRow, 'state' | 'setId'> & { columns?: Pick
       if (part === 'marker') return { kind: 'untick', setId: row.setId };
       return field !== null ? { kind: 'correct', setId: row.setId, field } : { kind: 'edit', setId: row.setId };
     case 'pending':
-      if (field !== null) return { kind: 'select_edit', setId: row.setId, field };
+      if (field !== null) return { kind: 'plan_edit', setId: row.setId, field };
       return part === 'marker' ? { kind: 'select', setId: row.setId } : { kind: 'edit', setId: row.setId };
     case 'open':
     case 'skipped':
@@ -65,7 +69,7 @@ export interface RowTapHandlers {
   dismissKeyboard: () => void;
   edit: (setId: string) => void;
   select: (setId: string) => void;
-  selectEdit: (setId: string, field: CellField) => void;
+  planEdit: (setId: string, field: CellField) => void;
   correct: (setId: string, field: CellField) => void;
   untick: (setId: string) => void;
 }
@@ -80,10 +84,10 @@ export interface RowTapHandlers {
 export function runRowTap(row: Parameters<typeof rowTap>[0], h: RowTapHandlers, part: RowPart = 'row'): RowTap {
   const tap = rowTap(row, part);
   if (tap.kind === 'none') return tap;
-  if (tap.kind !== 'select_edit' && tap.kind !== 'correct') h.dismissKeyboard();
+  if (tap.kind !== 'plan_edit' && tap.kind !== 'correct') h.dismissKeyboard();
   if (tap.kind === 'edit') h.edit(tap.setId);
   else if (tap.kind === 'select') h.select(tap.setId);
-  else if (tap.kind === 'select_edit') h.selectEdit(tap.setId, tap.field);
+  else if (tap.kind === 'plan_edit') h.planEdit(tap.setId, tap.field);
   else if (tap.kind === 'untick') h.untick(tap.setId);
   else h.correct(tap.setId, tap.field);
   return tap;
@@ -92,16 +96,19 @@ export function runRowTap(row: Parameters<typeof rowTap>[0], h: RowTapHandlers, 
 // ---------------------------------------------------------------------------
 // In-place cell editing (18 Oct)
 
-/** The cell being edited in place: on the open row (the draft path) or a done row (a correction). */
+/**
+ * The cell being edited in place: on the open row (the draft path), a done row (a correction) or a pending row that
+ * isn't current (`later`: saved to that set's target, never selecting it; Ben, 7 Dec).
+ */
 export interface CellEdit {
   setId: string;
   field: CellField;
-  row: 'open' | 'done';
+  row: 'open' | 'done' | 'later';
 }
 
 export type CellEditEvent =
   /** A cell tap: opens it, or closes it when it's the one already open. */
-  | { kind: 'tap'; setId: string; field: CellField; row: 'open' | 'done' }
+  | { kind: 'tap'; setId: string; field: CellField; row: 'open' | 'done' | 'later' }
   /** `Enter load` (rest) or the keypad's next field: opens the open row's cell, never toggles it shut. */
   | { kind: 'enter'; setId: string; field: CellField }
   /** Done, a tap elsewhere, a scroll, another row's tap. */
@@ -126,6 +133,11 @@ export function cellEditReducer(cur: CellEdit | null, e: CellEditEvent): CellEdi
 /** The open row's cell being edited, when the edit is for the set that's open now. */
 export function openRowEditing(cur: CellEdit | null, activeSetId: string | null): CellField | null {
   return cur !== null && cur.row === 'open' && cur.setId === activeSetId ? cur.field : null;
+}
+
+/** The pending, not-current row being edited in place (Ben, 7 Dec), if any. */
+export function laterRowEditing(cur: CellEdit | null): CellEdit | null {
+  return cur !== null && cur.row === 'later' ? cur : null;
 }
 
 /** The done row being corrected in place, if any. */
@@ -238,6 +250,74 @@ export async function selectRowFlow(i: SelectRowInput): Promise<{ ok: true } | {
 }
 
 // ---------------------------------------------------------------------------
+// A pending row that isn't current, edited in place (Ben, 7 Dec)
+
+/** The one-field step view the row editor draws (`CorrectionEditor`). */
+export interface StepFieldView {
+  value: number | null;
+  down: StepTarget;
+  up: StepTarget;
+}
+
+/** What a later row's editor and the keypad bar draw, from the planned-set view (the domain's own steps). */
+export interface LaterEditorFields {
+  loadField: LoadField | null;
+  reps: StepFieldView | null;
+  duration: StepFieldView | null;
+  distance: StepFieldView | null;
+}
+
+/**
+ * A later set's editor fields. Reps are one number here (a typed rep count makes the target exact); a range target
+ * shows its low end.
+ */
+export function laterEditorFields(view: Pick<PlannedSetEditView, 'loadField' | 'reps' | 'duration' | 'distance'>): LaterEditorFields {
+  return { loadField: view.loadField, reps: view.reps === null ? null : { value: view.reps.min.value, down: view.reps.min.down, up: view.reps.min.up }, duration: view.duration, distance: view.distance };
+}
+
+/** One typed or stepped value, as the planned-set edit the sheet uses (`PlannedSetEdits`). */
+export type LaterValue = { field: 'load'; value: number | null } | { field: 'reps'; value: number | null } | { field: 'time'; value: number | null } | { field: 'distance'; value: number | null };
+
+/** A later row's edits after one more value: earlier fields of the same row are kept (`Next ›` keeps the typed weight). */
+export function laterEditsAfter(edits: PlannedSetEdits, v: LaterValue): PlannedSetEdits {
+  switch (v.field) {
+    case 'load':
+      return { ...edits, load: v.value };
+    case 'reps':
+      return { ...edits, reps: v.value === null ? null : { min: Math.max(1, Math.round(v.value)), max: Math.max(1, Math.round(v.value)) } };
+    case 'time':
+      return { ...edits, durationS: v.value === null ? null : Math.max(0, Math.round(v.value)) };
+    case 'distance':
+      return { ...edits, distanceM: v.value === null ? null : Math.max(0, v.value) };
+  }
+}
+
+/**
+ * Closing a later row's editor: the one `edit_planned_set` to send, or null when nothing differs from the stored set
+ * (no write, no toast). Only value fields: the row editor never touches type, rest or target effort.
+ */
+export function laterSavePatch(view: Pick<PlannedSetEditView, 'patch'> | null): NonNullable<PlannedSetEditView['patch']> | null {
+  return view?.patch ?? null;
+}
+
+/**
+ * (Ben, 7 Dec) A value saved to a pending set that isn't current without selecting it: its own draft (`save_draft`
+ * accepts any pending set, version-guarded), from the draft it has or the values its row shows now, with `patch` laid
+ * over. Used for the reps-in-reserve pick and `Copy previous` on a later row.
+ */
+export function laterDraftCommand(
+  set: Pick<WorkoutSet, 'id' | 'status' | 'draft' | 'planned' | 'version'>,
+  ex: Pick<SessionExercise, 'unit' | 'loadConvention' | 'measurement'>,
+  patch: Partial<SetValues>,
+  at: ZonedTimestamp,
+): Extract<SessionCommand, { type: 'save_draft' }> | null {
+  if (set.status !== 'pending') return null;
+  const shown = shownPlanned(set, ex, null);
+  const base: DraftValues = set.draft ?? { load: shown.load, reps: shown.reps?.max ?? null, durationS: shown.durationS, rpe: null, rir: null, ...(shown.distanceM === undefined ? {} : { distanceM: shown.distanceM }) };
+  return { type: 'save_draft', at, setId: set.id, values: { ...base, ...patch }, expectedSetVersion: set.version };
+}
+
+// ---------------------------------------------------------------------------
 // Top bar menu
 
 export type WorkoutView = 'table' | 'focus';
@@ -326,7 +406,7 @@ export interface KeypadFields {
  * accessory shows `Done`. A done row moves within the same correction, so its
  * draft and opId carry over and one `correctSet` is sent on close.
  */
-export function keypadNextAction(p: { keypad: { row: 'open' | 'done'; field: CellField } | null; open: KeypadFields | null; done: (KeypadFields & { setId: string }) | null }): KeypadNextAction | null {
+export function keypadNextAction(p: { keypad: { row: 'open' | 'done' | 'later'; field: CellField } | null; open: KeypadFields | null; done: (KeypadFields & { setId: string }) | null }): KeypadNextAction | null {
   if (p.keypad === null) return null;
   const fields = p.keypad.row === 'open' ? p.open : p.done;
   if (fields === null) return null;
