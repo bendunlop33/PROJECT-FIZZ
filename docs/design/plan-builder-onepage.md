@@ -54,6 +54,37 @@ Library's real `DayRow` today still draws rings, the weekday line and `NEXT`. Th
 
 Entries are checked against `openPlanSetup` (Today, Library `Set up a plan`), `openNextBlock` (`Start next block`), `openPlanChange(planId, 'week' | 'goals')` (Change plan, and Profile › Training details). New plan vs running: `Set up a plan` and `Start next block` open a new plan (`Plan`); `Change plan` opens the running plan with changes to review (`Edit plan`). **Not confirmed in code:** the block recap's Apply opening this page, and the coach opening it pre-filled (the coach today proposes a plan card in chat; the builder is its offline fallback). Both are proposals. `Change plan` keeps its other rows (a day's exercises, Ask the coach, End plan). Title: the running page says `Edit plan` while the sheet that opens it says `Change plan`; see open question.
 
+### 0.4 Revision 3 (7 Dec): Edit plan keeps every answer
+
+Ben: "the plan builder doesn't have things like length of session". The running-plan view (`Edit plan`) now carries the **same five answer rows as a new plan** (`Goal`, `Days`, `Length`, `Block`, `Preferences`, plus `Lifts` when a lift needs checking), then `Apply to`, the week strip and the week. Each row shows its current answer (`Length` / `60 min · warm-ups full`) and opens the same sheet as in New plan. Changing an answer recomputes the plan and shows **proposed changes as quiet lines under the affected sessions** (tick / cross, scope under the answers, `Apply changes`); plan-level changes (`Plan 6 → 8 weeks`, `Sessions 4 → 5`) sit under the list. Done sessions stay locked; a change that reaches one reads `next week`. Time per session is the one `Session length` answer (the real builder has no per-day time question; each session's own `~min` is an estimate and moves with it). The prototype's sheets are live: try `Length` on `Running plan`.
+
+**Every question the real builder asks, and where it lives (both views).** Source: `PlanSetupScreen` question labels (`C.length` ... `C.setsPerWeek`) and plan-builder.md.
+
+| Real question (PlanSetupScreen) | Row / sheet, New plan and Edit plan |
+|---|---|
+| Plan length (`C.length`, 4 / 6 / 8 / 12 weeks) | `Block` / Plan length |
+| What to expect in N weeks (`C.expect`) | `Block` / What to expect (est.) |
+| Effort (`C.effort`) | `Goal` / Effort |
+| Main focus (`C.focus`) | `Goal` / Main focus |
+| Any priorities? (`C.priorities`, up to 2; Specific) | `Goal` / Any priorities? |
+| Abs sets a week (`Sets per week` table, Abs `Change`) | `Goal` / Abs sets a week |
+| Sessions a week (`C.sessions`) | `Days` / Sessions a week |
+| Session length (`C.minutes`, 30 to 60, Other 15 to 180) | `Length` / Session length |
+| Split (`C.split`, rotation note) | `Days` / Split |
+| Days: Any / Set days and the weekday chips (`C.days`) | `Days` / Days, Weekdays; one session's weekday also in its session sheet |
+| Other training (`C.other`, sport days, long run) | `Days` / Other training |
+| Supersets (`C.supersets`) | `Length` / Supersets |
+| Warm-ups (`C.warmups`) | `Length` / Warm-ups |
+| Gym (`C.gym`) | `Length` / Gym |
+| Likes, by muscle (`C.likes`) | `Preferences` / the "I like" groups |
+| Not preferred (`C.notPreferred`) | `Preferences` / Not preferred |
+| Check your lifts (`needsCheck`, `Still right` / `Edit`, add a lift) | `Lifts` row (sheet); first step on a new plan when needed |
+| Lift balance table (`C.balance`) | `Lifts` sheet (read-only) |
+| Apply to (this week onwards / from week N / only week N) | `Apply to` row, running plan only |
+| Held-for-pain note (`heldForPain`) | Status line under the title when true (unchanged copy) |
+
+Open gaps in the **prototype only** (sheets are simplified, the real ones keep every option): `Specific ＋ Add` priorities, the `Other` weekday pickers, Not preferred add, Lift balance rows, add-a-lift. The spec requires them; none is dropped.
+
 ### 0.1 Reuse map: v2 screen part to real component
 
 | v2 part | Real component (exact reuse) |
