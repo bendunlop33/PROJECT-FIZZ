@@ -59,7 +59,7 @@ No readiness, recovery, sleep or `% ready` score (rule 6). `~` and `est.` on eve
 |---|---|---|---|---|
 | Idea | Week tiles, then one card for the day the app picked | Same screen, five small corrections | The week's plan days are one list; tapping a row selects it and it opens into the card | One recommended session with Start, two alternatives, the week as one line |
 | Ben sees first | Seven tiles, then the card | Same as now, plus an `Offline` / `AI off` word and a bigger tile row | `Week 5 of 6 · 2 of 4 done`, then four day rows with Up next opened | `UP NEXT  Upper B`, `~55 min`, one fact line, Start |
-| What changes vs current | n/a | Start names the day; text 16 pt; `~` on minutes; status chip; behind row gets an icon and the word `Missed` on the tile | Tiles, `Push ⌄` sheet and card merge; behind attaches to the missed row; Recent becomes `History ›`; deload note sits on the week line | Tiles move behind one row; alternatives are chips; behind and coach offers sit inside the card; Recent becomes `History ›` |
+| What changes vs current | n/a | Start names the day; text 16 pt; `~` on minutes; status chip; behind row gets an icon and names the missed day | Tiles, `Push ⌄` sheet and card merge; behind attaches to the missed row; Recent becomes `History ›`; deload note sits on the week line | Tiles move behind one row; alternatives are chips; behind and coach offers sit inside the card; Recent becomes `History ›` |
 | Why | `Start Plan Workout` hides which day; sub-16 pt text; behind is easy to miss | Cheapest cure for "Up next picked the wrong day" is to show the day at the Start button | Changing the day is the most common correction Ben has needed (21 Nov report); one tap beats two. Also removes the tile/card duplicate | Today's real question is "do what it suggests, or something else?". Make that one decision, not a dashboard |
 | Decisions overridden | None of Ben's layout decisions. Overrides the 27 Oct 14/15 pt text sizes (D-tiles) | | D-tiles (tiles and card), D-recent, `Push ⌄` sheet (29 Oct) and D-behind's placement (words and rules kept) | D-tiles (tiles off home), D-recent, D-lean's card contents (exercises list folded) |
 | Stays | | D-tiles, D-recent, D-behind, D-deload, D-upnext | D-upnext, D-lean (Start just starts), D-behind rules, D-deload meaning, Moved by you | D-upnext, D-lean, D-behind rules (Usual / Longer), D-deload meaning, nudge Apply/Skip |
@@ -73,7 +73,7 @@ No readiness, recovery, sleep or `% ready` score (rule 6). `~` and `est.` on eve
 |---|---|---|
 | Day name, minutes, count, gym | `services.todaySession.card()` → `TodayCardView` (`title`, `time`, `minutes`, `exerciseCount`, `list`, `why`, `coachChanges`, `deload`) | none |
 | Week rows | `services.todaySession.planWeek(session, key)` and `weekPickRows` (used today for the `Push ⌄` sheet); `buildWeekTiles`, `weekPlanDays`, `daySheetOf` | B: a `todayWeekList` view that joins `weekPlanDays` with `doneCardRows`-style done lines. Pure formatting, no new rule |
-| Behind | `weekBehind`, `behindRowView`, `behindChoicesView` (Usual / Longer), `BEHIND_COPY` | A and B name the missed day: the data is `session.behind` (`builtIn` is the day the built-in offer builds; check it equals the missed day before using its name) |
+| Behind | `weekBehind`, `behindRowView`, `behindChoicesView` (Usual / Longer), `BEHIND_COPY`; the missed tile's label already carries its day name (`Pull A, missed`) | A, B and C name the missed day from the tile, not from `session.behind.builtIn` (that is the day the built-in offer builds; not verified to be the same) |
 | Selection without writing | `todayCardReducer`, `pickDay`, `movedLine` (`Chest moves to next session`) | none |
 | Fact line (C) | `todayWhy`, `planDaysTypeLastTrained` (D-upnext) | one composed line, `Upper last trained Mon 7 Dec` (a date, no score) |
 | Offline / AI-off word | `reach` from `services.builderCoach.status()`; `install` status | a header chip view |
@@ -86,11 +86,11 @@ No readiness, recovery, sleep or `% ready` score (rule 6). `~` and `est.` on eve
 - Tiles 72 pt tall, weekday letters and dates 16 pt; card rows and links 16 pt. Solves: 16 pt floor. **Overrides Ben's 27 Oct 14/15 pt card text.**
 - `~55 min` on `Est. time` (an estimate, `~`).
 - Header chip `Offline` or `AI off`; Start unaffected. Solves rule 1 on the first screen.
-- Behind row gets a warning triangle and the Tue tile gets the word `Missed`; Adjust still opens the Usual / Longer sheet. Solves: status was text only.
+- Behind row gets a warning triangle and names the day (`1 day behind · Lower B missed · Adjust today?`); that day's tile gets a triangle too; Adjust still opens the Usual / Longer sheet. Solves: status was text only and said how many days, not which.
 
 **B. The week is the picker**
 - Four plan-day rows replace tiles and the title ⌄ sheet. One tap selects; the selected row opens into the card (main lift target, `~55 min`, gym, Show exercises, Edit). Solves: two-tap day change, duplicate tile/card.
-- `Adjust today?` sits on the missed row (`Lower A · Missed Tue`). Solves: behind said how many but not which.
+- `Adjust today?` sits on the missed row (`Lower B · Missed`). Solves: behind said how many but not which.
 - Week line `Week 5 of 6 · 2 of 4 done ›` (opens Library › Plan); in week 6 it reads `Week 6 of 6 · Deload` with `Lighter, fewer sets`. Solves: deload awareness on the first screen.
 - Activities (runs) become rows; rest days vanish. Recent becomes `History ›`.
 - Start names the day (as A).
