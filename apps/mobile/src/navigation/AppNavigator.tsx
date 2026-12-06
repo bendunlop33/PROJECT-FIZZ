@@ -16,6 +16,7 @@ import { createGuardedLoader } from '../guide/guarded-load';
 import { AddGymScreen } from '../screens/AddGymScreen';
 import { BuilderSetupScreen } from '../screens/builder/BuilderSetupScreen';
 import { BuilderWorkoutScreen } from '../screens/builder/BuilderWorkoutScreen';
+import { BlockReviewScreen } from '../screens/library/BlockReviewScreen';
 import { PlanSetupScreen } from '../screens/plan/PlanSetupScreen';
 import { ChangesScreen, EarlierChangesScreen, EarlierWeekScreen } from '../screens/library/ChangesScreen';
 import { PlanMusclesScreen } from '../screens/library/PlanMusclesScreen';
@@ -405,6 +406,7 @@ export function AppNavigator({ setupStep, setupUnit, openWorkout }: AppNavigator
               <RootStack.Screen name="BuilderWorkout" component={BuilderWorkoutScreen} options={{ presentation: 'fullScreenModal', gestureEnabled: false, contentStyle: { backgroundColor: theme.colors['bg.canvas'] }, ...screenAnimation('Workout', theme.a11y.reduceMotion) }} />
               {/* (Plan builder, 23 Oct) Gym goals → Your week → Your plan, full-screen with its own one back control (D7). */}
               <RootStack.Screen name="PlanSetup" component={PlanSetupScreen} options={{ presentation: 'fullScreenModal', gestureEnabled: false, contentStyle: { backgroundColor: theme.colors['bg.canvas'] }, ...screenAnimation('Workout', theme.a11y.reduceMotion) }} />
+              <RootStack.Screen name="BlockReview" component={BlockReviewScreen} options={{ presentation: 'modal', contentStyle: { backgroundColor: theme.colors['bg.canvas'] } }} />
               <RootStack.Screen name="Coach" component={CoachSheetScreen} options={{ presentation: 'modal', contentStyle: { backgroundColor: theme.colors['bg.canvas'] } }} />
             </>
           ) : (

@@ -22,6 +22,7 @@ export type PlanDayActions = PlanBlockOverview['actions'];
 export function PlanWeeksBlock({
   block,
   onStartNext,
+  onReview,
   viewed: viewedProp,
   onView,
   actions,
@@ -30,6 +31,8 @@ export function PlanWeeksBlock({
 }: {
   block: Pick<PlanBlockOverview, 'views' | 'current' | 'done' | 'header' | 'line'>;
   onStartNext?: () => void;
+  /** (Ben, 7 Dec) `Review`: the block review sheet, beside `Start next block ›`. */
+  onReview?: () => void;
   /** Controlled week (the edit's `From week N` follows it); absent: the block keeps its own. */
   viewed?: number;
   onView?: (week: number) => void;
@@ -57,6 +60,11 @@ export function PlanWeeksBlock({
           {block.line}
         </AppText>
       </View>
+      {block.done && onReview !== undefined ? (
+        <View style={{ alignItems: 'flex-start' }}>
+          <TextButton label="Review ›" onPress={onReview} />
+        </View>
+      ) : null}
       {block.done && onStartNext !== undefined ? (
         <Pressable
           accessibilityRole="button"

@@ -8,6 +8,7 @@ import { readTextCoachState } from '@fizz/providers';
 import { coachConnectionPorts } from '../../ai/coach-connection-ports';
 import { summaryCoachView } from '../../ai/coach-connection-view';
 import type { NextTimeTap } from '../../coach/next-time-view';
+import { openBlockReview } from '../../navigation/actions';
 import type { ProgressStackParams } from '../../navigation/types';
 import { Pill, ThisBlockSection } from '../../progress/ThisBlockSection';
 import { useReloadOn } from '../../progress/use-reload-on';
@@ -29,10 +30,20 @@ const SCROLL = { contentInsetAdjustmentBehavior: 'automatic' as const };
 
 export function BlockScreen() {
   const theme = useTheme();
+  const navigation = useNavigation();
   const route = useRoute<RouteProp<ProgressStackParams, 'ProgressBlock'>>();
   const key = route.params?.blockKey ?? null;
   return (
     <ScrollView {...SCROLL} style={{ backgroundColor: theme.colors['bg.canvas'] }} contentContainerStyle={{ padding: theme.components.screenMargin, paddingBottom: theme.space['8'] }}>
+      {/* (Ben, 7 Dec) The block's recap, from its stored workouts and review: reachable for every block, after it ended or was replaced. */}
+      <View style={{ alignItems: 'flex-start' }}>
+        <TextButton
+          label="Recap ›"
+          onPress={() => {
+            navigation.dispatch(openBlockReview(key === null ? {} : { blockKey: key }));
+          }}
+        />
+      </View>
       <ThisBlockSection blockKey={key} blocksLink={key === null} />
     </ScrollView>
   );

@@ -65,6 +65,8 @@ No rebuilds: a new block reuses the same plan days. Only the targets move on, pl
 - **No AI:** the facts show, with `Not reviewed`. Code offers `Start next block`: same days and accessories, path from the built-in rule, labelled.
 - The next block never starts by itself. If he skips the review, the plan carries on as it does now, without the week line (Q9).
 
+> **Built (stage 1, 7 Dec, no AI).** The facts, `How did it feel?` and the next block as a proposal (Apply / Skip / Undo) are built as §2.5 and §3.3 describe, from code, offline. Differences from the doc: there is no `Not reviewed` tag (nothing is missing in stage 1); the built-in rule's label is behind `Why?`, not in the main text (CLAUDE.md minimal copy); the recap opens from Today's `Block done ›`, Library > Plan `Review ›`, Previous `Recap ›` and Progress > All blocks, and is derived from stored workouts so it stays after End or Replace (a plan ended early shows `3 of 6 weeks`). `Apply` is the builder's `Start next block` path (same days and accessories, week-1 loads from where he finished, deload and pain-held lifts never steer), not a second path. The review row (kind `block`) stores the feel tap, the proposal state and a compact `BlockSummary`. Stage 2 (coach verdict, accessory swaps) will fill the row's `coach` part.
+
 ## 3. Screens (plain English)
 
 ### 3.1 Today: one small line

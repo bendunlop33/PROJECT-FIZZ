@@ -3,13 +3,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { BLOCKS_COPY, PLAN_OVERVIEW_COPY } from '@fizz/domain';
+import { BLOCK_REVIEW_COPY, BLOCKS_COPY, PLAN_OVERVIEW_COPY } from '@fizz/domain';
 import type { PlanApplyMode } from '@fizz/schemas';
 
 import { PLAN_COPY as CARD_COPY } from '../../coach/plan-view';
 import { newUuid } from '../../device/runtime';
 import { PLAN_TAB_COPY, planSetupRoute, type PlanSetupRoute } from '../../library/plan-tab-view';
-import { openPlanSetup } from '../../navigation/actions';
+import { openBlockReview, openPlanSetup } from '../../navigation/actions';
 import type { PlanAppliedToastParam } from '../../navigation/types';
 import { PB_COPY } from '../../plan-builder/plan-builder-view';
 import { takeLibraryToast } from '../../workout/library-toast';
@@ -250,6 +250,9 @@ export function PlanTab({ scrollTopKey, planApplied, onPlanApplied }: { scrollTo
                 row={row}
                 first={i === 0}
                 choosing={choosing === row.planId}
+                onRecap={() => {
+                  navigation.dispatch(openBlockReview({ planId: row.planId }));
+                }}
                 onStartAgain={() => {
                   startOp.current = null;
                   setChoosing(row.planId);
@@ -329,7 +332,7 @@ function SetUpRow({ route, onPress }: { route: PlanSetupRoute; onPress: () => vo
 }
 
 /** A previous plan: name, `Push / Pull / Legs · ended 20 Sep`, `Start again`; then the Apply choice in place. */
-function PreviousRow({ row, first, choosing, onStartAgain, onPick, onCancel }: { row: PreviousPlanRow; first: boolean; choosing: boolean; onStartAgain: () => void; onPick: (mode: PlanApplyMode) => void; onCancel: () => void }) {
+function PreviousRow({ row, first, choosing, onRecap, onStartAgain, onPick, onCancel }: { row: PreviousPlanRow; first: boolean; choosing: boolean; onRecap: () => void; onStartAgain: () => void; onPick: (mode: PlanApplyMode) => void; onCancel: () => void }) {
   const theme = useTheme();
   return (
     <View style={{ gap: theme.space['2'], paddingVertical: theme.space['2'], borderTopWidth: first ? 0 : theme.dividerWidth, borderTopColor: theme.colors['border.divider'] }}>
@@ -340,6 +343,7 @@ function PreviousRow({ row, first, choosing, onStartAgain, onPick, onCancel }: {
             {row.line}
           </AppText>
         </View>
+        {choosing ? null : <TextButton label={`${BLOCK_REVIEW_COPY.recap} ›`} tone="secondary" accessibilityLabel={`${BLOCK_REVIEW_COPY.recap}, ${row.name}`} onPress={onRecap} />}
         {choosing ? null : <TextButton label={PLAN_TAB_COPY.startAgain} accessibilityLabel={`${PLAN_TAB_COPY.startAgain}, ${row.name}`} onPress={onStartAgain} />}
       </View>
       {choosing ? (

@@ -286,6 +286,11 @@ export type RootStackParams = {
   /** `fromPlanId`: Start next block (a new plan from that block's answers). `editPlanId`: Edit plan (opens on Your plan). */
   /** `start` (redesign 27 Oct, D4): Change plan's `Days and time` / `Goal`, that page of `editPlanId`, ending on its Changes review. */
   PlanSetup: { fromPlanId?: string; editPlanId?: string; start?: 'week' | 'goals' } | undefined;
+  /**
+   * (Ben, 7 Dec; training-blocks.md §3.3, stage 1) The block review sheet: Today's `Block done ›`, Library › Plan's `Review`,
+   * Previous › `Recap ›` (`planId`) and Progress › All blocks (`blockKey`). Absent: the current block.
+   */
+  BlockReview: { blockKey?: string; planId?: string } | undefined;
 };
 
 /** Your workout's back control when it wasn't opened from Set up: `‹ Today`, `‹ Library`, `‹ Summary`, else `‹ Back`. */

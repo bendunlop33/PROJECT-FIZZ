@@ -32,7 +32,7 @@ import { changePlanView, CHANGE_PLAN_COPY, type ChangePlanAction } from '../../l
 import { planHeaderView, type PlanHeaderFact } from '../../library/plan-header-view';
 import { WEEK_COPY } from '../../services/week-services';
 import type { PlanOverviewWithBlock } from '../../services/plan-services';
-import { openNextBlock, openPlanChange, todayWithDay } from '../../navigation/actions';
+import { openBlockReview, openNextBlock, openPlanChange, todayWithDay } from '../../navigation/actions';
 import { newUuid } from '../../device/runtime';
 import type { LibraryStackParams } from '../../navigation/types';
 import { useDataChanged, useScreenData, useServices } from '../../shell/context';
@@ -511,6 +511,17 @@ export function YourPlanBlock({ plan, changes, onToast }: { plan: PlanOverviewWi
       </View>
       {/* (Ben approved 20 Oct) Lift targets: nothing while the setting is off. */}
       <LiftTargetsBlock onToast={onToast} />
+      {/* (Ben, 7 Dec) Block done: the review first (facts, how it felt, the next block as a proposal), then Start next block. */}
+      {edit?.kind === 'next' ? (
+        <View style={{ alignItems: 'flex-start' }}>
+          <TextButton
+            label="Review ›"
+            onPress={() => {
+              navigation.dispatch(openBlockReview({ planId: plan.planId }));
+            }}
+          />
+        </View>
+      ) : null}
       {/* (D4) Full-width at the bottom: Change plan; once the block is done, Start next block. */}
       <EditPlanButton
         label={edit?.kind === 'next' ? edit.label : CHANGE_PLAN_COPY.editPlan}

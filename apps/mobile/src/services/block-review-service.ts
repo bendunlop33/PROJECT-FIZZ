@@ -1,0 +1,319 @@
+import {
+  blockReviewFacts,
+  blockSummaryOf,
+  pbDeloadWeeks,
+  recentBlockSummaries,
+  catalogueExerciseId,
+  deriveId,
+  exerciseTargetHistory,
+  localDateOf,
+  nextBlockOpen,
+  nextBlockText,
+  pbAtWeek,
+  pbExerciseOfSlot,
+  pbIsDeload,
+  toIso,
+  toMs,
+  BLOCK_REVIEW_COPY,
+  type BlockFeel,
+  type BlockReviewFacts,
+  type NextBlockRow,
+  type PlannedTop,
+  type TrainingBlock,
+} from '@fizz/domain';
+import type { Store } from '@fizz/persistence';
+import type { BlockReviewState, BlockSummary, Exercise, TrainingReview, UserProfile, ZonedTimestamp } from '@fizz/schemas';
+
+import type { BlockProgressService } from './block-progress-service';
+import type { PlanBuilderService } from './plan-builder-service';
+import { slotKits } from './plan-edit-read';
+
+/**
+ * (Ben, 7 Dec: "We still don't have the end of plan recap do we?"; docs/design/training-blocks.md §2.5 and §3.3, stage 1,
+ * no AI) The block recap: facts (code, offline, rule 1), Ben's one-tap `How did it feel?`, and the next block as a
+ * proposal from the built-in rule with Apply / Skip and Undo.
+ *
+ * - **Facts are derived, never stored:** from the stored workouts and plan documents through the block views Progress
+ *   already uses, so a finished block's recap opens the same after End, Replace, Undo of End, a restore or an export
+ *   (Your data, rule 10). A plan ended before its last week shows the facts so far, labelled with the weeks done.
+ * - **Stored:** only the feel tap and the proposal's state, on the block's own `reviews` row (kind `block`, migration
+ *   30; no new table). One row per block, its ID derived from the block, so every write is versioned (rule 5) and a
+ *   retried tap with the same op ID replays.
+ * - **Next block:** `Apply` is the builder's own `Start next block` path (`open({ fromPlanId })` → `save` → `apply`),
+ *   not a second one: same days, same accessories, each main lift's week-1 load from where he finished (deload weeks
+ *   never steer, pain-held lifts hold, loads snapped to the gym). Stale when the plan in use is no longer the finished
+ *   block's (rule 5). `Undo` is the plan's own Undo.
+ * - **Seam for stage 2:** the row's `coach` stays `not_connected`; a coach verdict and accessory swaps would fill it
+ *   and add proposals beside this one. Nothing here calls a model.
+ */
+
+export interface BlockReviewDeps {
+  store: () => Store;
+  profile: () => Promise<UserProfile | null>;
+  now: () => ZonedTimestamp;
+  blocks: Pick<BlockProgressService, 'raw'>;
+  planBuilder: Pick<PlanBuilderService, 'open' | 'save' | 'apply' | 'undo'>;
+  catalogueExercises: () => readonly Exercise[];
+}
+
+/** Which block: its key, any plan ID of it (Library › Previous), or the current block. */
+export type BlockRecapRef = { blockKey: string } | { planId: string } | { current: true };
+
+export interface BlockRecapNext {
+  /** `6 weeks · Bench 107.5 → 115 · Squat 125 → 135`. */
+  text: string;
+  rows: NextBlockRow[];
+  status: 'open' | 'applied' | 'skipped';
+  /** The plan Apply made (its Undo's target, with the version it was left at). */
+  made: { planId: string; version: number } | null;
+}
+
+export interface BlockRecap {
+  blockKey: string;
+  /** The block is the plan in use and over: `Start next block` and the proposal belong here. */
+  waiting: boolean;
+  facts: BlockReviewFacts;
+  feel: BlockFeel | null;
+  /** The finished block's last plan: what `Start next block` opens the builder from. */
+  planId: string;
+  next: BlockRecapNext | null;
+}
+
+export type BlockRecapOutcome = { ok: true; recap: BlockRecap } | { ok: false; reason: 'missing' | 'stale' | 'failed'; message: string };
+
+export const BLOCK_REVIEW_SERVICE_COPY = {
+  missing: 'Couldn’t find that block.',
+  stale: 'Changed since. Check it again.',
+  failed: 'Couldn’t save. Try again.',
+} as const;
+
+export function createBlockReviewService(deps: BlockReviewDeps) {
+  const repos = () => deps.store().repos;
+
+  const blockOfRef = (blocks: readonly TrainingBlock[], ref: BlockRecapRef): TrainingBlock | null => {
+    if ('blockKey' in ref) return blocks.find((b) => b.key === ref.blockKey) ?? null;
+    if ('planId' in ref) return blocks.find((b) => b.planIds.includes(ref.planId)) ?? null;
+    return blocks.find((b) => b.current) ?? null;
+  };
+
+  const reviewId = (ownerId: string, block: TrainingBlock): string => deriveId(`block-review:${ownerId}:${block.key}`);
+
+  const subjectOf = (block: TrainingBlock, tz: string) => ({ kind: 'block' as const, planId: block.key, blockId: block.key, fromDate: localDateOf(toMs(block.startedAtUtc), tz), toDate: localDateOf(toMs(block.endedAtUtc ?? deps.now().utc), tz) });
+
+  /** Planned top set of each main lift in the block's last build week (the plan's own path, `pbAtWeek`). */
+  async function plannedTops(ownerId: string, block: TrainingBlock): Promise<Map<string, PlannedTop>> {
+    const out = new Map<string, PlannedTop>();
+    const plans = await Promise.all(block.planIds.map((id) => repos().planDrafts.get(id).catch(() => null)));
+    const plan = [...plans].reverse().find((p) => p !== null) ?? null;
+    if (plan === null || block.answers === null) return out;
+    const version = plan.versions.find((v) => v.n === plan.currentVersion) ?? plan.versions.find((v) => v.n === plan.applied?.versionN);
+    const builder = version?.builder;
+    if (version === undefined || builder === undefined) return out;
+    const a = builder.answers;
+    let w = a.weeks;
+    while (w > 1 && pbIsDeload(a, w)) w -= 1;
+    const kitOf = await slotKits(deps.store(), ownerId);
+    for (const d of version.days) {
+      const slot = d.plan.slots.find((s) => s.main);
+      if (slot === undefined || out.has(slot.exerciseId)) continue;
+      const kit = kitOf(slot);
+      const e = pbExerciseOfSlot(slot, kit, builder.startReps?.[slot.slotKey]);
+      const t = pbAtWeek(a, e, kit, w);
+      if (t.load !== null && kit !== null) out.set(slot.exerciseId, { value: t.load, unit: kit.unit, reps: t.reps });
+    }
+    return out;
+  }
+
+  /** The block's compact summary (Your data): its facts and what the plan contained. */
+  async function summaryOf(block: TrainingBlock, facts: BlockReviewFacts, feel: BlockFeel | null): Promise<BlockSummary> {
+    const plans = await Promise.all(block.planIds.map((id) => repos().planDrafts.get(id).catch(() => null)));
+    const plan = [...plans].reverse().find((p) => p !== null) ?? null;
+    const version = plan === null ? undefined : (plan.versions.find((v) => v.n === plan.currentVersion) ?? plan.versions.find((v) => v.n === plan.applied?.versionN));
+    const a = version?.builder?.answers ?? null;
+    const days = [...(version?.days ?? [])].sort((x, y) => x.index - y.index).map((d) => ({ name: d.name, exerciseIds: [...d.plan.slots].sort((x, y) => x.order - y.order).map((x) => x.exerciseId) }));
+    return blockSummaryOf(facts, { takenAtUtc: deps.now().utc, goal: block.goal, focus: a?.focus ?? null, effort: a?.effort ?? null, deloadWeeks: a === null ? [] : pbDeloadWeeks(a), days, n: block.n, ...(feel === null ? {} : { feel }) });
+  }
+
+  async function stateOf(ownerId: string, block: TrainingBlock, tz: string): Promise<TrainingReview | null> {
+    return repos()
+      .reviews.current(ownerId, subjectOf(block, tz))
+      .catch(() => null);
+  }
+
+  /**
+   * The next block under the built-in rule: the builder's own build from the finished block's answers, each main lift's
+   * week-1 top set against where he finished. Null: no builder answers (a coach plan) or the build is empty.
+   */
+  async function nextRows(block: TrainingBlock, facts: BlockReviewFacts): Promise<{ weeks: number; rows: NextBlockRow[] } | null> {
+    const last = block.planIds[block.planIds.length - 1];
+    if (last === undefined || block.answers === null) return null;
+    const s = await deps.planBuilder.open({ fromPlanId: last }).catch(() => null);
+    if (s === null) return null;
+    const built = s.build(s.answers);
+    const rows: NextBlockRow[] = [];
+    for (const day of built.days) {
+      const main = day.exercises.find((e) => e.role === 'main' && e.main !== null && e.main.top !== null);
+      if (main?.main?.top == null) continue;
+      const id = catalogueExerciseId(main.key);
+      if (rows.some((r) => r.exerciseId === id)) continue;
+      const from = facts.lifts.find((l) => l.exerciseId === id)?.endLoad ?? null;
+      const unit = main.load.kind === 'kg' ? main.load.unit : s.unit;
+      rows.push({ exerciseId: id, name: s.nameOf(main.key), from: from !== null && from.unit === unit ? from.value : null, to: main.main.top, unit });
+    }
+    return rows.length === 0 ? null : { weeks: s.answers.weeks, rows };
+  }
+
+  async function build(ref: BlockRecapRef): Promise<{ ok: true; recap: BlockRecap; block: TrainingBlock; p: UserProfile; review: TrainingReview | null } | { ok: false; reason: 'missing'; message: string }> {
+    const r = await deps.blocks.raw();
+    if (r === null) return { ok: false, reason: 'missing', message: BLOCK_REVIEW_SERVICE_COPY.missing };
+    const block = blockOfRef(r.blocks, ref);
+    if (block === null) return { ok: false, reason: 'missing', message: BLOCK_REVIEW_SERVICE_COPY.missing };
+    const { p } = r;
+    const from = toIso(Math.min(toMs(block.startedAtUtc), toMs(block.week.mondays[0] ?? block.startedAtUtc)) - 7 * 86_400_000);
+    const to = block.endedAtUtc ?? toIso(toMs(deps.now().utc) + 86_400_000);
+    const workouts = await repos()
+      .sessions.listFinishedBetween(p.id, from, to)
+      .catch(() => []);
+    const normal = workouts.filter((w) => w.session.deload === undefined);
+    const targets = new Map<string, { hit: number; of: number }>();
+    for (const id of block.mainLiftIds) {
+      const h = exerciseTargetHistory(normal, id, 200);
+      const judged = h.rows.filter((x) => x.verdict !== null);
+      targets.set(id, { hit: judged.filter((x) => x.verdict !== 'short').length, of: judged.length });
+    }
+    const feels = new Map(workouts.flatMap((w) => (w.session.feel?.value == null ? [] : [[w.session.id, w.session.feel.value] as const])));
+    const catalogue = new Map(deps.catalogueExercises().map((e) => [e.id, e] as const));
+    const facts = blockReviewFacts({ block, sessions: r.sessions, nameOf: r.nameOf, tz: p.timezone, planned: await plannedTops(p.id, block), targets, workoutFeels: feels, infoOf: (id) => catalogue.get(id) ?? null });
+    const review = await stateOf(p.id, block, p.timezone);
+    const state: BlockReviewState = review?.blockReview ?? {};
+    const waiting = block.current && block.week.done;
+    let next: BlockRecapNext | null = null;
+    const made = state.next?.planId === undefined ? null : await repos().planDrafts.get(state.next.planId).catch(() => null);
+    if (state.next !== undefined && state.next.status !== 'undone') {
+      next = { text: '', rows: [], status: state.next.status, made: made === null || state.next.status !== 'applied' ? null : { planId: made.id, version: made.version } };
+    }
+    if (waiting && nextBlockOpen(state.next?.status)) {
+      const n = await nextRows(block, facts);
+      next = n === null ? null : { text: nextBlockText(n.weeks, n.rows), rows: n.rows, status: 'open', made: null };
+    } else if (next !== null && state.next?.status === 'applied') {
+      next = { ...next, text: BLOCK_REVIEW_COPY.applied };
+    } else if (next !== null) {
+      next = { ...next, text: BLOCK_REVIEW_COPY.skipped };
+    }
+    const planId = block.planIds[block.planIds.length - 1] ?? block.key;
+    return { ok: true, block, p, review, recap: { blockKey: block.key, waiting, facts, feel: state.feel ?? null, planId, next } };
+  }
+
+  /** One versioned write of the block's review row: create it (version 1) or update it at the version read (rule 5). */
+  async function write(ref: BlockRecapRef, opId: string, change: (s: BlockReviewState, at: ZonedTimestamp) => BlockReviewState | null): Promise<BlockRecapOutcome> {
+    const first = await build(ref).catch(() => null);
+    if (first === null) return { ok: false, reason: 'failed', message: BLOCK_REVIEW_SERVICE_COPY.failed };
+    if (!first.ok) return first;
+    const { block, p } = first;
+    const at = deps.now();
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const current = await stateOf(p.id, block, p.timezone);
+      if (current?.opIds.includes(opId) === true) return build(ref);
+      const next = change(current?.blockReview ?? {}, at);
+      if (next === null) return { ok: false, reason: 'stale', message: BLOCK_REVIEW_SERVICE_COPY.stale };
+      const subject = subjectOf(block, p.timezone);
+      const w =
+        current === null
+          ? await repos()
+              .reviews.record(p.id, { id: reviewId(p.id, block), ownerId: p.id, version: 1, createdAtUtc: at.utc, updatedAtUtc: at.utc, subject, inputsHash: 'block-review-v1', facts: [], coach: { status: 'not_connected' }, status: 'current', supersededById: null, opIds: [opId], createdAt: at, blockReview: next })
+              .catch(() => null)
+          : await repos()
+              .reviews.update(p.id, { ...current, version: current.version + 1, updatedAtUtc: at.utc, opIds: [...current.opIds, opId].slice(-20), blockReview: next }, current.version, opId)
+              .catch(() => null);
+      if (w === null) return { ok: false, reason: 'failed', message: BLOCK_REVIEW_SERVICE_COPY.failed };
+      // `unchanged`: another write made the row first; read it again and write at its version.
+      if (w.status === 'written' || w.status === 'replayed') {
+        const done = await build(ref).catch(() => null);
+        return done === null ? { ok: false, reason: 'failed', message: BLOCK_REVIEW_SERVICE_COPY.failed } : done;
+      }
+      if (w.status === 'invalid') return { ok: false, reason: 'failed', message: BLOCK_REVIEW_SERVICE_COPY.failed };
+    }
+    return { ok: false, reason: 'stale', message: BLOCK_REVIEW_SERVICE_COPY.stale };
+  }
+
+  return {
+    /** The recap of a block (facts always; the proposal while the block is the plan in use and over). Local reads only. */
+    async recap(ref: BlockRecapRef): Promise<BlockRecap | null> {
+      const r = await build(ref);
+      if (!r.ok) return null;
+      // Once the block is over (done, ended or replaced) its summary is kept with the review row: the same op every time,
+      // so a retry or a second open writes nothing new. A running block has none yet.
+      if ((r.block.week.done || !r.block.current) && r.review?.blockReview?.summary === undefined) {
+        const summary = await summaryOf(r.block, r.recap.facts, r.recap.feel).catch(() => null);
+        if (summary !== null) {
+          const w = await write({ blockKey: r.block.key }, `block-summary:${r.block.key}`, (st) => (st.summary === undefined ? { ...st, summary } : st)).catch(() => null);
+          if (w?.ok === true) return w.recap;
+        }
+      }
+      return r.recap;
+    },
+
+    /** The stored summaries of every block (Your data), for the builder and a later coach read; newest first. */
+    async summaries(limit = 3): Promise<BlockSummary[]> {
+      const p = await deps.profile();
+      if (p === null) return [];
+      const all = (await repos().reviews.listCurrent(p.id, 'block', 200).catch(() => [])).flatMap((x) => (x.blockReview?.summary === undefined ? [] : [x.blockReview.summary]));
+      return recentBlockSummaries(all, limit);
+    },
+
+    /** `How did it feel?`: one tap, optional; null clears it. Versioned, idempotent on `opId`. */
+    setFeel(ref: BlockRecapRef, feel: BlockFeel | null, opId: string): Promise<BlockRecapOutcome> {
+      return write(ref, opId, (s) => {
+        const rest = { ...s };
+        delete rest.feel;
+        const sum = rest.summary === undefined ? {} : { summary: { ...rest.summary, ...(feel === null ? {} : { feel }) } };
+        if (feel === null && rest.summary !== undefined) delete (sum as { summary: { feel?: unknown } }).summary.feel;
+        return feel === null ? { ...rest, ...sum } : { ...rest, ...sum, feel };
+      });
+    },
+
+    /** `Skip` on the next-block proposal (`Start next block` still opens the builder). */
+    skipNext(ref: BlockRecapRef, opId: string): Promise<BlockRecapOutcome> {
+      return write(ref, opId, (s, at) => (nextBlockOpen(s.next?.status) ? { ...s, next: { status: 'skipped', opId, atUtc: at.utc } } : null));
+    },
+
+    /**
+     * `Apply` on the next-block proposal: the builder's own `Start next block` path with the same answers. Refused as
+     * stale when the plan in use isn't the finished block's any more, or the proposal was already answered (rule 5).
+     */
+    async applyNext(ref: BlockRecapRef, opId: string): Promise<BlockRecapOutcome> {
+      const first = await build(ref).catch(() => null);
+      if (first === null) return { ok: false, reason: 'failed', message: BLOCK_REVIEW_SERVICE_COPY.failed };
+      if (!first.ok) return first;
+      const { block, p, review } = first;
+      // A retried tap (force-close after Apply, before the mark): the same op, the same result.
+      if (review?.blockReview?.next?.opId === opId) return { ok: true, recap: first.recap };
+      if (!first.recap.waiting || !nextBlockOpen(review?.blockReview?.next?.status)) return { ok: false, reason: 'stale', message: BLOCK_REVIEW_SERVICE_COPY.stale };
+      const inUse = await repos().planDrafts.applied(p.id).catch(() => null);
+      if (inUse === null || !block.planIds.includes(inUse.id)) return { ok: false, reason: 'stale', message: BLOCK_REVIEW_SERVICE_COPY.stale };
+      const s = await deps.planBuilder.open({ fromPlanId: first.recap.planId }).catch(() => null);
+      if (s === null) return { ok: false, reason: 'failed', message: BLOCK_REVIEW_SERVICE_COPY.failed };
+      const saved = await deps.planBuilder.save(s, s.answers, null, `${opId}:save`);
+      if (!saved.ok) return { ok: false, reason: saved.reason === 'stale' ? 'stale' : 'failed', message: saved.reason === 'stale' ? BLOCK_REVIEW_SERVICE_COPY.stale : BLOCK_REVIEW_SERVICE_COPY.failed };
+      const applied = await deps.planBuilder.apply({ planId: saved.planId, versionN: saved.versionN, expectedVersion: saved.version, opId: `${opId}:apply` });
+      if (!applied.ok) return { ok: false, reason: applied.reason === 'stale' || applied.reason === 'changed_since' ? 'stale' : 'failed', message: applied.reason === 'stale' || applied.reason === 'changed_since' ? BLOCK_REVIEW_SERVICE_COPY.stale : BLOCK_REVIEW_SERVICE_COPY.failed };
+      // The block just ended with the Apply: mark on its own row by key.
+      return write({ blockKey: block.key }, opId, (st, at) => ({ ...st, next: { status: 'applied', planId: applied.plan.id, opId, atUtc: at.utc } }));
+    },
+
+    /** `Undo` after Apply: the plan's own Undo (the setup before it back), then the proposal is open again. */
+    async undoNext(ref: BlockRecapRef, opId: string): Promise<BlockRecapOutcome> {
+      const first = await build(ref).catch(() => null);
+      if (first === null) return { ok: false, reason: 'failed', message: BLOCK_REVIEW_SERVICE_COPY.failed };
+      if (!first.ok) return first;
+      const made = first.recap.next?.made ?? null;
+      if (made === null) return { ok: false, reason: 'stale', message: BLOCK_REVIEW_SERVICE_COPY.stale };
+      const u = await deps.planBuilder.undo({ planId: made.planId, expectedVersion: made.version, opId: `${opId}:undo` });
+      if (!u.ok) return { ok: false, reason: u.reason === 'stale' || u.reason === 'changed_since' || u.reason === 'closed' ? 'stale' : 'failed', message: u.reason === 'failed' ? BLOCK_REVIEW_SERVICE_COPY.failed : BLOCK_REVIEW_SERVICE_COPY.stale };
+      return write({ blockKey: first.block.key }, opId, (st, at) => ({ ...st, next: { status: 'undone', opId, atUtc: at.utc } }));
+    },
+  };
+}
+
+export type BlockReviewService = ReturnType<typeof createBlockReviewService>;
+export type { BlockReviewFacts };

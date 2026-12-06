@@ -122,6 +122,9 @@ export function createBlockProgressService(deps: BlockProgressDeps) {
   }
 
   return {
+    /** (Block review, 7 Dec) The blocks, Ben's workouts as blocks read them, and names: the one read the views share. */
+    raw: read,
+
     /** A block's `This block` view (`key` null: the current block). Null: no such block (no plan applied yet). */
     async thisBlock(key: string | null = null): Promise<ThisBlockView | null> {
       const r = await read();

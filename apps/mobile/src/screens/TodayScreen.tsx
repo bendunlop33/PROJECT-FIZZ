@@ -12,7 +12,7 @@ import { useStartAlertsAsk } from '../alerts/AlertsAskSheet';
 import { nowMs as clockNow } from '../clock';
 import { newUuid } from '../device/runtime';
 import { formatShortDate, formatTime, formatWhen } from '../format/dates';
-import { openPlanSetup, openYourPlan } from '../navigation/actions';
+import { openBlockReview, openPlanSetup, openYourPlan } from '../navigation/actions';
 import { PB_COPY } from '../plan-builder/plan-builder-view';
 import type { TabParams } from '../navigation/types';
 import { DeleteToastView } from '../history/DeleteToastView';
@@ -1248,10 +1248,11 @@ export function TodayScreen() {
           <View style={{ gap: TODAY_SPACING.labelToContent }}>
             <SectionLabel
               title={TODAY_PICK_COPY.thisWeek}
-              right={blockLine === null ? null : TODAY_PICK_COPY.planWeek(blockLine.text)}
+              right={blockLine === null ? null : blockLine.done ? `${blockLine.text} ›` : TODAY_PICK_COPY.planWeek(blockLine.text)}
               rightLabel={blockLine?.accessibilityLabel ?? ''}
               onRight={() => {
-                navigation.dispatch(openYourPlan(newUuid()));
+                // (Ben, 7 Dec) `Block done ›` opens the block review; the week line still opens Your plan.
+                navigation.dispatch(blockLine?.done === true ? openBlockReview() : openYourPlan(newUuid()));
               }}
             />
             <WeekTiles tiles={tiles} onDay={setDaySheet} />

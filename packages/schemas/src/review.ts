@@ -214,6 +214,62 @@ export const ReviewProposalSchema = z.object({
 });
 export type ReviewProposal = z.infer<typeof ReviewProposalSchema>;
 
+/**
+ * (Ben, 7 Dec; training-blocks.md §2.5, stage 1) A block review's own state, Your data. The facts are never stored:
+ * they are worked out from the stored workouts and plan documents each time, so the recap stays readable after End,
+ * Replace, Undo or a restore. Only Ben's `How did it feel?` tap and what he did with the next-block proposal are kept.
+ */
+const SummarySetSchema = z.object({ value: z.number().min(0).max(2000), unit: z.enum(['kg', 'lb']), reps: z.int().min(0).max(200) });
+
+/**
+ * (Ben, 7 Dec: previous plans should help design the next) A compact, structured snapshot of a finished or ended block,
+ * taken once when its recap is first read and kept as Your data. Numbers and ids only, no prose, so the built-in
+ * builder or a later coach read can use it deterministically. `v`: its shape's version.
+ */
+export const BlockSummarySchema = z.object({
+  v: z.literal(1),
+  /** Block number (1 = the oldest) at the time. */
+  n: z.int().min(1).max(999),
+  takenAtUtc: UtcTimestampSchema,
+  goal: z.string().max(60),
+  effort: z.enum(['maintain', 'standard', 'push']).nullable(),
+  weeks: z.object({ planned: z.int().min(1).max(60).nullable(), done: z.int().min(0).max(60) }),
+  /** The block stopped before its last week (End or Replace). */
+  endedEarly: z.boolean(),
+  deloadWeeks: z.array(z.int().min(1).max(60)).max(20),
+  sessions: z.object({ done: z.int().min(0).max(2000), aim: z.int().min(0).max(2000).nullable() }),
+  /** What the plan contained: each day's exercise ids, in order. */
+  days: z.array(z.object({ name: z.string().max(60), exerciseIds: z.array(z.string().max(128)).max(30) })).max(14),
+  lifts: z
+    .array(
+      z.object({
+        exerciseId: z.string().max(128),
+        planned: SummarySetSchema.nullable(),
+        done: SummarySetSchema.nullable(),
+        /** Est. 1RM (always an estimate, rule 6) at the block's start and end, in the lift's unit. */
+        e1rm: z.object({ start: z.number().min(0).max(5000), end: z.number().min(0).max(5000) }).nullable(),
+        targets: z.object({ hit: z.int().min(0).max(1000), of: z.int().min(0).max(1000) }).nullable(),
+        stalled: z.boolean(),
+      }),
+    )
+    .max(14),
+  /** Direct sets a week against the goal's range: `low` under it, `high` over the flag ceiling, else `in`; null: no goal range. */
+  muscles: z.array(z.object({ group: z.string().max(30), perWeek: z.number().min(0).max(200), status: z.enum(['low', 'in', 'high']).nullable() })).max(12),
+  /** Ben's feel tap at the time of the snapshot; the live tap is `BlockReviewState.feel`. */
+  feel: z.enum(['easy', 'right', 'hard']).optional(),
+});
+export type BlockSummary = z.infer<typeof BlockSummarySchema>;
+
+export const BlockReviewStateSchema = z.object({
+  /** (7 Dec) The structured snapshot of the block (see `BlockSummarySchema`). Absent: not taken yet. */
+  summary: BlockSummarySchema.optional(),
+  /** `Too easy` / `About right` / `Too hard`; absent: not answered. */
+  feel: z.enum(['easy', 'right', 'hard']).optional(),
+  /** The next-block proposal (built-in rule): what Ben did. Absent: still open. `planId`: the plan Apply made. */
+  next: z.object({ status: z.enum(['applied', 'skipped', 'undone']), planId: IdSchema.optional(), opId: OperationIdSchema, atUtc: UtcTimestampSchema }).optional(),
+});
+export type BlockReviewState = z.infer<typeof BlockReviewStateSchema>;
+
 /** A training review (named apart from `@fizz/catalogue`'s entry `ReviewSchema`; review b3-data N2). */
 export const TrainingReviewSchema = RecordMetaSchema.extend({
   subject: ReviewSubjectSchema,
@@ -233,5 +289,7 @@ export const TrainingReviewSchema = RecordMetaSchema.extend({
    * and `NEW` until it. Absent: not seen.
    */
   seenAtUtc: UtcTimestampSchema.optional(),
+  /** (Block review, stage 1) Ben's feel tap and the next-block proposal's state. Absent: none (every other review). */
+  blockReview: BlockReviewStateSchema.optional(),
 }).refine((r) => (r.status === 'superseded') === (r.supersededById !== null), { message: 'Only a superseded review names its successor', path: ['supersededById'] });
 export type TrainingReview = z.infer<typeof TrainingReviewSchema>;
