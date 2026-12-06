@@ -43,9 +43,9 @@ describe('Progress › Lifts: the chart near the top', () => {
     expect(tab).toContain('remembered: only === null ? (prefs.liftsExercise ?? null) : null');
     expect(tab).toContain('if (only === null && prefs.liftsExercise !== id) update({ liftsExercise: id });');
     expect(tab).not.toMatch(/defaultLiftPicks|liftsTabSelection|listProgressExercises/);
-    // The chip row scrolls sideways, so a long name is never cut; `More` opens the searchable list.
-    expect(tab).toContain('<ScrollView horizontal');
-    expect(tab).toContain('accessibilityLabel="More exercises"');
+    // (Ben, 7 Dec) No sideways chip row: one button names the exercise and opens the picker, main lifts flagged.
+    expect(tab).not.toContain('<ScrollView horizontal');
+    expect(tab).toContain('<ExerciseSelector');
   });
 });
 

@@ -52,7 +52,7 @@ export const BLOCK_REVIEW_COPY = {
   startNext: 'Start next block',
   recap: 'Recap',
   review: 'Review',
-  why: 'Built-in rule',
+  why: 'Why?',
   whyText: 'Same days and accessories. Each main lift starts from where you finished. Deload weeks and pain-held lifts do not steer it.',
 } as const;
 

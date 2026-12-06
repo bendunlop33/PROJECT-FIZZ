@@ -173,7 +173,7 @@ export function BlockReviewScreen() {
           </AppText>
           {why && next.status === 'open' ? (
             <AppText variant="callout" color="text.secondary">
-              {`${BLOCK_REVIEW_COPY.why}. ${BLOCK_REVIEW_COPY.whyText}`}
+              {BLOCK_REVIEW_COPY.whyText}
             </AppText>
           ) : null}
           {next.status === 'open' ? (
