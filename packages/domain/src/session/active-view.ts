@@ -10,7 +10,7 @@ import { toMs } from '../time';
 import { CARDIO_TIMER_CAP_S, cardioDistanceSteps, cardioDurationSteps, cardioElapsedMs, paceText, resumeCardioInterval } from '../cardio';
 import { carriesTodayAdjustment, coachUndoRefusal } from './coach-undo';
 import { currentGymEquipment, equipmentOfRow } from './equipment-snapshot';
-import { addedWeightItems, addWeightToggle, canAddWeight, isWeightedBodyweight, loadCheckEquipment, rowMarkedBodyweight } from '../added-weight';
+import { addWeightToggle, canAddWeight, isWeightedBodyweight, loadCheckEquipment, rowMarkedBodyweight } from '../added-weight';
 import { blockSets, gymRouteIds, isEmptyPart, partRootOf } from './gym-switch';
 import { buildExecutionOrder, nextPendingSet, setSteps } from './order';
 import { DEFAULT_WORKING_SETS, GENERIC_WORKOUT_NAME, isOpenEndedWorkout, storedWorkoutName } from './first-run';
@@ -1177,7 +1177,7 @@ export function buildSetEditView(state: SessionAggregate, setId: string, edits: 
         ? null
         : { label, unitText: loadFieldUnit(ex.unit, conv), value: loadValue, assisted: loadDirection(conv) === 'assistance', ...loadSteps(loadValue, rowAs, eq, loadCheckEquipment(rowAs, eq, currentGymEquipment(state.session), state.session.gymId, bw)) },
     convention: conv,
-    addWeight: switchable && (conv === 'added' || addedWeightItems(currentGymEquipment(state.session), ex.unit).length > 0) ? { on: conv === 'added' } : null,
+    addWeight: switchable ? { on: conv === 'added' } : null,
     reps: ex.measurement === 'reps' ? { value: values.reps, ...repSteps(values.reps) } : null,
     ...valueFields(ex.measurement, values.durationS, values.distanceM ?? null),
     text: valuesText(values, { convention: conv, measurement: ex.measurement, equipment: eq }),
@@ -1298,8 +1298,20 @@ export function snapTypedLoadEasier(state: SessionAggregate, setId: string, type
  */
 export type TypedLoadPlan =
   | { kind: 'exact'; load: Load; offKit: boolean; learn: GymLearn | null }
-  | { kind: 'add_weight'; sessionExerciseId: string; load: Load }
+  | { kind: 'add_weight'; sessionExerciseId: string; load: Load; learn: GymLearn | null }
   | { kind: 'refused'; reason: string };
+
+/**
+ * (Ben, 7 Dec; ADR 0038) A weight Ben typed as added weight that the gym's dumbbells and plates don't make: the gym
+ * learns it as a dumbbell on its rack, so it is a step next time. No rack here (or a weight a dumbbell can't be,
+ * not a half kg, or past the learn ceiling): nothing is learned and the weight stays as typed.
+ */
+function addedWeightLearn(state: SessionAggregate, ex: SessionExercise, load: Load): GymLearn | null {
+  if (!(load.value > 0)) return null;
+  const rack = currentGymEquipment(state.session).find((e) => e.kind === 'dumbbells' && e.availability === 'available' && e.unit === ex.unit);
+  if (rack === undefined) return null;
+  return gymLearnFor(rack, { ...load, convention: rack.loadConvention }, { id: ex.exerciseId, name: ex.exerciseName }, { typed: true });
+}
 
 export function typedLoadPlan(state: SessionAggregate, setId: string, typed: number, bodyweightExercises?: ReadonlySet<string>): TypedLoadPlan {
   const set = state.sets.find((s) => s.id === setId);
@@ -1310,12 +1322,14 @@ export function typedLoadPlan(state: SessionAggregate, setId: string, typed: num
   const bodyweight = isBodyweightExercise(state, ex, bodyweightExercises);
   if (ex.loadConvention === 'bodyweight') {
     if (!canAddWeight(ex, own, bodyweight)) return { kind: 'refused', reason: `${ex.exerciseName} can’t take added weight` };
-    return { kind: 'add_weight', sessionExerciseId: ex.id, load: { value: typed, unit: ex.unit, convention: 'added' } };
+    const added: Load = { value: typed, unit: ex.unit, convention: 'added' };
+    return { kind: 'add_weight', sessionExerciseId: ex.id, load: added, learn: addedWeightLearn(state, ex, added) };
   }
   const load: Load = { value: typed, unit: ex.unit, convention: ex.loadConvention };
   if (isWeightedBodyweight(ex, own, bodyweight)) {
     const options = checkEquipmentOf(state, ex, own, bodyweightExercises);
-    return { kind: 'exact', load, offKit: typed > 0 && options !== null && !isLoadAchievable(load, options), learn: null };
+    const offKit = typed > 0 && options !== null && !isLoadAchievable(load, options);
+    return { kind: 'exact', load, offKit, learn: offKit ? addedWeightLearn(state, ex, load) : null };
   }
   if (own === null || own.unit !== ex.unit || own.loadConvention !== ex.loadConvention) return { kind: 'exact', load, offKit: false, learn: null };
   const offKit = !isLoadAchievable(load, own);
