@@ -1,0 +1,266 @@
+# Plan builder B: one page, answers as rows
+
+Status: **Spec for Ben's decision of 7 Dec 2026** (CHANGELOG 2026-12-07: "Plan builder: option B"). Nothing built, nothing committed. Prototype: [prototypes/plan-builder-onepage-7dec.html](prototypes/plan-builder-onepage-7dec.html) (390 pt frame, Direction D tokens, opens on the new design, all values are labelled example data; minutes and splits come from a toy table in the page, not the engine).
+
+Chosen from [options-7dec.md](options-7dec.md) §4 (option B). Size **L**; sliced in §8. Tokens and components: [design-system.md](design-system.md) (Direction D values as in `apps/mobile/src/theme/tokens.ts`).
+
+> Ben, 22 Oct: "the plan should be built around goals etc." · 7 Dec: option B.
+
+## 1. Purpose
+
+**Question it answers:** "What week does this give me, and what do I change to get the week I want?"
+
+**Single primary action:** `Apply plan` (new plan) or `Apply changes` (running plan). Always visible in the bottom bar, above the keyboard when the coach box is focused.
+
+Answers are five rows. Each row shows its answer in one line and opens a small sheet. The built week sits underneath and re-draws as answers change, so the cost of a choice (a fifth day, a longer session) is visible at once, not after a last page.
+
+### 1.1 Which D7 decisions (22 to 23 Oct) this replaces, and which stay
+
+| D7 / plan-builder.md decision | Under the one page |
+|---|---|
+| "Build plan at any step" (every setup page has `Build plan` beside `Next`) | **Replaced.** The page is always built from the current answers (✦ answers at first). There is no `Build plan` button. |
+| Flow Check your lifts → Gym goals → Your week → Your plan, no step counter | **Replaced** by Check your lifts (only when needed) → the one page. Still no step counter. |
+| Three question pages (Gym goals, Your week, Your plan) | **Replaced** by five rows with sheets. Every question and option moves, none is dropped (§3.3 maps each). |
+| Your plan rows `Goals ›`, `Week ›`, `Any preferences ›` open pages with `‹ Your plan` / `Done` | **Replaced** by the five rows opening sheets with `Done`. The "only its own back control" rule is satisfied by the sheet. |
+| `Sets per week` table with ↓ marks and `Abs: N sets a week · Change` | **Replaced.** Sets per week becomes the one muscle count (§3.5); Abs moves into the Goal sheet. |
+| Changes **card** with `✓ Accept` / `✕ Reject` and `Apply to` (D-editplan, 26 Oct) | **Moved, same behaviour.** Each change is a line under its day in the week; `Apply to` sits under the week. `Accept all` / `Reject all`, the three scopes, one versioned write and Undo are unchanged. |
+| ✦ answers start selected; each keeps its ✦ | **Stays.** ✦ is shown on the option inside each sheet. |
+| Any preferences is optional, not a step; `Done` rebuilds | **Stays** as the `Preferences` row. |
+| Other training is on Your week as chips | **Stays**, inside the Days sheet. |
+| Check your lifts only when needed; `Still right` / `Edit`; est. labels (D6) | **Stays unchanged.** |
+| One back control on the plan you have; no day-chip row; no Swap day; Previous plans with Start again; one split source | **Stays.** (`Move day` stays on Library › Plan's row swipes and day sheet, not here.) |
+| D4 back-offs, D5 rear delts under Back, D6 stale-lift rule, D1/D3 | **Stay** (engine, not screens). |
+| Never changes weeks done or this week's done days (rule 2) | **Stays.** |
+| Draft persists across restarts for a new plan | **Stays**, by saving on each sheet's `Done` (§4.5). |
+| An edit in progress is not kept across a force-close (running plan) | **Stays** (known limitation, plan-builder.md V6 note). |
+
+Not touched: Library's `Change plan` sheet keeps its rows; its `Days and time` and `Goal` rows open this page with the matching sheet already open (`openPlanChange(planId, 'week' | 'goals')` already exists). `A day's exercises` and the duplicate route it makes to the day editor are left as they are (not part of option B).
+
+## 2. Layout
+
+Top to bottom, iPhone 390 pt wide, 20 pt side margins, dark default.
+
+1. **Top bar** (44 pt): `Close` left; right, the status chip (`Offline` with a no-signal icon, or `AI off`, never both; Offline wins). No chip when the coach is reachable.
+2. **Title:** `Plan` (new) or `Edit plan` (running). 28/34, one line.
+3. **Banners (only when true):** stale: `Out of date. Nothing changed.` + `Refresh`. Warning-level, icon + text. Not reviewed: dashed tag `Not reviewed · Offline` or `Not reviewed` (AI off).
+4. **Answer rows** (grouped card, rows 56 pt min, chevron):
+   - `Goal`  `Balanced · Standard` (adds `· Back priority` when picked)
+   - `Days`  `4 days · Upper / Lower · any days` (Set days: `Mon Tue Thu Sat`)
+   - `Length`  `60 min · warm-ups full` (adds `· supersets` when on)
+   - `Block`  `6 weeks · deload week 6`
+   - `Preferences`  `None` (or `3 set`)
+   - When answers make a lift need checking (`pbNeedsLiftCheck` flips true after a change): a sixth quiet row `Lifts` `1 to check`, opening Check your lifts as a sheet. Absent otherwise.
+5. **Your week** (section label `YOUR WEEK`, right side `4 days · ~230 min`): the split name under it (`Upper / Lower`), then the day rows. Set days plans show seven lines (rest days as one 44 pt `Rest` line); Any days plans show `Day 1` … `Day N`. A day row: day name, `~55 min · 5 ex`, then its three biggest muscles as text and a short bar each (`Back 7`, `Chest 6`, `Shoulders 4`; bar fills to the 8-set session cap; a group above 8 gets a warning icon). A done day (running plan) reads `✓ Done` and is not editable.
+6. **Muscles line** under the week: `Muscles · Biceps low ›` (or `Muscles · all in range ›`), with `4 sets a week planned · aim 6–10` underneath when low (§3.5). Opens the Muscles sheet.
+7. **Running plan only:** the week strip (compact chips, done / this week / deload `↓`), then under the week the **scope**: `Apply to` with `This week onwards`, `From week 5`, `Only week 5` (N = the strip's selected week, never before this week), and `Accept all` / `Reject all` text buttons.
+8. **Coach box:** one text field, `Ask coach to change`. Disabled with `Ask coach · AI off` or `Ask coach · Offline` when the coach can't be reached.
+9. **Bottom bar** (pinned): one line, left `4 days · ~230 min`, right `Starts Mon 14 Dec` (running: `2 of 3 accepted` · `From this week`). Under it the primary button: `Apply plan` / `Apply changes` (60 pt). With the keyboard up the line collapses and only the button remains above the keyboard.
+
+```
+┌──────────────────────────────────────┐
+│ 9:41                              5G │
+│ Close                       Offline  │   chip only when needed
+│ Plan                                 │
+│ ┌──────────────────────────────────┐ │
+│ │ Goal         Balanced · Standard ›│ │
+│ │ Days   4 days · Upper / Lower ·… ›│ │
+│ │ Length        60 min · warm-ups… ›│ │
+│ │ Block     6 weeks · deload wk 6  ›│ │
+│ │ Preferences                None  ›│ │
+│ └──────────────────────────────────┘ │
+│ YOUR WEEK            4 days · ~230 min│
+│ Upper / Lower                         │
+│ ┌──────────────────────────────────┐ │
+│ │ Mon  Upper A        ~55 min · 5 ex│ │
+│ │      Back 7 ▇▇▇▇▇▇▇ Chest 6 ▇▇▇▇▇▇│ │
+│ │      Shoulders 4 ▇▇▇▇             ›│ │
+│ │ Tue  Lower A ...                  │ │
+│ │ Wed  Rest                         │ │
+│ │ ...                               │ │
+│ └──────────────────────────────────┘ │
+│ ⚠ Muscles · Biceps low             › │
+│   4 sets a week planned · aim 6–10   │
+│ [ Ask coach to change              ] │
+├──────────────────────────────────────┤
+│ 4 days · ~230 min     Starts Mon 14 Dec│
+│ [            Apply plan             ]│
+└──────────────────────────────────────┘
+```
+
+Running plan, the week with changes (lines sit under their day; `next week` tags the lines for a done day):
+
+```
+ Thu  Upper B          ~58 min · 6 ex
+      + Hammer curl 2
+      [ ✓ Accept ] [ ✕ Reject ]
+ Tue  Lower A  ✓ Done
+      Calf raise 3 → 4   next week
+      [ ✓ Accept ] [ ✕ Reject ]
+ Apply to  [This week onwards][From week 5][Only week 5]
+ Accept all · Reject all
+```
+
+### 2.1 The five sheets
+
+Each is a bottom sheet (medium detent, grows to large at Dynamic Type AX sizes), title, controls, a one-line live result, and `Done` (44 pt). Edits apply live and the week redraws behind the sheet; swiping down is `Done`. Nothing is written by a sheet except the draft save in §4.5.
+
+| Sheet | Contents (every question from Gym goals and Your week) |
+|---|---|
+| **Goal** | Main focus (Strength / Muscle / ✦ Balanced / Fitness, each with ⓘ). Effort (Maintain / ✦ Standard / Push, ⓘ). Any priorities? (✦ answer preselected; chips for Chest, Back, Shoulders, Legs, Arms, Core, up to 2; `Specific ＋ Add` up to 4). Abs sets a week (0, 6, 10, 14, 18, ✦ on the plan's pick). Result line: `Balanced · Standard · Back priority`. |
+| **Days** | Sessions a week (2 to 7, ✦). Days: `Any days` (default) / `Set days` with weekday chips. Split (✦ pre-selected; Push/Pull/Legs, Upper/Lower, Full body, Chest/Legs/Shoulders/Back, with the rotation line `Rotates: next week starts Legs`). Other training chips (tap to add, again for ★, again to remove) with their day rows. Result line: `4 days · ~230 min`. Under 2 days: `Pick 2 days or more` (warning, Apply disabled). |
+| **Length** | Session length (30 to 60 in 5 steps + Other, 15 to 180). Warm-ups (Full / Short / None). Supersets (No / Yes). Gym (current gym, one box). Result line: `60 min · ~230 min a week`. |
+| **Block** | Plan length (4 / ✦ 6 / 8 / 12 weeks). The deload week(s) in words. `What to expect in 6 weeks`: table `Lift · kg × 6 now · Week 6 est.` (unit named once in the header; est. on every value). |
+| **Preferences** | The Any preferences questions as today (Chest, Legs, Back, Shoulders; Other lists; `Others I like ＋ Add`); this sheet opens at large detent. `Done` rebuilds the plan (a running plan: as changes to review). |
+
+### 2.2 Check your lifts
+
+Unchanged page, shown first only when `session.needsCheck` is true. Its primary button is `Continue` (was `Next` / `Build plan`); `Continue` opens the one page. The page's `Lifts` row (above) re-opens it later.
+
+## 3. States
+
+### 3.1 The page
+
+| State | What shows | Transition |
+|---|---|---|
+| **Loading** | Top bar with `Close` at once; after `timing.placeholderDelay`, static placeholder blocks for the rows and week (no shimmer). Never a blank page with no way out. | → Normal when `planBuilder.open` resolves |
+| **Normal (new plan)** | Rows + week + muscles line + coach box + `Apply plan` | Answer sheet `Done` → stays Normal; week redraws |
+| **Rebuilding** | After an answer change, the previous week stays on screen, dimmed to 60 % with the text `Updating` in the week header (`aria-busy`). Taps are never blocked. | → Normal when the build returns |
+| **Running plan** | `Edit plan`; rows hold the plan's answers; week strip; changes as lines; scope; `Apply changes` disabled until `PlanEditView.canApply` | Accept / Reject toggles recompute the muscles line and bar |
+| **No changes yet (running)** | Week with no lines; bottom line `No changes`; button disabled | An answer change creates lines |
+| **Too short** | New length shorter than the week the plan is in: warning `Plan can't end before week 5` (PB_EDIT_COPY.tooShort), Apply disabled | Lengthen the Block |
+| **Fewer than 2 days** | Warning `Pick 2 days or more`, week empty, Apply disabled | Pick days |
+| **Empty build** | `save()` refuses an all-empty build (`reason: 'empty'`): `Nothing fits. Change days or length.` Apply disabled | Change answers |
+| **Offline** | Chip `Offline`; tag `Not reviewed · Offline`; coach box disabled `Ask coach · Offline`. Rows, sheets, week, Accept / Reject, Apply, Undo all work (the engine and every write are local, rule 1). | Back online: chip clears, box enables |
+| **AI off** | Chip `AI off`; tag `Not reviewed`; coach box disabled `Ask coach · AI off`. Everything else works. | Connect AI: clears |
+| **Stale** | Banner `Out of date. Nothing changed.` + `Refresh`; primary button reads `Refresh` | `Refresh` re-opens the session, keeps the answers where the plan still allows them, and resets Accept / Reject to accepted. Apply is never applied to the newer state (rule 5) |
+| **Apply failed** | Toast `Couldn’t apply. Try again.`; the draft is kept (a new plan: `Continue last draft` on the next open) | Retry uses the same op ID |
+| **Applying** | Button shows `Applying…`, disabled, ≤ 1 s typical | → Today with the Undo toast |
+| **Applied** | Today with toast `Plan applied · Undo` (new) or `Plan updated · This week onwards · Undo` (running). Existing 4 s Undo toast. | Undo → previous setup exactly (`undo` / `undoEdit`), refused if changed since |
+| **Discard?** | `Close` on a running plan whose answers differ from the plan: sheet `Discard changes?` `Discard` (destructive) / `Keep editing`. New plan: closes (the draft is saved). | |
+
+### 3.2 Answer rows and sheets
+
+Row states: default; ✦ is not shown on the row (kept to the sheet). A row whose answer produced a warning shows the warning icon before its value (`Days`: `Pick 2 days or more`). A row never greys out.
+
+### 3.3 Where each existing question lives
+
+Plan length → Block. Effort, Main focus, Any priorities?, Specific, Abs → Goal. Sessions a week, Days (Any / Set), Split, Other training → Days. Session length, Warm-ups, Supersets, Gym → Length. What to expect → Block. Any preferences → Preferences. Check your lifts → first step and `Lifts` row.
+
+### 3.4 Changes (running plan)
+
+Each line is a `PbChangeItem` (`add`, `remove`, `sets`, `focus`, `day`, `gone`) shown under its day by `dayIndex`. A `gone` day appears dimmed and struck through with `removed`. Lines for a day already done this week carry the tag `next week` and are Accept / Reject like the others (rule 2: the change reaches that day from next week). Accepted lines are the default (D-editplan). `Accept all` / `Reject all` act on every line.
+
+### 3.5 The muscle count (one count, not two)
+
+**Finding.** Today's builder prints `Sets per week` from `PbPlan.weekly` / `ranges` / `short` (indirect work counted as half sets, floored; `volumeRows` in `plan-builder-view.ts`). Library's `Muscles · Biceps low` and Plan › Muscles use **direct** working sets against `directRange` (Balanced 6 to 10, 4 to 8 when other lifts assist, priority 10 to 20). These can disagree for the same plan: Arms can read "12" in the builder while Library says Biceps low. Ben decided one muscle count on 1 Nov. The one-page builder therefore:
+
+- computes its muscle line and bars from `plannedMuscleSets` / `muscleFlags` / `planMusclesLine` / `dayChips` over the built days (the Plan › Muscles count), and
+- drops the half-credit `Sets per week` table (`volumeRows`) from the page. The Muscles sheet shows the same ten bars as Plan › Muscles, with the same Why? text (`muscleWhyText`).
+
+The builder-side flag reads the plan's **typical week** exactly as Library does. It says nothing about sessions done or missed (see [plan-home-actions.md](plan-home-actions.md) §A.5 for the wording and why the two must stay apart).
+
+Rebalance is not offered inside the builder (the builder itself is the rebuild). After Apply, Plan › Muscles keeps `Rebalance`.
+
+## 4. Interactions
+
+1. **Row tap** opens its sheet. **Sheet controls** apply live; `Done` or swipe-down closes. A control change is one tap, one redraw.
+2. **Day row tap** opens the day sheet: exercises with sets × reps and loads, each load labelled `target`; a load from a similar lift or an entered set also carries `est.` (rule 6, `row.est`). Main lift bold. Actions: `Open in builder ›` (today's rule; carries the day's template). Done days: `Done`, read-only.
+3. **Muscles line tap** opens the Muscles sheet (ten bars, text values, `Why?`), read-only in the builder.
+4. **Accept / Reject** are a two-segment control (44 pt each, `aria-pressed`), per line; the bottom line and the muscles line update. No Undo needed (nothing written); Apply has Undo.
+5. **Scope** (`This week onwards` default, `From week N`, `Only week N`): N follows the week strip's selection; choosing a strip week changes the labels.
+6. **Apply plan** = `planBuilder.save` (open plan, op ID) then `planBuilder.apply` (op ID, `mode: 'replace'`), run in one tap. **Apply changes** = `applyEdit` (one versioned, idempotent write). A double tap replays the same op ID. Undo is the toast's, 4 s, as built.
+7. **Draft save (new plan).** Each sheet's `Done` calls `save` with an op ID derived from the answers (`deriveId(stableStringify(answers))`), so a force-close keeps the page via `lastDraft` / `Continue last draft`. No save while a sheet is open and none for a build that did not change the days.
+8. **Coach box.** In S4 it sends the words to the existing coach sheet with the plan as context (the route `Change plan › Ask the coach` already uses). It never applies anything: the coach's change comes back as a proposal (rule 3). An in-page "answers patch" tool does not exist yet (see §9).
+9. **Keyboard.** Only the coach box and `Other` (session length, custom days) use the keyboard. The primary button stays above it. `Done` on the keyboard bar closes it and keeps what was typed, logging nothing.
+10. **Voice.** No in-app voice command on this page (voice.md covers workouts). The keyboard's dictation key works in the coach box. VoiceOver: each row reads `Goal, Balanced, Standard. Opens a sheet`; each day row reads its minutes and muscles in words; Accept / Reject are one segmented control per line; the status chip is read first.
+11. **Undo paths:** Apply plan / Apply changes (toast). A sheet edit is undone by changing it back (no destructive step).
+
+## 5. Copy
+
+Values are targets or estimates until applied; the page never shows an actual result.
+
+| Place | Text |
+|---|---|
+| Title | `Plan` · `Edit plan` |
+| Rows | `Goal` · `Days` · `Length` · `Block` · `Preferences` · `Lifts` |
+| Row values | `Balanced · Standard` · `4 days · Upper / Lower · any days` · `60 min · warm-ups full` · `6 weeks · deload week 6` · `None` · `1 to check` |
+| Week | `YOUR WEEK` · `4 days · ~230 min` · `~55 min · 5 ex` · `Rest` · `Day 1` |
+| Muscles | `Muscles · Biceps low` · `Muscles · all in range` · `4 sets a week planned · aim 6–10` |
+| Changes | `+ Hammer curl 2` · `Calf raise 3 → 4` · `− Face pull` · `next week` · `removed` · `✓ Accept` · `✕ Reject` · `Accept all` · `Reject all` |
+| Scope | `Apply to` · `This week onwards` · `From week 5` · `Only week 5` |
+| Bottom | `4 days · ~230 min` · `Starts Mon 14 Dec` · `2 of 3 accepted` · `From this week` · `Apply plan` · `Apply changes` · `Applying…` |
+| Status | `Offline` · `AI off` · `Not reviewed · Offline` · `Not reviewed` |
+| Coach box | `Ask coach to change` · `Ask coach · AI off` · `Ask coach · Offline` |
+| Warnings | `Pick 2 days or more` · `Nothing fits. Change days or length.` · `Plan can't end before week 5` |
+| Stale / errors | `Out of date. Nothing changed.` · `Refresh` · `Couldn’t apply. Try again.` |
+| Toasts | `Plan applied · Undo` · `Plan updated · This week onwards · Undo` · `Undone` |
+| Discard | `Discard changes?` · `Discard` · `Keep editing` |
+| Lifts | `est.` on every estimated load; `Still right` · `Edit` · `Use` · `Other lift` · `Enter a set` (unchanged) |
+
+Labels: minutes per day and per week are estimates (`~`); session length and sets are targets; `kg` values in the day sheet are `target`; est. loads add `est.`.
+
+## 6. Data needed (reuse these; new code is marked **new**)
+
+| Part | Reads | Notes |
+|---|---|---|
+| Session, answers, ✦ defaults | `services.planBuilder.open({ fromPlanId?, editPlanId? })` → `PlanBuilderSession` (`answers`, `needsCheck`, `lifts`, `expect`, `prefSuggestion`, `running`); `pbDefaultAnswers`; `pbNeedsLiftCheck` | Reused whole. |
+| The built week | `session.build(answers)` → `PbPlan` (`days[].minutes`, `exercises`, `weekday`, `focus`, `cap`, `warmupS`; `split`; `nextWeekStarts`) | One estimate everywhere (`estimateBuilderSeconds`, `rebalanceDayMinutes`). Split text from `pbNextWeekStarts` and the engine split table. |
+| Muscle bars, count, line | `dayChips`, `plannedMuscleSets`, `muscleFlags`, `planMusclesLine`, `rangesOf`, `directRange`, `muscleWhyText`, `planMusclesView` | Needs the built days as `PlanMuscleDay[]`. The mapping `slotRows` is private in `plan-muscles-service.ts`; **new:** move it to `@fizz/domain` as a pure helper so both read the same rows. |
+| Running preview | `session.running.preview(answers, rejected, scope)` → `PlanEditView` (`items`, `accepted`, `counted`, `views`, `changed`, `tooShort`, `canApply`) | **New (additive):** return each item's `dayIndex` and `kind` (the domain `PbChangeItem` already has them; the service maps them away) so lines sit under their day without parsing text. |
+| Week strip / block | `planTabChips`, `planWeekStrip`, `pbBlockWeekOf`, `PbBlockView`, `pbDeloadWeeks` | |
+| Write new plan | `planBuilder.save(session, answers, draft, opId)` then `planBuilder.apply({ planId, versionN, expectedVersion, opId })`; `planBuilder.undo` | Apply plan runs both; failure after `save` leaves an open draft. |
+| Write running plan | `planBuilder.applyEdit(session, answers, rejected, scope, opId)`; `planBuilder.undoEdit` | Stale refusal: `PLAN_COPY.stale` (`Out of date. Nothing changed.`). |
+| Check your lifts | `PbLiftStart`, `pbNeedsLiftCheck`, existing page | Unchanged. |
+| Status | `services.builderCoach.status()` (`BuilderCoachReach`), `BUILDER_STATUS_WORD` | Offline wins over AI off. |
+| Draft | `session.lastDraft`, `session.draft` | |
+| Row text | **new** pure `builderRowsView(answers, plan)` building the five one-line values (reuses `goalsRowValue`, `weekRowValue` logic) | |
+
+## 7. Acceptance checks
+
+1. Opening `Plan` with no history shows the five rows with the ✦ answers and a built week; no `Build plan` and no step counter exist anywhere.
+2. Changing Days from 4 to 5 in its sheet redraws the week behind the sheet within the build budget (§9) and the bottom line shows the new `N days · ~M min`; the previous week stays visible meanwhile.
+3. `Plan` and `Library › Plan` agree: for one built plan, the builder's muscles line and Plan › Muscles (after Apply) name the same low groups with the same set counts. The half-credit `Sets per week` table is gone.
+4. Every minutes figure carries `~`; every estimated load carries `est.`; session length and sets are not marked `~`.
+5. With Offline on: chip `Offline`, tag `Not reviewed · Offline`, coach box disabled with its reason; rows, sheets, week, Accept / Reject, Apply plan and Undo work with the network off.
+6. With AI off: chip `AI off`; same as 5 for the coach box; no canned coach text anywhere (rule 1).
+7. Running plan: each change line appears under the right day; toggling Accept / Reject updates `N of M accepted` and the muscles line; a line for a done day says `next week`; done days offer no edit.
+8. `Apply changes` with scope `Only week 5` writes once (same op ID on a double tap) and shows `Plan updated · Only week 5 · Undo`; Undo restores the plan and its workouts exactly and is refused with a message once either changed since.
+9. Stale: after the plan changes elsewhere, `Apply changes` shows `Out of date. Nothing changed.` and writes nothing; `Refresh` re-reads.
+10. `Apply plan` writes the draft then applies; killing the app between them leaves `Continue last draft`, never a half-applied plan.
+11. Check your lifts appears first only when `needsCheck`; `Continue` opens the page; a later answer that creates a need adds the `Lifts` row without blocking Apply.
+12. Keyboard: focusing the coach box keeps `Apply plan` visible above the keyboard; the bottom line collapses.
+13. Targets: every row, chip, Accept / Reject segment and Done is at least 44 pt; body text is at least 16 pt (the tracked-caps section labels are the design system's one 13 pt exemption); at the largest Dynamic Type size rows wrap, bars hide and the text values remain.
+14. Status is never colour alone: warnings carry the triangle and words; Accept / Reject carry ✓ / ✕ and words; bars carry numbers.
+15. Both themes render from tokens (light values are unreviewed for contrast, as in the 7 Dec caveat).
+
+## 8. Slicing plan (size L, five shippable slices)
+
+| Slice | Size | Ships | Why it can ship alone |
+|---|---|---|---|
+| **S1. One muscle count and week rows** | S | A pure `builderWeekView` (day minutes, `dayChips`, muscle line from the Plan › Muscles count); the current `Your plan` page uses it: `~min` and muscle text on day rows, `Muscles · …` line instead of the half-credit `Sets per week`. Moves `slotRows` into the domain package. | Fixes the two-count disagreement on today's UI. No flow change. |
+| **S2. One page, new plan** | M | `PlanSetupScreen` replaced for new plans: five rows, five sheets, week, Apply plan (`save` + `apply`), draft save on `Done`, Check your lifts as first step, `Lifts` row. Old pages deleted behind no flag (the new plan flow is the only entry). | New-plan flow is complete without running-plan edits. Running plans still use today's Your plan page. |
+| **S3. Running plan on the page** | M | Lines in the week, scope, `Apply changes`, Undo, stale banner, `Discard changes?`; `Change plan › Days and time / Goal` open the matching sheet; `PlanEditView` items carry `dayIndex` and `kind`. | Replaces the Changes card; nothing else depends on it. |
+| **S4. Status and coach box** | S | Chip, Not reviewed tag, coach box (launches the existing coach sheet), disabled reasons; verify offline and AI off end to end. | Pure status layer. |
+| **S5. Clean-up** | S | Delete `PlanSetupScreen`'s old pages and their tests; update `plan-builder.md`'s revision note and `build_app.py` / `check_app.mjs` expectations; README. | Housekeeping once S2 and S3 are live. |
+
+Not in these slices: an in-page coach "answers patch" (§9, risk 8).
+
+## 9. Risks
+
+1. **Live re-run latency of `session.build` per change is not measured.** The build runs the warm-up settle loop (up to 8 rounds per day) and the muscle count; `open` alone was once ~20 s before a perf fix, so a per-tap build could be slow on the iPhone. **Before S2:** time `session.build` (and `running.preview`) on Ben's iPhone for 2, 4, 5 and 7 days at 30 and 60 min, with and without a running block. **Budget:** a sheet control change redraws the week in ≤ 150 ms (feels instant), ≤ 400 ms is acceptable with the dimmed `Updating` state; over that, debounce 250 ms, run after interactions, and keep the previous week on screen. Never block a tap and never show a blank week.
+2. **`running.preview` is heavier** (diff, `pbEditPreview`, `weekViews` over all weeks) and runs on every Accept / Reject and answer change. Measure with the same plan; if slow, recompute only the muscles line and counts on Accept / Reject and defer the strip.
+3. **Two muscle counts** (§3.5). Until S1 ships, the builder and Library can disagree; do not ship S2 without S1.
+4. **`Apply plan` is two writes** (`save`, `apply`). A failure between them leaves an open draft; the copy and `Continue last draft` cover it, but test the kill between the writes.
+5. **`PlanEditView.items` has no `dayIndex`.** Parsing the `text` prefix is fragile; the additive change in §6 is required for S3.
+6. **Test churn.** D7 tests, `PlanSetupScreen` tests, `build_app.py` and `check_app.mjs` assert the three-page flow; S2 and S5 rewrite them.
+7. **Long page at large Dynamic Type.** Five rows plus up to seven week lines plus changes is long. Rows wrap, bars hide, the bottom bar stays; check at the largest size.
+8. **No in-page coach patch.** The builder has no tool that turns "make it 3 days" into an answers change (`plan.ts` only has `propose_plan`). S4 launches the coach sheet instead; an in-page patch needs a new restricted tool with Apply / Undo and is a separate decision.
+9. **Draft saves on every sheet `Done`** could write many plan versions. The op ID from the answers and the "unchanged days" no-op in `save` limit this; check storage growth.
+10. **Light-mode tokens** for Direction D are unreviewed.
+
+## 10. Not grounded in real data
+
+- No timing of `session.build` or `running.preview` exists; the prototype's minutes, splits and muscle counts come from a toy table.
+- Whether the coach can be reached from the builder inline is not built (risk 8).
+- `Muscles · Biceps low` with the set numbers is example data.
+- I did not run the app; findings come from reading `PlanSetupScreen.tsx`, `plan-builder-service.ts`, `plan-builder-view.ts`, `plan-muscles-service.ts`.

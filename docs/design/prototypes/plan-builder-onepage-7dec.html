@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Plan builder B: one page, answers as rows (7 Dec, example data)</title>
+<style>
+/* Spec: docs/design/plan-builder-onepage.md. Tokens = Direction D (apps/mobile/src/theme/tokens.ts), dark default, light via [data-theme=light].
+   EXAMPLE DATA ONLY: minutes, splits and muscle sets come from a toy table in this file, not the plan engine. */
+:root{--canvas:#0D0C0B;--surface:#181615;--raised:#23201E;--divider:#302C29;--control:#75706A;--t1:#F3EEE8;--t2:#B5ADA5;--t3:#948C84;--accent:#EDE5DA;--onaccent:#0D0C0B;--accsub:#2B2724;--done:#5CC98A;--donesub:#15301F;--warn:#F2B84B;--warnsub:#3A2C10;--page:#060505;--scrim:rgba(0,0,0,.55);color-scheme:dark;--font:-apple-system,"SF Pro Text",system-ui,"Segoe UI",Roboto,sans-serif}
+[data-theme=light]{--canvas:#F6F3EF;--surface:#FFFFFF;--raised:#EEE9E3;--divider:#DDD6CE;--control:#857D75;--t1:#15120F;--t2:#57504A;--t3:#6B645D;--accent:#1A1714;--onaccent:#FFFFFF;--accsub:#ECE5DC;--done:#1E7F45;--donesub:#E4F3EA;--warn:#8A5A00;--warnsub:#FBF0D9;--page:#E4DFD8;--scrim:rgba(21,18,15,.3);color-scheme:light}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--page);color:var(--t1);font:16px/1.4 var(--font);padding:16px 12px 48px;overflow-x:hidden}
+@media(max-width:420px){body{padding:12px 4px 40px}}
+button,input{font-family:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.pt{max-width:760px;margin:0 auto 6px;font-size:18px;line-height:24px;font-weight:600;text-align:center}
+.eg{max-width:760px;margin:0 auto 10px;text-align:center;color:var(--t2)}
+.ctl{max-width:760px;margin:0 auto 10px;display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:center;color:var(--t2)}
+.ctl .g{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center}
+.ctl b{color:var(--t1);font-weight:600}
+.ctl button{min-height:44px;min-width:44px;padding:0 14px;border-radius:999px;border:1px solid var(--control);background:transparent;font-size:16px}
+.ctl button[aria-pressed=true]{background:var(--accent);color:var(--onaccent);border-color:var(--accent)}
+.stage{max-width:100%;overflow-x:auto;padding:2px}
+.phone{position:relative;width:390px;height:844px;margin:0 auto;flex:none;background:var(--canvas);border:1px solid var(--divider);border-radius:44px;overflow:hidden;display:flex;flex-direction:column}
+.status{display:flex;justify-content:space-between;padding:14px 28px 4px;font-size:16px;font-weight:600}
+.top{display:flex;justify-content:space-between;align-items:center;padding:0 12px;min-height:44px;gap:8px}
+.scroll{flex:1;min-height:0;overflow-y:auto;padding:4px 20px 16px;display:flex;flex-direction:column;gap:12px}
+.bot{padding:8px 20px 28px;display:flex;flex-direction:column;gap:8px;background:var(--canvas);border-top:1px solid var(--divider)}
+.bot.kb{padding-bottom:8px}
+.kbd{height:230px;background:var(--raised);display:flex;align-items:flex-start;justify-content:space-between;padding:10px 16px;color:var(--t2)}
+.cap{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--t3);font-weight:600}
+h1{font-size:28px;line-height:34px;font-weight:700;margin:0}
+.ln{color:var(--t2)}
+.lnk{background:none;border:0;min-height:44px;padding:0 8px;text-decoration:underline;text-underline-offset:3px;display:inline-flex;align-items:center;gap:4px;text-align:left}
+.pill{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--control);color:var(--t2)}
+.tag{font-size:13px;letter-spacing:.1em;text-transform:uppercase;font-weight:600;border:1px solid var(--control);border-radius:6px;padding:1px 6px;color:var(--t2);white-space:nowrap}
+.tag.dash{border-style:dashed}
+.q{padding:12px 0;border-top:1px solid var(--divider);display:flex;flex-direction:column;gap:8px}
+.q:first-child{border-top:0}
+.ql{font-weight:600}
+.boxes{display:flex;flex-wrap:wrap;gap:8px}
+.bx{min-height:44px;min-width:44px;padding:0 14px;border-radius:12px;border:1.5px solid var(--control);background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:1 1 auto}
+.bx[aria-pressed=true]{border-color:var(--accent);background:var(--accsub);box-shadow:inset 0 0 0 1px var(--accent)}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;border-radius:999px;font-weight:600;border:1.5px solid transparent;padding:0 12px;text-align:center}
+.pri{height:60px;background:var(--accent);color:var(--onaccent);font-size:18px}
+.pri[disabled]{opacity:.45;cursor:default}
+.sec{height:52px;background:transparent;border-color:var(--control);font-size:17px}
+.card{background:var(--surface);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:8px}
+.grp{background:var(--surface);border-radius:16px;overflow:hidden}
+.li{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 16px;width:100%;background:none;border:0;text-align:left}
+.li+.li,.li+.chgs,.chgs+.li{border-top:1px solid var(--divider)}
+.li .tx{flex:1;min-width:0}
+.li .t{display:block}.li .s{display:block;color:var(--t2)}
+.row2{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.val{color:var(--t2);text-align:right;min-width:0}
+.tbl{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 14px;align-items:baseline}
+.tbl .h{color:var(--t3);font-size:13px;letter-spacing:.1em;text-transform:uppercase}
+.tbl .r{text-align:right}
+.strip{display:flex;gap:6px}
+.sb{flex:1;min-height:44px;border-radius:8px;border:1px solid var(--control);background:transparent;display:grid;place-items:center}
+.sb.d{background:var(--donesub);border-color:var(--done)}
+.sb.n{background:var(--accent);color:var(--onaccent);border-color:var(--accent);font-weight:700}
+.sb.l{border-style:dashed}
+.sb.sel{box-shadow:0 0 0 2px var(--canvas),0 0 0 4px var(--accent)}
+.rbar{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.rbar .a{font-weight:600}
+.warnrow{display:flex;align-items:center;gap:8px;color:var(--warn)}
+.warnrow svg{width:18px;height:18px}
+.banner{display:flex;align-items:center;gap:8px;border-radius:12px;padding:6px 6px 6px 12px;background:var(--warnsub);color:var(--warn)}
+.banner span{color:var(--t1);flex:1}
+.input{min-height:48px;border-radius:12px;border:1.5px solid var(--control);background:var(--raised);padding:0 14px;width:100%;font-size:16px}
+.input[disabled]{opacity:.55}
+.mus{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:2px}
+.mu{display:inline-flex;flex-direction:column;gap:3px;min-width:84px}
+.mu .b{height:4px;border-radius:2px;background:var(--raised);overflow:hidden}
+.mu .b i{display:block;height:100%;background:var(--t2)}
+.mu.over .b i{background:var(--warn)}
+.mu .w{display:flex;gap:4px;align-items:center}
+.chgs{padding:8px 16px 12px;display:flex;flex-direction:column;gap:8px;background:var(--accsub)}
+.chgs .nx{color:var(--t2)}
+.ar{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.ar button{min-height:44px;border-radius:10px;border:1.5px solid var(--control);background:transparent}
+.ar button[aria-pressed=true]{border-color:var(--accent);background:var(--accent);color:var(--onaccent);box-shadow:none}
+.gone{opacity:.7;text-decoration:line-through}
+.upd{opacity:.6}
+.scrim{position:absolute;inset:0;background:var(--scrim);display:flex;align-items:flex-end;z-index:5}
+.sheet{width:100%;max-height:88%;overflow-y:auto;background:var(--surface);border-radius:16px 16px 0 0;padding:10px 20px 28px;display:flex;flex-direction:column;gap:10px}
+.grab{width:40px;height:5px;border-radius:3px;background:var(--control);margin:0 auto 4px}
+.sheet h3{margin:0;font-size:22px;line-height:28px;font-weight:600}
+.res{padding:8px 12px;border-radius:10px;background:var(--raised);font-weight:600}
+.toast{position:absolute;left:16px;right:16px;bottom:110px;z-index:6;background:var(--raised);border-radius:14px;padding:4px 8px 4px 16px;display:flex;align-items:center;gap:8px;justify-content:space-between;min-height:52px}
+.toast button{min-height:44px;min-width:44px;background:none;border:0;font-weight:600;text-decoration:underline}
+.mbar{height:8px;border-radius:4px;background:var(--raised);position:relative;flex:1}
+.mbar .bd{position:absolute;top:0;bottom:0;background:var(--accsub);border:1px solid var(--control)}
+.mbar .fl{position:absolute;left:0;top:2px;bottom:2px;border-radius:2px;background:var(--t2)}
+.mbar.low .fl{background:var(--warn)}
+.why{max-width:600px;margin:20px auto 0;padding:0 8px;overflow-wrap:anywhere}
+.why h2{font-size:22px;margin:0 0 4px}
+.why h3{font-size:16px;margin:16px 0 4px;letter-spacing:.04em;text-transform:uppercase;color:var(--t2)}
+.why p{margin:4px 0}.why ul{margin:4px 0;padding-left:20px}.why li{margin:6px 0}
+@media(prefers-reduced-motion:no-preference){.bx,.btn{transition:background-color .15s}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></symbol>
+<symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17.4v.1"/></symbol>
+<symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+<symbol id="i-off" viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0M5.5 12.5a10 10 0 0 1 13 0M9 16a5 5 0 0 1 6 0M3 3l18 18"/></symbol>
+</defs></svg>
+
+<h1 class="pt">Plan builder B: one page, answers as rows</h1>
+<p class="eg"><b>Example data.</b> Minutes, splits and muscle sets come from a toy table in this file, not the plan engine. Spec: <code>plan-builder-onepage.md</code>.</p>
+<div class="ctl" role="group" aria-label="Prototype controls (not part of the app)">
+  <div class="g"><b>View</b>
+    <button data-view="new" aria-pressed="true">New plan</button><button data-view="edit" aria-pressed="false">Running plan</button><button data-view="lifts" aria-pressed="false">Check lifts</button></div>
+  <div class="g"><b>Status</b>
+    <button data-fl="off" aria-pressed="false">Offline</button><button data-fl="ai" aria-pressed="false">AI off</button><button data-fl="stale" aria-pressed="false">Stale</button><button data-fl="upd" aria-pressed="false">Updating</button></div>
+  <div class="g"><b>Theme</b><button id="theme" aria-pressed="false">Light</button></div>
+</div>
+<div class="stage"><main class="phone" id="phone" aria-label="Plan builder, one page"></main></div>
+<section class="why" id="why">
+  <h2>What this shows</h2>
+  <p>New plan: five answer rows open sheets; the built week redraws behind them. Try Days → 3 or 5, Goal → Arms priority (Biceps flag clears), Length, Block. Tap a day for its exercises. Tap the coach box to see the keyboard rule (Apply stays above it).</p>
+  <p>Running plan (week 5 of 6): changes are lines under their day; Accept / Reject per line; scope under the week. Done days say <i>next week</i>. Accept the Hammer curl line and the Biceps flag clears.</p>
+  <h3>Status</h3>
+  <ul><li>Offline and AI off: chip, Not reviewed tag, coach box disabled. Rows, sheets, week, Accept / Reject, Apply and Undo keep working.</li><li>Stale: banner and Refresh instead of Apply; nothing is applied to newer state.</li><li>Updating: the previous week stays, dimmed; taps are never blocked.</li></ul>
+  <h3>Not real</h3>
+  <ul><li>Timing of the real <code>session.build</code> per change is not measured.</li><li>Coach box opens the existing coach sheet in the app; here it only shows a toast.</li></ul>
+</section>
+
+<script>
+(function () {
+  'use strict';
+  var S = { view: 'new', off: false, ai: false, stale: false, upd: false, focus: 'balanced', effort: 'standard', weeks: 6, n: 4, mins: 60, sched: 'any', days: [0, 1, 3, 5], prio: 'none', wu: 'full', ss: 'no', abs: 10, sheet: null, day: null, toast: null, acc: { c1: true, c2: true, c3: true }, scope: 'week', strip: 5, applied: false, kb: false, coachText: '', lifts: { dl: false, ohp: false }, sec: {}, discard: false };
+  var toastTimer = null;
+  var WD = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  var SPLIT = { 2: ['Full body A', 'Full body B'], 3: ['Upper A', 'Lower A', 'Upper B'], 4: ['Upper A', 'Lower A', 'Upper B', 'Lower B'], 5: ['Push', 'Pull', 'Legs', 'Upper', 'Lower'], 6: ['Push A', 'Pull A', 'Legs A', 'Push B', 'Pull B', 'Legs B'], 7: ['Push A', 'Pull A', 'Legs A', 'Push B', 'Pull B', 'Legs B', 'Arms and core'] };
+  var SPLITNAME = { 2: 'Full body', 3: 'Upper / Lower', 4: 'Upper / Lower', 5: 'Push / Pull / Legs + Upper / Lower', 6: 'Push / Pull / Legs', 7: 'Push / Pull / Legs' };
+  var FAC = [0.92, 0.85, 0.95, 0.83, 0.9, 0.88, 0.7];
+  /* toy direct sets per day type, per muscle group */
+  var MUSC = {
+    U: { Back: 7, Chest: 6, Shoulders: 4, Biceps: 2, Triceps: 3 },
+    L: { Quads: 8, Hamstrings: 5, Glutes: 4, Calves: 3, Core: 3 },
+    P: { Chest: 8, Shoulders: 5, Triceps: 5 },
+    Pl: { Back: 9, Biceps: 4 },
+    Lg: { Quads: 8, Hamstrings: 5, Calves: 3, Glutes: 3, Core: 3 },
+    F: { Quads: 4, Back: 4, Chest: 3, Biceps: 1, Shoulders: 2 },
+    A: { Biceps: 5, Triceps: 5, Core: 4 }
+  };
+  var GROUPS = ['Chest', 'Back', 'Shoulders', 'Quads', 'Hamstrings', 'Glutes', 'Triceps', 'Biceps', 'Calves', 'Core'];
+  var FOCUS = { strength: 'Strength', muscle: 'Muscle', balanced: 'Balanced', fitness: 'Fitness' };
+  var EFFORT = { maintain: 'Maintain', standard: 'Standard', push: 'Push' };
+  var PRIO = { none: '', back: 'Back priority', arms: 'Arms priority' };
+  var CH = [
+    { id: 'c1', day: 2, text: '+ Hammer curl 2', bic: 2 },
+    { id: 'c2', day: 1, text: 'Calf raise 3 → 4', bic: 0 },
+    { id: 'c3', day: 0, text: '− Face pull', bic: 0 }
+  ];
+  var DAYX = {
+    U: [['Overhead press', '3 × 6', '52.5 kg target', true], ['Incline DB press', '3 × 8–10', '22.5 kg each target', false], ['Lat pulldown', '3 × 8–10', '60 kg target', false], ['Cable lateral raise', '3 × 12–15', '7.5 kg target', false]],
+    L: [['Back squat', '3 × 5', '120 kg target', false], ['Leg press', '3 × 8–10', '160 kg target', false], ['Leg curl', '3 × 10–12', '45 kg target', false], ['Standing calf raise', '3 × 12–15', '70 kg target', false]],
+    P: [['Barbell bench press', '3 × 5', '80 kg target', false], ['Overhead press', '3 × 6', '52.5 kg est.', true], ['Triceps pushdown', '3 × 10–12', '25 kg target', false]],
+    Pl: [['Barbell row', '3 × 8', '70 kg target', false], ['Lat pulldown', '3 × 8–10', '60 kg target', false], ['Barbell curl', '3 × 10', '30 kg target', false]],
+    Lg: [['Back squat', '3 × 5', '120 kg target', false], ['Romanian deadlift', '3 × 8', '100 kg target', false]],
+    F: [['Goblet squat', '3 × 8', '24 kg target', false], ['Dumbbell row', '3 × 8', '26 kg each target', false]],
+    A: [['Barbell curl', '3 × 10', '30 kg target', false], ['Triceps pushdown', '3 × 10', '25 kg target', false]]
+  };
+
+  function ic(n) { return '<svg class="i" aria-hidden="true"><use href="#i-' + n + '"/></svg>'; }
+  function eff() { return S.sched === 'set' ? S.days.length : S.n; }
+  function typeOf(name) { if (name.indexOf('Upper') === 0) return 'U'; if (name.indexOf('Lower') === 0) return 'L'; if (name.indexOf('Push') === 0) return 'P'; if (name.indexOf('Pull') === 0) return 'Pl'; if (name.indexOf('Legs') === 0) return 'Lg'; if (name.indexOf('Full') === 0) return 'F'; return 'A'; }
+  function dayMin(i) { return Math.round(S.mins * FAC[i % 7] / 5) * 5; }
+  function coachOk() { return !S.off && !S.ai; }
+  function chip() { if (S.off) return '<span class="pill">' + ic('off') + 'Offline</span>'; if (S.ai) return '<span class="pill">AI off</span>'; return ''; }
+  function notReviewed() { return S.off ? 'Not reviewed · Offline' : (S.ai ? 'Not reviewed' : ''); }
+  function isEdit() { return S.view === 'edit'; }
+
+  function plan() {
+    var n = eff(), names = SPLIT[Math.max(2, Math.min(7, n))] || [], out = [], i, t = 0, sorted = S.days.slice().sort(function (a, b) { return a - b; });
+    if (n < 2) return { n: n, days: [], total: 0, split: '' };
+    for (i = 0; i < n; i++) {
+      var ty = typeOf(names[i]), m = {}, k;
+      for (k in MUSC[ty]) m[k] = MUSC[ty][k];
+      if (S.prio === 'arms' && (ty === 'U' || ty === 'Pl' || ty === 'F' || ty === 'A')) m.Biceps = (m.Biceps || 0) + 3;
+      if (S.prio === 'arms' && (ty === 'U' || ty === 'P' || ty === 'F' || ty === 'A')) m.Triceps = (m.Triceps || 0) + 3;
+      if (S.prio === 'back' && (ty === 'U' || ty === 'Pl')) m.Back = Math.min(8, (m.Back || 0) + 2);
+      if (isEdit()) { CH.forEach(function (c) { if (c.day === i && S.acc[c.id] && c.bic) m.Biceps = (m.Biceps || 0) + c.bic; }); }
+      out.push({ name: names[i], ty: ty, min: dayMin(i), ex: 5, m: m, wd: S.sched === 'set' ? sorted[i] : null, done: isEdit() && i < 2 });
+      t += dayMin(i);
+    }
+    return { n: n, days: out, total: t, split: SPLITNAME[Math.max(2, Math.min(7, n))] };
+  }
+  function totals(p) {
+    var tot = {}, i, k;
+    GROUPS.forEach(function (g) { tot[g] = 0; });
+    for (i = 0; i < p.days.length; i++) { for (k in p.days[i].m) { if (tot[k] !== undefined) tot[k] += p.days[i].m[k]; } }
+    return tot;
+  }
+  function range(g) {
+    var pri = (S.prio === 'arms' && (g === 'Biceps' || g === 'Triceps')) || (S.prio === 'back' && g === 'Back');
+    if (pri) return [10, 20];
+    if (S.focus === 'strength' || S.focus === 'fitness') return [4, 10];
+    return [6, 10];
+  }
+  function lows(p) { var t = totals(p), out = []; GROUPS.forEach(function (g) { if (t[g] < range(g)[0]) out.push(g); }); return out; }
+  function mline(p) {
+    var l = lows(p);
+    if (p.n < 2) return '';
+    return l.length ? 'Muscles · ' + l.join(', ') + ' low' : 'Muscles · all in range';
+  }
+  function msub(p) {
+    var l = lows(p), t = totals(p), r;
+    if (!l.length) return '';
+    if (l.length === 1) { r = range(l[0]); return t[l[0]] + ' sets a week planned · aim ' + r[0] + '–' + r[1]; }
+    return l.slice(0, 2).map(function (g) { return g + ' ' + t[g]; }).join(' · ') + ' sets a week planned';
+  }
+  function dayTxt(d) { return d.length ? d.slice().sort(function (a, b) { return a - b; }).map(function (x) { return WD[x]; }).join(' ') : 'None'; }
+
+  /* ---------- pieces ---------- */
+  function boxes(k, items, sel) {
+    return '<div class="boxes" role="group">' + items.map(function (it) { return '<button class="bx" data-a="set" data-k="' + k + '" data-v="' + it[0] + '" aria-pressed="' + (String(sel) === String(it[0])) + '">' + it[1] + '</button>'; }).join('') + '</div>';
+  }
+  function q(label, body) { return '<section class="q"><span class="ql">' + label + '</span>' + body + '</section>'; }
+  function top(title) {
+    return '<div class="top"><button class="lnk" data-a="close">Close</button><span>' + chip() + '</span></div><div style="padding:0 20px 4px"><h1>' + title + '</h1></div>';
+  }
+  function row(label, value, sheet, warn) {
+    return '<button class="li" data-a="sheet" data-v="' + sheet + '" aria-label="' + label + ', ' + value + '. Opens a sheet"><span class="t" style="font-weight:600;min-width:104px">' + label + '</span><span class="tx val num">' + (warn ? '<span class="warnrow" style="justify-content:flex-end">' + ic('warn') + value + '</span>' : value) + '</span><span class="ln">' + ic('chev') + '</span></button>';
+  }
+  function rows(p) {
+    var g = FOCUS[S.focus] + ' · ' + EFFORT[S.effort] + (PRIO[S.prio] ? ' · ' + PRIO[S.prio] : '');
+    var d = p.n < 2 ? 'Pick 2 days or more' : (eff() + ' days · ' + (p.split || '') + ' · ' + (S.sched === 'set' ? dayTxt(S.days) : 'any days'));
+    var l = S.mins + ' min · warm-ups ' + S.wu + (S.ss === 'yes' ? ' · supersets' : '');
+    var b = S.weeks + ' weeks · deload week ' + S.weeks;
+    var h = '<div class="grp">' + row('Goal', g, 'goal') + row('Days', d, 'days', p.n < 2) + row('Length', l, 'length') + row('Block', b, 'block') + row('Preferences', 'None', 'prefs');
+    if (!isEdit() && eff() >= 5 && !S.lifts.ohp) h += row('Lifts', '1 to check', 'lifts');
+    return h + '</div>';
+  }
+  function muscleBars(p, mini) {
+    var m = p.m, ks = Object.keys(m).sort(function (a, b) { return m[b] - m[a]; }).slice(0, 3);
+    return '<span class="mus">' + ks.map(function (k) { var over = m[k] > 8; return '<span class="mu' + (over ? ' over' : '') + '"><span class="w num">' + (over ? ic('warn') : '') + k + ' ' + m[k] + '</span><span class="b"><i style="width:' + Math.min(100, Math.round(m[k] / 8 * 100)) + '%"></i></span></span>'; }).join('') + '</span>';
+  }
+  function chgLines(i) {
+    var out = '';
+    CH.forEach(function (c) {
+      if (c.day !== i) return;
+      var on = S.acc[c.id], d = (isEdit() && i < 2);
+      out += '<div class="chgs"><span class="num">' + c.text + (d ? ' <span class="tag">next week</span>' : '') + '</span><div class="ar" role="group" aria-label="' + c.text + '"><button data-a="acc" data-v="' + c.id + ':1" aria-pressed="' + on + '">✓ Accept</button><button data-a="acc" data-v="' + c.id + ':0" aria-pressed="' + (!on) + '">✕ Reject</button></div></div>';
+    });
+    return out;
+  }
+  function weekRows(p) {
+    var h = '', i, j, found, idx;
+    if (S.sched === 'set') {
+      for (i = 0; i < 7; i++) {
+        found = null; idx = -1;
+        for (j = 0; j < p.days.length; j++) { if (p.days[j].wd === i) { found = p.days[j]; idx = j; } }
+        if (found) h += dayRow(found, idx, WD[i]);
+        else h += '<div class="li" style="min-height:44px"><span class="ln num" style="width:44px">' + WD[i] + '</span><span class="ln">Rest</span></div>';
+      }
+      return h;
+    }
+    return p.days.map(function (d, k) { return dayRow(d, k, 'Day ' + (k + 1)); }).join('');
+  }
+  function dayRow(d, i, lab) {
+    var done = d.done;
+    return '<button class="li" data-a="day" data-v="' + i + '" aria-label="' + lab + ', ' + d.name + ', about ' + d.min + ' minutes' + (done ? ', done' : '') + '" style="align-items:flex-start"><span class="ln num" style="width:44px;padding-top:2px">' + lab + '</span><span class="tx"><span class="t" style="font-weight:600">' + d.name + (done ? ' <span class="tag" style="color:var(--done);border-color:var(--done)">✓ Done</span>' : '') + '</span><span class="s num">~' + d.min + ' min · ' + d.ex + ' ex</span>' + muscleBars(d) + '</span><span class="ln" style="padding-top:2px">' + ic('chev') + '</span></button>' + chgLines(i);
+  }
+  function stripHtml() {
+    var h = '<div class="strip" role="list" aria-label="Weeks">';
+    for (var w = 1; w <= S.weeks && w <= 12; w++) {
+      var dl = w === 6, cls = w < 5 ? 'd' : (w === 5 ? 'n' : (dl ? 'l' : ''));
+      h += '<button class="sb ' + cls + (S.strip === w ? ' sel' : '') + ' num" role="listitem" data-a="strip" data-v="' + w + '" aria-label="Week ' + w + (w < 5 ? ', done' : w === 5 ? ', this week' : '') + (dl ? ', deload' : '') + '">' + (w < 5 ? '✓' : (w + (dl ? ' ↓' : ''))) + '</button>';
+    }
+    return h + '</div>';
+  }
+  function accCount() { var n = 0; CH.forEach(function (c) { if (S.acc[c.id]) n++; }); return n; }
+  function scopeLabel() { return S.scope === 'week' ? 'This week onwards' : S.scope === 'from' ? 'From week ' + S.strip : 'Only week ' + S.strip; }
+
+  /* ---------- Check your lifts ---------- */
+  function viewLifts() {
+    var s = top('Check your lifts');
+    var b = '<div class="scroll"><div class="tbl"><span class="h">Lift</span><span class="h r">6 reps (kg)</span><span class="h r">1RM est. (kg)</span><span>Bench press</span><span class="r num">✓ 82.5</span><span class="r num">≈ 99.5 est.</span><span>Back squat</span><span class="r num">✓ 115</span><span class="r num">≈ 138 est.</span></div>';
+    b += '<div class="card"><div class="row2"><b>Deadlift</b><span class="tag">Stale</span></div><span class="ln num">Last 3 Aug · 140 kg × 5</span>' + (S.lifts.dl ? '<span class="warnrow" style="color:var(--done)">' + ic('check') + 'Still right</span>' : '<div class="row2"><button class="bx" data-a="lift" data-v="dl">Still right</button><button class="bx" data-a="lift" data-v="x">Edit</button></div>') + '</div>';
+    b += '<div class="card"><div class="row2"><b>Overhead press</b><span class="tag">est.</span></div><span class="ln num">6 reps ≈ 52.5 kg est. from your dumbbell shoulder press</span>' + (S.lifts.ohp ? '<span class="warnrow" style="color:var(--done)">' + ic('check') + 'Using estimate</span>' : '<div class="row2"><button class="bx" data-a="lift" data-v="ohp">Use</button><button class="bx" data-a="lift" data-v="x">Other lift</button><button class="bx" data-a="lift" data-v="x">Enter a set</button></div>') + '</div></div>';
+    return s + b + '<div class="bot"><button class="btn pri" data-a="cont">Continue</button></div>';
+  }
+
+  /* ---------- the page ---------- */
+  function viewPage() {
+    var p = plan(), edit = isEdit(), l;
+    var s = top(edit ? 'Edit plan' : 'Plan');
+    var b = '<div class="scroll">';
+    if (S.stale) b += '<div class="banner">' + ic('warn') + '<span>Out of date. Nothing changed.</span><button class="lnk" data-a="refresh">Refresh</button></div>';
+    b += rows(p);
+    var nr = notReviewed();
+    b += '<div class="row2"><span class="cap">YOUR WEEK</span><span class="num ln">' + (p.n < 2 ? '' : p.n + ' days · ~' + p.total + ' min') + '</span></div>';
+    if (nr) b += '<div><span class="tag dash">' + nr + '</span></div>';
+    if (p.n < 2) b += '<div class="warnrow">' + ic('warn') + '<span>Pick 2 days or more</span></div>';
+    else b += '<div class="ln" style="margin-top:-6px">' + p.split + (edit ? '' : ' · Rotates: next week starts ' + (p.days[0] ? p.days[0].name : '') ) + '</div>';
+    if (edit) b += stripHtml();
+    b += '<div class="grp' + (S.upd ? ' upd' : '') + '" aria-busy="' + S.upd + '">' + (S.upd ? '<div class="ln" style="padding:8px 16px">Updating</div>' : '') + weekRows(p) + '</div>';
+    if (edit) {
+      b += '<div class="card"><b>Apply to</b><div class="boxes">' + [['week', 'This week onwards'], ['from', 'From week ' + S.strip], ['only', 'Only week ' + S.strip]].map(function (x) { return '<button class="bx" data-a="scope" data-v="' + x[0] + '" aria-pressed="' + (S.scope === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div><div class="row2"><button class="lnk" data-a="acc" data-v="all:1">Accept all</button><button class="lnk" data-a="acc" data-v="all:0">Reject all</button></div></div>';
+    }
+    l = mline(p);
+    if (l) b += '<button class="lnk" style="padding:0;min-height:44px;align-items:flex-start;flex-direction:column;gap:0;text-decoration:none" data-a="sheet" data-v="muscles"><span style="display:flex;gap:6px;align-items:center;text-decoration:underline;text-underline-offset:3px;' + (lows(p).length ? 'color:var(--warn)' : '') + '">' + (lows(p).length ? ic('warn') : '') + l + ' ›</span>' + (msub(p) ? '<span class="ln num" style="padding-top:2px">' + msub(p) + '</span>' : '') + '</button>';
+    b += '<input class="input" id="coach" ' + (coachOk() ? '' : 'disabled ') + 'placeholder="' + (coachOk() ? 'Ask coach to change' : (S.off ? 'Ask coach · Offline' : 'Ask coach · AI off')) + '" aria-label="Ask coach to change" value="' + S.coachText.replace(/"/g, '&quot;') + '">';
+    b += '</div>';
+    var bar, btn;
+    if (edit) {
+      var n = accCount();
+      bar = S.kb ? '' : '<div class="rbar"><span class="a num">' + n + ' of 3 accepted</span><span class="ln">' + scopeLabel() + '</span></div>';
+      btn = S.stale ? '<button class="btn pri" data-a="refresh">Refresh</button>' : '<button class="btn pri" data-a="applychg"' + (n === 0 ? ' disabled' : '') + '>Apply changes</button>';
+    } else {
+      bar = S.kb ? '' : '<div class="rbar"><span class="a num">' + (p.n < 2 ? 'Pick 2 days or more' : p.n + ' days · ~' + p.total + ' min') + '</span><span class="ln">Starts Mon 14 Dec</span></div>';
+      btn = S.stale ? '<button class="btn pri" data-a="refresh">Refresh</button>' : '<button class="btn pri" data-a="apply"' + (p.n < 2 ? ' disabled' : '') + '>' + (S.applied ? 'Plan applied' : 'Apply plan') + '</button>';
+    }
+    var kb = S.kb ? '<div class="kbd"><span>Keyboard (example)</span><button class="lnk" data-a="kbdone">Done</button></div>' : '';
+    return s + b + '<div class="bot' + (S.kb ? ' kb' : '') + '">' + bar + btn + '</div>' + kb;
+  }
+
+  /* ---------- sheets ---------- */
+  function daychips() {
+    return '<div class="boxes" role="group" aria-label="Days">' + WD.map(function (w, i) { var on = S.days.indexOf(i) >= 0; return '<button class="bx" style="min-width:44px;padding:0 6px" data-a="day" data-d="' + i + '" aria-pressed="' + on + '">' + (on ? '✓ ' : '') + w + '</button>'; }).join('') + '</div>';
+  }
+  function sheetHtml() {
+    var t = S.sheet, title = '', body = '', p = plan(), i;
+    if (!t) return '';
+    if (t === 'goal') {
+      title = 'Goal';
+      body = q('Main focus', boxes('focus', [['strength', 'Strength'], ['muscle', 'Muscle'], ['balanced', '✦ Balanced'], ['fitness', 'Fitness']], S.focus)) + q('Effort', boxes('effort', [['maintain', 'Maintain'], ['standard', '✦ Standard'], ['push', 'Push']], S.effort)) + q('Any priorities?', boxes('prio', [['none', '✦ No'], ['back', 'Back'], ['arms', 'Arms']], S.prio)) + q('Abs, sets a week', boxes('abs', [[0, '0'], [6, '6'], [10, '✦ 10'], [14, '14']], S.abs)) + '<div class="res num">' + FOCUS[S.focus] + ' · ' + EFFORT[S.effort] + (PRIO[S.prio] ? ' · ' + PRIO[S.prio] : '') + '</div>';
+    } else if (t === 'days') {
+      title = 'Days';
+      body = q('Sessions a week', S.sched === 'set' ? '<div class="ln">Set by the days you pick</div>' : boxes('n', [[2, '2'], [3, '3'], [4, '✦ 4'], [5, '5'], [6, '6'], [7, '7']], S.n)) + q('Days', boxes('sched', [['any', 'Any days'], ['set', 'Set days']], S.sched) + (S.sched === 'set' ? daychips() : '')) + q('Split', '<div class="ln">✦ ' + (p.split || '—') + (p.n >= 2 ? '. Rotates: next week starts ' + p.days[0].name : '') + '</div>') + q('Other training', '<div class="boxes"><button class="bx" aria-pressed="false">Running</button><button class="bx" aria-pressed="false">Cycling</button><button class="bx" aria-pressed="false">＋ Other</button></div>') + (p.n < 2 ? '<div class="warnrow">' + ic('warn') + '<span>Pick 2 days or more</span></div>' : '<div class="res num">' + p.n + ' days · ~' + p.total + ' min</div>');
+    } else if (t === 'length') {
+      title = 'Length';
+      body = q('Session length', '<div class="row2" style="justify-content:flex-start;gap:12px"><button class="bx" style="flex:none" data-a="mins" data-v="-5" aria-label="Shorter">−</button><span class="num" style="min-width:72px;text-align:center">' + S.mins + ' min</span><button class="bx" style="flex:none" data-a="mins" data-v="5" aria-label="Longer">＋</button></div>') + q('Warm-ups', boxes('wu', [['full', 'Full'], ['short', 'Short'], ['none', 'None']], S.wu)) + q('Supersets', boxes('ss', [['no', 'No'], ['yes', 'Yes']], S.ss)) + q('Gym', '<div class="boxes"><button class="bx" aria-pressed="true">Main Gym</button></div>') + '<div class="res num">' + S.mins + ' min · ~' + p.total + ' min a week</div>';
+    } else if (t === 'block') {
+      title = 'Block';
+      body = q('Plan length', boxes('weeks', [[4, '4 weeks'], [6, '✦ 6 weeks'], [8, '8 weeks'], [12, '12 weeks']], S.weeks)) + '<div class="ln">Deload week ' + S.weeks + '</div>' + q('What to expect in ' + S.weeks + ' weeks', '<div class="tbl"><span class="h">Lift</span><span class="h r">kg × 6 now</span><span class="h r">Week ' + S.weeks + '</span><span>Bench press</span><span class="r num">82.5</span><span class="r num">≈ 87.5 est.</span><span>Back squat</span><span class="r num">115</span><span class="r num">≈ 125 est.</span></div>');
+    } else if (t === 'prefs') {
+      title = 'Preferences';
+      body = q('Flat press', boxes('p1', [['a', 'Barbell'], ['b', 'Dumbbell'], ['c', 'Other'], ['d', 'No preference']], 'd')) + q('Lats', boxes('p2', [['a', 'Pull-ups'], ['b', 'Lat pulldown'], ['c', 'Other'], ['d', 'No preference']], 'd')) + '<div class="ln">Example: the app lists every preference question here.</div>';
+    } else if (t === 'lifts') {
+      title = 'Lifts'; body = '<div class="ln">Overhead press is estimated. Opens Check your lifts.</div><button class="btn sec" data-a="openlifts">Check your lifts</button>';
+    } else if (t === 'muscles') {
+      title = 'Muscles';
+      var tt = totals(p);
+      body = '<div class="ln">Direct sets a week the plan has, against the range for your goal. Planned, not done.</div>' + GROUPS.map(function (g) {
+        var r = range(g), v = tt[g], low = v < r[0], mx = 22;
+        return '<div style="display:flex;align-items:center;gap:10px;min-height:44px" aria-label="' + g + ', ' + v + ' sets a week planned, range ' + r[0] + ' to ' + r[1] + (low ? ', low' : ', in range') + '"><span style="width:92px">' + g + '</span><span class="mbar' + (low ? ' low' : '') + '"><span class="bd" style="left:' + (r[0] / mx * 100) + '%;width:' + ((r[1] - r[0]) / mx * 100) + '%"></span><span class="fl" style="width:' + Math.min(100, v / mx * 100) + '%"></span></span><span class="num" style="width:96px;text-align:right">' + (low ? '<span class="warnrow" style="justify-content:flex-end">' + ic('warn') + v + ' low</span>' : v) + '</span></div>';
+      }).join('') + (lows(p).indexOf('Biceps') >= 0 ? '<div class="ln num">Why? Biceps ' + tt.Biceps + ' direct · +7 assisted from Barbell row, Lat pulldown · range ' + range('Biceps')[0] + '–' + range('Biceps')[1] + ': your goal (example)</div>' : '');
+    } else if (t === 'day') {
+      var d = p.days[S.day] || p.days[0];
+      title = d ? d.name : 'Day';
+      var lst = d ? DAYX[d.ty] : [];
+      body = '<div class="ln num">~' + (d ? d.min : 0) + ' min · target loads; est. where from a similar lift</div><div class="grp">' + lst.map(function (r) { return '<div class="li"><span class="tx"><span class="t">' + r[0] + '</span><span class="s num">' + r[1] + ' · ' + r[2] + (r[3] && r[2].indexOf('est.') < 0 ? ' <span class="tag">est.</span>' : '') + '</span></span></div>'; }).join('') + '</div>' + (d && d.done ? '<div class="ln">✓ Done this week. Read-only.</div>' : '<button class="lnk" data-a="toast" data-v="Opens the day in the builder">Open in builder ›</button>');
+    } else if (t === 'discard') {
+      title = 'Discard changes?';
+      body = '<button class="btn pri" data-a="discard">Discard</button><button class="btn sec" data-a="close">Keep editing</button>';
+    }
+    return '<div class="scrim" data-a="scrim"><div class="sheet" role="dialog" aria-label="' + title + '"><div class="grab"></div><h3>' + title + '</h3>' + body + (t === 'discard' ? '' : '<button class="btn sec" data-a="close">Done</button>') + '</div></div>';
+  }
+
+  /* ---------- render ---------- */
+  function render(reset) {
+    var ph = document.getElementById('phone'), sc = ph.querySelector('.scroll'), top0 = sc && !reset ? sc.scrollTop : 0;
+    var html = '<div class="status"><span class="num">9:41</span><span aria-hidden="true">5G ▮</span></div>';
+    html += (S.view === 'lifts') ? viewLifts() : viewPage();
+    html += sheetHtml() + (S.toast ? '<div class="toast" role="status"><span>' + S.toast.text + '</span>' + (S.toast.undo ? '<button data-a="undo">Undo</button>' : '') + '</div>' : '');
+    ph.innerHTML = html;
+    sc = ph.querySelector('.scroll'); if (sc) sc.scrollTop = top0;
+    var bs = document.querySelectorAll('[data-view]'), i;
+    for (i = 0; i < bs.length; i++) bs[i].setAttribute('aria-pressed', String(bs[i].getAttribute('data-view') === S.view));
+    ['off', 'ai', 'stale', 'upd'].forEach(function (f) { document.querySelector('[data-fl="' + f + '"]').setAttribute('aria-pressed', String(S[f])); });
+  }
+  function toast(text, undo) {
+    S.toast = { text: text, undo: !!undo };
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { S.toast = null; render(false); }, 6000);
+  }
+  function setVal(k, v) {
+    if (k === 'weeks' || k === 'abs') S[k] = parseInt(v, 10);
+    else if (k === 'n') { S.n = parseInt(v, 10); }
+    else if (k === 'sched') { S.sched = v; }
+    else if (k === 'focus' || k === 'effort' || k === 'prio' || k === 'wu' || k === 'ss') S[k] = v;
+  }
+  function setView(v) {
+    S.view = v; S.sheet = null; S.toast = null; S.applied = false; S.kb = false;
+    if (v === 'edit') { S.sched = 'set'; S.days = [0, 1, 3, 5]; S.n = 4; S.prio = 'none'; S.acc = { c1: true, c2: true, c3: true }; S.scope = 'week'; S.strip = 5; }
+    if (v === 'new') { S.sched = 'any'; S.n = 4; }
+  }
+
+  var ph = document.getElementById('phone');
+  ph.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-a]');
+    if (!t) return;
+    if (t.getAttribute('data-a') === 'scrim' && e.target !== t) return;
+    var a = t.getAttribute('data-a'), v = t.getAttribute('data-v');
+    if (a === 'set') setVal(t.getAttribute('data-k'), v);
+    else if (a === 'day' && t.getAttribute('data-d') !== null) { var d = parseInt(t.getAttribute('data-d'), 10), ix = S.days.indexOf(d); if (ix >= 0) S.days.splice(ix, 1); else S.days.push(d); }
+    else if (a === 'day') { S.day = parseInt(v, 10); S.sheet = 'day'; }
+    else if (a === 'mins') S.mins = Math.max(30, Math.min(90, S.mins + parseInt(v, 10)));
+    else if (a === 'sheet') S.sheet = v;
+    else if (a === 'close' || a === 'scrim') { if (S.sheet) S.sheet = null; else if (isEdit() && (accCount() < 3)) S.sheet = 'discard'; else toast('Closes the builder. New plan: draft saved.', false); }
+    else if (a === 'discard') { S.sheet = null; toast('Closed. Nothing written.', false); }
+    else if (a === 'acc') { var pp = v.split(':'); if (pp[0] === 'all') { CH.forEach(function (c) { S.acc[c.id] = pp[1] === '1'; }); } else S.acc[pp[0]] = pp[1] === '1'; }
+    else if (a === 'scope') S.scope = v;
+    else if (a === 'strip') S.strip = parseInt(v, 10);
+    else if (a === 'apply') { S.applied = true; toast('Plan applied · Undo', true); }
+    else if (a === 'applychg') { toast('Plan updated · ' + scopeLabel() + ' · Undo', true); }
+    else if (a === 'undo') { S.applied = false; S.toast = null; toast('Undone', false); }
+    else if (a === 'refresh') { S.stale = false; }
+    else if (a === 'lift') { if (v === 'dl') S.lifts.dl = true; else if (v === 'ohp') S.lifts.ohp = true; else toast('Opens the lift sheet', false); }
+    else if (a === 'cont') { S.view = 'new'; }
+    else if (a === 'openlifts') { S.sheet = null; S.view = 'lifts'; }
+    else if (a === 'kbdone') { S.kb = false; }
+    else if (a === 'toast') toast(v, false);
+    render(false);
+  });
+  ph.addEventListener('focusin', function (e) {
+    if (e.target && e.target.id === 'coach' && !S.kb) {
+      S.kb = true; render(false);
+      var el = document.getElementById('coach'); if (el) { el.focus(); var l = el.value.length; try { el.setSelectionRange(l, l); } catch (x) {} }
+    }
+  });
+  ph.addEventListener('input', function (e) { if (e.target && e.target.id === 'coach') S.coachText = e.target.value; });
+  ph.addEventListener('keydown', function (e) {
+    if (e.target && e.target.id === 'coach' && e.key === 'Enter' && S.coachText.trim()) {
+      S.coachText = ''; S.kb = false; toast('Opens the coach with this plan (example)', false); render(false);
+    }
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-view]'), function (b) { b.addEventListener('click', function () { setView(b.getAttribute('data-view')); render(true); }); });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-fl]'), function (b) { b.addEventListener('click', function () { var f = b.getAttribute('data-fl'); S[f] = !S[f]; render(false); }); });
+  document.getElementById('theme').addEventListener('click', function () {
+    var l = document.documentElement.getAttribute('data-theme') === 'light';
+    document.documentElement.setAttribute('data-theme', l ? 'dark' : 'light');
+    this.textContent = l ? 'Light' : 'Dark';
+    this.setAttribute('aria-pressed', String(!l));
+  });
+  render(true);
+})();
+</script>
+</body>
+</html>
