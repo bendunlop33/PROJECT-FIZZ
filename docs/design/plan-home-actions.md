@@ -217,9 +217,11 @@ Today A, top to bottom: header (day, date, chip, ✦, mic) → `THIS WEEK` tiles
 │ ⚠ 1 day behind · Lower B missed · Adjust today?  ✕ │   behind row (D-behind)
 │ UP NEXT                              │
 │ ┌──────────────────────────────────┐ │
-│ │ Upper B                    Edit  │ │   name 22 pt bold
-│ │ Overhead press          ~55 min  │ │   TL main lift · TR est. time
-│ │ 5 exercises          Main Gym ⌄  │ │   BL exercises · BR gym picker
+│ │ Upper B                    Edit  │ │
+│ │ Main lift        Overhead press  │ │
+│ │ Exercises                     5  │ │
+│ │ Est. time               ~55 min  │ │
+│ │ Gym                  Main Gym ⌄  │ │
 │ └──────────────────────────────────┘ │
 │ PLAN                                 │
 │ ✦ 3 changes · next week     Open ›  ✕│   row 1
@@ -241,9 +243,7 @@ Each row: a 52 pt rounded surface (`bg.surface`), icon, **one line** (title only
   - **`Review now` never appears on Today** (it is housekeeping, not a plan decision; it lives on Plan and Changes).
 - Today's order: Block done, Changes, Muscles, Deload coming, Stalled.
 - **No cap (Ben, 7 Dec).** Every row shows, on Plan and on Today. There is no `N more ›` row.
-- **Up next card: four corners (Ben, 7 Dec: "a bit smaller if we split the text into 4 corners rather than a list").** Header row: day name (22 pt bold, wraps to 2 lines, then truncates) with the `Deload` pill and `Edit` (outlined accent, 44 pt, labelled `Edit Upper B`) on the right. Under it a 2 x 2 grid, no labels: top-left the main lift (17 pt, primary, wraps to 2 lines); top-right `~55 min` (secondary, tabular, never wraps); bottom-left `5 exercises` (secondary); bottom-right the gym picker `Main Gym ⌄` (a 44 pt button, max 180 pt, truncates with an ellipsis; full name in its VoiceOver label "Gym, Main Gym. Change"). Rows 32 pt except the 44 pt gym button. About 150 pt tall. The words are values, not labels; the dropped labels ("Main lift", "Est. time") stay in VoiceOver. Values are targets (the plan), not results.
-  - **Long names, 400 and 360 px:** "Upper B: heavy press and pull day" wraps to 2 lines beside Edit; "Single-arm Dumbbell Romanian Deadlift" wraps to 2 lines in the left column (time stays on one line at the right); "Riverside Community Leisure Centre" truncates in the gym button. At 360 px the left column narrows to about 190 pt; same rules.
-  - **Dynamic Type large and above (AX sizes):** the grid collapses to one column in reading order (main lift, time, exercises, gym), left-aligned, so nothing truncates except the gym name; the card grows rather than clipping.
+- **Up next card: stacked list (Ben, 7 Dec).** Day name (22 pt bold) with the `Deload` pill and `Edit` (outlined accent button, 44 pt or more, 16 pt text, labelled `Edit Upper B` for VoiceOver) on the right; then label/value lines `Main lift`, `Exercises`, `Est. time`, `Gym ⌄` (28 pt min height, label secondary left, value right). Values are targets (the plan), not results.
   - Rows below it (0, 1 or 3 plan rows) do not change the card. With 0 rows nothing is drawn between the card and `RECENT`.
 - **Never while a workout is in progress** (Today shows Resume instead), with no plan, or while the plan is paused: none of the rows show.
 - **Deload week:** rows show as they apply; `Deload coming` is not a row (the `Deload` chip on the card carries it).
@@ -305,5 +305,5 @@ Each row: a 52 pt rounded surface (`bg.surface`), icon, **one line** (title only
 
 Decided (Ben, 7 Dec): `Biceps low` with `4 sets a week planned · aim 6–10`; the header card's link lines go neutral while a row repeats the fact; plan rows below the Up next card on Today; `Review now` reviews the same week as the app-open review (v1).
 
-Up next uses four corners, on the Today Up next card (Ben, 7 Dec); the list version is gone.
+The Today Up next card stays a stacked list (Ben, 7 Dec; four corners tried and dropped).
 
