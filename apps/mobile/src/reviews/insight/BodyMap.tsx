@@ -15,8 +15,9 @@ import { AppText } from '../../ui';
  * Gender follows Profile (`male` when unset). Not rendered or checked on a device from the build environment.
  */
 
-export const MAP_SIZE = { width: 168, height: 360 } as const;
-const SKIN = '#6A635D';
+export const MAP_SIZE = { width: 140, height: 300 } as const;
+/** The plain silhouette (head, hands, feet, joints): darker than `none` (untrained muscle, `#6A635D`) so the two read apart. */
+const SKIN = '#4B4641';
 const HAIR = '#3F3A36';
 const SEPARATION = 'rgba(20,18,16,.28)';
 

@@ -806,8 +806,7 @@ const PLAN_ROW_ICON: Readonly<Record<PlanActionRowView['key'], { name: Component
   block_done: { name: 'flag.fill', tone: 'accent' },
   changes: { name: 'sparkles', tone: 'accent' },
   muscles: { name: 'exclamationmark.triangle.fill', tone: 'status.warning' },
-  deload: { name: 'arrow.down', tone: 'text.secondary' },
-  stalled: { name: 'arrow.right', tone: 'status.warning' },
+  deload: { name: 'arrow.right', tone: 'status.warning' },
 };
 
 /** `Block done`: its own line above Up next (Ben, 7 Dec), opening the block review. */

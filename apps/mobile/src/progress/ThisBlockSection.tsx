@@ -51,6 +51,8 @@ export function Pill({ text, tone }: { text: string; tone: 'stalled' | 'up' | 'n
 
 /** (Ben, 7 Dec; progress-visuals §1) Fixed grid: name (flexible, wraps) | bars 40 | top set 60 | change 44 | status 10. */
 const COL = { bars: 40, top: 60, change: 44, status: 10, gap: 6 } as const;
+/** (Ben, 7 Dec) Decreases are red, the same `#E8857E` as `low` everywhere. */
+const LOW_RED = '#E8857E';
 const NUM = { fontSize: 15, lineHeight: 20 } as const;
 
 function ListHeader() {
@@ -89,7 +91,7 @@ function Row({ row, first, onPress }: { row: ThisBlockRow; first: boolean; onPre
       <AppText variant="callout" numeric accessible={false} style={{ ...NUM, width: COL.top, textAlign: 'right' }}>
         {row.top ?? ''}
       </AppText>
-      <AppText variant="callout" color={row.gain ? 'status.done' : 'text.secondary'} numeric accessible={false} style={{ ...NUM, width: COL.change, textAlign: 'right', fontWeight: '600' }}>
+      <AppText variant="callout" color={row.gain ? 'status.done' : 'text.secondary'} numeric accessible={false} style={{ ...NUM, width: COL.change, textAlign: 'right', fontWeight: '600', ...(row.down ? { color: LOW_RED } : {}) }}>
         {row.change ?? ''}
       </AppText>
       <View style={{ width: COL.status, alignItems: 'flex-end' }}>

@@ -197,7 +197,7 @@ function AllTheNumbers({ numbers, mode }: { numbers: NumbersView; mode: 'block' 
               <AppText variant="body" numeric accessible={false} style={{ ...NUM, width: 64, textAlign: 'right' }}>
                 {l.now}
               </AppText>
-              <AppText variant="body" color={l.gain ? 'status.done' : l.down ? 'status.warning' : 'text.secondary'} numeric accessible={false} style={{ ...NUM, width: 60, textAlign: 'right' }}>
+              <AppText variant="body" color={l.gain ? 'status.done' : 'text.secondary'} numeric accessible={false} style={{ ...NUM, width: 60, textAlign: 'right', ...(l.down ? { color: '#E8857E' } : {}) }}>
                 {l.change}
               </AppText>
             </View>

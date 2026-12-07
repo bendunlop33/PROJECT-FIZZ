@@ -13,37 +13,29 @@ describe('review findings (7 Dec)', () => {
       lifts: [lift({ id: 'sq', name: 'Back Squat', stalled: true, stalledFor: 3 }), lift({ id: 'bp', name: 'Bench Press', changePct: 6, e1rm: { start: 100, end: 106 } })],
       muscles: [muscle('Biceps', [4, 5, 5, 4, 5, 9]), muscle('Chest', [24, 25, 22, 23, 24, 21])],
     }));
-    expect(f.map((x) => x.kind)).toEqual(['lift_stalled', 'muscle_low', 'muscle_high']);
+    expect(f.map((x) => x.kind)).toEqual(['lift_stalled', 'muscle_low']);
     expect(f[1]?.fact).toBe('Low 5 of 6 weeks');
     expect(f[1]?.change?.text).toBe('+1 biceps sets');
   });
-  it('two stalled lifts become one deload finding and no stall rows', () => {
+  it('two stalled lifts stay two stall findings while the deload finding is off', () => {
     const f = reviewFindings(input({ lifts: [lift({ id: 'a', name: 'A', stalled: true, stalledFor: 3 }), lift({ id: 'b', name: 'B', stalled: true, stalledFor: 4 })] }));
-    expect(f.map((x) => x.kind)).toEqual(['deload']);
-    expect(f[0]?.change?.text).toBe('Deload week first');
+    expect(f.map((x) => x.kind)).toEqual(['lift_stalled', 'lift_stalled']);
   });
   it('pain-held and ceiling lifts never stall; deload weeks never count as low', () => {
     expect(reviewFindings(input({ lifts: [lift({ id: 'a', name: 'A', stalled: true, painHeld: true }), lift({ id: 'b', name: 'B', stalled: true, ceiling: true })] }))).toEqual([]);
     const m: InsightMuscle = { ...muscle('Biceps', [2, 2, 2]), weeks: wk([2, 2, 8], [0, 1]) };
     expect(reviewFindings(input({ muscles: [m] }))).toEqual([]);
   });
-  it('best gain needs 2.5% and 3 sessions; bodyweight reads reps', () => {
-    expect(reviewFindings(input({ lifts: [lift({ id: 'a', name: 'A', changePct: 2, sessions: 5 })] }))).toEqual([]);
-    expect(reviewFindings(input({ lifts: [lift({ id: 'a', name: 'A', changePct: 10, sessions: 2 })] }))).toEqual([]);
-    const f = reviewFindings(input({ lifts: [lift({ id: 'pu', name: 'Pull-up', bodyweight: true, changePct: 25, reps: { start: 8, end: 10 } })] }));
-    expect(f[0]?.fact).toBe('Up 2 reps');
+  it('good-news and attendance rules are off until Ben turns them on; a record shows', () => {
+    expect(reviewFindings(input({ lifts: [lift({ id: 'pu', name: 'Pull-up', bodyweight: true, changePct: 25, reps: { start: 8, end: 10 } })] }))).toEqual([]);
+    expect(reviewFindings(input({ missed: [4, 4, 4], plannedByWeekday: [0, 0, 0, 0, 4, 0, 0] }))).toEqual([]);
+    expect(reviewFindings(input({ lifts: [lift({ id: 'bp', name: 'Bench Press', record: '85 × 6' })] }))[0]?.kind).toBe('record');
   });
   it('weekly muscle-low needs 2 weeks running and waits for week end', () => {
     const m = muscle('Biceps', [4, 5]);
     expect(reviewFindings(input({ mode: 'week', muscles: [m], inProgress: true }))).toEqual([]);
     expect(reviewFindings(input({ mode: 'week', muscles: [muscle('Biceps', [8, 5])] }))).toEqual([]);
     expect(reviewFindings(input({ mode: 'week', muscles: [m] }))[0]?.fact).toBe('Low 2 weeks running');
-  });
-  it('attendance: weekday pattern, weekly only when this week missed it', () => {
-    const base = { missed: [4, 4, 4, 1], plannedByWeekday: [0, 4, 0, 0, 4, 0, 0] };
-    expect(reviewFindings(input(base))[0]?.name).toBe('Fridays');
-    expect(reviewFindings(input({ ...base, mode: 'week', missedThisWeek: [1] }))).toEqual([]);
-    expect(reviewFindings(input({ ...base, mode: 'week', missedThisWeek: [4] }))[0]?.kind).toBe('attendance');
   });
   it('low add is to the floor, 1 to 4', () => {
     expect(lowMuscleAdd({ range: { min: 6, max: 10 }, avg: 4 })).toBe(2);

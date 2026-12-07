@@ -7,7 +7,7 @@ import { PLAN_MUSCLE_GROUPS } from './muscle-sets';
  * that already carries Apply, Skip and Undo; nothing here writes. `Catch up` and `Review now` never reach Today.
  */
 
-export type PlanActionKind = 'block_done' | 'changes' | 'muscles' | 'deload' | 'stalled';
+export type PlanActionKind = 'block_done' | 'changes' | 'muscles' | 'deload';
 
 /** Where a row's primary action goes; the screen maps these to its navigation (the domain knows no routes). */
 export type PlanActionTarget = 'block_review' | 'changes' | 'muscles' | 'plan' | 'block_progress';
@@ -36,6 +36,7 @@ export const PLAN_ACTIONS_COPY = {
   head: 'Plan',
   blockDone: 'Block done',
   startNext: 'Start next block',
+  review: 'Review',
   open: 'Open',
   rebalance: 'Rebalance',
   view: 'View',
@@ -49,6 +50,7 @@ export const PLAN_ACTIONS_COPY = {
   starts: 'Starts',
   showWeek: (week: number) => `Show week ${String(week)}`,
   openBlock: 'Open block',
+  openPlan: 'Open plan',
   planned: (sets: number) => `${String(sets)} ${sets === 1 ? 'set' : 'sets'} a week planned`,
 } as const;
 
@@ -60,9 +62,7 @@ export interface PlanActionsInput {
   changes: { count: number; text: string; key: string } | null;
   /** The typical week's flags (below, above) and the plan's own key. Null: no goal or plan. */
   muscles: { flags: readonly Pick<MuscleFlag, 'group' | 'direct' | 'range' | 'status'>[]; key: string; canRebalance: boolean } | null;
-  /** The block's next week when it is a deload and this one is not; `date` is the display text (`Mon 14 Dec`). */
-  deload: { week: number; date: string; planId: string } | null;
-  /** Stalled main lifts in the current block, with the key of the set. */
+  /** Stalled main lifts in the current block (two or more raise the one deload row). */
   stalled: { names: readonly string[] } | null;
   /** Dismissals: kind -> the key it was dismissed at. */
   dismissed: Readonly<Record<string, string>>;
@@ -84,7 +84,7 @@ export function planActionsView(input: PlanActionsInput): PlanActionRow[] {
   const rows: PlanActionRow[] = [];
 
   if (input.blockDone) {
-    rows.push({ key: 'block_done', title: PLAN_ACTIONS_COPY.blockDone, verb: PLAN_ACTIONS_COPY.startNext, target: 'block_review', dismissKey: 'block', sheet: null, accessibilityLabel: `${PLAN_ACTIONS_COPY.blockDone}. Opens the block review` });
+    rows.push({ key: 'block_done', title: PLAN_ACTIONS_COPY.blockDone, verb: PLAN_ACTIONS_COPY.review, target: 'block_review', dismissKey: 'block', sheet: null, accessibilityLabel: `${PLAN_ACTIONS_COPY.blockDone}. Opens the block review` });
   }
 
   if (input.changes !== null && input.changes.count > 0) {
@@ -100,16 +100,11 @@ export function planActionsView(input: PlanActionsInput): PlanActionRow[] {
     rows.push({ key: 'muscles', title, verb, target: 'muscles', dismissKey: m.key, sheet: sheetOf(title, lines, verb), accessibilityLabel: `${title}. ${verb}` });
   }
 
-  if (input.deload !== null) {
-    const d = input.deload;
-    const t = PLAN_ACTIONS_COPY.deload(d.week);
-    rows.push({ key: 'deload', title: t, verb: PLAN_ACTIONS_COPY.view, target: 'plan', dismissKey: `${d.planId}:${String(d.week)}`, sheet: sheetOf(t, [{ label: PLAN_ACTIONS_COPY.lighter, value: '' }, { label: PLAN_ACTIONS_COPY.starts, value: d.date }], PLAN_ACTIONS_COPY.showWeek(d.week)), accessibilityLabel: `${t}. ${PLAN_ACTIONS_COPY.view}` });
-  }
-
-  if (input.stalled !== null && input.stalled.names.length > 0) {
+  // (Ben, 7 Dec) Stalled and Deload-coming live on the Plan page; Today shows one row only when two or more lifts stalled.
+  if (input.stalled !== null && input.stalled.names.length >= 2) {
     const names = [...input.stalled.names];
     const t = PLAN_ACTIONS_COPY.stalled(names.length);
-    rows.push({ key: 'stalled', title: t, verb: PLAN_ACTIONS_COPY.view, target: 'block_progress', dismissKey: [...names].sort().join('|'), sheet: sheetOf(t, names.map((n) => ({ label: n, value: '' })), PLAN_ACTIONS_COPY.openBlock), accessibilityLabel: `${t}. ${PLAN_ACTIONS_COPY.view}` });
+    rows.push({ key: 'deload', title: t, verb: PLAN_ACTIONS_COPY.view, target: 'plan', dismissKey: [...names].sort().join('|'), sheet: sheetOf(t, names.map((n) => ({ label: n, value: '' })), PLAN_ACTIONS_COPY.openPlan), accessibilityLabel: `${t}. ${PLAN_ACTIONS_COPY.view}` });
   }
 
   return rows.filter((r) => input.dismissed[r.key] !== r.dismissKey);

@@ -114,6 +114,9 @@ export interface Finding {
   why: string;
 }
 
+/** Findings the reviews show now. */
+export const SHIPPED_FINDINGS: ReadonlySet<FindingKind> = new Set<FindingKind>(['lift_stalled', 'muscle_low', 'record']);
+
 const WEEKDAY = ['Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays', 'Sundays'] as const;
 const names = (xs: readonly string[]): string => (xs.length <= 2 ? xs.join(', ') : `${xs.slice(0, 2).join(', ')} +${String(xs.length - 2)}`);
 
@@ -167,7 +170,7 @@ export function reviewFindings(input: InsightInput): Finding[] {
   const stalled = input.lifts.filter((l) => l.stalled && !l.painHeld && !l.ceiling);
 
   // 1. Deload signal (ST3): two or more lifts stalled replaces their stall findings.
-  if (stalled.length >= STALL_RULES.deloadAfterStalls) {
+  if (stalled.length >= STALL_RULES.deloadAfterStalls && SHIPPED_FINDINGS.has('deload')) {
     for (const l of stalled) used.add(l.id);
     all.push({
       kind: 'deload', rank: 1, tone: 'stalled', name: `${String(stalled.length)} lifts`, fact: 'Stalled', accessibilityLabel: `${String(stalled.length)} lifts stalled. Show evidence.`, liftIds: stalled.map((l) => l.id), groups: [], magnitude: stalled.length,
@@ -241,7 +244,12 @@ export function reviewFindings(input: InsightInput): Finding[] {
     }
   }
 
-  return all.sort((a, b) => a.rank - b.rank || b.magnitude - a.magnitude).slice(0, 3);
+  // (Ben, 7 Dec) Only the stalled, low-muscle and record findings ship at first; the other rules stay written and tested
+  // behind this list until Ben turns them on.
+  return all
+    .filter((f) => SHIPPED_FINDINGS.has(f.kind))
+    .sort((a, b) => a.rank - b.rank || b.magnitude - a.magnitude)
+    .slice(0, 3);
 }
 
 export interface VerdictCounts {

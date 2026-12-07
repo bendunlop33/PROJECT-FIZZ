@@ -1,4 +1,4 @@
-import { LIBRARY_CHANGES_COPY, localDateText, planActionsView, type PlanActionRow, type ThisBlockView } from '@fizz/domain';
+import { LIBRARY_CHANGES_COPY, planActionsView, type PlanActionRow, type ThisBlockView } from '@fizz/domain';
 
 import type { LibraryChangesData } from '../library/library-changes-service';
 import type { PlanMusclesService } from './plan-muscles-service';
@@ -33,7 +33,6 @@ export function createPlanActionsService(deps: PlanActionsDeps) {
         blockDone: input.blockDone,
         changes: changes === null || changes.view.count === 0 ? null : { count: changes.view.count, text: changes.view.rowText ?? LIBRARY_CHANGES_COPY.row(changes.view.count), key: `${changes.view.reviewId ?? 'none'}:${String(changes.view.count)}:${[...changes.view.tweaks, ...changes.view.offers].map((r) => JSON.stringify(r.ref)).join(',')}` },
         muscles: muscles === null ? null : { flags: muscles.flags, key: muscles.key, canRebalance: muscles.canRebalance },
-        deload: muscles === null || muscles.deload === null ? null : { week: muscles.deload.week, date: localDateText(muscles.deload.mondayLocalDate), planId: muscles.planId },
         stalled: stalledNames.length === 0 ? null : { names: stalledNames },
         dismissed: input.dismissed,
       });
