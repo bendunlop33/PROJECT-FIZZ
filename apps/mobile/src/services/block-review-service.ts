@@ -20,6 +20,10 @@ import {
   type NextBlockRow,
   type PlannedTop,
   type TrainingBlock,
+  reviewInsight,
+  volumeGoalOfFocus,
+  type ReviewInsightView,
+  type VolumeGoal,
 } from '@fizz/domain';
 import type { Store } from '@fizz/persistence';
 import type { BlockReviewState, BlockSummary, Exercise, TrainingReview, UserProfile, ZonedTimestamp } from '@fizz/schemas';
@@ -73,6 +77,8 @@ export interface BlockRecap {
   /** The block is the plan in use and over: `Start next block` and the proposal belong here. */
   waiting: boolean;
   facts: BlockReviewFacts;
+  /** (7 Dec) The insight-first view, from the facts. */
+  insight: ReviewInsightView;
   feel: BlockFeel | null;
   /** The finished block's last plan: what `Start next block` opens the builder from. */
   planId: string;
@@ -182,8 +188,13 @@ export function createBlockReviewService(deps: BlockReviewDeps) {
       targets.set(id, { hit: judged.filter((x) => x.verdict !== 'short').length, of: judged.length });
     }
     const feels = new Map(workouts.flatMap((w) => (w.session.feel?.value == null ? [] : [[w.session.id, w.session.feel.value] as const])));
+    // The goal the set ranges read: the training profile's, else the block's own focus; none: no ranges (never invented).
+    const training = await repos().trainingProfiles.get(p.id).catch(() => null);
+    const lastPlan = [...(await Promise.all(block.planIds.map((id) => repos().planDrafts.get(id).catch(() => null))))].reverse().find((x) => x !== null) ?? null;
+    const focus = lastPlan === null ? null : (lastPlan.versions.find((v) => v.n === lastPlan.currentVersion) ?? lastPlan.versions.find((v) => v.n === lastPlan.applied?.versionN))?.builder?.answers.focus ?? null;
+    const goal: VolumeGoal | null = training?.goal ?? (focus === null ? null : volumeGoalOfFocus(focus));
     const catalogue = new Map(deps.catalogueExercises().map((e) => [e.id, e] as const));
-    const facts = blockReviewFacts({ block, sessions: r.sessions, nameOf: r.nameOf, tz: p.timezone, planned: await plannedTops(p.id, block), targets, workoutFeels: feels, infoOf: (id) => catalogue.get(id) ?? null });
+    const facts = blockReviewFacts({ block, sessions: r.sessions, nameOf: r.nameOf, tz: p.timezone, planned: await plannedTops(p.id, block), targets, workoutFeels: feels, infoOf: (id) => catalogue.get(id) ?? null, goal });
     const review = await stateOf(p.id, block, p.timezone);
     const state: BlockReviewState = review?.blockReview ?? {};
     const waiting = block.current && block.week.done;
@@ -201,7 +212,7 @@ export function createBlockReviewService(deps: BlockReviewDeps) {
       next = { ...next, text: BLOCK_REVIEW_COPY.skipped };
     }
     const planId = block.planIds[block.planIds.length - 1] ?? block.key;
-    return { ok: true, block, p, review, recap: { blockKey: block.key, waiting, facts, feel: state.feel ?? null, planId, next } };
+    return { ok: true, block, p, review, recap: { blockKey: block.key, waiting, facts, insight: reviewInsight(facts.insight, { endedAtWeek: facts.partial ? facts.weeksDone : null }), feel: state.feel ?? null, planId, next } };
   }
 
   /** One versioned write of the block's review row: create it (version 1) or update it at the version read (rule 5). */

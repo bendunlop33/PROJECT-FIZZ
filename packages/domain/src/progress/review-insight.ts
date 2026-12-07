@@ -30,6 +30,8 @@ export interface InsightLift {
   stalled: boolean;
   /** Trained weeks in a row with no new best (block) or comparable sessions (weekly). */
   stalledFor: number | null;
+  /** What `stalledFor` counts: block weeks (default) or the weekly review's sessions. */
+  stalledUnit?: 'week' | 'session';
   painHeld: boolean;
   /** Held at a machine max or rep cap: never stalled. */
   ceiling: boolean;
@@ -178,7 +180,8 @@ export function reviewFindings(input: InsightInput): Finding[] {
   for (const l of [...stalled].sort((a, b) => (b.stalledFor ?? 0) - (a.stalledFor ?? 0))) {
     if (used.has(l.id)) continue;
     used.add(l.id);
-    const fact = l.stalledFor === null ? 'Stalled' : `Stalled ${String(l.stalledFor)} ${l.stalledFor === 1 ? 'week' : 'weeks'}`;
+    const unit = l.stalledUnit ?? 'week';
+    const fact = l.stalledFor === null ? 'Stalled' : `Stalled ${String(l.stalledFor)} ${unit}${l.stalledFor === 1 ? '' : 's'}`;
     all.push({ kind: 'lift_stalled', rank: 2, tone: 'stalled', name: l.name, fact, accessibilityLabel: `${l.name} ${fact.toLowerCase()}. Show evidence.`, liftIds: [l.id], groups: [], magnitude: l.stalledFor ?? 0, change: null, why: 'No new best for three trained weeks and three sessions.' });
   }
 

@@ -10,7 +10,8 @@ import {
   type TrainingBlock,
 } from './block-history';
 import { BLOCK_LIFT_COPY, type BlockBestSet } from './block-lifts';
-import { addMuscleSets, directRange, muscleStatus, PLAN_MUSCLE_GROUPS, volumeGoalOfFocus, type MuscleCreditInfo, type MuscleSetTotals } from './muscle-sets';
+import { addMuscleSets, directMuscleGroup, directRange, muscleStatus, PLAN_MUSCLE_GROUPS, volumeGoalOfFocus, type MuscleCreditInfo, type MuscleSetTotals, type VolumeGoal } from './muscle-sets';
+import type { InsightInput, InsightLift, InsightMuscle } from './review-insight';
 
 /**
  * (Ben, 7 Dec; docs/design/training-blocks.md §2.5 and §3.3, stage 1: no AI) The end-of-block recap's facts. Pure.
@@ -77,6 +78,8 @@ export interface BlockReviewInput {
   /** Per-workout `How did it feel?` answers of the block's workouts, by session. */
   workoutFeels?: ReadonlyMap<string, 'easy' | 'good' | 'hard'>;
   infoOf?: (exerciseId: string) => MuscleCreditInfo | null;
+  /** The training goal the weekly set ranges are read for; absent: no ranges (no map colours, no muscle findings). */
+  goal?: VolumeGoal | null;
 }
 
 export type LiftMark = 'on' | 'below' | null;
@@ -128,6 +131,8 @@ export interface BlockReviewFacts {
   /** `Easy 2 · Good 9 · Hard 3`; null: no workout answered. */
   workoutFeel: { easy: number; good: number; hard: number; text: string } | null;
   muscles: BlockReviewMuscle[];
+  /** (7 Dec) What the insight-first review reads: lifts, per-week muscle sets, counts. Pure data for `reviewInsight`. */
+  insight: InsightInput;
 }
 
 const oneDecimal = (n: number): number => Math.round(n * 10) / 10;
@@ -151,6 +156,7 @@ export function blockReviewFacts(input: BlockReviewInput): BlockReviewFacts {
   const partial = !b.current && !b.week.done ? true : weeksOf !== null && weeksDone < weeksOf && !b.current;
   const aim = b.answers === null ? null : b.answers.sessions * b.answers.weeks;
 
+  const insightLifts: InsightLift[] = [];
   const lifts = b.mainLiftIds.map((id): BlockReviewLift => {
     const l = liftInBlock(b, id, sessions, nameOf);
     const planned = input.planned?.get(id) ?? null;
@@ -166,6 +172,7 @@ export function blockReviewFacts(input: BlockReviewInput): BlockReviewFacts {
     const targets = t === undefined || t.of === 0 ? null : `${String(t.hit)} of ${String(t.of)}`;
     const e1rm = first !== null && end !== null && first.kind === 'load' && first.e1rm !== null && end.e1rm !== null ? `${formatNumber(Math.round(first.e1rm))} → ${formatNumber(Math.round(end.e1rm))} ${BLOCK_REVIEW_COPY.est}` : null;
     const tail = end === null ? '' : end.kind === 'load' ? ` ${end.unit}${end.convention === 'per_hand' ? ` ${BLOCK_LIFT_COPY.ea}` : ''}` : '';
+    insightLifts.push(insightLiftOf(id, l.name, l.progress, end));
     const line = [l.name, plan === null ? null : `${BLOCK_REVIEW_COPY.plan} ${plan}`, done === null ? '—' : `done ${done}${tail}`].filter((x): x is string => x !== null).join(' · ');
     return { exerciseId: id, name: l.name, stalled: l.progress.status === 'stalled', plannedSet: planned, doneSet: end === null ? null : { value: end.value, unit: end.unit, reps: end.reps }, e1rmValues: first !== null && end !== null && first.kind === 'load' && first.e1rm !== null && end.e1rm !== null ? { start: Math.round(first.e1rm), end: Math.round(end.e1rm) } : null, plan, done, mark, targets, e1rm, endLoad: end !== null && end.kind === 'load' ? { value: end.value, unit: end.unit } : null, line };
   });
@@ -199,6 +206,7 @@ export function blockReviewFacts(input: BlockReviewInput): BlockReviewFacts {
     targetsLine: of === 0 ? null : BLOCK_REVIEW_COPY.targets(hit, of),
     workoutFeel: answered === 0 ? null : { ...counts, text: [`Easy ${String(counts.easy)}`, `Good ${String(counts.good)}`, `Hard ${String(counts.hard)}`].join(' · ') },
     muscles,
+    insight: blockInsightInput({ b, slots, sessions, input, lifts: insightLifts, weeksDone, weeksOf, aim }),
   };
 }
 
@@ -301,4 +309,72 @@ export function blockSummaryOf(facts: BlockReviewFacts, c: BlockSummaryContext):
  */
 export function recentBlockSummaries(all: readonly BlockSummary[], n = 3): BlockSummary[] {
   return [...all].sort((a, b) => b.n - a.n || (a.takenAtUtc < b.takenAtUtc ? 1 : -1)).slice(0, Math.max(0, n));
+}
+
+// ---------------------------------------------------------------------------
+// The insight-first review's input (7 Dec)
+
+function insightLiftOf(id: string, name: string, p: ReturnType<typeof liftInBlock>['progress'], end: BlockBestSet | null): InsightLift {
+  const first = p.first;
+  const bodyweight = (end ?? first)?.kind === 'bodyweight_plus';
+  const e1rm = first !== null && end !== null && first.kind === 'load' && first.e1rm !== null && end.e1rm !== null ? { start: Math.round(first.e1rm), end: Math.round(end.e1rm) } : null;
+  const reps = bodyweight && first !== null && end !== null ? { start: first.reps, end: end.reps } : null;
+  const changePct = e1rm !== null && e1rm.start > 0 ? ((e1rm.end - e1rm.start) / e1rm.start) * 100 : reps !== null && reps.start > 0 ? ((reps.end - reps.start) / reps.start) * 100 : null;
+  const trained = p.weeks.filter((w) => w.week > 0 && !w.deload && w.best !== null);
+  return {
+    id,
+    name,
+    bodyweight,
+    stalled: p.status === 'stalled',
+    stalledFor: p.status === 'stalled' ? p.noGainRun : null,
+    painHeld: p.weeks.some((w) => w.skip === true && w.state === 'stalled'),
+    ceiling: p.weeks.some((w) => w.ceiling === true && w.state === 'stalled'),
+    e1rm,
+    reps,
+    sessions: trained.reduce((n, w) => n + (w.sessions ?? 1), 0),
+    previous: first === null ? null : reviewSetText(first.value, first.reps, first.kind),
+    now: end === null ? null : reviewSetText(end.value, end.reps, end.kind),
+    changePct,
+    record: null,
+    series: trained.map((w) => ({ label: `W${String(w.week)}`, text: w.best === null ? '' : reviewSetText(w.best.value, w.best.reps, w.best.kind) })),
+    unit: end?.unit ?? first?.unit ?? 'kg',
+  };
+}
+
+function blockInsightInput(a: { b: TrainingBlock; slots: ReturnType<typeof blockWeekSlots>; sessions: readonly BlockSession[]; input: BlockReviewInput; lifts: InsightLift[]; weeksDone: number; weeksOf: number | null; aim: number | null }): InsightInput {
+  const { b, slots, sessions, input } = a;
+  const byWeek = blockSessionsByWeek(b, slots, sessions);
+  const reached = slots.filter((s) => s.week > 0 && s.reached && (byWeek.get(s.week)?.length ?? 0) > 0);
+  const goal = input.goal ?? null;
+  const muscles: InsightMuscle[] = [];
+  if (input.infoOf !== undefined && goal !== null) {
+    const infoOf = input.infoOf;
+    for (const g of PLAN_MUSCLE_GROUPS) {
+      const weeks = reached.map((w) => {
+        let sets = 0;
+        for (const s of byWeek.get(w.week) ?? []) for (const e of s.exercises) if (directMuscleGroup(infoOf(e.exerciseId)) === g) sets += e.sets.filter((x) => x.setType !== 'warmup' && x.reps !== null && x.reps > 0).length;
+        return { label: `W${String(w.week)}`, sets, deload: w.deload };
+      });
+      const contrib = new Map<string, number>();
+      for (const w of reached.filter((x) => !x.deload)) for (const s of byWeek.get(w.week) ?? []) for (const e of s.exercises) if (directMuscleGroup(infoOf(e.exerciseId)) === g) contrib.set(e.exerciseName, (contrib.get(e.exerciseName) ?? 0) + e.sets.filter((x) => x.setType !== 'warmup' && x.reps !== null && x.reps > 0).length);
+      const counted = weeks.filter((w) => !w.deload);
+      const avg = counted.length === 0 ? null : oneDecimal(counted.reduce((n, w) => n + w.sets, 0) / counted.length);
+      const range = directRange(goal, { priority: false, assisted: 0 });
+      const n = Math.max(1, counted.length);
+      muscles.push({ group: g, weeks, range: range === null ? null : { min: range.min, max: range.max }, avg, contributors: [...contrib].map(([name, sets]) => ({ name, sets: oneDecimal(sets / n) })).sort((x, y) => y.sets - x.sets) });
+    }
+  }
+  return {
+    mode: 'block',
+    inProgress: false,
+    weeksCounted: reached.filter((w) => !w.deload).length,
+    weeksLabel: a.weeksOf !== null && a.weeksDone < a.weeksOf ? `${String(a.weeksDone)} of ${String(a.weeksOf)} weeks` : null,
+    lifts: a.lifts,
+    muscles,
+    sessions: { done: b.sessionsDone, planned: a.aim },
+    missed: [],
+    missedThisWeek: [],
+    plannedByWeekday: [],
+    hasWorkouts: b.sessionsDone > 0,
+  };
 }

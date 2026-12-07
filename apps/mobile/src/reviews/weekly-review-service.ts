@@ -114,6 +114,9 @@ import {
   type WeeklyReviewInput,
   type HistoryWorkout,
   type HealthDailyValue,
+  reviewInsight,
+  weeklyInsightInput,
+  type ReviewInsightView,
 } from '@fizz/domain';
 import { timeSlicer, type Store } from '@fizz/persistence';
 
@@ -177,6 +180,8 @@ export interface ProgressData {
 export interface ReviewDetail {
   card: ReviewCardView;
   changes: CoachChangesView | null;
+  /** (7 Dec) The insight-first view: verdict, findings, map, numbers. Local facts only; the coach's verdict lands in the same slot later. */
+  insight: ReviewInsightView | null;
 }
 
 export type ProposalOutcome = { ok: true; line: string; proposal: ReviewProposalView } | { ok: false; reason: 'out_of_date' | 'pain' | 'changed_since' | 'missing' | 'failed'; message: string };
@@ -896,7 +901,14 @@ export function createWeeklyReviewService(deps: WeeklyReviewServiceDeps) {
       const pool = await exercisePool();
       const d = weekDataOfReview(r, (id) => pool.get(id)?.name ?? 'Exercise');
       if (d === null) return null;
-      return { card: reviewCardView(r, d, today, 99), changes: coachChangesView(r, today, { current: mondayOf(r) === weeklyReviewWeek(toMs(deps.now().utc), owner.timezone) }) };
+      const all = await repos()
+        .reviews.listCurrent(owner.id, 'weekly', HISTORY_LIMIT + 1)
+        .catch(() => [] as TrainingReview[]);
+      const monday = mondayOf(r);
+      const before = all.filter((x) => mondayOf(x) !== '' && mondayOf(x) < monday).sort((a, b) => (mondayOf(a) < mondayOf(b) ? 1 : -1));
+      const weekEnded = today > addDays(monday, 6);
+      const insight = reviewInsight(weeklyInsightInput({ facts: r.facts, previous: before.slice(0, 3).map((x) => x.facts), nameOf: (id) => pool.get(id)?.name ?? 'Exercise', weekEnded }), { endedAtWeek: null });
+      return { card: reviewCardView(r, d, today, 99), changes: coachChangesView(r, today, { current: mondayOf(r) === weeklyReviewWeek(toMs(deps.now().utc), owner.timezone) }), insight };
     },
 
     /**

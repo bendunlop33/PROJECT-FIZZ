@@ -29,3 +29,4 @@ export * from './plan-muscles';
 export * from './health-sessions';
 export * from './plan-actions';
 export * from './review-insight';
+export * from './weekly-insight';
