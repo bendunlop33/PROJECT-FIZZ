@@ -1876,7 +1876,149 @@ Ranked by value to a single lifter who also runs, wears a Garmin, wants fast log
 8. **Build order step 7:** replace "HealthKit/Watch later" with "HealthKit (done, capability-flagged); a wrist route only if a free route for Ben's Garmin is proven". Ben doesn't wear an Apple Watch.
 9. **CLAUDE.md and brief wording on Health** (flagged, not changed): CLAUDE.md's stack line already treats HealthKit as a runtime capability flag. The patched-SideStore dependency (ADR 0036) should be stated where distribution is described, because every SideStore update needs a rebuild to keep Health working.
 
+## Pass 6 (7 Dec 2026): wide sweep, what reviewers praise and what they leave over
+
+Requested by Ben (7 Dec): roughly the top 50 gym logging, workout-notes and training-planning apps, and what reviewers call helpful, loved or missing. This pass extends passes 1-5; it does not repeat their per-app sections.
+
+### 6.1 App list, positioning and how deeply reviews were read
+
+Depth codes (be strict about these):
+- **R7** = the 50 most recent US App Store reviews read on 7 Dec 2026, through the iTunes review feed (e.g. [Strong](https://itunes.apple.com/us/rss/customerreviews/page=1/id=464254577/sortby=mostrecent/json)). The fetch tool summarised each page, so quotes below are as that tool returned them and were not checked against the raw feed. One page is a recency sample, not a survey, and it over-weights whatever the latest update broke.
+- **RE** = review samples read in passes 1-5 (App Store, Trustpilot, forums, GitHub). Sample sizes are small; see each per-app section.
+- **V** = vendor page, listing, changelog or help only. **No user reviews were read.**
+
+| Category | App | One-line positioning | Depth |
+|---|---|---|---|
+| Strength loggers | Hevy | Free, social, polished logger; ChatGPT app writes plans in | R7, RE (100 reviews, pass 4) |
+| | Strong | Minimalist logger; paid tier; Watch app | R7, RE |
+| | FitNotes (Android) | Free, no-frills log; probably Ben's source | V |
+| | FitNotes 2 (iOS) | Unofficial iOS take on FitNotes; one-off prices | R7, RE |
+| | JEFIT | Huge library, plans, ads and upsells | R7, RE |
+| | Boostcamp | Free coach-made programmes, paid auto progression | R7, RE |
+| | StrongLifts | 5x5 logger with auto progression; subscription needed | R7, RE |
+| | StrengthLog | Swedish logger with free guides | V |
+| | Lyfta | Logger with video library | V |
+| | Liftosaur | Scriptable programs (Liftoscript), lifetime option | R7, RE |
+| | Liftin' | Clean iOS logger, auto progression, privacy-first | R7, RE |
+| | Alpha Progression | Hypertrophy planner with set-by-set targets | R7, RE |
+| | MacroFactor Workouts | Rule-based progression, multi-range stacks | R7, RE |
+| AI and adaptive coaches | Fitbod | Auto-generated workouts from equipment and recovery | R7, RE |
+| | Gravl | Adaptive plans with explained weights and gym 1RMs | RE |
+| | SensAI | In-app LLM coach that edits the plan | R7, RE |
+| | Arvo | Chat coach that edits and logs; plates per gym | RE (2 GB ratings only) |
+| | GymStreak | AI-planned workouts, nutrition, steps | R7 |
+| | Fitness AI | AI planner, many price items | V |
+| | JuggernautAI | Powerlifting programming with check-ins | R7, RE |
+| | RP Hypertrophy | Volume-landmark programming | RE (Trustpilot) |
+| | Dr. Muscle | Daily-undulating AI progression | RE (billing) |
+| | LiftTrack / Max | Logger with chat approval cards | RE |
+| | Planfit, MyLiftingCoach, RepTalk, Copper, Ray, Amrap, Motra | Voice, on-device or auto-capture newcomers | RE for Planfit, Ray, Amrap; V for the rest |
+| Coaching services | Caliber, Trainwell, Ladder, Future | Human coaches with an app | RE for Caliber and Future; V for the rest |
+| Hybrid and endurance | Runna, Strava, TrainingPeaks, Athletica, HYBRD, ROXFIT, Repz, HYBRID (HPM) | Running, cycling and hybrid planning | RE for Runna; V for the rest |
+| Platforms | WHOOP, Garmin Connect+, Oura Advisor, Google Health Coach, Samsung Health, Apple Workout Buddy | Wearable ecosystems with coaching layers | RE for WHOOP, Garmin and Workout Buddy; V for the rest |
+| Guides and hardware | Muscle & Motion, MuscleWiki, Nike Training Club, Gymshark Training, Tempo, Tonal | Exercise media, free classes, hardware | V (Gymshark RE) |
+| Newer health-first | Bevel, Athlytic, Gentler Streak | Recovery and readiness | RE (pass 5) |
+| Baseline | ChatGPT used directly | Ben's current alternative | V |
+
+**Honest tally:** 14 apps read at R7 depth this pass (Strong, Fitbod, JEFIT, Boostcamp, FitNotes 2, Hevy, StrongLifts, SensAI, Alpha, MacroFactor, Liftosaur, Liftin', GymStreak, JuggernautAI). About 17 more have earlier review samples. The other 24 or so are vendor-page knowledge only. **Not done:** Play Store ratings, App Store chart rankings, and any Reddit thread (see 6.6). Web search surfaced mainly vendor-written "best app" blogs, which I did not use as user evidence. Where a rating is quoted it is from the existing UK/US tables above.
+
+### 6.2 What reviewers repeatedly call helpful, ranked
+
+Counts are my approximate tallies of the R7 pages (about 700 reviews), by theme, plus older notes. [Inference] Treat them as ±20%. Ranked by how often and how strongly the praise appears.
+
+| Rank | Feature or behaviour | How strong | Evidence (R7 feeds read 7 Dec unless noted) | GymSmarter |
+|---|---|---|---|---|
+| 1 | **Simple, fast, uncluttered logging** ("just a place to log") | Most frequent, about 60 reviews; the main reason people stay with a free app | Strong: "I just want a place to log my workouts and this is exactly what this app is"; "Simple key strokes so you're not messing with it mid workout" ([Strong](https://itunes.apple.com/us/rss/customerreviews/page=1/id=464254577/sortby=mostrecent/json)). FitNotes 2: "No extra stuff, just tracks what you're doing" ([feed](https://itunes.apple.com/us/rss/customerreviews/page=1/id=1538896016/sortby=mostrecent/json)). Liftin': "simple with no social nonsense or ads" ([feed](https://itunes.apple.com/us/rss/customerreviews/page=1/id=1445041669/sortby=mostrecent/json)). Hevy: "Clean, simple and free" ([feed](https://itunes.apple.com/us/rss/customerreviews/page=1/id=1458862350/sortby=mostrecent/json)) | **Has** (one-tap Log, prefilled values, minimal-copy rule). Speed is unmeasured on the phone (pass 5 #1) |
+| 2 | **Free or fairly priced; one-off or lifetime options** | About 35 reviews | Hevy: "the free version is incredible". FitNotes 2: "Well worth the lifetime price". Liftosaur: "one of the few apps that includes a lifetime purchase model" ([feed](https://itunes.apple.com/us/rss/customerreviews/page=1/id=1661880849/sortby=mostrecent/json)). Boostcamp: "with the rest timer now available for free users this app is absolutely perfect" ([feed](https://itunes.apple.com/us/rss/customerreviews/page=1/id=1529354455/sortby=mostrecent/json)) | **Not applicable** by scope (no billing, CLAUDE.md). Confirms rule 1: logging must never be gated |
+| 3 | **Automatic progression that "takes the guesswork out"** | About 35 reviews; the strongest praise for paid apps | Alpha: "this app makes progressive overload so easy!" ([feed](https://itunes.apple.com/us/rss/customerreviews/page=1/id=1462277793/sortby=mostrecent/json)). MacroFactor: "recommended rep/weight targets have been pretty spot on relative to my RPE" ([feed](https://itunes.apple.com/us/rss/customerreviews/page=1/id=6737156524/sortby=mostrecent/json)). Boostcamp: "Auto progression has been a game changer". Liftin': "Automatic progression makes it dead simple to follow a program" | **Has** (built-in rules, coach-led small adjustments, `Why?`). Unproven over weeks of real use |
+| 4 | **Customisation and scriptable programmes** | About 25 reviews, concentrated in Liftosaur, Liftin', Boostcamp | Liftosaur: "Liftoscript is game changer"; Liftin': "easy to customize workouts, including supersets and warm up sets" | **Partly.** Routines, plan builder, supersets and warm-up planner are built or designed; scripting is deliberately not copied (the coach is the flexible part) |
+| 5 | **Last time's numbers, records and streaks on screen** | About 15 reviews | Alpha: "I love how it shows the details (weight, reps, etc.) from the last time". Hevy and Boostcamp: streaks and records "keep me consistent". FitNotes 2: "love the historical data" | **Has** last time (tap to copy). PB-on-set and streak-style cues were proposals in pass 4 (not rechecked) |
+| 6 | **Exercise videos or animations that show form and muscles** | About 12 reviews | Fitbod: "No bs, straight to your workout and explains how to do it". MacroFactor: "shows exactly which muscles I'm training". Alpha: "Videos ensure your form is correct and safe". Fitbod asks for downloadable videos for offline use | **Partly.** 10 of 237 guides animated, bundled offline (pass 5 #5) |
+| 7 | **Swap an exercise when a machine is taken, with equipment-aware suggestions** | About 8 reviews, always warm | Fitbod: "can replace a set if someone else is on the equipment I need". MacroFactor: "easy workout swaps for when a machine is taken". Boostcamp: "Love the new auto recommendation for similar exercises when swapping" | **Has** (mid-workout swap with Undo, ranked substitutions, gym-aware) |
+| 8 | **Injury-aware changes** | Few reviews (about 3) but the warmest wording | Fitbod: "modify your workouts when carrying an injury is a game changer for me" ([feed](https://itunes.apple.com/us/rss/customerreviews/page=1/id=1041517543/sortby=mostrecent/json)). JuggernautAI: "Love the app and how it asks about if different muscles are tired or injured" ([feed](https://itunes.apple.com/us/rss/customerreviews/page=1/id=1515756471/sortby=mostrecent/json)). Counter-case: "Why does it ask you if you are rehabing an injury... if the app prescribes you to squat every session anyway?" | **Has** the hold (rule 9, `May hurt`, `Still hurts?`). Offering a substitute after a pain flag is a gap to check (P7) |
+| 9 | **Chat or ChatGPT access to your workout data** | Few reviews, but unprompted | Hevy: "I created all my workouts from ChatGPT directly"; "Great UI and integration within Chat GPT". Strong: "Needs an api or ChatGPT interface and it would be the perfect app!" and one reviewer wants his agent to read his records. SensAI (May): "I can very easily tweak the workouts by asking it to change something up" ([feed](https://itunes.apple.com/us/rss/customerreviews/page=1/id=6738963099/sortby=mostrecent/json)) | **Is designing and has built** the embedded coach. This is demand-side support for the idea; the baseline check (Opportunity #5) is still not run |
+| 10 | **Local data, export and no tracking** | About 6 reviews | Liftin': "my top recommendation for anyone serious about keeping their data in their control"; Strong: "You can also export you entire workout data!" | **Has** (local-first, backups, JSON export). Spreadsheet CSV is designed, not confirmed built |
+| 11 | **Live Activity and a Watch app** | About 10 reviews each | FitNotes 2: "New Live Activity is great" (Apr). Strong: "The UX, especially on the Apple Watch, is better than Hevy" | **Live Activity: has**, device-proven status per CHANGELOG only. Watch: parked (Ben wears a Garmin) |
+| 12 | **A developer who answers** | About 20 reviews (Liftin', Liftosaur, Alpha, FitNotes 2) | Liftin': "the developer always responds quickly to my questions" | Not a feature. Ben's loop with the PM is the equivalent |
+
+### 6.3 Most common complaints, ranked
+
+| Rank | Complaint | How strong | Evidence | GymSmarter exposure |
+|---|---|---|---|---|
+| 1 | **Paywalls, features moved behind them, trial billing, lifetime deals not honoured** | Highest volume, about 85 reviews: StrongLifts about 25, GymStreak 15, Boostcamp 12, Fitbod 12, JEFIT 10, FitNotes 2 8 | StrongLifts: "I paid for this app, and now the developers want even more money"; "If you offer a lifetime subscription then honor it" ([feed](https://itunes.apple.com/us/rss/customerreviews/page=1/id=488580022/sortby=mostrecent/json)). Boostcamp: "Without warning I can no longer see my records/PRs without having to pay". Fitbod: "Took all data before without telling that subscription is required". FitNotes 2: logs capped near 12 workouts ([feed](https://itunes.apple.com/us/rss/customerreviews/page=1/id=1538896016/sortby=mostrecent/json)) | **None** by construction. Rule 1: logging never gated |
+| 2 | **Update regressions, crashes, black screens** | About 60 reviews, in every app | StrongLifts: "The app crashes after the update"; "the new format is trash"; "Way too many taps to accomplish anything". Strong: "LATEST UPDATE FROZE MY WORKOUT NOTES". Liftosaur: "Tinkering frequently makes the app worse" | **High.** Ben ships builds often and sideloads. Every change is "not yet run on Ben's iPhone" (pass 5 #1) |
+| 3 | **Lost or vanished history** | About 20 reviews | Strong: "my workout history has disappeared"; "finish the workout and show synced, and then later it gets wiped out from history". Boostcamp: "I updated and lost all my data"; "most of my logged numbers from that workout are lost". StrongLifts: "all my progress and history and weights and everything was gone". Alpha: "The app lost progress of my previous workouts" | **Mitigated** (local SQLite, backup after every workout, restore with Undo). Unproven across a SideStore update and re-sign |
+| 4 | **Rest timer and alerts failing** | About 15 reviews | Strong: "I can't get the rest timer to close even after completing and closing my workout". Boostcamp: "the timer is all but useless as the app resets when you change apps"; "the rest timer UX is significantly worse in the latest update". JEFIT: "The rest time keeps resetting to 45 seconds"; "mid song it just stops playing". Fitbod: "kills the full volume of the song to notify that it's time to start". StrongLifts: "The new update removed the rest timer between exercises". Alpha: alert too subtle or Watch alert missing | **Designed against it** (saved deadline, notification, Live Activity; ADR 0040 mixes with music and never ducks). Needs device tests incl. app switching and silent mode (existing #1) |
+| 5 | **Apple Watch sync and wrist-app breakage** | About 15 reviews | Strong: "the apple watch sync removes sets, and even entirely fails to track my workouts after completion"; "I HAVE to start a workout from my watch in order for it to sync". StrongLifts: "The watch app is completely broken for me". Hevy: "No longer remains connected to Apple Watch, meaning that heart rate data is not collected correctly". Liftin': "The two constantly come out of sync" | **Avoided** (no Watch app; Pass 5 §5.4 item 6). This is evidence for staying out |
+| 6 | **AI that ignores equipment, memory or the user's entries** | About 20 reviews | Fitbod: "it goes ahead and does strictly bodyweight" despite a gym profile; "It seems unaware what standard weight options are for the most used machines". JEFIT: "The automatic workout are constantly ignoring my preferences"; "The weekly plan does not account for missed days". SensAI: "I canceled my subscription because I kept having to remind the AI trainer of the basics of my routine". MacroFactor: "changes all the exercises and reps you entered". JuggernautAI: "Warmups keep resetting, maxes don't carry over into working sets" | **Designed against** (rules 3 and 4: loads snapped to the gym, typed weights kept, memory, `Why?`). A claim to test, not a proven edge |
+| 7 | **Clutter, redesigns, ads and upsell pop-ups** | About 15 reviews | JEFIT: "every other click is a pop up ad"; "This used to be a simple clean app ... and now it's a mess". Fitbod: "The app is overly complicated". MacroFactor: "feels overwhelming due to the sheer number of variations" | **Protected** by the minimal-copy rule; no upsell exists |
+| 8 | **Logging modes that do not fit** | About 15 reviews | Strong: "no unilateral tracking. Reps are only for both arms/legs"; "duration exercises with added weight... just impossible to encode"; no pause. Alpha: no plank timer, no alternating sets, can't edit completed workouts. FitNotes 2: no supersets (older), no pause. Liftosaur: "there is no way to create an ad hoc workout from a past workout" | **Mostly has** per-side logging, timed sets, pause, Repeat, edits with history. Weighted timed sets not confirmed |
+| 9 | **Missing exercises and no way to add one** | About 6 reviews | SensAI: "if the exercise you want to do doesn't exist in the library, you can't add it". Fitbod: "there are just too many missing exercises". Hevy: wants weight on reps-only exercises | **Check.** 135 catalogue entries; custom adds exist in the picker per backlog, not rechecked |
+| 10 | **Gym switching and per-gym equipment** | About 6 reviews | MacroFactor: "My biggest frustration is the inability to change gyms during or after a workout". JEFIT: "set the gym and the plan auto-updates to the equipment without restarting progress". Fitbod: lacks a reliable equipment filter | **Has** mid-workout switch with re-snap and Undo (phone check pending). A clear differentiator if it works |
+| 11 | **Scheduling, missed days, away weeks** | About 8 reviews | Strong: wants "a way to schedule workouts". Fitbod: "the app forgets where you are in your split during the week"; asks for a "vacation mode". JuggernautAI: hard to "change my meet day date" | **Has** most of it (Up next follows the routine; plan pauses; lighter week carries on). Away-week UX not rechecked |
+| 12 | **Account friction, hidden deletion, data collected before the paywall** | About 6 reviews | Boostcamp: "They hide account deletion"; Fitbod: "You fill out a whole survey to only be charged a fee" | **None** (no account) |
+| 13 | **Social feed that cannot be switched off** | Few, but repeated since earlier passes | Hevy: "option to customize or completely disable the social media features" | **None** (no social) |
+
+### 6.4 Where GymSmarter stands on the top items
+
+Status comes from `docs/backlog.md` (11 Oct, partly stale), `docs/brief/CHANGELOG.md` (to 3 Nov, later 7 Dec design files exist) and CLAUDE.md. I did **not** re-read the code, so "has" means documented as built, and device behaviour is still unproven unless a device test says otherwise.
+
+| Praised or complained-about item | Has / designing / lacks | Where in the repo |
+|---|---|---|
+| Simple fast logging | Has (speed unmeasured) | backlog §2 "Workout loop"; `active-workout.md` |
+| Auto progression, explained | Has | backlog §2 "Summary and progression"; ADR 0006 |
+| Last time inline, records | Has last time; PB mark not rechecked | backlog §2; pass 4 #1-2 |
+| Swap when a machine is taken | Has | CHANGELOG line 158, 867 |
+| Gym switch re-snaps loads | Has, phone check pending | backlog §2 "Gyms" |
+| Injury hold | Has hold and `Still hurts?`; substitute offer unchecked | backlog §2 "Check-in and pain"; rule 9 |
+| Rest timer robustness | Designed and built, device-unproven | `lock-screen-and-alerts.md`; ADR 0040 |
+| Pause, timed sets, per-side | Has (timed sets were on a side branch on 11 Oct) | backlog §2 and §4.1 |
+| Local data, backup, restore | Has, SideStore update path unproven | backlog §2 "Data" |
+| Spreadsheet CSV export | Designed | `data-import-export.md` |
+| Videos and animations | Lacks breadth (10 of 237) | pass 5 #5 |
+| Coach edits via chat | Has, with Undo; baseline check not run | backlog §2 "Coach" |
+| Home Screen widget | Lacks (widget extension exists only for the Live Activity) | CHANGELOG lines 119-120 |
+| Watch app, social, billing, nutrition | Deliberately lacks | CLAUDE.md scope; pass 5 §5.4 |
+
+### 6.5 Ranked proposals (Ben decides; none is approved)
+
+Effort: S under one slice, M one or two, L more. "Screen" is the GymSmarter surface touched.
+
+| # | Proposal | Reviewer evidence | Effort | Screen | Build order | Rule check |
+|---|---|---|---|---|---|---|
+| P1 | **Update-survival gate:** before any release build goes on Ben's phone, run install-over-old-build, force-close mid-set and restore, and confirm history and the open workout survive. Add a visible `Last backup` line check before updating | Data loss after updates in Strong, Boostcamp, StrongLifts, Alpha, Fitbod (about 20 reviews, 6.3 #3); regressions are the second biggest complaint | S | Profile › Data, release checklist | Now (milestone: backup/restore before real workouts) | Rule 1, rule 5 |
+| P2 | **Rest-timer robustness pack:** device tests for app switch, screen off, silent mode, Focus, music playing (no volume kill, no stopped song), timer cleared after Finish | Strong, Boostcamp, JEFIT, Fitbod, StrongLifts (about 15 reviews, 6.3 #4) | S (tests); fixes unknown | Rest, lock screen | Now, before pass 5 #1 | Rule 1 |
+| P3 | **Per-exercise "hold progression" switch, and a guarantee that a typed weight or rep is never overwritten by a target change** | JEFIT: "can't figure out how to turn off the auto-progression"; MacroFactor: "changes all the exercises and reps you entered" | S | Exercise menu, Summary `Next time` | Step 2-4 | Rule 3 (typed weight kept, CLAUDE.md 28 Oct) |
+| P4 | **Add to the competitor-failure test pack (#2):** supersets persist week to week (Boostcamp: "redo my program's supersets EVERY. SINGLE. WEEK."); warm-ups follow today's working weight and carry maxes (JuggernautAI); a gym switch keeps progression; the template-update prompt sits away from `Finish` (Strong: update-template button next to finish) | As quoted | S | Active workout, Summary | Now, with #2 | Rules 2, 4, 5 |
+| P5 | **Add any exercise in seconds, including mid-workout and by the coach, with no guide needed** | SensAI, Fitbod, Strong, Hevy (about 6 reviews) | S-M (check first; may exist) | Add exercise sheet, coach | Step 2 | Rule 4 (load convention required) |
+| P6 | **Timed sets that can carry a load** (weighted planks, carries), logged as time plus weight | Strong: "duration exercises with added weight... impossible to encode"; Alpha: no plank timer | S | Active set, catalogue | Step 2 | Rule 4 (explicit convention) |
+| P7 | **On a pain flag, the coach offers a substitute as a proposal** (Apply/Undo), never a diagnosis; the hold stays visible on the exercise row | Fitbod injury praise; JuggernautAI injury question; JEFIT "why ask about injury if it prescribes squat anyway" | M | Coach sheet, exercise row | Step 4 | **Check rule 3 and 9:** pain is a listed trigger for structural proposals, so allowed; must never advise treatment. Verify it is not already built |
+| P8 | **Tap-count and clutter budget:** a written ceiling of taps to log a set and to start a workout, retested after each UI change; no modal or pop-up during a set | StrongLifts "way too many taps"; JEFIT pop-ups; Fitbod "overly complicated" | S | Active set, Today | Now (pass 5 #1) | Minimal-copy rule |
+| P9 | **Spreadsheet CSV export** with Strong-compatible columns | Strong praise "export you entire workout data"; Liftin' data-control praise; lock-in themes. Weak: no user asks for it | S-M | Profile › Data | Step 3 | Rule 10 (Your data only) |
+| P10 | **Home Screen widget** showing Up next and the week dots | MacroFactor "Needs widget support"; GymStreak "I just wish it would allow Widgets" (3 reviews) | M | Today | Later; needs a device test of the widget extension under free provisioning | CLAUDE.md distribution limits; low evidence |
+
+**Not proposed, and why (flagged, not dropped quietly):**
+- **Social, friends or sharing** (GymStreak "connect with friends", Hevy "sharing progress"): conflicts with single-user scope.
+- **Nutrition or step tracking** (JEFIT, GymStreak requests): out of scope; Ben's gym-first principle (pass 5 §5.7).
+- **An Apple Watch app** (praised in about 10 reviews, but Watch sync is a top-5 complaint): stays out, as in pass 5 §5.4. A Garmin wrist route is still unproven.
+- **Heart rate on screen** (MacroFactor, Hevy): pass 5 #9 already covers it.
+- **Any paywall-driven prompt or AI upsell:** reviewers leave over these, and rule 3 already forbids them.
+
+**Proposed brief changes from this pass:** none. P1-P10 fit CLAUDE.md. P7 uses the pain trigger rule 3 already allows.
+
+### 6.6 What I could not verify
+
+- **Reddit.** No thread was fetched or surfaced through search; r/Hevy, r/weightroom and r/naturalbodybuilding are not represented. Search returned vendor-written roundups and affiliate blogs, which I discounted.
+- **Play Store ratings and App Store chart rankings.** Not fetched. "Top 50" here means breadth across the apps already in this file, not a ranked chart.
+- **Raw review text.** The feed pages were summarised by the fetch tool; I did not inspect the raw JSON. The recent-50 window is dominated by whatever the latest update broke (for example the new-device layout complaints for Strong, Boostcamp and MacroFactor, which I left out as irrelevant to Ben's phone).
+- **Counts** are approximate tallies and are marked as inference.
+- **GymSmarter status** is from the docs, not the code; the backlog is dated 11 Oct and the CHANGELOG was read only by search, so a few "lacks" may already be built (PB mark, pinned notes, add-exercise fast path, weighted timed sets, substitute offer on pain).
+- **Prices** were not rechecked this pass; use the 9 Oct UK table.
+- **Hands-on behaviour** of any competitor (only Ben can test).
+
 ## Opportunities for GymSmarter (Recommendations)
+
+Pass 6 (7 Dec) adds ranked proposals P1-P10 in "Pass 6" §6.5. They are separate from #1-#25 below, and P2 and P8 reinforce #1 and pass 5 gap 1.
 
 Ranked by value to Ben divided by effort, then by fit with where the build is now (steps 2–3, first milestone). The effort sizes are guesses; the developer should re-estimate them. Pass 2 changes to the ranking:
 - New #5 (baseline check).
@@ -2097,6 +2239,8 @@ No changes are proposed for HYROX, wearables or Strava. Ben's decisions (CHANGEL
 Pass 5 (27 Oct) adds changes 7–9 (a "gym first" principle, build order step 7's wrist route, and the patched-SideStore dependency); see "Pass 5" §5.7.
 
 ## Revision log
+
+- **Pass 6 (7 Dec 2026):** a wide sweep for Ben. Added "Pass 6: wide sweep" (app list with review depth, 12 ranked praise themes, 13 ranked complaint themes, GymSmarter status, proposals P1-P10, what could not be verified). Read the 50 most recent US App Store reviews for 14 apps through the iTunes feed. **Removed** the superseded 9 Oct "What GymSmarter already does differently" table (its still-useful content lives in pass 5 §5.1 and §5.5 and pass 6 §6.4). Summary replaced by a short 7 Dec version; the earlier summary is kept below it as history. Reddit, Play Store and chart rankings not reached. No brief changes proposed.
 
 - **Pass 1 (9 Oct 2026):** first version, covering 48 apps.
 - **Pass 2 (9 Oct 2026),** applying `completeness-critic.md`. Web search was unavailable, so everything comes from direct fetches. Raw notes are in the session scratchpad (`competitors/landscape-pass2.md`).
