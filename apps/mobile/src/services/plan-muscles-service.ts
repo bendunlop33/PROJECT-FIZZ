@@ -473,6 +473,21 @@ export function createPlanMusclesService(deps: PlanMusclesDeps) {
       return w !== null && (w.status === 'written' || w.status === 'replayed');
     },
 
+    /**
+     * (Ben, 7 Dec) The review's `+2 biceps sets` change, from the Rebalance engine's own numbers (before to after per
+     * group): never a figure the engine would not write. Apply is `apply()` at the version read here (a stale one is
+     * refused, rule 5). Null: nothing to add or no builder plan.
+     */
+    async setsProposal(): Promise<{ planId: string; expectedVersion: number; text: string; groups: MuscleGroup[] } | null> {
+      const r = await read();
+      if (r === null || pbAppliedBuilder(r.plan) === null || editBlockOf(r.block) === null) return null;
+      const res = await plan(r);
+      const c = card(r, res.ops, new Set());
+      const grew = c.bars.filter((b) => b.after > b.before);
+      if (!c.canApply || grew.length === 0) return null;
+      return { planId: c.planId, expectedVersion: c.planVersion, text: grew.map((b) => `+${String(b.after - b.before)} ${b.group.toLowerCase()} sets`).join(', '), groups: grew.map((b) => b.group) };
+    },
+
     /** The Rebalance card for the plan in use, with these lines skipped. Null: no plan in use. */
     async rebalance(rejected: ReadonlySet<string> = new Set()): Promise<RebalanceCardData | null> {
       const r = await read();

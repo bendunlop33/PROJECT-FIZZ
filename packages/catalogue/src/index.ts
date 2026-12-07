@@ -5,3 +5,4 @@ export * from './validate';
 export * from './loader';
 export * from './guide-library';
 export * from './muscles';
+export * from './body-map';

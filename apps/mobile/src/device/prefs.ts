@@ -39,6 +39,8 @@ export interface DevicePrefs {
   behindDismissedOn?: string;
   /** (Ben, 7 Dec) Today's plan rows hidden by ✕: row kind -> the key it was hidden at; the row returns when its key changes. */
   planActionsDismissed?: Record<string, string>;
+  /** (Ben, 7 Dec) A review's change row: Applied (with the plan version it left, for Undo) or Skipped, by `<review>:<change>`. */
+  reviewChanges?: Record<string, { status: 'applied' | 'skipped'; planId?: string; version?: number }>;
 }
 
 /** The morning reminder's settings, the defaults until Ben changes one. */
@@ -56,7 +58,8 @@ export function parsePrefs(text: string | null): DevicePrefs {
     const json = JSON.parse(text) as unknown;
     if (typeof json !== 'object' || json === null) return DEFAULT_PREFS;
     const { themeDirection: dir, guideAnimations, alertsAsk, workoutView, librarySegment, voice, targetsHit } = json as { themeDirection?: unknown; guideAnimations?: unknown; alertsAsk?: unknown; workoutView?: unknown; librarySegment?: unknown; voice?: unknown; targetsHit?: unknown };
-    const { morningReminder, liftsExercise, todayExercisesOpen, todayHealth, behindDismissedOn, planActionsDismissed } = json as { morningReminder?: unknown; liftsExercise?: unknown; todayExercisesOpen?: unknown; todayHealth?: unknown; behindDismissedOn?: unknown; planActionsDismissed?: unknown };
+    const { morningReminder, liftsExercise, todayExercisesOpen, todayHealth, behindDismissedOn, planActionsDismissed, reviewChanges } = json as { morningReminder?: unknown; liftsExercise?: unknown; todayExercisesOpen?: unknown; todayHealth?: unknown; behindDismissedOn?: unknown; planActionsDismissed?: unknown; reviewChanges?: unknown };
+    const changesState = typeof reviewChanges === 'object' && reviewChanges !== null ? Object.fromEntries(Object.entries(reviewChanges as Record<string, unknown>).flatMap(([k, v]) => { const o = v as { status?: unknown; planId?: unknown; version?: unknown } | null; if (o === null || typeof o !== 'object' || (o.status !== 'applied' && o.status !== 'skipped')) return []; return [[k, { status: o.status, ...(typeof o.planId === 'string' ? { planId: o.planId } : {}), ...(typeof o.version === 'number' ? { version: o.version } : {}) }] as const]; })) : null;
     const dismissed = typeof planActionsDismissed === 'object' && planActionsDismissed !== null ? Object.fromEntries(Object.entries(planActionsDismissed as Record<string, unknown>).filter((e): e is [string, string] => typeof e[1] === 'string' && e[1].length <= 2000)) : null;
     const th = typeof todayHealth === 'object' && todayHealth !== null ? (todayHealth as Record<string, unknown>) : null;
     return {
@@ -72,6 +75,7 @@ export function parsePrefs(text: string | null): DevicePrefs {
       ...(typeof todayExercisesOpen === 'boolean' ? { todayExercisesOpen } : {}),
       ...(typeof behindDismissedOn === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(behindDismissedOn) ? { behindDismissedOn } : {}),
       ...(dismissed === null ? {} : { planActionsDismissed: dismissed }),
+      ...(changesState === null ? {} : { reviewChanges: changesState }),
       ...(th === null ? {} : { todayHealth: { sleep: th.sleep !== false, rhr: th.rhr !== false, bodyweight: th.bodyweight === true } }),
     };
   } catch {
