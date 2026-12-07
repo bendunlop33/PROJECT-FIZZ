@@ -364,7 +364,7 @@ svg .tx{font-variant-numeric:tabular-nums}
 .fd .fact{display:block;color:var(--t2);font-size:16px}
 .fi{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center}
 .fi svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.fi.amb{background:var(--warn-s);color:var(--warn)}.fi.grn{background:var(--done-s);color:var(--done)}.fi.mut{background:var(--raised);color:var(--t2)}
+.fi.amb{background:var(--warn-s);color:var(--warn)}.fi.grn{background:var(--done-s);color:var(--done)}.fi.mut{background:#3A3532;color:var(--t1)}
 .cg{display:grid;grid-template-columns:minmax(0,1fr) 60px 76px;gap:8px;align-items:center;min-height:60px;border-top:1px solid var(--divider)}
 .cg:first-child{border-top:0}
 .cg .what{font-size:17px;font-weight:600}
@@ -449,7 +449,7 @@ svg .tx{font-variant-numeric:tabular-nums}
   .ct{display:grid;grid-template-columns:minmax(0,1fr) 64px 64px 60px;gap:6px;align-items:center;min-height:44px;border-top:1px solid var(--divider)}
   .ct.h{border-top:0;min-height:32px;color:var(--t3);font-size:15px}
   .ct .name{white-space:normal;line-height:1.2;padding:4px 0}
-  .st4{display:grid;grid-template-columns:minmax(0,1fr) 72px 64px 28px;gap:6px;align-items:center;min-height:44px;border-top:1px solid var(--divider)}
+  .st4{display:grid;grid-template-columns:minmax(0,1fr) 56px 64px 28px;gap:6px;align-items:center;min-height:44px;border-top:1px solid var(--divider)}
   .st4.h{border-top:0;min-height:32px;color:var(--t3);font-size:15px}
   .sg{color:var(--t3);font-size:15px;font-weight:600;padding:8px 0 2px;border-top:1px solid var(--divider)}
   .fi.sm{width:24px;height:24px}.fi.sm svg{width:16px;height:16px}
@@ -464,9 +464,9 @@ svg .tx{font-variant-numeric:tabular-nums}
    <div class="ct"><span class="name">Pull-up</span><span class="num r t2">BW&times;8</span><span class="num r">BW&times;10</span><span class="num r done">+25%</span></div>
   </div>
   <div class="t3" style="margin:0 2px">Change is est. 1RM (reps for BW).</div>
-  <div class="dg">Sets a week, avg</div>
+  <div class="dg">Sets a week</div>
   <div class="card" style="padding:0 12px">
-   <div class="st4 h"><span>Muscle</span><span class="r">Avg / week</span><span class="r">Target</span><span></span></div>
+   <div class="st4 h"><span>Muscle</span><span class="r">Avg</span><span class="r">Target</span><span></span></div>
    <div class="sg">Upper body</div>
    <div class="st4"><span>Chest</span><b class="num r">12</b><span class="num t3 r">10-20</span><span></span></div>
    <div class="st4"><span>Back</span><b class="num r">9</b><span class="num t3 r">6-10</span><span></span></div>
@@ -474,12 +474,11 @@ svg .tx{font-variant-numeric:tabular-nums}
    <div class="sg">Arms</div>
    <div class="st4" aria-label="Biceps 5, target 6 to 10, low"><span>Biceps</span><b class="num r">5</b><span class="num t3 r">6-10</span><span class="fi sm amb"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#f-down"/></svg></span></div>
    <div class="st4"><span>Triceps</span><b class="num r">8</b><span class="num t3 r">6-10</span><span></span></div>
-   <div class="sg">Legs</div>
+   <div class="sg">Legs &amp; core</div>
    <div class="st4" aria-label="Quads 12, target 6 to 10, over"><span>Quads</span><b class="num r">12</b><span class="num t3 r">6-10</span><span class="fi sm mut"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#f-over"/></svg></span></div>
    <div class="st4"><span>Hamstrings</span><b class="num r">7</b><span class="num t3 r">6-10</span><span></span></div>
    <div class="st4"><span>Glutes</span><b class="num r">6</b><span class="num t3 r">6-10</span><span></span></div>
    <div class="st4"><span>Calves</span><b class="num r">6</b><span class="num t3 r">6-10</span><span></span></div>
-   <div class="sg">Core</div>
    <div class="st4"><span>Core</span><b class="num r">6</b><span class="num t3 r">6-10</span><span></span></div>
   </div>
   <div class="dg">Sessions</div>
@@ -773,8 +772,7 @@ svg .tx{font-variant-numeric:tabular-nums}
 .fc{display:grid;grid-template-columns:36px 1fr auto;gap:10px;align-items:center;min-height:64px;background:var(--surface);border-radius:12px;padding:8px 12px;margin-bottom:6px}
 .fc b{display:block;font-size:17px}.fc .dt{color:var(--t2);font-variant-numeric:tabular-nums}
 .fc.rec{border:1px solid var(--accent)}
-.wd{display:inline-block;width:36px;height:36px;border-radius:8px;background:var(--raised);border:1px solid var(--divider)}
-.st{color:var(--t2);font-weight:600}
+.tg{font-size:15px;color:var(--t2);border:1px solid var(--divider);border-radius:6px;padding:1px 6px;justify-self:end}
 </style>
 <h2>9. Activity feed (All workouts > Feed). Example data</h2>
 <div class="pair">
@@ -790,9 +788,9 @@ svg .tx{font-variant-numeric:tabular-nums}
   <div class="fc"><span class="ic">&#8635;</span><div><b>Plan updated</b><span class="dt">Bench +2.5 kg, next session</span></div><span>&#8250;</span></div>
   <div class="fc"><span class="ic">&#8635;</span><div><b>Plan updated</b><span class="dt">Squat 5&times;5 &rarr; 4&times;8, next block</span></div><span class="tg">Undone</span></div>
   <div class="wh">Last week</div><div class="dl">Sun 29 Nov</div>
-  <div class="fc"><span class="wd"></span><div><b>Week review</b><span class="dt">4 of 6 sessions, 2 muscles below</span></div><span>&#8250;</span></div>
+  <div class="fc"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M8.5 15l2.5 2.5 4.5-5"/></svg></span><div><b>Week review</b><span class="dt">4 of 6 sessions, 2 muscles below</span></div><span>&#8250;</span></div>
   <div class="fc"><span class="ic">&#9873;</span><div><b>Deload week</b><span class="dt">23 to 29 Nov</span></div><span>&#8250;</span></div>
-  <div class="t3" style="margin-top:6px">Week headers sticky. Last row "Show more". Record = accent outline plus word; the thumbnail is the body map (section 6) at 36 pt here, 44 pt in build.</div>
+  <div class="t3" style="margin-top:6px">Week headers sticky. Last row "Show more". Record = accent outline plus word;</div>
  </div>
  <div class="frame"><p class="tag after">B. Records filter, estimate labelled</p><span class="ex">Example</span>
   <b style="font-size:20px">All workouts</b>
