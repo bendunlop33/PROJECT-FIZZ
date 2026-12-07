@@ -20,11 +20,13 @@ Applies to: Progress > Lifts (Block list), Overall chart, Progress > Training, B
 
 Each x-axis label sits under a 6 pt, 1 pt, faint tick (`divider` colour at about 70%) that connects to a faint vertical gridline running up through the plot. The label is centred on its tick (first label may left-align if it would clip). Horizontal gridlines stay. Same component for Overall, per-lift, Training and any later chart; y-axis labels get a 4 pt tick on the right side as the same rule. Ticks sit at real date boundaries (month start, or week start for Week/Month views), not evenly spaced guesses.
 
-**Acceptance.** All charts use the shared axis component; a label never floats without a tick; ticks are decorative (hidden from VoiceOver); contrast stays faint, not competing with the data.
+**Scrubber (every line and bar chart: Lifts, Training, Compare, evidence sheets; Ben, 7 Dec).** Press and drag horizontally: a 1 pt vertical rule follows the finger and snaps to the nearest data point; a hollow ring marks the point (bars: the bar is highlighted, others dim). A callout on the card surface (`raised`, 1 pt `divider` border, 8 pt radius, no shadow, 16 pt tabular) sits above the point, kept inside the chart: centred, flipped to the right or left of the point near an edge. Text is the evidence for that point, all actual results: lift "12 Nov · 100 kg × 5", plus "est. 1RM 116" when the chart plots est. 1RM; Training "w/c 10 Nov · 5 sessions" (with compare: "· prior 3"); muscle bar "w/c 9 Nov · 6 sets". On lift the selection stays until a tap outside the chart. Horizontal drag scrubs; vertical drag scrolls the page (gesture fails over to the scroll view when the first movement is mostly vertical). Haptics: a light selection tick each time it snaps to a new point. VoiceOver: each point is an adjustable element (swipe up/down moves point) reading the same text as the callout.
+
+**Acceptance.** All charts use the shared axis component; a label never floats without a tick; ticks are decorative (hidden from VoiceOver); contrast stays faint, not competing with the data. Dragging on any chart snaps to points, the callout never leaves the chart, and the selection persists after lift-off until an outside tap.
 
 ## 3. Block review and weekly review: insight first, data on demand (Ben, 7 Dec)
 
-Ben: "If someone wants the data great but important to get to the point." Prototype: HTML sections 3 to 6, frames A to F. Not rendered or screenshot-checked: no shell this session, so no Playwright. Check by eye at 400 px. Patterns borrowed: verdict line plus ranked insight rows with sparklines, disclosure row for detail, bottom sheet for evidence. Nothing copied; Direction D tokens.
+Ben: "If someone wants the data great but important to get to the point." Prototype: HTML sections 3 to 6, frames A to F. Not rendered or screenshot-checked: no shell this session, so no Playwright. Check by eye at 400 px. Patterns borrowed: verdict line plus ranked insight rows with status icons, disclosure row for detail, bottom sheet for evidence. Nothing copied; Direction D tokens.
 
 **Purpose.** Block: what did this block do, and what should change next? Weekly: anything to act on this week? Primary action: Apply (or Skip) a proposed change; block also "Start next block".
 
@@ -37,18 +39,21 @@ Ben: "If someone wants the data great but important to get to the point." Protot
 | 6 weeks . 12 Oct - 22 Nov            |  16 pt secondary
 | Strong block: 4 lifts up, 1 stalled. |  1. verdict, 20 pt semibold
 | +----------------------------------+ |
-| | ~~~  Back Squat stalled 3 weeks > | |  2. findings, max 3,
-| | [==] Biceps low v 5 of 6 weeks  > | |     rows 56 pt, 17 pt
-| | /~   Bench Press ^ 6 kg est. 1RM> | |
+| | (->) Back Squat                 > | |  2. findings, max 3,
+| |      Stalled 3 weeks              | |     rows 60 pt: 32 pt icon,
+| | (v)  Biceps                     > | |     name bold, fact secondary
+| |      Low 5 of 6 weeks             | |
+| | (^)  Bench Press                > | |
+| |      Up 6 kg est. 1RM             | |
 | +----------------------------------+ |
 | Next block                           |  3. changes (weekly: "Next week",
 | | Squat 5x5 -> 4x8    Skip [Apply] | |     only if one exists)
 | | Squat stalled                    | |
 | | +2 biceps sets      Skip [Apply] | |
 | [        Start next block          ] |  block only, 50 pt
-| Trained              [Front|Back]    |  4. one body map 110 x 236 pt
-| | (map)   # In range               | |     + legend of states shown
-| |         # Below                  | |
+| Trained              [Front|Back]    |  4. one body map 168 x 360 pt,
+| |          (figure)                | |     centred
+| |   # In range  # Below  # Over    | |     legend: one row under it
 | All the numbers                   v  |  5. collapsed row, 52 pt
 +--------------------------------------+
 ```
@@ -56,9 +61,9 @@ Ben: "If someone wants the data great but important to get to the point." Protot
 1. **Verdict.** One sentence, 20 pt semibold, no card, no label. Built by code from the findings and counts when the coach is offline (stage 1); coach-written in the same slot when connected (stage 2), max 80 characters, must not state a number the findings and counts do not contain. No "AI" or "offline" badge: offline it is just facts. Code templates:
    - Block: `<Lead> block: <n> lifts up, <m> stalled.` ("stalled" part dropped when 0; "lifts up" part "no lifts up" when 0). Lead word by fixed rule on main lifts: **Strong** when at least two thirds of compared lifts are up (est. 1RM, or reps for bodyweight) and sessions done are at least 80% of planned; **Steady** when any lift is up; **Flat** otherwise. Stopped early: `Block ended at week 4: ...`.
    - Weekly: `<done> of <plan> sessions.` (no plan: `<done> sessions.`) then up to two short finding words: `Bench up, back low.` Nothing stood out: the count alone.
-2. **Findings.** At most 3, card of rows (56 pt, 17 pt): 56 x 28 pt visual, one line of text (wraps to 2 at large type), chevron. Tap opens the evidence sheet. Status is word plus arrow plus colour. If no rule passes: one row "Nothing stood out" (secondary), no padding, no filler.
+2. **Findings.** At most 3, card of rows (60 pt min): 32 pt tinted circle icon (same treatment as the activity icons; 20 pt stroke glyph on the 24 grid), then the name in 17 pt bold (one line, truncates), the fact beneath in 16 pt secondary ("Stalled 3 weeks"), chevron right. Icons: stalled = amber circle, flat arrow; low = amber circle, down arrow; up = green circle, up arrow; record = green circle, star; over/high = muted circle, up arrow under a dashed line. Colour plus glyph plus word, never colour alone. No sparklines or mini-bars on rows; charts live only in the evidence sheet. Tap opens the evidence sheet. If no rule passes: one row "Nothing stood out" (secondary), no padding, no filler.
 3. **What changes next.** Block heading "Next block"; weekly "Next week", section absent when no change exists. Each row: the change (17 pt semibold, tabular: "+2 biceps sets", "Squat 5x5 -> 4x8"), beneath it the finding it answers in secondary ("Biceps low"), then Skip (60 pt) and Apply (76 pt, accent fill), both 44 pt tall. Apply turns the row into "Applied" (check icon plus word) with Undo; Skip into "Skipped" with Undo. Rule 3: these are proposals; nothing applies until tapped; stale proposals (plan changed since) are rejected with "Out of date. Refresh." Block keeps "Start next block" (existing flow) below the rows; its carried-forward loads live in All the numbers.
-4. **Body map.** "Trained" heading with a Front | Back segment (40 pt inside a 44 pt hit row). One compact map 110 x 236 pt from the existing artwork (`#fig-front`/`#fig-back`, colours and patterns per the table below); right of it a legend listing only the states present. Block uses the weekly average over counted weeks; weekly uses this week. Tapping a region opens the same evidence sheet as a muscle finding. No chips, no second map, no Numbers segment.
+4. **Body map.** "Trained" heading with a Front | Back segment (40 pt inside a 44 pt hit row). One map 168 x 360 pt, centred, from the shaded artwork (see Body-map artwork); under it a single-row legend listing only the states present (wraps at large type). The figure follows Profile gender (`GenderSchema` in `packages/schemas`: `'male' | 'female'`, optional): female uses `#fig-front-f`/`#fig-back-f`, male or unset uses `#fig-front`/`#fig-back`. Unset never prompts. Block uses the weekly average over counted weeks; weekly uses this week. Tapping a region opens the same evidence sheet as a muscle finding. No chips, no second map, no Numbers segment.
 5. **All the numbers.** One 52 pt row, chevron down; opens in place (chevron up), state not remembered. Detail is compact rows (44 pt, 16 pt, tabular), grouped under 16 pt secondary headings:
    - **Lifts** (main lifts): name (truncates) | start top set -> end top set (112 pt, right) | change % (52 pt, right; green up, secondary 0%, amber down; never red). Footnote "kg. Change is est. 1RM (reps for BW)." Weekly: this week's top set vs last week's.
    - **Sets a week, avg** (weekly: "Sets this week"): muscle | sets | target range (secondary) | "low" with down arrow, "high" with up arrow, or "over" (secondary). Fixed body order, the 10 `PLAN_MUSCLE_GROUPS`. No bars.
@@ -69,13 +74,13 @@ Ben: "If someone wants the data great but important to get to the point." Protot
 
 **Body-map fill (unchanged rules, real data only).** Status from `muscleStatus` and `overTarget` with the range from `directRange`.
 
-| State | Rule | Fill | Pattern | Word in detail |
+| State | Rule | Fill (radial: centre / base / edge) | Overlay | Word in detail |
 |---|---|---|---|---|
-| In range | `in`, not over | `--done` | solid | none |
-| Over target | `overTarget` (above range top, up to 20) | `#2F7A52` | solid | "over" |
-| Below | `below` | `--warn` | diagonal stripes | "low" plus down arrow |
-| Above | `above` (more than 20 a week) | `--danger` | dots | "high" plus up arrow |
-| No data | no range, no group | `--divider` | flat | none |
+| In range | `in`, not over | `#9BE6B8` / `--done` / `#2E8456` | none | none |
+| Over target | `overTarget` (above range top, up to 20) | `#5A9E78` / `#2F7A52` / `#1A4A31` | none | "over" |
+| Below | `below` | `#FAD892` / `--warn` / `#B07A1C` | diagonal stripes `#33280F` 70% | "low" plus down arrow |
+| Above | `above` (more than 20 a week) | `#FFB0A9` / `--danger` / `#B9443C` | dots `#3A1512` 70% | "high" plus up arrow |
+| No data (untrained) | no range, no group | skin grey `#8C847D` / `#6A635D` / `#45403C` | none | none |
 
 A ranged muscle with 0 done sets is below (0 is real data). Forearms: grey (no range); traps merged into Back.
 
@@ -83,12 +88,12 @@ A ranged muscle with 0 done sets is below (0 is real data). Forearms: grey (no r
 
 | Rank | Finding | Trigger | Text | Visual | Linked change |
 |---|---|---|---|---|---|
-| 1 | Deload signal | ST3: 2 or more lifts stalled within 14 days (`STALL_RULES.deloadAfterStalls`, `deloadWindowDays`). Replaces those lifts' stall findings | "2 lifts stalled" | flat sparklines stacked | "Deload week first" (rule 10 offer) |
-| 2 | Lift stalled | ST1 or ST2 from `stall.ts` (block: `liftBlockProgress` status `stalled`; weekly: `stalled_lift` fact). Not when pain-held or at a `ceiling` | "Back Squat stalled 3 weeks" (weeks since last best) | top-set sparkline, last point amber | ST3 offer: rep-scheme change first, else 5-10% reset snapped to equipment |
-| 3 | Muscle low | Block: `below` in at least 2/3 of counted weeks (min 2). Weekly: `below` this week and last week ("2 weeks running"); a week in progress never qualifies. Several muscles: one finding, up to 2 names then "+n" | "Biceps low 5 of 6 weeks" | mini-bar: value against shaded target band | "+2 <muscle> sets" a week (to the range floor, max +4) |
-| 4 | Muscle high | Same window, `above` (more than 20 a week) | "Chest high 4 of 6 weeks" | mini-bar | "-2 <muscle> sets" |
-| 5 | New record | Feed record rule (section 7): beats all earlier stored history, same unit and convention, working sets only, not a lift's first session | "Bench Press record 85x6" | sparkline, last point accent ring | none |
-| 6 | Best gain (block only) | Largest est. 1RM gain among main lifts, at least 2.5% and from 3 or more counted sessions; bodyweight lifts by reps. Skipped if the lift already has a record finding | "Bench Press up 6 kg est. 1RM" | rising sparkline | none |
+| 1 | Deload signal | ST3: 2 or more lifts stalled within 14 days (`STALL_RULES.deloadAfterStalls`, `deloadWindowDays`). Replaces those lifts' stall findings | "2 lifts stalled" | amber, flat arrow | "Deload week first" (rule 10 offer) |
+| 2 | Lift stalled | ST1 or ST2 from `stall.ts` (block: `liftBlockProgress` status `stalled`; weekly: `stalled_lift` fact). Not when pain-held or at a `ceiling` | "Back Squat stalled 3 weeks" (weeks since last best) | amber, flat arrow | ST3 offer: rep-scheme change first, else 5-10% reset snapped to equipment |
+| 3 | Muscle low | Block: `below` in at least 2/3 of counted weeks (min 2). Weekly: `below` this week and last week ("2 weeks running"); a week in progress never qualifies. Several muscles: one finding, up to 2 names then "+n" | "Biceps low 5 of 6 weeks" | amber, down arrow | "+2 <muscle> sets" a week (to the range floor, max +4) |
+| 4 | Muscle high | Same window, `above` (more than 20 a week) | "Chest high 4 of 6 weeks" | muted, over mark | "-2 <muscle> sets" |
+| 5 | New record | Feed record rule (section 7): beats all earlier stored history, same unit and convention, working sets only, not a lift's first session | "Bench Press record 85x6" | green, star | none |
+| 6 | Best gain (block only) | Largest est. 1RM gain among main lifts, at least 2.5% and from 3 or more counted sessions; bodyweight lifts by reps. Skipped if the lift already has a record finding | "Bench Press up 6 kg est. 1RM" | green, up arrow | none |
 | 7 | Attendance pattern | At least 3 missed planned sessions in the window (block, or last 4 weeks for weekly) and at least 2/3 of them on one weekday. Weekly: only if this week's miss is on that weekday | "Fridays missed 3 of 4" | 7 weekday cells, that day dashed | "Move Friday's day?" opens the plan editor (proposal) |
 
 Findings without a linked change still show; changes exist only for ranks 1 to 4 and 7. Ranks 1 to 4 fill first, so a stall always outranks good news. If no lift was compared (no main lifts trained), ranks 1, 2, 5, 6 cannot fire.
@@ -114,7 +119,7 @@ Findings without a linked change still show; changes exist only for ranks 1 to 4
 | Change applied / skipped | Row shows "Applied" or "Skipped" plus Undo until the next session starts (block: until Start next block) |
 | Stale proposal | Apply rejected, row reads "Out of date. Refresh." |
 
-**Interactions.** Tap finding row or map region: evidence sheet; swipe down or Close dismisses. Apply / Skip / Undo per row, each one tap, idempotent operation ID. All the numbers toggles in place. Front/Back by segment or horizontal swipe on the map. Voice: "apply the biceps change", "what stalled?" route through the coach tool registry to the same actions. VoiceOver: verdict is a heading; each finding one button ("Back Squat stalled 3 weeks. Show evidence."); sparklines hidden; map regions are buttons ("Biceps, 5 sets a week, below 6 to 10"). Dynamic Type: finding text wraps to 2 lines, visual stays 56 pt; change rows stack buttons under the text at the largest sizes; legend moves under the map.
+**Interactions.** Tap finding row or map region: evidence sheet; swipe down or Close dismisses. Apply / Skip / Undo per row, each one tap, idempotent operation ID. All the numbers toggles in place. Front/Back by segment or horizontal swipe on the map. Voice: "apply the biceps change", "what stalled?" route through the coach tool registry to the same actions. VoiceOver: verdict is a heading; each finding one button ("Back Squat stalled 3 weeks. Show evidence."); row icons hidden; map regions are buttons ("Biceps, 5 sets a week, below 6 to 10"). Dynamic Type: the fact line wraps, icon stays 32 pt; change rows stack buttons under the text at the largest sizes; the legend row wraps.
 
 **Copy.** Headings "Next block", "Next week", "Trained", "All the numbers", "Lifts", "Sets a week, avg", "Sets this week", "Sessions", "Next block starts". Buttons "Apply", "Skip", "Undo", "Start next block", "Close", "Why?". Words "Applied", "Skipped", "Nothing stood out", "low", "high", "over", "est.", "record", "stalled". Changes and target ranges are targets; every other number is an actual result.
 
@@ -302,4 +307,8 @@ Transitions: switching a chip keeps scroll at top; returning from a detail resto
 
 ## Body-map artwork (7 Dec, Ben: first drawing too low quality)
 
-The prototype figure now uses the muscle path data from `react-native-body-highlighter` 3.2.0 (MIT licence, (c) 2022 ELABBASSI Hicham): front and back, about 23 regions each, mapped onto our groups (deltoids to Shoulders, abs and obliques to Core, upper back, lower back and trapezius to Back, adductors to Quads; head, feet, knees and tibialis are the plain silhouette; the library's open-palm hands are replaced by our own side-on hands, Ben 7 Dec). Colours stay ours, from muscle status. For the build the same library renders with `react-native-svg`, which the app does not have yet: adding both is an ADR and a pinned-version dependency change, and the MIT notice goes in the licences screen. Paths were read as data only; no code from the package was run.
+The prototype figure now uses the muscle path data from `react-native-body-highlighter` 3.2.0 (MIT licence, (c) 2022 ELABBASSI Hicham): front and back, about 23 regions each, mapped onto our groups (deltoids to Shoulders, abs and obliques to Core, upper back, lower back and trapezius to Back, adductors to Quads; head, feet, knees and tibialis are the plain silhouette; the library's open-palm hands are replaced by our own side-on hands, Ben 7 Dec). Colours stay ours, from muscle status.
+
+Realism (Ben, 7 Dec: "more realistic looking. Also female option"), all vector, buildable in `react-native-svg` or Skia. Each figure draws the same paths in four passes: (1) outline, stroke `t1` at 30%, 4 pt; (2) body, every path filled and stroked skin grey `#6A635D` at 2.5 pt so the gaps close into one silhouette; (3) muscles, the state radial gradient per path (bounding box, centre 45%/40%, radius 75%) with 0.75 pt black 55% separation strokes, then fibre lines (0.6 pt black 22%) on pecs, delts, lats and quads; (4) overlay, Below stripes and Above dots on top. Head, hands and feet use the skin gradient; female hair `#3F3A36`. Strokes do not scale with the figure.
+
+Female figure: `bodyFemaleFront`/`bodyFemaleBack` from the same package, same slug mapping and passes (`#fig-front-f`/`#fig-back-f`, scale 0.17, which matches the male figure's height). Female back has no `head` slug (hair covers it) and no `ankles`; hands are again replaced by our side-on hand, scaled 0.8 and rotated 27 to 29 degrees to follow the more abducted forearms. The figure follows Profile gender (section 3, item 4). For the build the same library renders with `react-native-svg`, which the app does not have yet: adding both is an ADR and a pinned-version dependency change, and the MIT notice goes in the licences screen. Paths were read as data only; no code from the package was run.
