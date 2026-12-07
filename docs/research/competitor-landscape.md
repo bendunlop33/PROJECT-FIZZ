@@ -2,6 +2,10 @@
 
 Written by the `competitor-researcher`, 9 Oct 2026. Pass 2 (same day) applied the completeness critique: it adds Arvo, a "ChatGPT used directly" baseline, six more apps and a UK store view, and fixes unsourced cells. Pass 3 (20 Oct 2026) adds "Supersets and the in-workout screen", covering nine loggers (corrected in pass 3c, same day). Pass 4 (26 Oct 2026) adds "Pass 4: Hevy in depth, screen by screen", which compares Hevy screen by screen (Ben's "lifft" meant Hevy) with lighter notes on eight peers, and ends with "Changes worth considering for GymSmarter (26 Oct)". Pass 5 (27 Oct 2026) adds "Pass 5: functionality and Apple Health, gym first", a blunt functionality review now that Apple Health is built, ranked lifting first at Ben's request. Pass 6 (7 Dec 2026) is a wide sweep of about 55 apps with fresh review reading for 14 of them: "Pass 6: wide sweep", before "Opportunities". It also removed the superseded 9 Oct status table. Later passes should extend and correct this file rather than start over. The changes are listed under "Revision log" at the end.
 
+## Pass 7 summary (7 Dec 2026)
+
+Pass 7 (see "Pass 7") tried to fill pass 6's gaps. Reddit stayed unreachable (fetch and search both block it), so forum evidence is limited to Hacker News, Garmin and Apple forum snippets, one Trustpilot page and a rival's quotes of r/fitbod titles. Google Play ratings were found only through third parties (Hevy about 4.9, Strong about 4.3-4.4); chart ranks are partial (Hevy 5th in the GB Health & Fitness top free list). Ten findings for the progress, plan and rest-timer designs are in §7.4: the main ones are that the competitor lock-screen fix (time-sensitive notifications) conflicts with CLAUDE.md, Live Activities freeze after lock, e1RM needs a rep ceiling, and plan generators need a sanity floor. No user evidence was found on block-review insight or heat-map reception. No brief changes proposed.
+
 ## Summary (7 Dec 2026, pass 6)
 
 - **Coverage:** about 55 apps listed, 14 had their 50 most recent US App Store reviews read on 7 Dec (about 700 reviews, via the iTunes review feed). Others rest on earlier samples or vendor pages only (§6.1). Reddit could not be reached, so r/ evidence is not in this pass.
@@ -2016,6 +2020,103 @@ Effort: S under one slice, M one or two, L more. "Screen" is the GymSmarter surf
 - **Prices** were not rechecked this pass; use the 9 Oct UK table.
 - **Hands-on behaviour** of any competitor (only Ben can test).
 
+## Pass 7 (7 Dec 2026): forums, Hacker News, store ratings and charts, and the seven design topics
+
+Requested by Ben (7 Dec) to fill the gaps in §6.6, while he waits to decide the next design changes. Proposals only; nothing here is approved.
+
+### 7.1 Depth, honestly
+
+- **Reddit was not reachable.** The fetch tool refuses reddit.com, and web search refuses reddit.com as a domain filter. No r/Hevy, r/weightroom, r/naturalbodybuilding, r/fitness, r/AdvancedRunning or r/GarminFitness thread was read. The only Reddit content below is **secondhand**: three r/fitbod thread titles quoted by a competitor's blog, and search-engine summaries that say they found no matching Reddit thread. No Reddit counts are claimed.
+- **Reached:** two Hacker News items (a full read of one thread's summary, one Show HN post with no comments in the fetch), Garmin's own forum (search snippets only), Apple developer forums and a MacRumors thread (snippets only), Hevy's feature pages (snippets; the feature page itself returned a bot-check), a Trustpilot page (2 reviews only), and the iTunes top-free feeds.
+- **Fetch tool summaries** were not checked against raw pages. Search snippets are labelled "snippet". About 15 searches and 12 fetches; this is a thin pass, not a survey.
+- **Topic (a), what people find insightful in block and weekly reviews, has no direct user evidence.** I found only coaching-guide and vendor text. I report that gap rather than fill it.
+
+### 7.2 Store ratings and chart positions (what was reached)
+
+| Item | Result | Source and caveat |
+|---|---|---|
+| Google Play, Hevy | 4.9, about 268,000 ratings on 21 Sep 2026 (one analysis); another aggregator 4.9 with about 157,000; the Play listing snippet shows "292K reviews" | [AIToolsBakery](https://aitoolsbakery.com/blog/hevy-review/) (research-based, not hands-on, sponsor links present) and [Play listing snippet](https://play.google.com/store/apps/details?id=com.hevy). The three counts disagree; treat the rating as about 4.9, the count as unknown. The Play page itself fetched empty |
+| Google Play, Strong | 4.3 to 4.4, about 42,000 to 43,000 reviews, against about 4.9 on the App Store (about 109,000) per one analysis | Search snippets, checked 7 Dec. Strong is rated lower on Android than on iOS [Inference: the Android build is the weaker product] |
+| Google Play, Fitbod and others | Not found | Not reached |
+| Hevy, App Store US | 4.9, about 94,000 reviews (21 Sep 2026) | AIToolsBakery, as above |
+| GB App Store, Health & Fitness top free | **Hevy rank 5** (of the first 24 entries read), STNDRD 8, Strava 4, Garmin Connect 10, ROXFIT 12 | [iTunes GB feed](https://itunes.apple.com/gb/rss/topfreeapplications/limit=200/genre=6013/json), fetched 7 Dec; feed undated, only the first 24 of the list read by the tool |
+| US App Store, Health & Fitness top free | In the first 24 entries only Ladder (7) and Planet Fitness (6) are strength or gym apps; Hevy was **not** in those 24. Rest not read | [iTunes US feed](https://itunes.apple.com/us/rss/topfreeapplications/limit=100/genre=6013/json), fetched 7 Dec. Inconclusive: the tool truncated the list |
+| US overall top free 1-100 | No workout app in the list | [Apple RSS](https://rss.marketingtools.apple.com/api/v2/us/apps/top-free/100/apps.json), 7 Dec |
+
+[Inference] The charts show calorie, cycle and walking apps ahead of loggers in the US; a logger in the UK top five (Hevy) is a sign that "simple, free, polished" wins the category.
+
+### 7.3 Findings by topic
+
+Evidence grades: **Doc** = vendor or help page; **Anecdote** = a user or forum post; **Snippet** = search-result text only; **Inference** = mine. "Design" says whether it supports or challenges `progress-visuals-7dec.md` (PV), `plan-home-actions.md` (PHA) or `plan-builder-onepage.md` (PBO).
+
+**(a) Reviews: insight versus overload**
+- No user evidence found. Coaching guidance says a block review should end in a decision: repeat at higher stimulus, change emphasis, or recover ([FitBudd guide](https://www.fitbudd.com/academy/mesocycle-the-complete-guide-to-periodized-training-blocks-for-fitness-professionals), vendor, Snippet). JEFIT says its mesocycle adjustments rest on load progression and RIR ([JEFIT blog](https://www.jefit.com/blog/adaptive-mesocycle-training-jefits-smarter-way-to-progress), vendor, Snippet).
+- On Hacker News, the one comment that praised charts named three things: session volume, 1RM and heaviest lifts over time, and used them to spot plateaus ([HN item 46371139](https://hn.nuxt.dev/item/46371139), Anecdote).
+- **Design:** PV's verdict plus at most three findings, with numbers on demand, is consistent with this but not tested by it. Neither supports nor challenges. **Proposal:** none; ask Ben whether, after the first real block, he opened "All the numbers" at all (a one-line local counter would answer it without building analytics).
+
+**(b) Body maps and sets per muscle per week**
+- Hevy documents sets per muscle group per week, month and year under a body graph, and a body-distribution view limited to the current week ([Hevy feature page](https://www.hevyapp.com/features/sets-per-muscle-group-per-week/), Snippet; the page itself was blocked). It is not clearly a coloured heat map [Inference from the snippet].
+- Boostcamp has a "muscle tracker" page, StrengthLog and MuscleSquad describe heat-map-style views, Axletic's Show HN lists "muscle-group visualization" ([Boostcamp](https://www.boostcamp.app/features/muscle-tracker), [MuscleSquad](https://musclesquad.com/blogs/musclesquad-training-app/hits-and-heatmap), [Axletic Show HN](https://hn.svelte.dev/item/48871138): all Doc or vendor). A Bevel user asked for muscle-group analytics and cites Hevy's weekly body distribution ([Bevel request](https://feedback.bevel.health/feature-requests/p/detailed-muscle-group-analytics-in-activity-tab), Snippet).
+- **No evidence of how users receive these views.** Presence is common; praise or complaint is not found.
+- **Design:** PV's one map with a stepped scale and words in the detail rows matches the market; it is not contradicted. **Proposal:** none new. Keep the status words (they are the safeguard if the colour scale confuses).
+
+**(c) Calendar and activity feed**
+- Hevy's calendar is history only and cannot plan days; its streak counts consecutive weeks with at least one session ([Hevy help](https://help.hevyapp.com/hc/en-us/articles/35380117933207), Snippet; page returned 403). Boostcamp lets users plan on the calendar and recently moved its weekly streak to the front of its Train tab ([App Store listing](https://apps.apple.com/ie/app/id1529354455?l=en-gb), Doc via Snippet).
+- **Design:** supports PHA's choice to keep a THIS WEEK list tied to the plan, not a separate calendar. A weekly (not daily) streak is the pattern that fits a plan with rest days [Inference]. **Proposal (low evidence):** if Ben wants a consistency cue, make it weeks-with-at-least-the-planned-sessions, not a daily streak. Not Reddit-backed.
+
+**(d) Charts: scrubbing, e1RM, comparing periods**
+- HN: charts are "the coolest benefit" of gym logging ([HN](https://hn.nuxt.dev/item/46371139), Anecdote, one commenter; others agreed briefly).
+- StrongLifts caps its e1RM at 20 reps per set and says extending it would be misleading; it plans to take the user's own RPE ([StrongLifts help](https://support.stronglifts.com/article/139-understanding-your-estimated-1-rep-max-e1rm), Doc). A 2026 arXiv preprint says the Epley formula came from a poundage chart without a documented empirical derivation ([arXiv 2603.17495](https://arxiv.org/pdf/2603.17495v1.pdf), Snippet). A practitioner guide says sets of 2-5 reps give the most reliable estimates [Snippet, vendor-adjacent].
+- Hevy gates chart history: free 30 days or 3 months, Pro 1 year or all time ([AIToolsBakery](https://aitoolsbakery.com/blog/hevy-review/), secondary).
+- No source found on scrubbing or period comparison requests.
+- **Design:** supports PV's callout showing the real set first and "est. 1RM" labelled (CLAUDE.md rule 6). **Proposal:** decide a rep ceiling above which the chart shows the actual top set and no estimate (StrongLifts uses 20; high-rep estimates are weak). Route the number to `training-researcher`, since Ben is not a PT. Full history free by construction is an edge over Hevy's gate.
+
+**(e) AI coach: trusted and distrusted**
+- Distrusted: Fitbod weights seen as too aggressive. Three r/fitbod threads are named by a competitor's blog ("a little aggressive", a 1RM estimate of 43 kg judged far too high, "training me for cirque du soleil"), and the blog's author founded Dr. Muscle, a rival ([Dr. Muscle review](https://dr-muscle.com/fitbod-app-review-alternative/); threads not opened). A Hacker News commenter says Fitbod "seems to only get worse over the years" ([HN](https://hn.nuxt.dev/item/46371139), Anecdote).
+- A Trustpilot reviewer paid for Hevy Pro's Trainer and got a plan with four exercises across five days: "Chat gpt could do better" ([Trustpilot, Apr 2026](https://uk.trustpilot.com/review/hevy.com), one of 2 reviews, Anecdote).
+- Trusted pattern, from Hevy's design not from users: Trainer is rule-based ("not AI"), raises weight only when the top of the rep range is hit on all sets, and deloads are off unless switched on ([Hevy Trainer help](https://help.hevyapp.com/hc/en-us/articles/38385724273047), [Hevy announcement](https://www.hevyapp.com/announcing-hevy-trainer/), Snippet).
+- Garmin's auto rep counts are widely reported as unreliable, and one forum user calls Hevy years ahead for entering reps and weights ([Garmin forums](https://forums.garmin.com/sports-fitness/healthandwellness/f/venu-2/281985/strength-training-inaccuracy), [Fix Files, Jun 2026](https://the5krunner.com/2026/06/05/2-the-deep-dive-fix-files-week-ending-6-june-2026/), Snippet).
+- **Design:** supports rules 3, 4 and 6 and the always-visible `Why?`: the distrust is about loads the person did not earn or cannot lift. Supports not using wearable rep counts. **Proposal:** a "plausibility floor" for generated plans (see (f)). No change to undo or approval patterns; no source tested them.
+
+**(f) Plan builders, mid-block changes, deloads**
+- Hevy Trainer is Pro-only, asks goal, equipment, frequency, duration and muscle emphasis, and outputs exercises, sets, reps and rests ([Hevy Trainer help](https://help.hevyapp.com/hc/en-us/articles/38385724273047), Snippet; the question list is from a rival's comparison page, Alpha Progression).
+- RP Hypertrophy programs a deload at the end of each mesocycle from the prior week's data; a long-term user says this removes the guesswork ([blog review](https://groundhog-indigo-fa2r.squarespace.com/extras/rphypertrophyapp), Anecdote, blog). I found no source on how Alpha Progression deloads work in use.
+- **Design:** PHA's "Week 6 is a deload ... View" row (an action to look at, not an automatic change) fits both patterns. PBO's one-page answers match what Trainer asks. **Proposal (M):** a deterministic sanity check on any built week before Apply: minimum exercises per session for the chosen session length, every chosen muscle present, `~min` within the answer. It rules out the "four exercises across five days" failure. One review is thin evidence; the check is cheap.
+
+**(g) Rest timers and lock-screen reliability**
+- Hevy's own help lists the settings a user must get right: Live Activities on, Allow Access When Locked, lock-screen notifications on ([Hevy help](https://help.hevyapp.com/hc/en-us/articles/35649846517399), Doc). A MacRumors user reports Hevy's timer shows on the Always-On display "completely random" ([thread](https://forums.macrumors.com/threads/need-help-with-aod-not-showing-real-time-info.2441508), Anecdote, Snippet).
+- Apple developer forums report Live Activities that stop updating after the phone locks, and countdown seconds shown as "--" in Always-On mode ([Apple forums](https://developer.apple.com/forums/thread/748569), [thread 837360](https://developer.apple.com/forums/thread/837360), Snippet).
+- A Strongsplit App Store review says the rest notification sometimes does not sound on the lock screen, and its update notes say reliability improved with **time-sensitive notification support** ([Strongsplit listing](https://apps.apple.com/app/id6742700868), Snippet).
+- **Design:** supports `lock-screen-and-alerts.md` layering (deadline, notification, Live Activity) and the P2 test pack. **Conflict flagged:** the Strongsplit fix is the time-sensitive entitlement, which CLAUDE.md rules out under free provisioning (ADR 0004). So the fallback is a plain notification plus a deadline recheck on foreground. **Proposal (S):** add Always-On display and "Live Activity frozen after lock" to the device test list, and have the app recompute remaining time from the saved deadline whenever it is shown.
+
+**Other.** Hevy's help says Garmin rejected its API application and no integration is planned ([AIToolsBakery, secondary](https://aitoolsbakery.com/blog/hevy-review/)). Hevy imports only from Strong, once. HN lifters also ask for open-format export (SQLite) and animations as form reminders ([HN](https://hn.nuxt.dev/item/46371139), Anecdote). These support GymSmarter's FitNotes import and JSON backup; no change.
+
+### 7.4 Top 10 findings that could change a design decision
+
+| # | Finding | Evidence | Effect on design | Proposal (Ben decides) | Effort |
+|---|---|---|---|---|---|
+| 1 | The time-sensitive-notification fix that a competitor used for lock-screen reliability is not available to us | Strongsplit listing | **Conflicts with CLAUDE.md distribution rule**; the fallback must be deadline recompute, not a stronger alert | Test and document the free-provisioning fallback; do not change the rule | S |
+| 2 | Live Activities freeze after lock and show "--" in Always-On | Apple forums, MacRumors (snippets) | Challenges "Live Activity is the main alert" | Add Always-On and frozen-after-lock to the device tests; show time from the deadline | S |
+| 3 | A generated plan with four exercises over five days drew a "ChatGPT could do better" review | Trustpilot, one review | Challenges PBO if it can emit thin weeks | Sanity floor before Apply (§7.3 f) | M |
+| 4 | Aggressive or implausible loads are the recurring AI distrust | r/fitbod titles via a rival blog; HN | Supports rules 3, 4 and `Why?` | Keep; no coach-chosen load without a stated basis | S |
+| 5 | e1RM is weak at high reps and from a formula without empirical derivation | StrongLifts caps 20 reps; arXiv (snippet) | Partly challenges plotting e1RM on every point in PV | Rep ceiling above which the chart uses the actual set; number from `training-researcher` | S |
+| 6 | Hevy gates chart history (free 30 days to 3 months) | AIToolsBakery | Supports full local history | None | none |
+| 7 | Hevy calendar is history-only; weekly streak not daily | Hevy help (snippet) | Supports PHA's plan-tied week list | Optional weekly-consistency cue only | S |
+| 8 | Hevy Trainer deloads are off by default; RP auto-places them | Hevy help; blog review | Supports PHA's deload as an action row | Keep it a row to view, never auto-applied | none |
+| 9 | Charts and plateau-spotting are the part of logging that lifters call valuable | HN, one thread | Supports PV scrubber and per-lift detail | None | none |
+| 10 | No user evidence on what review insight people use, nor on body-map reception | gaps in §7.1 | Neither supports nor challenges PV §3 | Add a tiny local "opened All the numbers" counter after the first real block, to learn from Ben's own use | S |
+
+**Proposed brief changes from this pass:** none. Finding 1 touches CLAUDE.md (distribution, ADR 0004) and is flagged, not worked around.
+
+### 7.5 Could not reach
+
+- Reddit in full (fetch and search both blocked), so no r/ counts or quotes.
+- Play Store pages (fetched empty); Play numbers are third-party, and they disagree on counts.
+- Hevy's own feature pages (bot-check) and help calendar page (403); both read through search snippets only.
+- US Health & Fitness chart beyond rank 24, and GB beyond rank 24; no dates on the feeds.
+- Any independent, user-voiced evidence about block-review insight (topic a) or heat-map reception (topic b).
+- Hacker News comments for the Axletic post (the fetch returned none).
+
 ## Opportunities for GymSmarter (Recommendations)
 
 Pass 6 (7 Dec) adds ranked proposals P1-P10 in "Pass 6" §6.5. They are separate from #1-#25 below, and P2 and P8 reinforce #1 and pass 5 gap 1.
@@ -2239,6 +2340,8 @@ No changes are proposed for HYROX, wearables or Strava. Ben's decisions (CHANGEL
 Pass 5 (27 Oct) adds changes 7–9 (a "gym first" principle, build order step 7's wrist route, and the patched-SideStore dependency); see "Pass 5" §5.7.
 
 ## Revision log
+
+- **Pass 7 (7 Dec 2026):** added "Pass 7" after Pass 6 (store ratings and charts, seven design topics, top 10 findings, what could not be reached) and a one-paragraph summary at the top. Reddit still unreachable; §6.6's "Play Store ratings and chart rankings" item is now partly answered in §7.2, and the Reddit item stays open (§7.1). Nothing else removed or superseded.
 
 - **Pass 6 (7 Dec 2026):** a wide sweep for Ben. Added "Pass 6: wide sweep" (app list with review depth, 12 ranked praise themes, 13 ranked complaint themes, GymSmarter status, proposals P1-P10, what could not be verified). Read the 50 most recent US App Store reviews for 14 apps through the iTunes feed. **Removed** the superseded 9 Oct "What GymSmarter already does differently" table (its still-useful content lives in pass 5 §5.1 and §5.5 and pass 6 §6.4). Summary replaced by a short 7 Dec version; the earlier summary is kept below it as history. Reddit, Play Store and chart rankings not reached. No brief changes proposed.
 
