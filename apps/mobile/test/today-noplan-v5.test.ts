@@ -289,7 +289,7 @@ describe('V5: the screen', () => {
     const card = parts.slice(parts.indexOf('export function TodayCard('), parts.indexOf('/** A rest day on a Set days plan'));
     for (const gone of ['TODAY_V2_COPY.mainLift', 'TODAY_V2_COPY.accessories', 'TODAY_V2_COPY.abs', 'TODAY_V2_COPY.supersets', 'TODAY_V2_COPY.breakdown', 'TODAY_V2_COPY.mix', 'view.lean']) expect(card).not.toContain(gone);
     expect(card).toContain('<WorkoutList rows={view.list}');
-    expect(card).toContain('<TextButton label={TODAY_V2_COPY.edit} onPress={onEdit} />');
+    expect(card).toContain('accessibilityLabel={`${TODAY_V2_COPY.edit} ${view.title}`} onPress={onEdit}');
   });
   it('no plan: `No plan` and `Set up a plan ›` on one row, then the card (redesign v3 option C: the days are in `Push ⌄`)', () => {
     const block = screen.slice(screen.indexOf('const cardBlock = '));

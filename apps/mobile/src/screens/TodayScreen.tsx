@@ -892,6 +892,9 @@ export function TodayScreen() {
   const openPlanRow = (row: PlanActionRow) => {
     if (row.sheet !== null) setPlanSheet({ row, sheet: row.sheet });
   };
+  const openPlan = () => {
+    navigation.dispatch(openYourPlan(newUuid()));
+  };
   const goPlanTarget = (row: PlanActionRow) => {
     switch (row.target) {
       case 'block_review':
@@ -904,7 +907,7 @@ export function TodayScreen() {
         navigation.navigate('Tabs', { screen: 'Library', params: { screen: 'LibraryPlanMuscles' } });
         return;
       case 'plan':
-        navigation.dispatch(openYourPlan(newUuid()));
+        openPlan();
         return;
       case 'block_progress':
         navigation.navigate('Tabs', { screen: 'Progress', params: { screen: 'ProgressBlock' } });
@@ -1302,7 +1305,7 @@ export function TodayScreen() {
               rightLabel={blockLine?.accessibilityLabel ?? ''}
               onRight={() => {
                 // (Ben, 7 Dec) `Block done` is its own row above Up next; the week line opens Your plan.
-                navigation.dispatch(openYourPlan(newUuid()));
+                openPlan();
               }}
             />
             <WeekTiles tiles={tiles} onDay={setDaySheet} />

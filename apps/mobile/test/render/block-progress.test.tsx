@@ -36,10 +36,12 @@ afterEach(async () => {
 describe('block progress screens', () => {
   it('Progress › Lifts with a block running opens on Block: Week 4 of 6 · All blocks ›, no period bar, no charts', async () => {
     ben = await benWithBlocks();
-    const r = await renderScreen(ben.h, ben.launched, ProgressScreen, { name: 'ProgressHome' }, (t) => t.includes('Week 4 of 6') && t.includes('Stalled'));
+    const r = await renderScreen(ben.h, ben.launched, ProgressScreen, { name: 'ProgressHome' }, (t) => t.includes('Week 4 of 6') && t.includes('Top set'));
     const text = r.text();
     // (Ben, 2 Nov) The `Block | Overall` strip, Block selected; the block's lifts only.
-    for (const w of ['Block', 'Overall', 'Week 4 of 6', 'All blocks ›', 'Stalled', 'Up / held', 'Deload']) expect(text).toContain(w);
+    for (const w of ['Block', 'Overall', 'Week 4 of 6', 'All blocks ›', 'Top set', 'Change', '0%']) expect(text).toContain(w);
+    // (Ben, 7 Dec) No stalled marker or legend on the list: a stalled lift reads `0%`.
+    for (const w of ['Stalled', 'Up / held']) expect(text).not.toContain(w);
     expect(text).not.toContain('This block');
     expect(tabSelected(r, 'Block')).toBe(true);
     expect(tabSelected(r, 'Overall')).toBe(false);
@@ -83,7 +85,8 @@ describe('block progress screens', () => {
     const key = (await ben.s.blockProgress.blocks())?.rows[1]?.key ?? '';
     const r = await renderScreen(ben.h, ben.launched, BlockScreen, { name: 'ProgressBlock', params: { blockKey: key } }, (t) => t.includes('Block 2 · Muscle'));
     expect(r.text()).toContain('7 Sep – 4 Oct');
-    expect(r.text()).toContain('60×8 → 65×8 kg');
+    expect(r.text()).toContain('Top set');
+    expect(r.text()).toContain('65');
     expect(r.text()).not.toContain('All blocks ›');
     const row = r.all((n) => typeof n.props.onPress === 'function' && typeof n.props.accessibilityLabel === 'string' && n.props.accessibilityLabel.includes('60×8 to 65×8 kg'))[0];
     if (row === undefined) throw new Error('no row');

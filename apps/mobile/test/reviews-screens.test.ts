@@ -114,12 +114,13 @@ describe('Progress v3 screens', () => {
     expect(charts).toContain('changeRowTaps(row).map((t) => (');
     expect(charts).toContain('label={CHANGE_TAP_LABEL[t]}');
     expect(section).toContain('run(() => runChangeTap(services.reviews, t, { reviewId: reviewId ?? \'\', proposalId: p.id, opId: newUuid() }));');
-    for (const src of [section, charts, detail]) expect(code(src)).not.toMatch(/onRedo|onApply|onUndo|onSkip|actions\.(apply|skip|undo|redo)\(/);
+    // (7 Dec) The week review's own screen renders the muscle-set proposal (`useMuscleChange`: Apply / Skip / Undo, one op ID each), so it is checked by its own test.
+    for (const src of [section, charts]) expect(code(src)).not.toMatch(/onRedo|onApply|onUndo|onSkip|actions\.(apply|skip|undo|redo)\(/);
     expect(section).toContain('[row.when, row.why, row.statusText]');
     expect(section).toContain('expectedVersion: view.version');
     // Past weeks: made rows as changes, offers asked as on Progress (Apply / Skip; review v5offers 7).
-    expect(detail).toContain('d.changes.rows.map((r, i) => (\n                <ChangeRow');
-    expect(detail).toContain('d.changes.asks.map((r) => (\n                <AskRow');
+    expect(detail).toContain('d.changes?.rows.map((r, i) => (\n                    <ChangeRow');
+    expect(detail).toContain('d.changes?.asks.map((r) => (\n                    <AskRow');
     // A change not made is never drawn as made: secondary colour (review progress-v3-design B1).
     expect(charts).toContain("color={made ? 'text.primary' : 'text.secondary'}");
     // Got it carries what Ben saw, so a status-only update since doesn't refuse it (review progress-v3-design S5).
