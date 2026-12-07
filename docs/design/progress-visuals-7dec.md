@@ -69,3 +69,52 @@ Existing view functions only, plus these fields if missing: per-lift per-session
 1. Is a dot alone enough for Stalled, or should the status column be a short fixed tag like "ST"? Recommendation: dot plus legend.
 2. For the Training line, if the plan has 6 days but Profile says 5, should Profile be shown anywhere? Recommendation: no, the plan wins while it runs.
 3. "Time per session" trend: is down good (efficient) or bad? Recommendation: neutral amber arrow either way, no judgement.
+
+## 6. Body-map muscle review (weekly review and Block review)
+
+Prototype: frames 6 to 8 in `docs/design/prototypes/progress-visuals-7dec.html`. Not rendered or screenshot-checked: this session had no shell, so no Playwright run. Open the file at 400 px and check by eye.
+
+**Purpose.** Which muscles got too few or too many direct sets? Primary action: tap a flagged muscle. The map leads; Numbers is the second view. Segment `Map | Numbers`, default Map. Same component in two places: Weekly (Library > Plan > Changes / Progress this week; one week's sets) and Block review (weekly average over the block, replacing the "Sets a week by muscle" card in section 5 when Map is shown; Numbers shows that card).
+
+**Layout (400 px).** Header segment Map | Numbers. Title row "Direct sets, this week" (Block: "Direct sets a week, avg") with a Front | Back segment (44 pt tall). Card: map left (150 x 321 pt), chip column right, one chip per flagged muscle, each at least 56 pt tall: name, then arrow, sets and "/ min-max". Legend under the card (swatch plus word). Selected region gets a 3 pt accent outline and its chip an accent outline. Sheet opens under the card, using the shared sheet sizes: 16 pt rows, 48 pt high, grab handle, "Close".
+
+**Artwork.** Original stylised regions drawn as inline SVG (half-figure paths mirrored), in the prototype's `<defs>`. Regions: chest, shoulders (front and rear delts), biceps, triceps, forearms, core, quads, hamstrings, glutes, calves, back (lats and traps, one group). Region fill is a CSS variable per muscle, so the build sets `--r-<muscle>` from status.
+
+**Colour and non-colour cues (real data only).** Status comes from `muscleStatus` and `overTarget` in `packages/domain/src/progress/muscle-sets.ts`, using the range from `directRange`.
+
+| State | Rule | Fill token | Pattern | Marker |
+|---|---|---|---|---|
+| In range | `in` and not over | `--done` | solid | none |
+| Over target | `overTarget` (above range top, up to 20) | darker green `#2F7A52` | solid | none |
+| Below | `below` | `--warn` | diagonal stripes | down arrow |
+| Above | `above` (more than 20 direct sets a week) | `--danger` | dots | up arrow |
+| No data | no done sets, no range, or no group | `--divider` grey | flat | none |
+
+Amber vs coral are close for some colour-blind users, so stripes vs dots and the arrows carry the difference. No gradients, no intensity scale, no score. A muscle with 0 done sets but a range counts as below (0 is real data); a muscle with no range (no goal set) is no data.
+
+**States.** Normal; empty (no done sets in the period: all grey, one line "No sets this week", chips hidden); loading (grey map, chips absent); no goal (all grey, Numbers shows sets without a band); partial current week (Weekly only: "in progress" caption, still flagged by the same rules, so early-week "below" can show; caption "Week in progress" mitigates); offline and AI unavailable change nothing (local data).
+
+**Interactions.** Tap region or chip: select and open the sheet (tap again or Close dismisses). Chip tap on the other side flips Front/Back to show the region. Swipe sideways on the map flips Front/Back. VoiceOver: the map is a group; each region is a button reading "Back, 5 sets, below 6 to 10"; Numbers is the accessible default order. Region hit areas at least 44 pt: small regions (forearms, calves) get an invisible padded hit path; chips are the fallback. No undo needed (read only).
+
+**Sheet content.** Weekly: Direct sets this week; Target (range, "target" word); Last week with arrow and change; then the lifts that trained it with their direct sets (done working sets only), top 5 then "+n". Block: Avg direct sets a week; Target; First half then second half ("4 -> 6"); Previous block with arrow; lifts with average sets a week. Change arrows follow section 4: up green, down amber, neither red.
+
+**Numbers view.** Row: muscle, sets (tabular, right), range bar 104 pt wide on a 0 to 24 sets scale with the target band shaded, then the arrow. Bar colours match the map; the arrow is the non-colour cue. Fixed body order. Block: same list with the average; the first-to-second-half hint lives in the sheet and under the chips.
+
+**Copy.** Titles "Direct sets, this week" / "Direct sets a week, avg"; segments "Map", "Numbers", "Front", "Back"; legend "In range", "Below", "Above", "Over target", "No data"; sheet rows as above; empty "No sets this week". "Direct" because sets counted are done working sets assigned to their prime mover only; indirect work is not credited. The sets are actual results; the range is a target.
+
+**Data needed.** `buildProgressView` per muscle group: direct done working sets for the week, and per half-block; `directRange` plus `muscleStatus`/`overTarget` (existing); previous week and previous block; lifts contributing per muscle. Mapping from catalogue prime muscles to the 10 `PLAN_MUSCLE_GROUPS` plus Forearms (no range) and the map regions (Back covers lats and traps).
+
+**Acceptance checks.**
+1. Each region colour and pattern is derivable from a status; no region is coloured without a done-set count or range.
+2. Greyscale screenshot: all four states still distinguishable.
+3. Every flagged muscle appears as a chip and as an arrow in Numbers.
+4. All text at least 16 pt; chips and rows at least 44 pt; fits 400 px without horizontal scroll; Dynamic Type stacks the chip column under the map.
+5. Weekly shows one week's sets; Block shows the mean over full weeks, with the partial week excluded.
+6. No score, no percentage of "recovery", no total.
+
+**Possible missing data.** Per-set prime-muscle attribution (catalogue prime vs secondary); Forearms and Traps are not in `PLAN_MUSCLE_GROUPS` (forearms shown grey, traps merged into Back); half-block split; previous-block averages; range per muscle if priorities differ by block (use the range active in that block); warm-up flag on sets to exclude them.
+
+**Open questions (max 3).**
+1. Should secondary muscles ever count (e.g. 0.5 set)? Recommendation: no, direct sets only, matching the playbook ranges.
+2. Show Forearms and Traps as separate ranged regions? Recommendation: no, no approved range; keep grey and merged.
+3. Mid-week, should "below" be shown before the week ends? Recommendation: yes with a "Week in progress" caption, since hiding it delays a useful nudge.

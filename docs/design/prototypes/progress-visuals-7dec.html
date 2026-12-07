@@ -48,6 +48,32 @@ svg .tx{font-variant-numeric:tabular-nums}
 .dots{display:flex;gap:4px}
 .dots i{width:10px;height:10px;border-radius:50%;background:var(--done);display:block}
 .dots i.m{background:transparent;border:2px solid var(--warn)}
+/* 6-10: body-map review */
+.bm{width:150px;height:321px;display:block}
+.bm [class^="rg-"]{stroke:var(--canvas);stroke-width:2;stroke-linejoin:round}
+.rg-chest{fill:var(--r-chest)}.rg-back{fill:var(--r-back)}.rg-shoulders{fill:var(--r-shoulders)}.rg-biceps{fill:var(--r-biceps)}
+.rg-triceps{fill:var(--r-triceps)}.rg-forearms{fill:var(--r-forearms)}.rg-core{fill:var(--r-core)}.rg-quads{fill:var(--r-quads)}
+.rg-hams{fill:var(--r-hams)}.rg-glutes{fill:var(--r-glutes)}.rg-calves{fill:var(--r-calves)}
+.bm .head{fill:var(--raised);stroke:none}
+.sel-back .rg-back,.sel-biceps .rg-biceps{stroke:var(--accent);stroke-width:3}
+.wk{--r-chest:url(#p-above);--r-back:url(#p-below);--r-shoulders:url(#p-in);--r-biceps:url(#p-in);--r-triceps:url(#p-over);--r-forearms:url(#p-none);--r-core:url(#p-in);--r-quads:url(#p-in);--r-hams:url(#p-below);--r-glutes:url(#p-in);--r-calves:url(#p-below)}
+.bk{--r-chest:url(#p-in);--r-back:url(#p-in);--r-shoulders:url(#p-in);--r-biceps:url(#p-below);--r-triceps:url(#p-in);--r-forearms:url(#p-none);--r-core:url(#p-below);--r-quads:url(#p-over);--r-hams:url(#p-in);--r-glutes:url(#p-in);--r-calves:url(#p-below)}
+.mapwrap{display:grid;grid-template-columns:150px minmax(0,1fr);gap:10px;align-items:start}
+.mchip{display:flex;flex-direction:column;justify-content:center;min-height:56px;border-radius:12px;background:var(--raised);padding:4px 10px;margin-bottom:8px;border-left:4px solid var(--control)}
+.mchip.lo{border-left-color:var(--warn)}.mchip.hi{border-left-color:var(--danger)}
+.mchip.on{outline:2px solid var(--accent)}
+.sw{display:inline-block;width:16px;height:16px;border-radius:4px;vertical-align:-3px;margin-right:4px}
+.lg{display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--t2);margin-top:8px}
+.sheet{background:var(--raised);border:1px solid var(--divider);border-radius:18px 18px 12px 12px;padding:6px 14px 8px;margin-top:10px}
+.sheet .grab{width:36px;height:5px;border-radius:3px;background:var(--control);margin:2px auto 4px}
+.srow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;min-height:48px;border-top:1px solid var(--divider)}
+.srow.first{border-top:0}
+.nrow{display:grid;grid-template-columns:minmax(0,1fr) 36px 104px 24px;gap:8px;align-items:center;min-height:48px;border-top:1px solid var(--divider)}
+.nrow:first-of-type{border-top:0}
+.nrow .hb{height:10px}
+.nrow .hb b.lo{background:var(--warn)}.nrow .hb b.hi{background:var(--danger)}.nrow .hb b.ov{background:#2F7A52}
+.nrow .hb u{background:#ffffff22;border-left:2px solid var(--t2);border-right:2px solid var(--t2)}
+.lo-t{color:var(--warn)}.hi-t{color:var(--danger)}
 </style></head><body>
 <p class="note">Prototype, example data only. Direction D dark tokens, 400 px frames, 16 px minimum text. Not wired to anything.</p>
 
@@ -160,5 +186,130 @@ svg .tx{font-variant-numeric:tabular-nums}
   </div>
   <div class="card"><b>Feel</b><div class="chips" style="margin-top:8px"><div class="chip"><span class="num big">12</span><span class="t2">Easy</span></div><div class="chip"><span class="num big">7</span><span class="t2">Right</span></div><div class="chip"><span class="num big">2</span><span class="t2">Hard</span></div></div></div>
  </div>
+</div>
+
+<!-- 6-10 body map: shared artwork (original, stylised regions; not traced from any app) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+ <pattern id="p-in" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#5CC98A"/></pattern>
+ <pattern id="p-over" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#2F7A52"/></pattern>
+ <pattern id="p-below" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#F2B84B"/><rect width="6" height="2" fill="#33280F"/></pattern>
+ <pattern id="p-above" width="7" height="7" patternUnits="userSpaceOnUse"><rect width="7" height="7" fill="#FF7B72"/><circle cx="3.5" cy="3.5" r="1.5" fill="#3A1512"/></pattern>
+ <pattern id="p-none" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#302C29"/></pattern>
+ <g id="half-f">
+  <path class="rg-shoulders" d="M46 38C34 38 28 46 28 60L36 72L46 66Z"/>
+  <path class="rg-chest" d="M48 40L69 43L69 76C58 80 47 76 44 68L47 62Z"/>
+  <path class="rg-biceps" d="M27 64L35 74L36 98L26 98L23 78Z"/>
+  <path class="rg-forearms" d="M24 102L35 102L33 142L24 142L21 112Z"/>
+  <path class="rg-core" d="M50 80L69 82L69 128L54 126L50 104Z"/>
+  <path class="rg-quads" d="M50 134L69 132L69 196L60 202L48 198L46 160Z"/>
+  <path class="rg-calves" d="M48 206L60 208L58 262L50 262L46 230Z"/>
+ </g>
+ <g id="half-b">
+  <path class="rg-back" d="M69 30L69 58L50 46L58 34Z"/>
+  <path class="rg-shoulders" d="M46 38C34 38 28 46 28 60L36 72L46 66Z"/>
+  <path class="rg-back" d="M46 54L69 62L69 114L56 112L46 84Z"/>
+  <path class="rg-triceps" d="M27 64L35 74L36 98L26 98L23 78Z"/>
+  <path class="rg-forearms" d="M24 102L35 102L33 142L24 142L21 112Z"/>
+  <path class="rg-glutes" d="M50 118L69 120L69 160L52 160L46 138Z"/>
+  <path class="rg-hams" d="M48 164L69 164L68 204L58 206L47 200Z"/>
+  <path class="rg-calves" d="M47 210L60 210L58 262L50 262L45 236Z"/>
+ </g>
+ <g id="fig-front"><circle class="head" cx="70" cy="16" r="11"/><rect class="head" x="64" y="26" width="12" height="8"/><use href="#half-f"/><use href="#half-f" transform="translate(140 0) scale(-1 1)"/></g>
+ <g id="fig-back"><circle class="head" cx="70" cy="16" r="11"/><rect class="head" x="64" y="26" width="12" height="8"/><use href="#half-b"/><use href="#half-b" transform="translate(140 0) scale(-1 1)"/></g>
+</defs></svg>
+
+<h2>6. Weekly review: body map (Library &gt; Plan &gt; Changes, Progress this week). Map view, Front</h2>
+<div class="pair">
+ <div class="frame"><span class="ex">Example</span>
+  <div class="seg"><span class="on">Map</span><span>Numbers</span></div>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b>Direct sets, this week</b><span class="seg" style="margin:0;width:150px"><span class="on">Front</span><span>Back</span></span></div>
+  <div class="card"><div class="mapwrap">
+   <svg class="bm wk" viewBox="0 0 140 300" role="img" aria-label="Front body map. Chest above range. Biceps, shoulders, abs, quads in range. Forearms no data."><use href="#fig-front"/></svg>
+   <div>
+    <div class="mchip hi" role="button" aria-label="Chest, 22 sets, above range"><b>Chest</b><span class="num hi-t">&#9650; 22 <span class="t3">/ 10-20</span></span></div>
+    <div class="mchip lo"><b>Back</b><span class="num lo-t">&#9660; 5 <span class="t3">/ 6-10</span></span></div>
+    <div class="mchip lo"><b>Hamstrings</b><span class="num lo-t">&#9660; 4 <span class="t3">/ 6-10</span></span></div>
+    <div class="mchip lo"><b>Calves</b><span class="num lo-t">&#9660; 3 <span class="t3">/ 6-10</span></span></div>
+   </div>
+  </div>
+  <div class="lg"><span><i class="sw" style="background:#5CC98A"></i>In range</span><span><i class="sw" style="background:repeating-linear-gradient(135deg,#F2B84B 0 3px,#33280F 3px 5px)"></i>Below</span><span><i class="sw" style="background:radial-gradient(#3A1512 30%,#FF7B72 35%)"></i>Above</span><span><i class="sw" style="background:#2F7A52"></i>Over target</span><span><i class="sw" style="background:#302C29"></i>No data</span></div></div>
+  <div class="t3">Chips: only muscles flagged below or above. Tap a chip or a region for numbers. Forearms are grey: no weekly range.</div></div>
+
+ <div class="frame"><span class="ex">Example</span>
+  <div class="seg"><span class="on">Map</span><span>Numbers</span></div>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b>Direct sets, this week</b><span class="seg" style="margin:0;width:150px"><span>Front</span><span class="on">Back</span></span></div>
+  <div class="card"><div class="mapwrap">
+   <svg class="bm wk sel-back" viewBox="0 0 140 300" role="img" aria-label="Back body map. Back below range, selected. Hamstrings and calves below range."><use href="#fig-back"/></svg>
+   <div>
+    <div class="mchip hi"><b>Chest</b><span class="num hi-t">&#9650; 22 <span class="t3">/ 10-20</span></span></div>
+    <div class="mchip lo on"><b>Back</b><span class="num lo-t">&#9660; 5 <span class="t3">/ 6-10</span></span></div>
+    <div class="mchip lo"><b>Hamstrings</b><span class="num lo-t">&#9660; 4 <span class="t3">/ 6-10</span></span></div>
+    <div class="mchip lo"><b>Calves</b><span class="num lo-t">&#9660; 3 <span class="t3">/ 6-10</span></span></div>
+   </div></div></div>
+  <div class="sheet"><div class="grab"></div>
+   <div class="srow first"><b>Back</b><span class="t2">Close</span></div>
+   <div class="srow"><span>Direct sets this week</span><b class="num lo-t">&#9660; 5</b></div>
+   <div class="srow"><span>Target</span><span class="num">6-10 sets</span></div>
+   <div class="srow"><span>Last week</span><span class="num">7 <span class="lo-t">&#9660; 2</span></span></div>
+   <div class="srow"><span>Barbell Row</span><span class="num t2">3 sets</span></div>
+   <div class="srow"><span>Lat Pulldown</span><span class="num t2">2 sets</span></div>
+  </div>
+  <div class="t3">Back covers lats and traps; one number.</div></div>
+</div>
+
+<h2>7. Weekly review: Numbers view (second option)</h2>
+<div class="pair">
+ <div class="frame"><span class="ex">Example</span>
+  <div class="seg"><span>Map</span><span class="on">Numbers</span></div>
+  <div class="card"><div class="t3" style="display:flex;justify-content:space-between"><span>Direct sets, this week</span><span>Band: target</span></div>
+   <div class="nrow"><span>Chest</span><b class="num r">22</b><span class="hb"><u style="left:41.7%;width:41.7%"></u><b class="hi" style="width:91.7%"></b></span><span class="hi-t">&#9650;</span></div>
+   <div class="nrow"><span>Back</span><b class="num r">5</b><span class="hb"><u style="left:25%;width:16.7%"></u><b class="lo" style="width:20.8%"></b></span><span class="lo-t">&#9660;</span></div>
+   <div class="nrow"><span>Shoulders</span><b class="num r">8</b><span class="hb"><u style="left:25%;width:16.7%"></u><b style="width:33.3%"></b></span><span></span></div>
+   <div class="nrow"><span>Biceps</span><b class="num r">7</b><span class="hb"><u style="left:25%;width:16.7%"></u><b style="width:29.2%"></b></span><span></span></div>
+   <div class="nrow"><span>Triceps</span><b class="num r">11</b><span class="hb"><u style="left:25%;width:16.7%"></u><b class="ov" style="width:45.8%"></b></span><span></span></div>
+   <div class="nrow"><span>Core</span><b class="num r">7</b><span class="hb"><u style="left:25%;width:16.7%"></u><b style="width:29.2%"></b></span><span></span></div>
+   <div class="nrow"><span>Quads</span><b class="num r">9</b><span class="hb"><u style="left:25%;width:16.7%"></u><b style="width:37.5%"></b></span><span></span></div>
+   <div class="nrow"><span>Hamstrings</span><b class="num r">4</b><span class="hb"><u style="left:25%;width:16.7%"></u><b class="lo" style="width:16.7%"></b></span><span class="lo-t">&#9660;</span></div>
+   <div class="nrow"><span>Glutes</span><b class="num r">6</b><span class="hb"><u style="left:25%;width:16.7%"></u><b style="width:25%"></b></span><span></span></div>
+   <div class="nrow"><span>Calves</span><b class="num r">3</b><span class="hb"><u style="left:25%;width:16.7%"></u><b class="lo" style="width:12.5%"></b></span><span class="lo-t">&#9660;</span></div>
+  </div>
+  <div class="t3">Fixed body order. Row tap opens the same sheet as the map. Arrow is the non-colour cue.</div></div>
+</div>
+
+<h2>8. Block review: body map, weekly average (Back)</h2>
+<div class="pair">
+ <div class="frame"><span class="ex">Example</span>
+  <div class="card"><b>Block 3 review</b><span class="t3"> &middot; 6 weeks</span></div>
+  <div class="seg"><span class="on">Map</span><span>Numbers</span></div>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b>Direct sets a week, avg</b><span class="seg" style="margin:0;width:150px"><span class="on">Front</span><span>Back</span></span></div>
+  <div class="card"><div class="mapwrap">
+   <svg class="bm bk" viewBox="0 0 140 300" role="img" aria-label="Front body map, block average. Biceps below range. Abs below range. Quads over target."><use href="#fig-front"/></svg>
+   <div>
+    <div class="mchip lo"><b>Biceps</b><span class="num lo-t">&#9660; 5 <span class="t3">/ 6-10</span></span><span class="t3 num">4 &rarr; 6</span></div>
+    <div class="mchip lo"><b>Core</b><span class="num lo-t">&#9660; 4 <span class="t3">/ 6-10</span></span><span class="t3 num">4 &rarr; 4</span></div>
+    <div class="mchip lo"><b>Calves</b><span class="num lo-t">&#9660; 5 <span class="t3">/ 6-10</span></span><span class="t3 num">6 &rarr; 4</span></div>
+   </div></div>
+   <div class="t3">Under each chip: first half &rarr; second half of the block.</div></div>
+ </div>
+
+ <div class="frame"><span class="ex">Example</span>
+  <div class="seg"><span class="on">Map</span><span>Numbers</span></div>
+  <div class="card"><div class="mapwrap">
+   <svg class="bm bk sel-biceps" viewBox="0 0 140 300" role="img" aria-label="Front body map, block average. Biceps below range, selected."><use href="#fig-front"/></svg>
+   <div>
+    <div class="mchip lo"><b>Biceps</b><span class="num lo-t">&#9660; 5 <span class="t3">/ 6-10</span></span><span class="t3 num">4 &rarr; 6</span></div>
+    <div class="mchip lo"><b>Core</b><span class="num lo-t">&#9660; 4 <span class="t3">/ 6-10</span></span><span class="t3 num">4 &rarr; 4</span></div>
+    <div class="mchip lo"><b>Calves</b><span class="num lo-t">&#9660; 5 <span class="t3">/ 6-10</span></span><span class="t3 num">6 &rarr; 4</span></div>
+   </div></div></div>
+  <div class="sheet"><div class="grab"></div>
+   <div class="srow first"><b>Biceps</b><span class="t2">Close</span></div>
+   <div class="srow"><span>Avg direct sets a week</span><b class="num lo-t">&#9660; 5</b></div>
+   <div class="srow"><span>Target</span><span class="num">6-10 sets</span></div>
+   <div class="srow"><span>First half &rarr; second</span><span class="num">4 &rarr; 6</span></div>
+   <div class="srow"><span>Previous block</span><span class="num">4 <span class="done">&#9650; 1</span></span></div>
+   <div class="srow"><span>Barbell Curl</span><span class="num t2">avg 3 sets</span></div>
+   <div class="srow"><span>Hammer Curl</span><span class="num t2">avg 2 sets</span></div>
+  </div>
+  <div class="t3">Block Numbers view: same list as 7, header "avg a week".</div></div>
 </div>
 </body></html>
