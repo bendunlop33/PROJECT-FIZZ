@@ -160,8 +160,6 @@ h1{font-size:28px;line-height:34px;font-weight:700;margin:0}
     <button data-rr="new" aria-pressed="true">New changes</button><button data-rr="nothing" aria-pressed="false">Nothing new</button><button data-rr="failed" aria-pressed="false">Failed</button></div>
   <div class="g"><b>Card lines</b>
     <button data-cl="neutral" aria-pressed="true">Neutral</button><button data-cl="asis" aria-pressed="false">As now</button></div>
-  <div class="g"><b>Up next (compare, Today)</b>
-    <button data-un="corners" aria-pressed="true">Corners</button><button data-un="list" aria-pressed="false">List (old)</button></div>
   <div class="g"><b>Plan rows</b>
     <button data-rows="auto" aria-pressed="true">Auto</button><button data-rows="0" aria-pressed="false">0</button><button data-rows="1" aria-pressed="false">1</button><button data-rows="3" aria-pressed="false">3</button></div>
   <div class="g"><b>Stress</b>
@@ -282,10 +280,8 @@ h1{font-size:28px;line-height:34px;font-weight:700;margin:0}
     if (m.bh) s += '<div class="brow"><button class="bt" data-a="behind"><span class="warnrow">' + ic('warn') + '<span>1 day behind</span></span><span class="ln">· Lower A missed</span><span>· Adjust today?</span></button><button class="x" data-a="toast" data-v="Hidden for today" aria-label="Dismiss for today">' + ic('x') + '</button></div>';
     var nm = S.long ? 'Upper B: heavy press and pull day' : 'Upper B', ml = S.long ? 'Single-arm Dumbbell Romanian Deadlift' : 'Overhead press', gy = S.long ? 'Riverside Community Leisure Centre' : 'Main Gym';
     var dlp = m.dl ? '<span class="pill" style="border-style:dashed">↓ Deload</span>' : '';
-    if (S.un === 'list') {
-      s += '<div class="cap">UP NEXT</div><div class="card"><div class="row2"><b style="font-size:22px">' + nm + '</b>' + dlp + '<button class="ebtn" data-a="toast" data-v="Edit" aria-label="Edit">Edit</button></div><div class="vr"><span class="k">Main lift</span><span>' + ml + '</span></div><div class="vr"><span class="k">Exercises</span><span class="num">5</span></div><div class="vr"><span class="k">Est. time</span><span class="num">~55 min</span></div><div class="vr"><span class="k">Gym</span><span>' + gy + ' ⌄</span></div></div>';
-    } else {
-      s += '<div class="cap">UP NEXT</div><div class="card" style="gap:4px"><div class="row2" style="flex-wrap:nowrap;align-items:flex-start"><span class="uname">' + nm + '</span><span style="display:flex;gap:6px;align-items:center;flex:none">' + dlp + '<button class="ebtn" data-a="toast" data-v="Edit" aria-label="Edit ' + nm + '">Edit</button></span></div>'
+    {
+      s +='<div class="cap">UP NEXT</div><div class="card" style="gap:4px"><div class="row2" style="flex-wrap:nowrap;align-items:flex-start"><span class="uname">' + nm + '</span><span style="display:flex;gap:6px;align-items:center;flex:none">' + dlp + '<button class="ebtn" data-a="toast" data-v="Edit" aria-label="Edit ' + nm + '">Edit</button></span></div>'
         + '<div class="ucg"><span class="c tl" aria-label="Main lift ' + ml + '">' + ml + '</span><span class="c r num ln" aria-label="Estimated time about 55 minutes">~55 min</span>'
         + '<span class="c ln num">5 exercises</span><span class="c r"><button class="gym" data-a="toast" data-v="Gym picker" aria-label="Gym, ' + gy + '. Change">' + gy + ' ⌄</button></span></div></div>';
     }
@@ -373,7 +369,6 @@ h1{font-size:28px;line-height:34px;font-weight:700;margin:0}
     if (S.toast) html += '<div class="toast" role="status"><span>' + S.toast.text + '</span>' + (S.toast.undo ? '<button data-a="undo">Undo</button>' : '') + '</div>';
     ph.innerHTML = html;
     ph.classList.toggle('w360', S.w360); ph.classList.toggle('dt', S.dt);
-    bs = document.querySelectorAll('[data-un]'); for (i = 0; i < bs.length; i++) bs[i].setAttribute('aria-pressed', String(bs[i].getAttribute('data-un') === S.un));
     bs = document.querySelectorAll('[data-rows]'); for (i = 0; i < bs.length; i++) bs[i].setAttribute('aria-pressed', String(bs[i].getAttribute('data-rows') === S.rows));
     bs = document.querySelectorAll('[data-x]'); for (i = 0; i < bs.length; i++) bs[i].setAttribute('aria-pressed', String(!!S[bs[i].getAttribute('data-x')]));
     sc = ph.querySelector('.scroll'); if (sc) sc.scrollTop = y;
