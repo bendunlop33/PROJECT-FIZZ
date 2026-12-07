@@ -217,7 +217,7 @@ Prototype: section 8 of the HTML file, frames A to C. Not rendered or screenshot
 
 **Purpose.** Which days did I train, and did I hit the week? Primary action: tap a day.
 
-**Layout.** Month header (48 pt: previous, "December 2026", next; chevrons 44 pt; swipe sideways also switches). Weekday row (M T W T F S S, 16 pt). Grid: 7 day columns of 44 pt, 64 pt rows, plus a 60 pt week column on the right (fits 400 px). Each day: 36 pt circle above a 16 pt tabular date. Beneath: "2 weeks at plan" (only if 2 or more) and a legend of the icons present this month.
+**Layout.** Month header (48 pt: previous, "December 2026", next; chevrons 44 pt; swipe sideways also switches). Weekday row (M T W T F S S, 16 pt). Grid: 7 day columns of 44 pt, 64 pt rows, plus a 60 pt week column on the right (fits 400 px), headed "Done/plan" (15 pt muted, two lines) in the weekday row. The full month shows, 5 or 6 rows; leading and trailing days of other months are dimmed. Each day: 36 pt circle above a 16 pt tabular date. Beneath: the streak line "Plan met N weeks running" (only when N is 2 or more) and the legend: each item a 28 pt mark identical to the grid mark (tinted icon circle, or the dashed circle with a dash for Missed) followed by the kind name, 8 pt between mark and word, 20 pt between items. Only kinds present in the month; "Missed" only when the month has a missed day; no legend when the month has a single kind and no missed days. The example December has 0 weeks met (4/6, then the current week), so it shows no streak line.
 
 **Day states (colour plus shape).**
 | State | Mark |
@@ -234,11 +234,11 @@ With no plan there are no missed or future-planned marks.
 
 **Week column.** "done / plan", e.g. "4/6", tabular. Done = strength workouts finished that Monday to Sunday week; plan = training days a week from the active plan, else the Profile aim (as section 7); with neither, the count alone. Green text with "4/4" met, secondary otherwise; the number is the status, so no colour-only cue. Imported runs and rides show as icons but do not count toward the strength plan (see questions). Current week shows progress so far ("1/6").
 
-**Streak (only this, no flames).** "N weeks at plan": consecutive completed weeks, ending with the last full week, where done >= plan (or aim). The current week counts only once met. Hidden below 2, and when no plan or aim exists. Text only, no icon. Tapping shows "Why?": the definition.
+**Streak (only this, no flames).** "Plan met N weeks running": consecutive completed weeks, ending with the last full week, where done >= plan (or aim). The current week counts only once met. Hidden when N is 0 or 1, and when no plan or aim exists. Text only, no icon. Tapping shows "Why?": the definition.
 
 **Day sheet (shared sheet, 16 pt rows).** Tap any day. Title "Sat 5 Dec", Close right. One 48 pt row per workout, 17 pt: type icon, name ("Push"), duration or distance (actual result), chevron; tap opens the workout summary or activity detail. Past empty: "Rest day". Missed: "Missed: Pull". Future planned: planned day name, no link. No edit actions here.
 
-**States.** Empty month: plain grid, "No workouts". Loading: outline circles, no week numbers. Error: "Can't load. Retry." Offline and AI unavailable: no change (local data). Months before the first workout: plain, previous chevron disabled at the earliest month.
+**States.** Empty month: plain grid, "No workouts" under it; week column "0/6" in secondary; no plan and no aim: the count alone ("4"). Loading: outline circles, no week numbers. Error: "Can't load. Retry." Offline and AI unavailable: no change (local data). Months before the first workout: plain, previous chevron disabled at the earliest month.
 
 **Interactions.** Tap day opens sheet; chevrons or horizontal swipe change month; tapping the month title returns to the current month. Read only, no undo. VoiceOver: each day is a button, "5 December, Push and Run, 2 workouts"; week column "Week of 30 November, 4 of 6 planned"; icons hidden, the label carries the type. Dynamic Type: date and week text scale, circles stay 36 pt, rows grow; at the largest sizes the week column moves under each row.
 

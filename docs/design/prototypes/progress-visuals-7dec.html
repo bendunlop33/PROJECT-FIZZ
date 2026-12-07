@@ -74,7 +74,7 @@ svg .tx{font-variant-numeric:tabular-nums}
 .nrow .hb u{background:#ffffff22;border-left:2px solid var(--t2);border-right:2px solid var(--t2)}
 .lo-t{color:var(--warn)}.hi-t{color:var(--danger)}
 </style></head><body>
-<p class="note">Prototype, example data only. Direction D dark tokens, 400 px frames, 16 px minimum text. Not wired to anything.</p>
+<p class="note">Prototype. Example data.</p>
 
 <!-- 1 -->
 <h2>1. Progress > Lifts, Block list</h2>
@@ -112,8 +112,7 @@ svg .tx{font-variant-numeric:tabular-nums}
    <!-- vertical gridlines run from top of plot to 5pt below baseline (the tick) -->
    <g stroke="#302C29" stroke-opacity=".7"><line x1="16" y1="20" x2="16" y2="126"/><line x1="86" y1="20" x2="86" y2="126"/><line x1="156" y1="20" x2="156" y2="126"/><line x1="226" y1="20" x2="226" y2="126"/><line x1="296" y1="20" x2="296" y2="126"/><line x1="346" y1="20" x2="346" y2="126"/></g>
    <polyline fill="none" stroke="#EDE5DA" stroke-width="2.5" points="8,110 40,104 72,100 104,96 136,98 168,84 200,78 232,70 264,62 296,56 328,44 360,36"/>
-   <g class="tx" text-anchor="middle"><text x="16" y="150">Jan</text><text x="86" y="150">Mar</text><text x="156" y="150">May</text><text x="226" y="150">Jul</text><text x="296" y="150">Sep</text><text x="346" y="150">Nov</text></g></svg></div>
-  <div class="t3">Ticks: 6 pt, 1 pt, faint. Label centred on its tick.</div></div>
+   <g class="tx" text-anchor="middle"><text x="16" y="150">Jan</text><text x="86" y="150">Mar</text><text x="156" y="150">May</text><text x="226" y="150">Jul</text><text x="296" y="150">Sep</text><text x="346" y="150">Nov</text></g></svg></div></div>
 </div>
 
 <!-- 3-6: reviews, insight first. Drawn after the body-map defs below. -->
@@ -403,7 +402,6 @@ svg .tx{font-variant-numeric:tabular-nums}
 </style>
 
 <h2>3. Block review (insight first)</h2>
-<p class="note">A: verdict, up to 3 findings, what changes next, one body map, numbers collapsed.</p>
 <div class="pair">
  <div class="frame"><p class="tag after">A. Block review</p><span class="ex">Example</span>
   <div class="rv-nav">&#8249; Progress</div>
@@ -442,7 +440,6 @@ svg .tx{font-variant-numeric:tabular-nums}
 </div>
 
 <h2>4. Block review: All the numbers, open</h2>
-<p class="note">B: scrolled to the open detail. Compact rows; lifts, sets a week, sessions, feel, next-block loads.</p>
 <div class="pair">
  <div class="frame"><p class="tag after">B. Details open</p><span class="ex">Example</span>
   <div class="card more" role="button" aria-expanded="true"><span>All the numbers</span><span class="t3">&#8963;</span></div>
@@ -541,7 +538,7 @@ svg .tx{font-variant-numeric:tabular-nums}
 </div>
 
 <h2>6. Finding evidence sheet (shared sheet sizes)</h2>
-<p class="note">E: stall evidence, medium detent. F: muscle evidence (also opened by tapping a map region), change already applied.</p>
+<p class="note">E: stall evidence. F: muscle evidence, change applied.</p>
 <div class="pair">
  <div class="frame" style="min-height:760px;overflow:hidden"><p class="tag after">E. Stall evidence</p><span class="ex">Example</span>
   <div class="dim"><div class="rv-title">Block 3 review</div><div class="rv-verdict" style="margin-top:8px">Strong block: 4 lifts up, 1 stalled.</div></div>
@@ -606,7 +603,7 @@ svg .tx{font-variant-numeric:tabular-nums}
 .legend2{display:flex;gap:14px;color:var(--t2);margin-top:4px}
 </style>
 <h2>7. Progress > Training: average headline, compare. Example data</h2>
-<p class="note">A: Sessions, 6M, compared with Prior 6M. B: Compare sheet (rows only for periods with data). C: new user, no data. D: Sets, 3M, no comparison chosen, no plan (aim line).</p>
+<p class="note">A: normal. B: Compare sheet. C: no data. D: Sets, no comparison.</p>
 <div class="pair">
  <div class="frame"><p class="tag after">A. Normal</p><span class="ex">Example</span>
   <div class="mchips"><span class="on">Sessions</span><span>Time</span><span>Sets</span></div>
@@ -640,9 +637,7 @@ svg .tx{font-variant-numeric:tabular-nums}
    <div class="rrow on"><i class="rd"></i><span>Prior 6M<br><span class="t2 num" style="font-size:16px">7 Jan - 6 Jul 2026</span></span></div>
    <div class="rrow"><i class="rd"></i><span>Same period last year<br><span class="t2 num" style="font-size:16px">7 Jun 2025 - 6 Dec 2025</span></span></div>
    <div class="rrow"><i class="rd"></i><span>None</span></div>
-  </div>
-  <div class="t3" style="margin-top:8px">Rows 48 pt min (two-line rows grow), 17 pt text, dates 16 pt. Selecting a row applies and closes. A period with no workouts is not listed ("2 years ago" absent here). Week range lists "Last week" and "Same week last month" if they have data.</div>
- </div>
+  </div> </div>
 </div>
 <div class="pair" style="margin-top:16px">
  <div class="frame"><p class="tag after">C. Empty: no workouts yet</p><span class="ex">Example</span>
@@ -656,9 +651,7 @@ svg .tx{font-variant-numeric:tabular-nums}
    <div class="t2">No workouts yet</div>
   </div>
   <div class="rng"><span>Week</span><span>Month</span><span>3M</span><span class="on">6M</span><span>YTD</span><span>1Y</span></div>
-  <div class="cmpbtn" style="opacity:.5"><span>Compare</span><span class="t3">None</span></div>
-  <div class="t3" style="margin-top:8px">Compare is disabled (not hidden) until a second period has data. If the range starts before the first workout, the average divides only the weeks since it and the caption reads "Since 14 Sep".</div>
- </div>
+  <div class="cmpbtn" style="opacity:.5"><span>Compare</span><span class="t3">None</span></div> </div>
  <div class="frame"><p class="tag after">D. Sets, 3M, no plan, no comparison</p><span class="ex">Example</span>
   <div class="mchips"><span>Sessions</span><span>Time</span><span class="on">Sets</span></div>
   <div class="card">
@@ -674,11 +667,8 @@ svg .tx{font-variant-numeric:tabular-nums}
    </svg>
   </div>
   <div class="rng"><span>Week</span><span>Month</span><span class="on">3M</span><span>6M</span><span>YTD</span><span>1Y</span></div>
-  <div class="cmpbtn"><span>Compare</span><span class="t2">None &#8250;</span></div>
-  <div class="t3" style="margin-top:8px">The plan/aim line shows only on Sessions (days a week). With no plan it reads "aim 5". Y labels sit on the right with 4 pt ticks.</div>
- </div>
+  <div class="cmpbtn"><span>Compare</span><span class="t2">None &#8250;</span></div> </div>
 </div>
-<p class="note">Not rendered here: no shell in this session, so no Playwright run. Check by eye at 400 px.</p>
 <style>
 .cal{display:grid;grid-template-columns:repeat(7,44px) 60px;justify-content:center;column-gap:0}
 .cal .dh{height:32px;display:flex;align-items:center;justify-content:center;color:var(--t3);font-weight:600}
@@ -699,7 +689,10 @@ svg .tx{font-variant-numeric:tabular-nums}
 .sheet{background:var(--surface);border-radius:16px 16px 0 0;padding:8px 12px 12px;margin:8px -12px -12px}
 .sheet .gr{width:36px;height:5px;border-radius:3px;background:var(--control);margin:0 auto 8px}
 .sheet .sr{display:flex;align-items:center;gap:12px;min-height:48px;font-size:17px;border-top:1px solid var(--divider)}
-.legend{display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--t2);margin-top:6px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 20px;color:var(--t2);margin-top:8px}
+.legend span{display:inline-flex;align-items:center;gap:8px}
+.lgi{width:28px;height:28px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-style:normal}
+.lgi.done{background:var(--done-s);color:var(--done)}.lgi.miss{border:1.5px dashed var(--control);color:var(--t3)}
 .ic{width:36px;height:36px;border-radius:50%;background:var(--done-s);color:var(--done);display:inline-flex;align-items:center;justify-content:center;font-weight:700}
 </style>
 <h2>8. Month calendar (All workouts > Month). One icon per activity kind (Ben, 7 Dec). Example data</h2>
@@ -707,7 +700,7 @@ svg .tx{font-variant-numeric:tabular-nums}
  <div class="frame"><p class="tag after">A. December, plan 6 a week</p><span class="ex">Example</span>
   <div class="mh"><span class="bt" aria-label="Previous month">&#8249;</span><b>December 2026</b><span class="bt" aria-label="Next month">&#8250;</span></div>
   <div class="cal">
-   <div class="dh">M</div><div class="dh">T</div><div class="dh">W</div><div class="dh">T</div><div class="dh">F</div><div class="dh">S</div><div class="dh">S</div><div class="dh"></div>
+   <div class="dh">M</div><div class="dh">T</div><div class="dh">W</div><div class="dh">T</div><div class="dh">F</div><div class="dh">S</div><div class="dh">S</div><div class="dh" style="font-size:15px;font-weight:400;line-height:1.1;text-align:center">Done/<br>plan</div>
    <!-- week 30 Nov: 1-6 -->
    <div class="d"><div class="c done"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><use href="#i-gym"/></svg></div><span class="n out">30</span></div>
    <div class="d"><div class="c done"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><use href="#i-gym"/></svg></div><span class="n">1</span></div>
@@ -729,10 +722,14 @@ svg .tx{font-variant-numeric:tabular-nums}
    <!-- week 14-20 empty future -->
    <div class="d"><div class="c fut"></div><span class="n">14</span></div><div class="d"><div class="c fut"></div><span class="n">15</span></div><div class="d"><div class="c fut"></div><span class="n">16</span></div><div class="d"><div class="c fut"></div><span class="n">17</span></div><div class="d"><div class="c fut"></div><span class="n">18</span></div><div class="d"><div style="height:36px"></div><span class="n">19</span></div><div class="d"><div style="height:36px"></div><span class="n">20</span></div>
    <div class="w lo"><span class="t3">0/6</span></div>
+   <!-- week 21-27 -->
+   <div class="d"><div class="c fut"></div><span class="n">21</span></div><div class="d"><div class="c fut"></div><span class="n">22</span></div><div class="d"><div class="c fut"></div><span class="n">23</span></div><div class="d"><div class="c fut"></div><span class="n">24</span></div><div class="d"><div class="c fut"></div><span class="n">25</span></div><div class="d"><div style="height:36px"></div><span class="n">26</span></div><div class="d"><div style="height:36px"></div><span class="n">27</span></div>
+   <div class="w lo"><span class="t3">0/6</span></div>
+   <!-- week 28 Dec - 3 Jan -->
+   <div class="d"><div class="c fut"></div><span class="n">28</span></div><div class="d"><div class="c fut"></div><span class="n">29</span></div><div class="d"><div class="c fut"></div><span class="n">30</span></div><div class="d"><div class="c fut"></div><span class="n">31</span></div><div class="d"><div style="height:36px"></div><span class="n out">1</span></div><div class="d"><div style="height:36px"></div><span class="n out">2</span></div><div class="d"><div style="height:36px"></div><span class="n out">3</span></div>
+   <div class="w lo"><span class="t3">0/6</span></div>
   </div>
-  <div class="t2" style="margin-top:4px">2 weeks at plan</div>
-  <div class="legend"><span><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><use href="#i-gym"/></svg> Gym</span><span><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><use href="#i-run"/></svg> Run</span><span>- Missed</span></div>
-  <div class="t3" style="margin-top:8px">Rows 4 to 6 omitted from the frame. Done day: icon in a tinted circle. Missed planned day: dashed circle with a dash. Today: accent ring. Rest day: nothing. Future planned day: outline. Week column: done / plan; green when met, secondary otherwise.</div>
+  <div class="legend"><span><i class="lgi done"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><use href="#i-gym"/></svg></i>Gym</span><span><i class="lgi done"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><use href="#i-run"/></svg></i>Run</span><span><i class="lgi miss">&#8211;</i>Missed</span></div>
  </div>
  <div class="frame"><p class="tag after">B. Tap 5 Dec: sheet, two workouts</p><span class="ex">Example</span>
   <div class="cal" style="opacity:.45">
@@ -745,9 +742,7 @@ svg .tx{font-variant-numeric:tabular-nums}
    <div style="display:flex;justify-content:space-between;min-height:48px;align-items:center"><b style="font-size:17px">Sat 5 Dec</b><span style="min-width:48px;text-align:right">Close</span></div>
    <div class="sr"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><use href="#i-gym"/></svg></span><span style="flex:1">Push</span><span class="t2 num">52 min</span><span>&#8250;</span></div>
    <div class="sr"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><use href="#i-run"/></svg></span><span style="flex:1">Run</span><span class="t2 num">5.2 km</span><span>&#8250;</span></div>
-  </div>
-  <div class="t3" style="margin-top:8px">Row opens that workout (Workout summary / activity detail). Empty day: sheet shows "Rest day" (past) or the planned day name (future, if a plan runs) with no link. Missed planned day: "Missed: Pull".</div>
- </div>
+  </div> </div>
  <div class="frame"><p class="tag after">C. States</p><span class="ex">Example</span>
   <div class="card"><b>Icon set (our own, drawn in motion)</b>
    <div class="row" style="grid-template-columns:44px 1fr"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><use href="#i-gym"/></svg></span><span>Gym</span></div>
@@ -758,9 +753,7 @@ svg .tx{font-variant-numeric:tabular-nums}
    <div class="row" style="grid-template-columns:44px 1fr"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><use href="#i-sport"/></svg></span><span>Sport</span></div>
    <div class="row" style="grid-template-columns:44px 1fr"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><use href="#i-ski"/></svg></span><span>Ski</span></div>
    <div class="row" style="grid-template-columns:44px 1fr"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><use href="#i-row"/></svg></span><span>Row</span></div>
-  </div>
-  <div class="t3">Empty month: grid with plain dates and "No workouts" under it; week column shows "0/6" in secondary. Loading: grid with outline circles, no week numbers. Error: "Can't load. Retry." No plan and no aim: week column shows the count alone ("4").</div>
- </div>
+  </div> </div>
 </div>
 <style>
 /* filter chips: five equal segments, no sideways scroll; 15 pt by Ben's exception; at large Dynamic Type they wrap to a second row */
@@ -790,9 +783,7 @@ svg .tx{font-variant-numeric:tabular-nums}
   <div class="fc"><span class="ic">&#8635;</span><div><b>Plan updated</b><span class="dt">Squat 5&times;5 &rarr; 4&times;8, next block</span></div><span class="tg">Undone</span></div>
   <div class="wh">Last week</div><div class="dl">Sun 29 Nov</div>
   <div class="fc"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M8.5 15l2.5 2.5 4.5-5"/></svg></span><div><b>Week review</b><span class="dt">4 of 6 sessions, 2 muscles below</span></div><span>&#8250;</span></div>
-  <div class="fc"><span class="ic">&#9873;</span><div><b>Deload week</b><span class="dt">23 to 29 Nov</span></div><span>&#8250;</span></div>
-  <div class="t3" style="margin-top:6px">Week headers sticky. Last row "Show more". Record = accent outline plus word;</div>
- </div>
+  <div class="fc"><span class="ic">&#9873;</span><div><b>Deload week</b><span class="dt">23 to 29 Nov</span></div><span>&#8250;</span></div> </div>
  <div class="frame"><p class="tag after">B. Records filter, estimate labelled</p><span class="ex">Example</span>
   <b style="font-size:20px">All workouts</b>
   <div class="seg"><span class="on">Feed</span><span>Month</span></div>
@@ -801,17 +792,13 @@ svg .tx{font-variant-numeric:tabular-nums}
   <div class="fc rec"><span class="ic">&#9733;</span><div><b>Bench press</b><span class="dt">80 kg x 6, best so far</span></div><span>&#8250;</span></div>
   <div class="fc rec"><span class="ic">&#9733;</span><div><b>Squat</b><span class="dt">Est. 1RM 140 kg (estimate)</span></div><span>&#8250;</span></div>
   <div class="wh">30 Nov</div>
-  <div class="fc rec"><span class="ic">&#9733;</span><div><b>3 records</b><span class="dt">Row, Press, Curl</span></div><span>&#8964;</span></div>
-  <div class="t3" style="margin-top:6px">A lift's first session is never a record. Several in one workout collapse; tap expands rows in place.</div>
- </div>
+  <div class="fc rec"><span class="ic">&#9733;</span><div><b>3 records</b><span class="dt">Row, Press, Curl</span></div><span>&#8964;</span></div> </div>
  <div class="frame"><p class="tag after">C. Empty and empty filter</p><span class="ex">Example</span>
   <div class="seg"><span class="on">Feed</span><span>Month</span></div>
   <div style="text-align:center;padding:48px 0"><b style="font-size:20px">Nothing yet</b><div style="margin-top:16px"><span class="chip on" style="padding:0 24px">Start a workout</span></div></div>
   <hr style="border:0;border-top:1px solid var(--divider)">
   <div class="chips"><span class="chip">All</span><span class="chip">Workouts</span><span class="chip">Records</span><span class="chip on">Reviews</span><span class="chip">Plan</span></div>
-  <div class="t2" style="text-align:center;padding:24px 0">No reviews yet</div>
-  <div class="t3">Loading: 4 grey card skeletons. Error: "Can't load. Retry." Offline: no change.</div>
- </div>
+  <div class="t2" style="text-align:center;padding:24px 0">No reviews yet</div> </div>
 </div>
 <style>
 /* chart scrubber (press and drag) */
