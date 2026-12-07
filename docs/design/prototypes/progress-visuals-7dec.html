@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Progress visuals, 7 Dec (prototype)</title>
+<style>
+:root{--page:#050505;--canvas:#0D0C0B;--surface:#181615;--raised:#23201E;--divider:#302C29;--control:#75706A;
+--t1:#F3EEE8;--t2:#B5ADA5;--t3:#948C84;--accent:#EDE5DA;--done:#5CC98A;--done-s:#15301F;--warn:#F2B84B;--warn-s:#33280F;--danger:#FF7B72;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--t1);font:16px/1.3 -apple-system,system-ui,sans-serif;padding:24px 12px}
+h2{font-size:16px;margin:32px auto 8px;max-width:840px;color:var(--t2);font-weight:600}
+.note{max-width:840px;margin:0 auto 8px;color:var(--t3);font-size:16px}
+.pair{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;align-items:flex-start}
+.frame{width:400px;background:var(--canvas);border:1px solid var(--divider);border-radius:20px;padding:12px;position:relative}
+.tag{font-size:16px;color:var(--t3);margin:0 0 8px;font-weight:600}
+.tag.after{color:var(--done)}
+.ex{position:absolute;top:10px;right:14px;font-size:16px;color:var(--t3)}
+.card{background:var(--surface);border-radius:14px;padding:12px;margin-bottom:10px}
+.num{font-variant-numeric:tabular-nums}
+.t2{color:var(--t2)}.t3{color:var(--t3)}.done{color:var(--done)}.warn{color:var(--warn)}
+.row{display:grid;align-items:center;min-height:48px;border-top:1px solid var(--divider)}
+.row:first-child{border-top:0}
+/* before: flexible pill */
+.b .row{grid-template-columns:1fr auto auto auto;gap:8px}
+.pill{background:var(--warn-s);color:var(--warn);border-radius:99px;padding:2px 10px;font-size:16px;font-weight:600}
+/* after: fixed columns */
+.a .row{grid-template-columns:minmax(0,1fr) 72px 56px 52px 24px;gap:8px}
+.name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bars{display:flex;align-items:flex-end;gap:3px;height:26px;width:72px}
+.bars i{flex:1;background:var(--done);border-radius:2px;display:block}
+.bars i.f{background:var(--control)}
+.r{text-align:right}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--warn);justify-self:center;display:block}
+.hdr{display:grid;grid-template-columns:minmax(0,1fr) 72px 56px 52px 24px;gap:8px;color:var(--t3);font-size:16px;padding-bottom:4px}
+.leg{display:flex;gap:6px;align-items:center;color:var(--t2);margin-top:6px}
+svg text{font:16px -apple-system,system-ui,sans-serif;fill:var(--t2)}
+svg .tx{font-variant-numeric:tabular-nums}
+.chips{display:flex;gap:8px}
+.chip{flex:1;min-height:44px;border-radius:12px;background:var(--raised);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px}
+.seg{display:flex;background:var(--raised);border-radius:10px;padding:2px;margin-bottom:10px}
+.seg span{flex:1;text-align:center;min-height:36px;line-height:36px;border-radius:8px;color:var(--t2)}
+.seg .on{background:var(--control);color:var(--t1)}
+.stat{display:grid;grid-template-columns:1fr auto;align-items:baseline;min-height:48px;border-top:1px solid var(--divider)}
+.stat:first-child{border-top:0}
+.big{font-size:22px;font-weight:600}
+.hb{height:12px;border-radius:6px;background:var(--raised);position:relative;overflow:hidden}
+.hb b{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:var(--done)}
+.hb u{position:absolute;top:0;bottom:0;background:#ffffff22;border-left:2px solid var(--t2);border-right:2px solid var(--t2)}
+.dots{display:flex;gap:4px}
+.dots i{width:10px;height:10px;border-radius:50%;background:var(--done);display:block}
+.dots i.m{background:transparent;border:2px solid var(--warn)}
+</style></head><body>
+<p class="note">Prototype, example data only. Direction D dark tokens, 400 px frames, 16 px minimum text. Not wired to anything.</p>
+
+<!-- 1 -->
+<h2>1. Progress > Lifts, Block list</h2>
+<div class="pair">
+ <div class="frame b"><p class="tag">Before</p><span class="ex">Example</span>
+  <div class="card">
+   <div class="row"><span>Bench Press</span><span class="bars" style="width:72px"><i style="height:12px"></i><i style="height:16px"></i><i style="height:20px"></i><i style="height:24px"></i></span><span class="num r">82.5 kg</span><span class="done num">+4%</span></div>
+   <div class="row"><span>Back Squat</span><span class="pill">STALLED</span><span class="bars" style="width:56px"><i style="height:20px"></i><i style="height:20px"></i><i style="height:20px"></i></span><span class="num r">120 kg</span></div>
+   <div class="row"><span>Pull-up</span><span class="bars"><i style="height:14px"></i><i style="height:18px"></i><i style="height:22px"></i><i style="height:24px"></i></span><span class="num r">0 kg</span><span class="done num">+9%</span></div>
+  </div></div>
+ <div class="frame a"><p class="tag after">After</p><span class="ex">Example</span>
+  <div class="card">
+   <div class="hdr"><span>Lift</span><span>Block</span><span class="r">Top set</span><span class="r">Change</span><span></span></div>
+   <div class="row"><span class="name">Bench Press</span><span class="bars"><i class="f" style="height:12px"></i><i class="f" style="height:16px"></i><i class="f" style="height:20px"></i><i style="height:24px"></i></span><span class="num r">82.5 kg</span><span class="done num r">+4%</span><span></span></div>
+   <div class="row"><span class="name">Back Squat</span><span class="bars"><i class="f" style="height:20px"></i><i class="f" style="height:20px"></i><i class="f" style="height:20px"></i><i style="height:20px"></i></span><span class="num r">120 kg</span><span class="t2 num r">0%</span><span class="dot" role="img" aria-label="Stalled"></span></div>
+   <div class="row"><span class="name">Pull-up</span><span class="bars"><i class="f" style="height:14px"></i><i class="f" style="height:18px"></i><i class="f" style="height:22px"></i><i style="height:24px"></i></span><span class="num r">BW</span><span class="done num r">+9%</span><span></span></div>
+   <div class="row"><span class="name">Weighted Pull-up</span><span class="bars"><i class="f" style="height:8px"></i><i class="f" style="height:12px"></i><i class="f" style="height:16px"></i><i style="height:22px"></i></span><span class="num r">BW +10</span><span class="done num r">+11%</span><span></span></div>
+  </div>
+  <div class="leg"><span class="dot" style="display:inline-block"></span> Stalled</div>
+ </div>
+</div>
+
+<!-- shared chart helpers drawn statically -->
+<h2>2. Chart ticks (Overall, 1Y)</h2>
+<div class="pair">
+ <div class="frame"><p class="tag">Before</p><span class="ex">Example</span>
+  <div class="card"><svg viewBox="0 0 368 170" width="100%" role="img" aria-label="Overall, 1 year">
+   <line x1="8" y1="20" x2="360" y2="20" stroke="#302C29"/><line x1="8" y1="70" x2="360" y2="70" stroke="#302C29"/><line x1="8" y1="120" x2="360" y2="120" stroke="#302C29"/>
+   <polyline fill="none" stroke="#EDE5DA" stroke-width="2.5" points="8,110 40,104 72,100 104,96 136,98 168,84 200,78 232,70 264,62 296,56 328,44 360,36"/>
+   <g class="tx"><text x="8" y="150">Jan</text><text x="78" y="150">Mar</text><text x="148" y="150">May</text><text x="218" y="150">Jul</text><text x="288" y="150">Sep</text><text x="330" y="150">Nov</text></g></svg></div></div>
+ <div class="frame"><p class="tag after">After</p><span class="ex">Example</span>
+  <div class="card"><svg viewBox="0 0 368 170" width="100%" role="img" aria-label="Overall, 1 year">
+   <g stroke="#302C29"><line x1="8" y1="20" x2="360" y2="20"/><line x1="8" y1="70" x2="360" y2="70"/><line x1="8" y1="120" x2="360" y2="120"/></g>
+   <!-- vertical gridlines run from top of plot to 5pt below baseline (the tick) -->
+   <g stroke="#302C29" stroke-opacity=".7"><line x1="16" y1="20" x2="16" y2="126"/><line x1="86" y1="20" x2="86" y2="126"/><line x1="156" y1="20" x2="156" y2="126"/><line x1="226" y1="20" x2="226" y2="126"/><line x1="296" y1="20" x2="296" y2="126"/><line x1="346" y1="20" x2="346" y2="126"/></g>
+   <polyline fill="none" stroke="#EDE5DA" stroke-width="2.5" points="8,110 40,104 72,100 104,96 136,98 168,84 200,78 232,70 264,62 296,56 328,44 360,36"/>
+   <g class="tx" text-anchor="middle"><text x="16" y="150">Jan</text><text x="86" y="150">Mar</text><text x="156" y="150">May</text><text x="226" y="150">Jul</text><text x="296" y="150">Sep</text><text x="346" y="150">Nov</text></g></svg></div>
+  <div class="t3">Ticks: 6 pt, 1 pt, faint. Label centred on its tick.</div></div>
+</div>
+
+<!-- 3 -->
+<h2>3. Training tab: labels, green, plan line (6M, sessions a week)</h2>
+<div class="pair">
+ <div class="frame"><p class="tag">Before</p><span class="ex">Example</span>
+  <div class="card"><svg viewBox="0 0 368 150" width="100%"><g fill="#EDE5DA" opacity=".8">
+   <rect x="8" y="50" width="9" height="70"/><rect x="22" y="40" width="9" height="80"/><rect x="36" y="60" width="9" height="60"/><rect x="50" y="30" width="9" height="90"/><rect x="64" y="45" width="9" height="75"/><rect x="78" y="40" width="9" height="80"/><rect x="92" y="35" width="9" height="85"/><rect x="106" y="55" width="9" height="65"/><rect x="120" y="30" width="9" height="90"/><rect x="134" y="40" width="9" height="80"/><rect x="148" y="30" width="9" height="90"/><rect x="162" y="45" width="9" height="75"/></g>
+   <text x="8" y="145">6 Jul</text><text x="290" y="145">this week</text></svg>
+   <div class="t2">aim 5</div></div></div>
+ <div class="frame"><p class="tag after">After</p><span class="ex">Example</span>
+  <div class="seg"><span>Week</span><span>Month</span><span>3M</span><span class="on">6M</span><span>1Y</span></div>
+  <div class="card"><div style="display:flex;justify-content:space-between"><b>Sessions a week</b><span class="t2 num">4.3 avg</span></div>
+   <svg viewBox="0 0 368 170" width="100%" role="img" aria-label="Sessions a week, last 6 months. Plan 6.">
+   <g stroke="#302C29"><line x1="8" y1="20" x2="360" y2="20"/><line x1="8" y1="120" x2="360" y2="120"/></g>
+   <g stroke="#302C29" stroke-opacity=".7"><line x1="12" y1="20" x2="12" y2="126"/><line x1="70" y1="20" x2="70" y2="126"/><line x1="130" y1="20" x2="130" y2="126"/><line x1="188" y1="20" x2="188" y2="126"/><line x1="246" y1="20" x2="246" y2="126"/><line x1="304" y1="20" x2="304" y2="126"/></g>
+   <g fill="#5CC98A">
+    <rect x="12" y="46" width="9" height="74"/><rect x="26" y="34" width="9" height="86"/><rect x="40" y="60" width="9" height="60"/><rect x="54" y="34" width="9" height="86"/><rect x="70" y="46" width="9" height="74"/><rect x="84" y="34" width="9" height="86"/><rect x="98" y="46" width="9" height="74"/><rect x="112" y="60" width="9" height="60"/><rect x="130" y="34" width="9" height="86"/><rect x="144" y="46" width="9" height="74"/><rect x="158" y="34" width="9" height="86"/><rect x="172" y="46" width="9" height="74"/><rect x="188" y="34" width="9" height="86"/><rect x="202" y="46" width="9" height="74"/><rect x="216" y="22" width="9" height="98"/><rect x="230" y="34" width="9" height="86"/><rect x="246" y="46" width="9" height="74"/><rect x="260" y="34" width="9" height="86"/><rect x="274" y="60" width="9" height="60"/><rect x="288" y="46" width="9" height="74"/><rect x="304" y="34" width="9" height="86"/><rect x="318" y="46" width="9" height="74"/><rect x="332" y="34" width="9" height="86"/><rect x="346" y="60" width="9" height="60" opacity=".55"/></g>
+   <line x1="8" y1="20" x2="360" y2="20" stroke="#EDE5DA" stroke-dasharray="5 4"/>
+   <text x="10" y="14" class="tx" style="fill:#EDE5DA">plan 6</text>
+   <g class="tx" text-anchor="middle"><text x="12" y="150" text-anchor="start">Jul</text><text x="70" y="150">Aug</text><text x="130" y="150">Sep</text><text x="188" y="150">Oct</text><text x="246" y="150">Nov</text><text x="304" y="150">Dec</text></g></svg>
+   <div class="t3">Faded bar: this week, in progress.</div></div>
+  <div class="card"><div style="display:flex;justify-content:space-between"><b>Sets a week</b><span class="t2 num">62 avg</span></div><div class="t3">Same axis, same ticks.</div></div>
+ </div>
+</div>
+<p class="note">No plan running: dashed line reads "aim 5" (Profile days a week).</p>
+
+<!-- 4 -->
+<h2>4. Averages card (same for Week, Month, 3M, 6M, 1Y)</h2>
+<div class="pair">
+ <div class="frame"><p class="tag">Before</p><span class="ex">Example</span>
+  <div class="card"><div class="chips"><div class="chip"><span class="big num">52</span><span class="t2">Sessions</span><span class="t3">vs Jan - Jun</span></div><div class="chip"><span class="big num">61 h</span><span class="t2">Time</span></div><div class="chip"><span class="big num">1,540</span><span class="t2">Sets</span></div></div></div></div>
+ <div class="frame"><p class="tag after">After</p><span class="ex">Example</span>
+  <div class="card">
+   <div class="stat"><span>Sessions a week</span><span><b class="num">4.3</b> <span class="done num">&#9650; 0.4</span></span></div>
+   <div class="stat"><span>Time per session</span><span><b class="num">62 min</b> <span class="warn num">&#9660; 3</span></span></div>
+   <div class="stat"><span>Sets a week</span><span><b class="num">62</b> <span class="done num">&#9650; 5</span></span></div>
+   <div class="t3" style="margin-top:6px">vs previous 6M</div>
+  </div>
+  <div class="t3">Flat trend: "&#8211; 0". Week view compares with last week. Fewer sessions is not shown red, only the amber arrow, since lower can be intended (deload).</div></div>
+</div>
+
+<!-- 5 -->
+<h2>5. Block review, graphical</h2>
+<div class="pair">
+ <div class="frame"><p class="tag">Before</p><span class="ex">Example</span>
+  <div class="card"><div class="row" style="grid-template-columns:1fr auto;gap:8px"><span>Incline Dumbbell Press (neutral grip) 4 x 8</span><span class="num">3 of 4 hit</span></div>
+  <div class="row" style="grid-template-columns:1fr auto;gap:8px"><span>Plan 24 sessions, done 21</span><span></span></div></div></div>
+ <div class="frame"><p class="tag after">After</p><span class="ex">Example</span>
+  <div class="card"><b>Block 3 review</b>
+   <div style="margin-top:8px" class="t2">Sessions</div>
+   <div style="display:flex;gap:8px;align-items:center"><div class="hb" style="flex:1"><b style="width:87%"></b></div><span class="num" style="width:76px;text-align:right">21 / 24</span></div>
+   <div style="margin-top:8px" class="t2">Time under plan</div>
+   <div style="display:flex;gap:8px;align-items:center"><div class="hb" style="flex:1"><b style="width:92%;background:var(--control)"></b></div><span class="num" style="width:76px;text-align:right">92%</span></div>
+  </div>
+  <div class="card"><b>Lifts</b>
+   <div style="padding:8px 0;border-top:1px solid var(--divider);margin-top:6px">
+    <div class="name">Incline Dumbbell Press (neutral grip)</div>
+    <div style="display:flex;justify-content:space-between;align-items:center"><span class="dots" aria-label="3 of 4 sessions hit target"><i></i><i></i><i></i><i class="m"></i></span><span class="num"><span class="t3">22.5</span> &rarr; <b>25 kg</b> <span class="done">+11%</span></span></div></div>
+   <div style="padding:8px 0;border-top:1px solid var(--divider)">
+    <div class="name">Back Squat</div>
+    <div style="display:flex;justify-content:space-between;align-items:center"><span class="dots"><i></i><i class="m"></i><i class="m"></i><i class="m"></i></span><span class="num"><span class="t3">120</span> &rarr; <b>120 kg</b> <span class="t2">0%</span></span></div></div>
+   <div class="leg"><span class="dots"><i></i></span> hit target <span class="dots" style="margin-left:8px"><i class="m"></i></span> missed</div>
+  </div>
+  <div class="card"><b>Sets a week by muscle</b>
+   <div class="t3">Shaded band: target range</div>
+   <div style="margin-top:8px"><div style="display:flex;justify-content:space-between"><span>Chest</span><span class="num">12 <span class="t3">/ 10-14</span></span></div><div class="hb"><u style="left:50%;width:28%"></u><b style="width:60%"></b></div></div>
+   <div style="margin-top:10px"><div style="display:flex;justify-content:space-between"><span>Back</span><span class="num">9 <span class="warn">/ 12-16 below</span></span></div><div class="hb"><u style="left:60%;width:20%"></u><b style="width:45%;background:var(--warn)"></b></div></div>
+   <div style="margin-top:10px"><div style="display:flex;justify-content:space-between"><span>Quads</span><span class="num">10 <span class="t3">/ 8-12</span></span></div><div class="hb"><u style="left:40%;width:20%"></u><b style="width:50%"></b></div></div>
+  </div>
+  <div class="card"><b>Feel</b><div class="chips" style="margin-top:8px"><div class="chip"><span class="num big">12</span><span class="t2">Easy</span></div><div class="chip"><span class="num big">7</span><span class="t2">Right</span></div><div class="chip"><span class="num big">2</span><span class="t2">Hard</span></div></div></div>
+ </div>
+</div>
+</body></html>
