@@ -270,6 +270,14 @@ export function bestSetText(b: Pick<BlockBestSet, 'kind' | 'value' | 'reps'>): s
   }
 }
 
+/** The Lifts list's top-set load (no reps): `100`, `BW` (never `0 kg`), `BW +10`, `BW -20` (assisted). */
+export function topLoadText(b: Pick<BlockBestSet, 'kind' | 'value'>): string {
+  const n = formatNumber(b.value);
+  if (b.kind === 'assisted') return b.value === 0 ? 'BW' : `BW -${n}`;
+  if (b.kind === 'bodyweight_plus') return b.value === 0 ? 'BW' : `BW +${n}`;
+  return n;
+}
+
 const unitTail = (b: BlockBestSet): string => (b.kind === 'bodyweight_plus' && b.value === 0 ? '' : ` ${b.unit}`);
 
 /** One set with its unit: `100×6 kg`, `34×8 kg ea`, `BW×8`, `BW+5×8 kg`. */

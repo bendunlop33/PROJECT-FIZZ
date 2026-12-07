@@ -16,6 +16,7 @@ import {
   bestSetText,
   bestSetWithUnit,
   countingSets,
+  topLoadText,
   liftBlockProgress,
   weekBestSet,
   type BlockBestSet,
@@ -328,6 +329,10 @@ export interface ThisBlockRow {
   delta: string | null;
   gain: boolean;
   stalled: boolean;
+  /** (7 Dec) The Lifts list's top-set load: `100`, `BW`, `BW +10`; null: not trained. */
+  top: string | null;
+  /** The list's change cell: the delta, `0%` for a stalled lift; null: nothing to compare. */
+  change: string | null;
   accessibilityLabel: string;
 }
 
@@ -360,7 +365,7 @@ function rowOf(l: LiftInBlock): ThisBlockRow {
   const delta = stalled || p.delta === null ? null : blockDeltaText(p.delta);
   const bars = p.weeks.filter((w) => w.week > 0).map((w): BlockWeekBar => ({ week: w.week, state: BAR_OF[w.state], level: w.level }));
   const said = [l.name, ...(line === null ? [] : [line.replace('→', 'to')]), ...(stalled ? [BLOCK_LIFT_COPY.stalled] : delta === null ? [] : [delta])].join(', ');
-  return { exerciseId: l.exerciseId, name: l.name, line, bars, delta, gain: p.delta !== null && blockDeltaIsGain(p.delta), stalled, accessibilityLabel: said };
+  return { exerciseId: l.exerciseId, name: l.name, line, bars, delta, gain: p.delta !== null && blockDeltaIsGain(p.delta), stalled, top: p.best === null ? null : topLoadText(p.best), change: stalled ? '0%' : delta, accessibilityLabel: said };
 }
 
 /** Past blocks: `21 Sep – 1 Nov`; the current block: its planned end. */

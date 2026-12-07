@@ -96,14 +96,12 @@ export function BlockReviewScreen() {
       <View style={{ gap: theme.space['3'] }}>
         {f.lifts.map((l) => (
           <View key={l.exerciseId} accessible accessibilityLabel={l.line} style={{ gap: 2 }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: theme.space['2'] }}>
-              <AppText variant="body" style={{ flex: 1 }}>
-                {l.name}
-              </AppText>
-              <AppText variant="body" numeric>
-                {[l.plan === null ? null : `${BLOCK_REVIEW_COPY.plan} ${l.plan}`, l.done === null ? '—' : `${BLOCK_REVIEW_COPY.done.toLowerCase()} ${l.done}`, l.mark === 'on' ? '✓' : l.mark === 'below' ? '▼' : null].filter((x): x is string => x !== null).join(' · ')}
-              </AppText>
-            </View>
+            <AppText variant="body" style={{ fontWeight: '600' }}>
+              {l.name}
+            </AppText>
+            <AppText variant="body" numeric>
+              {[l.plan === null ? null : `${BLOCK_REVIEW_COPY.plan} ${l.plan}`, l.done === null ? '—' : `${BLOCK_REVIEW_COPY.done.toLowerCase()} ${l.done}`, l.mark === 'on' ? '✓' : l.mark === 'below' ? '▼' : null].filter((x): x is string => x !== null).join(' · ')}
+            </AppText>
             {l.targets !== null || l.e1rm !== null ? (
               <AppText variant="callout" color="text.secondary" numeric>
                 {[l.targets === null ? null : `Targets hit ${l.targets}`, l.e1rm].filter((x): x is string => x !== null).join(' · ')}

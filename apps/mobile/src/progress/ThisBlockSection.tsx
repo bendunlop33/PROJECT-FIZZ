@@ -19,7 +19,7 @@ import { useReloadOn } from './use-reload-on';
  */
 
 /** Bar heights (pt): a trained week 10–24 by its level; grey 6; the deload dashed 8. */
-const BAR = { min: 10, max: 24, none: 6, deload: 8, width: 7, gap: 3, box: 26 } as const;
+const BAR = { min: 10, max: 24, none: 6, deload: 8, width: 4, gap: 2, box: 26 } as const;
 
 const BAR_COLOR: Readonly<Record<BlockBarState, ColorToken>> = { up: 'status.done', stalled: 'status.warning', deload: 'border.control', none: 'border.divider' };
 
@@ -49,6 +49,28 @@ export function Pill({ text, tone }: { text: string; tone: 'stalled' | 'up' | 'n
   );
 }
 
+/** (Ben, 7 Dec; progress-visuals §1) Fixed grid: name (flexible, wraps) | bars 40 | top set 60 | change 44 | status 10. */
+const COL = { bars: 40, top: 60, change: 44, status: 10, gap: 6 } as const;
+const NUM = { fontSize: 15, lineHeight: 20 } as const;
+
+function ListHeader() {
+  const theme = useTheme();
+  const h = (text: string, w: number | null, right: boolean) => (
+    <AppText variant="callout" color="text.tertiary" accessible={false} numberOfLines={1} style={{ ...NUM, ...(w === null ? { flex: 1 } : { width: w }), textAlign: right ? 'right' : 'left' }}>
+      {text}
+    </AppText>
+  );
+  return (
+    <View accessible={false} importantForAccessibility="no-hide-descendants" style={{ flexDirection: 'row', alignItems: 'center', gap: COL.gap, paddingHorizontal: theme.space['4'], paddingTop: theme.space['2'] }}>
+      {h('Lift', null, false)}
+      {h('Block', COL.bars, false)}
+      {h('Top set', COL.top, true)}
+      {h('Change', COL.change, true)}
+      <View style={{ width: COL.status }} />
+    </View>
+  );
+}
+
 function Row({ row, first, onPress }: { row: ThisBlockRow; first: boolean; onPress: () => void }) {
   const theme = useTheme();
   return (
@@ -56,43 +78,25 @@ function Row({ row, first, onPress }: { row: ThisBlockRow; first: boolean; onPre
       accessibilityRole="button"
       accessibilityLabel={row.accessibilityLabel}
       onPress={onPress}
-      style={({ pressed }) => ({ minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: theme.space['3'], paddingHorizontal: theme.space['4'], paddingVertical: theme.space['3'], borderTopWidth: first ? 0 : theme.dividerWidth, borderTopColor: theme.colors['border.divider'], opacity: pressed ? 0.7 : 1 })}
+      style={({ pressed }) => ({ minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: COL.gap, paddingHorizontal: theme.space['4'], paddingVertical: theme.space['2'], borderTopWidth: first ? 0 : theme.dividerWidth, borderTopColor: theme.colors['border.divider'], opacity: pressed ? 0.7 : 1 })}
     >
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <AppText variant="body" numberOfLines={1} style={{ fontWeight: '600' }}>
-          {row.name}
-        </AppText>
-        {row.line !== null ? (
-          <AppText variant="callout" color="text.secondary" numeric numberOfLines={1}>
-            {row.line}
-          </AppText>
-        ) : null}
+      <AppText variant="body" accessible={false} style={{ flex: 1, minWidth: 0, fontWeight: '600' }}>
+        {row.name}
+      </AppText>
+      <View style={{ width: COL.bars }}>
+        <WeekBars bars={row.bars} />
       </View>
-      <WeekBars bars={row.bars} />
-      {row.stalled ? (
-        <Pill text={BLOCKS_COPY.legendStalled} tone="stalled" />
-      ) : row.delta !== null ? (
-        <AppText variant="callout" color={row.gain ? 'status.done' : 'text.secondary'} numeric style={{ fontWeight: '600' }}>
-          {row.delta}
-        </AppText>
-      ) : null}
-      <Icon name="chevron.right" color="text.tertiary" size={14} />
+      <AppText variant="callout" numeric accessible={false} style={{ ...NUM, width: COL.top, textAlign: 'right' }}>
+        {row.top ?? ''}
+      </AppText>
+      <AppText variant="callout" color={row.gain ? 'status.done' : 'text.secondary'} numeric accessible={false} style={{ ...NUM, width: COL.change, textAlign: 'right', fontWeight: '600' }}>
+        {row.change ?? ''}
+      </AppText>
+      <View style={{ width: COL.status, alignItems: 'flex-end' }}>
+        <Icon name="chevron.right" color="text.tertiary" size={10} />
+      </View>
     </Pressable>
   );
-}
-
-function Legend({ view }: { view: ThisBlockView }) {
-  const theme = useTheme();
-  const swatch = (s: BlockBarState) => <View style={{ width: 8, height: 8, borderRadius: 2, ...(s === 'deload' ? { borderWidth: 1, borderStyle: 'dashed', borderColor: theme.colors['border.control'] } : { backgroundColor: theme.colors[BAR_COLOR[s]] }) }} />;
-  const item = (s: BlockBarState, label: string) => (
-    <View key={label} style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-      {swatch(s)}
-      <AppText variant="callout" color="text.tertiary" style={{ fontSize: 12, lineHeight: 16 }}>
-        {label}
-      </AppText>
-    </View>
-  );
-  return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>{[item('up', view.legend.up), item('stalled', view.legend.stalled), item('deload', view.legend.deload)]}</View>;
 }
 
 /** The section itself, from a loaded view (render tests and the Block screen share it). */
@@ -119,6 +123,7 @@ export function ThisBlockList({ view, blocksLink, onOpen, onBlocks, onPlan = nul
       </View>
       {view.rows.length > 0 ? (
         <View style={{ backgroundColor: theme.colors['bg.surface'], borderRadius: theme.radius.lg, overflow: 'hidden' }}>
+          <ListHeader />
           {view.rows.map((r, i) => (
             <Row
               key={r.exerciseId}
@@ -131,7 +136,6 @@ export function ThisBlockList({ view, blocksLink, onOpen, onBlocks, onPlan = nul
           ))}
         </View>
       ) : null}
-      {view.rows.length > 0 ? <Legend view={view} /> : null}
     </View>
   );
 }

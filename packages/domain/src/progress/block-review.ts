@@ -132,7 +132,14 @@ export interface BlockReviewFacts {
 
 const oneDecimal = (n: number): number => Math.round(n * 10) / 10;
 
-const setText = (value: number, reps: number): string => `${formatNumber(value)} × ${String(reps)}`;
+/** `100 × 6`; a bodyweight lift with no added load reads `BW × 8` (never `0 × 8`), with added load `BW +10 × 8`, assisted `Assist 30 × 8`. */
+export function reviewSetText(value: number, reps: number, kind: 'load' | 'bodyweight_plus' | 'assisted' = 'load'): string {
+  if (kind === 'assisted') return `Assist ${formatNumber(value)} × ${String(reps)}`;
+  if (kind === 'bodyweight_plus' || value === 0) return value === 0 ? `BW × ${String(reps)}` : `BW +${formatNumber(value)} × ${String(reps)}`;
+  return `${formatNumber(value)} × ${String(reps)}`;
+}
+
+const setText = reviewSetText;
 
 /** The recap's facts for one block. */
 export function blockReviewFacts(input: BlockReviewInput): BlockReviewFacts {
@@ -151,8 +158,8 @@ export function blockReviewFacts(input: BlockReviewInput): BlockReviewFacts {
     const steering = [...l.progress.weeks].reverse().find((w) => w.week > 0 && !w.deload && w.skip !== true && w.best !== null);
     const end: BlockBestSet | null = steering?.best ?? null;
     const first = l.progress.first;
-    const plan = planned === null ? null : setText(planned.value, planned.reps);
-    const done = end === null ? null : setText(end.value, end.reps);
+    const plan = planned === null ? null : setText(planned.value, planned.reps, end?.kind ?? 'load');
+    const done = end === null ? null : setText(end.value, end.reps, end.kind);
     const comparable = planned !== null && end !== null && end.kind === 'load' && end.unit === planned.unit;
     const mark: LiftMark = !comparable ? null : end.value >= planned.value ? 'on' : 'below';
     const t = input.targets?.get(id);
