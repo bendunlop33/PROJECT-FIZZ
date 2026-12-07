@@ -22,35 +22,7 @@ Each x-axis label sits under a 6 pt, 1 pt, faint tick (`divider` colour at about
 
 **Acceptance.** All charts use the shared axis component; a label never floats without a tick; ticks are decorative (hidden from VoiceOver); contrast stays faint, not competing with the data.
 
-## 3. Training tab: labels, colour, plan line (SUPERSEDED by section 7 where they conflict)
-
-Still valid from this section: green, ticks at real date boundaries, plan/aim line rule. Replaced: bar chart (now area/line), per-metric chart titles, the "avg" at right (now the headline), month-only x labels for Week/Month (kept).
-
-- Bars are green (`status.done`), not the neutral accent. The current, unfinished week is the same green at about 55% with the caption "Faded bar: this week".
-- Each chart has a bold title above it and the average at right: "Sessions a week  4.3 avg", "Sets a week  62 avg". Time per session is not charted (see 4).
-- X-axis: month names at the first bar of each month (Jul, Aug, ...) with ticks from section 2. Week view labels days; Month view labels week starts ("2 Nov"); 3M/6M label months; 1Y labels every second month.
-- Target line, dashed, labelled at its left end:
-  - Plan running: "plan 6", the plan's training days a week.
-  - No plan: "aim 5", the Profile days-a-week setting.
-  - If the plan changed days mid-range, the line steps with the plan (label shows the current value).
-- Drop the bare "aim 5" text under the chart.
-
-## 4. Averages card (REMOVED on Training by section 7; the trend rules below still apply to arrows)
-
-Replaces the three big Sessions / Time / Sets blocks and the "vs Jan - Jun" deltas. One card, three rows, identical for Week, Month, 3M, 6M, 1Y:
-
-| Row | Value | Trend |
-|---|---|---|
-| Sessions a week | 4.3 | up/down arrow + difference, e.g. up 0.4 |
-| Time per session | 62 min | down 3 |
-| Sets a week | 62 | up 5 |
-
-- Caption under the card: "vs previous 6M" (previous equal-length period; Week = last week).
-- Trend arrows: green when up for sessions and sets; amber when down; flat is "- 0" in secondary text. Neither direction is shown red, since a lower number can be a deliberate deload. Arrow plus number, never colour alone.
-- Averages divide by full weeks in range (current partial week excluded). No data in the previous period: trend shows "-".
-- No total time headline anywhere.
-
-## 5. Block review, graphical
+## 3. Block review, graphical
 
 Order top to bottom, each its own card:
 1. **Summary bars.** Sessions done vs planned as a progress bar with "21 / 24" in a fixed right column; time vs plan likewise (grey fill, since it is not a goal to maximise).
@@ -72,9 +44,11 @@ Existing view functions only, plus these fields if missing: per-lift per-session
 2. For the Training line, if the plan has 6 days but Profile says 5, should Profile be shown anywhere? Recommendation: no, the plan wins while it runs.
 3. "Time per session" trend: is down good (efficient) or bad? Recommendation: neutral amber arrow either way, no judgement.
 
-## 7. Progress > Training v2: average headline, one chart, compare (Ben, 7 Dec)
+## 5. Progress > Training: average headline, one chart, compare (Ben, 7 Dec)
+Kept from the first Training pass: charts are green (`status.done`); x labels sit on the shared ticks (section 2) at real month or week starts; the dashed target line reads "plan 6" (the plan's days a week) while a plan runs, steps if the plan changed mid-range, and reads "aim 5" (Profile) only with no plan. Trend arrows: arrow plus number, never colour alone, never red (a lower number can be a deliberate deload). Averages divide by full weeks (the current partial week is excluded). No total-time headline.
 
-Prototype: section 9 of the HTML file (frames A to D). Not rendered or screenshot-checked: no shell this session, so no Playwright. Pattern borrowed: metric chips, headline with change, range chips, compare sheet with radio rows. No artwork or colours copied; Direction D tokens only.
+
+Prototype: section 7 of the HTML file (frames A to D). Not rendered or screenshot-checked: no shell this session, so no Playwright. Pattern borrowed: metric chips, headline with change, range chips, compare sheet with radio rows. No artwork or colours copied; Direction D tokens only.
 
 **Purpose.** How much am I training, and is it more or less than before? Primary action: change range or metric; Compare is secondary.
 
@@ -122,9 +96,9 @@ Prototype: section 9 of the HTML file (frames A to D). Not rendered or screensho
 2. Week range: daily points, headline this week's total. OK? Recommendation: yes.
 3. Align comparison by position in the period, not by calendar date? Recommendation: yes, it is the only way two ranges overlay.
 
-## 8. Month calendar, type icons (Ben, 7 Dec)
+## 6. Month calendar, type icons (Ben, 7 Dec)
 
-Prototype: section 10 of the HTML file, frames A to C. Not rendered or screenshot-checked: no shell this session, so no Playwright. Pattern borrowed: icon-in-circle days, ringed today, weekly column. No artwork copied; icons are SF Symbols through `apps/mobile/src/ui/Icon.tsx`. The prototype uses letter and arrow stand-ins because a browser cannot draw SF Symbols.
+Prototype: section 8 of the HTML file, frames A to C. Not rendered or screenshot-checked: no shell this session, so no Playwright. Pattern borrowed: icon-in-circle days, ringed today, weekly column. No artwork copied; icons are SF Symbols through `apps/mobile/src/ui/Icon.tsx`. The prototype uses letter and arrow stand-ins because a browser cannot draw SF Symbols.
 
 **Where it lives.** `All workouts` (`apps/mobile/src/screens/history/HistoryScreen.tsx`, reached from Progress top right). Add a `List | Month` segment under its title; List stays the default. Reasons: History already takes a `month` (`YYYY-MM`) param and opens from Training's "October workouts >", and it is the screen about specific days; Progress > Training is about trend and should stay charts only. The Training link "October workouts >" opens Month view on that month. Not a new tab.
 
@@ -171,9 +145,9 @@ With no plan there are no missed or future-planned marks.
 2. Show future planned days as plain outlines, or with the planned type icon in grey? Recommendation: plain outline; the icon appears once done.
 3. Is "Missed" the right tone for a skipped planned day? Recommendation: keep the mark subtle and wording neutral ("Missed: Pull"); no red.
 
-## 9. Activity feed (Ben, 7 Dec: "an activity feed you can scroll through")
+## 7. Activity feed (Ben, 7 Dec: "an activity feed you can scroll through")
 
-Prototype: section 11 of the HTML file, frames A to C. Not rendered or screenshot-checked: no shell this session, so no Playwright. Check by eye at 400 px. Pattern borrowed: a dated, scrolling stream of compact cards. No social parts (no likes, comments, follows, sharing).
+Prototype: section 9 of the HTML file, frames A to C. Not rendered or screenshot-checked: no shell this session, so no Playwright. Check by eye at 400 px. Pattern borrowed: a dated, scrolling stream of compact cards. No social parts (no likes, comments, follows, sharing).
 
 **Where it lives (decision).** The List side of `All workouts` (`HistoryScreen.tsx`) becomes the feed. It already is a newest-first list grouped by week with an `All | Workouts | Activities` filter (`FEED_FILTERS`, `groupFeedByWeek`), so the feed extends it instead of adding a screen. Segment stays `List | Month`; rename "List" to "Feed". Rejected: expanding Today's Recent (Today must stay one-tap to resume, and a long scroll there pushes the primary action away); a new tab (navigation is full, and this is read-only history).
 **Feed vs Month.** They answer different questions. Month: "which days did I train, did I hit the week?" (pattern, spatial, needs no reading). Feed: "what happened, in order, and what changed?" (events, includes things with no day-cell: records, reviews, plan changes). Month taps lead to the day sheet; the feed is where the sheet's links are listed with context. They share data and one header; the feed does not repeat the week-met column.
@@ -188,7 +162,7 @@ Prototype: section 11 of the HTML file, frames A to C. Not rendered or screensho
 | Workout | day-type icon (section 8) | Name ("Push") | "52 min, 18 sets, Bench 80 kg x 6" (actual; top lift = heaviest done working set) | Workout summary |
 | Imported activity | endurance icon | "Run" | "5.2 km, 31 min" plus "Imported" caption | Activity detail |
 | Record | `trophy` | "Bench press" | "80 kg x 6, best so far" or "Est. 1RM 96 kg (estimate)" | That lift's Progress |
-| Weekly review | `chart.bar` plus 44 pt body-map thumbnail (section 6, no chips) | "Week review" | "4 of 6 sessions, 2 muscles below range" | Weekly review |
+| Weekly review | `chart.bar` plus 44 pt body-map thumbnail (section 4, no chips) | "Week review" | "4 of 6 sessions, 2 muscles below range" | Weekly review |
 | Block review | same | "Block 2 review" | "6 weeks, 22 sessions" | Block review |
 | Plan change | `arrow.triangle.2.circlepath` | "Plan updated" | "Bench +2.5 kg, next session" and state word "Applied" or "Undone" | Changes detail (existing `ChangesScreen`) with Undo if still allowed |
 | Deload, block start or end | `flag` | "Deload week" / "Block 3 started" / "Block 2 ended" | Date range | Block review or Plan |
@@ -229,9 +203,9 @@ Transitions: switching a chip keeps scroll at top; returning from a detail resto
 2. Show weekly review cards for the current, unfinished week? Recommendation: no, only on week end, so early-week "below" never appears in the feed.
 3. Count a record only for working sets, never warm-ups or imported estimates? Recommendation: yes.
 
-## 6. Body-map muscle review (weekly review and Block review)
+## 4. Body-map muscle review (weekly review and Block review)
 
-Prototype: frames 6 to 8 in `docs/design/prototypes/progress-visuals-7dec.html`. Not rendered or screenshot-checked: this session had no shell, so no Playwright run. Open the file at 400 px and check by eye.
+Prototype: sections 4 to 6 in `docs/design/prototypes/progress-visuals-7dec.html`. Not rendered or screenshot-checked: this session had no shell, so no Playwright run. Open the file at 400 px and check by eye.
 
 **Purpose.** Which muscles got too few or too many direct sets? Primary action: tap a flagged muscle. The map leads; Numbers is the second view. Segment `Map | Numbers`, default Map. Same component in two places: Weekly (Library > Plan > Changes / Progress this week; one week's sets) and Block review (weekly average over the block, replacing the "Sets a week by muscle" card in section 5 when Map is shown; Numbers shows that card).
 
@@ -277,3 +251,8 @@ Amber vs coral are close for some colour-blind users, so stripes vs dots and the
 1. Should secondary muscles ever count (e.g. 0.5 set)? Recommendation: no, direct sets only, matching the playbook ranges.
 2. Show Forearms and Traps as separate ranged regions? Recommendation: no, no approved range; keep grey and merged.
 3. Mid-week, should "below" be shown before the week ends? Recommendation: yes with a "Week in progress" caption, since hiding it delays a useful nudge.
+
+
+## Body-map artwork (7 Dec, Ben: first drawing too low quality)
+
+The prototype figure now uses the muscle path data from `react-native-body-highlighter` 3.2.0 (MIT licence, (c) 2022 ELABBASSI Hicham): front and back, about 23 regions each, mapped onto our groups (deltoids to Shoulders, abs and obliques to Core, upper back, lower back and trapezius to Back, adductors to Quads; head, hands, feet, knees and tibialis are the plain silhouette). Colours stay ours, from muscle status. For the build the same library renders with `react-native-svg`, which the app does not have yet: adding both is an ADR and a pinned-version dependency change, and the MIT notice goes in the licences screen. Paths were read as data only; no code from the package was run.
