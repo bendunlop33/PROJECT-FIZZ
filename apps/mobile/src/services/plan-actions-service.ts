@@ -31,7 +31,7 @@ export function createPlanActionsService(deps: PlanActionsDeps) {
       const rows = planActionsView({
         running: true,
         blockDone: input.blockDone,
-        changes: changes === null || changes.view.count === 0 ? null : { count: changes.view.count, text: changes.view.rowText ?? LIBRARY_CHANGES_COPY.row(changes.view.count), key: `${changes.view.reviewId ?? 'none'}:${changes.view.count}:${changes.view.contentKey ?? ''}` },
+        changes: changes === null || changes.view.count === 0 ? null : { count: changes.view.count, text: changes.view.rowText ?? LIBRARY_CHANGES_COPY.row(changes.view.count), key: `${changes.view.reviewId ?? 'none'}:${String(changes.view.count)}:${[...changes.view.tweaks, ...changes.view.offers].map((r) => JSON.stringify(r.ref)).join(',')}` },
         muscles: muscles === null ? null : { flags: muscles.flags, key: muscles.key, canRebalance: muscles.canRebalance },
         deload: muscles === null || muscles.deload === null ? null : { week: muscles.deload.week, date: localDateText(muscles.deload.mondayLocalDate), planId: muscles.planId },
         stalled: stalledNames.length === 0 ? null : { names: stalledNames },

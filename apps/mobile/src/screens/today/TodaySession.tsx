@@ -1,8 +1,8 @@
-import { type ReactNode } from 'react';
+import { type ComponentProps, type ReactNode } from 'react';
 import { SymbolView } from 'expo-symbols';
 import { Pressable, Switch, View, useWindowDimensions } from 'react-native';
 
-import { TODAY_PICK_COPY, TODAY_V2_COPY, WORKOUT_LIST_COPY, type TodayDayRow, type TodayHealthLine, type TodayHealthShows, type WeekTile, type WeekTileMark } from '@fizz/domain';
+import { PLAN_ACTIONS_COPY, TODAY_PICK_COPY, type PlanActionRow as PlanActionRowView, type PlanActionSheet as PlanActionSheetView, TODAY_V2_COPY, WORKOUT_LIST_COPY, type TodayDayRow, type TodayHealthLine, type TodayHealthShows, type WeekTile, type WeekTileMark } from '@fizz/domain';
 
 import type { TodayOptionChange, TodayOptions } from '../../builder/builder-service';
 import type { TodayCardView } from '../../services/today-session';
@@ -298,7 +298,7 @@ function ValueRows({ rows, onNote, onValue }: { rows: readonly LabelValueRow[]; 
             {control !== undefined ? `${r.value} ⌄` : r.value}
           </AppText>
         );
-        const rowStyle = { flexDirection: ax ? ('column' as const) : ('row' as const), alignItems: ax ? ('flex-start' as const) : ('center' as const), minHeight: 30, gap: ax ? 0 : theme.space['2'] };
+        const rowStyle = { flexDirection: ax ? ('column' as const) : ('row' as const), alignItems: ax ? ('flex-start' as const) : ('center' as const), minHeight: 28, gap: ax ? 0 : theme.space['2'] };
         if (control !== undefined) {
           return (
             <Pressable key={r.label} accessibilityRole="button" accessibilityLabel={control.accessibilityLabel} onPress={control.onPress} style={({ pressed }) => ({ ...rowStyle, opacity: pressed ? 0.7 : 1 })}>
@@ -410,7 +410,11 @@ export function TodayCard({
         </Pressable>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space['2'] }}>
           {view.deload ? <DeloadChip /> : null}
-          <TextButton label={TODAY_V2_COPY.edit} onPress={onEdit} />
+          <Pressable accessibilityRole="button" accessibilityLabel={`${TODAY_V2_COPY.edit} ${view.title}`} onPress={onEdit} style={({ pressed }) => ({ minHeight: 44, minWidth: 64, paddingHorizontal: theme.space['4'], alignItems: 'center', justifyContent: 'center', borderRadius: theme.radius.pill, borderWidth: 1, borderColor: theme.colors.accent, opacity: pressed ? 0.7 : 1 })}>
+            <AppText variant="callout" color="accent" accessible={false} style={{ fontSize: 16, lineHeight: 21, fontWeight: '600' }}>
+              {TODAY_V2_COPY.edit}
+            </AppText>
+          </Pressable>
         </View>
       </View>
       {movedByYou}
@@ -794,3 +798,136 @@ export function TodayOptionRows({ options, onChange, onMix }: { options: TodayOp
   );
 }
 
+
+// ---------------------------------------------------------------------------
+// (Ben, 7 Dec; plan-home-actions §B) Plan rows: a quiet 52 pt row (icon, one line, verb, ✕), one shared sheet
+
+const PLAN_ROW_ICON: Readonly<Record<PlanActionRowView['key'], { name: ComponentProps<typeof Icon>['name']; tone: 'status.warning' | 'accent' | 'text.secondary' }>> = {
+  block_done: { name: 'flag.fill', tone: 'accent' },
+  changes: { name: 'sparkles', tone: 'accent' },
+  muscles: { name: 'exclamationmark.triangle.fill', tone: 'status.warning' },
+  deload: { name: 'arrow.down', tone: 'text.secondary' },
+  stalled: { name: 'arrow.right', tone: 'status.warning' },
+};
+
+/** `Block done`: its own line above Up next (Ben, 7 Dec), opening the block review. */
+export function BlockDoneRow({ row, onPress }: { row: PlanActionRowView; onPress: () => void }) {
+  return <PlanActionLine row={row} onPress={onPress} onDismiss={null} />;
+}
+
+/** The rows below Up next: no cap, no `N more`. */
+export function PlanActionsList({ rows, onOpen, onDismiss }: { rows: readonly PlanActionRowView[]; onOpen: (row: PlanActionRowView) => void; onDismiss: (row: PlanActionRowView) => void }) {
+  const theme = useTheme();
+  if (rows.length === 0) return null;
+  return (
+    <View style={{ gap: TODAY_SPACING.labelToContent, marginTop: TODAY_SPACING.aboveCardLabel }}>
+      <SectionLabel title={PLAN_ACTIONS_HEAD} />
+      <View style={{ gap: theme.space['2'] }}>
+        {rows.map((r) => (
+          <PlanActionLine
+            key={r.key}
+            row={r}
+            onPress={() => {
+              onOpen(r);
+            }}
+            onDismiss={() => {
+              onDismiss(r);
+            }}
+          />
+        ))}
+      </View>
+    </View>
+  );
+}
+
+const PLAN_ACTIONS_HEAD = 'PLAN';
+
+function PlanActionLine({ row, onPress, onDismiss }: { row: PlanActionRowView; onPress: () => void; onDismiss: (() => void) | null }) {
+  const theme = useTheme();
+  const ax = useAx();
+  const icon = PLAN_ROW_ICON[row.key];
+  return (
+    <View style={{ minHeight: 52, flexDirection: 'row', alignItems: 'center', backgroundColor: theme.colors['bg.surface'], borderRadius: theme.radius.lg }}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={row.accessibilityLabel}
+        accessibilityActions={onDismiss === null ? [] : [{ name: 'dismiss', label: PLAN_ACTIONS_COPY.dismiss }]}
+        onAccessibilityAction={(e) => {
+          if (e.nativeEvent.actionName === 'dismiss') onDismiss?.();
+        }}
+        onPress={onPress}
+        style={({ pressed }) => ({ flex: 1, minHeight: 52, flexDirection: ax ? 'column' : 'row', alignItems: ax ? 'flex-start' : 'center', justifyContent: ax ? 'center' : undefined, gap: ax ? 0 : theme.space['3'], paddingLeft: theme.space['4'], paddingVertical: ax ? theme.space['2'] : 0, opacity: pressed ? 0.7 : 1 })}
+      >
+        <View accessible={false} style={{ flex: ax ? undefined : 1, flexDirection: 'row', alignItems: 'center', gap: theme.space['3'] }}>
+          <Icon name={icon.name} size={16} color={icon.tone} />
+          <AppText variant="callout" numeric accessible={false} style={{ ...CARD_TEXT.row, flexShrink: 1 }}>
+            {row.title}
+          </AppText>
+        </View>
+        <AppText variant="callout" color="accent" accessible={false} style={{ ...CARD_TEXT.row, fontWeight: '600', paddingRight: onDismiss === null ? theme.space['4'] : theme.space['1'] }}>
+          {row.verb}
+        </AppText>
+      </Pressable>
+      {onDismiss === null ? null : (
+        <Pressable accessibilityRole="button" accessibilityLabel={`${PLAN_ACTIONS_COPY.dismiss} ${row.title}`} onPress={onDismiss} style={({ pressed }) => ({ minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
+          <Icon name="xmark" size={14} color="text.secondary" />
+        </Pressable>
+      )}
+    </View>
+  );
+}
+
+/**
+ * The one sheet every plan row opens (A.7.1): grab handle (BottomCard), title 18/24, 16 pt rows (48 pt, 12 pt radius,
+ * 1 pt border, label left, value right), a 48 pt primary then a 48 pt outlined Close. It only points at a screen that
+ * carries Apply, Skip and Undo; nothing is written here.
+ */
+export function PlanActionSheet({ sheet, onPrimary, onClose }: { sheet: PlanActionSheetView | null; onPrimary: () => void; onClose: () => void }) {
+  const theme = useTheme();
+  return (
+    <BottomCard
+      visible={sheet !== null}
+      onClose={onClose}
+      footer={
+        sheet === null ? null : (
+          <View style={{ gap: theme.space['2'] }}>
+            <SheetButton label={sheet.primary} filled onPress={onPrimary} />
+            <SheetButton label={sheet.secondary} filled={false} onPress={onClose} />
+          </View>
+        )
+      }
+    >
+      {sheet === null ? null : (
+        <View style={{ gap: theme.space['2'] }}>
+          <AppText variant="title2" accessibilityRole="header" style={{ fontSize: 18, lineHeight: 24, fontWeight: '600' }}>
+            {sheet.title}
+          </AppText>
+          {sheet.rows.map((r, i) => (
+            <View key={`${String(i)}:${r.label}`} accessible accessibilityLabel={r.value === '' ? r.label : `${r.label}, ${r.value}`} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.space['3'], paddingHorizontal: theme.space['3'], paddingVertical: theme.space['2'], borderRadius: 12, borderWidth: 1, borderColor: theme.colors['border.divider'] }}>
+              <AppText variant="callout" accessible={false} style={{ ...CARD_TEXT.row, flexShrink: 1 }}>
+                {r.label}
+              </AppText>
+              {r.value === '' ? null : (
+                <AppText variant="callout" color="text.secondary" numeric accessible={false} style={{ ...CARD_TEXT.row, flexShrink: 1, textAlign: 'right' }}>
+                  {r.value}
+                </AppText>
+              )}
+            </View>
+          ))}
+        </View>
+      )}
+    </BottomCard>
+  );
+}
+
+/** 48 pt, 16 pt semibold, full width: filled accent (primary) or outlined accent (secondary), as the page rows' size. */
+function SheetButton({ label, filled, onPress }: { label: string; filled: boolean; onPress: () => void }) {
+  const theme = useTheme();
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => ({ minHeight: 48, alignItems: 'center', justifyContent: 'center', borderRadius: theme.radius.pill, ...(filled ? { backgroundColor: theme.colors.accent } : { borderWidth: 1, borderColor: theme.colors.accent }), opacity: pressed ? 0.7 : 1 })}>
+      <AppText variant="callout" color={filled ? 'on.accent' : 'accent'} accessible={false} style={{ fontSize: 16, lineHeight: 21, fontWeight: '600' }}>
+        {label}
+      </AppText>
+    </Pressable>
+  );
+}

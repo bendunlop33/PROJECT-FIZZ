@@ -81,6 +81,7 @@ import { createPlanServices } from './plan-services';
 import { createPlanSwapService } from './plan-swap-service';
 import { createPlanChangeService } from './plan-change-service';
 import { createRestSettingsService } from './rest-settings-service';
+import { createPlanActionsService } from './plan-actions-service';
 import { createPlanMusclesService } from './plan-muscles-service';
 import { createExercisePrefsService } from './exercise-prefs-service';
 import { createBlockReviewService } from './block-review-service';
@@ -1601,10 +1602,14 @@ export function createAppServices(deps: AppServicesDeps) {
     },
   });
 
+  /** (Ben, 7 Dec) Today's plan rows: changes, muscles, deload, stalled lifts (local reads, no coach). */
+  const planActions = createPlanActionsService({ changes: () => libraryChanges.read(), muscles: () => planMuscles.summary(), block: () => blockProgress.thisBlock() });
+
   return {
     ...loop,
     gymLocation,
     planMuscles,
+    planActions,
     builder,
     builderCoach,
     reviews,

@@ -31,8 +31,9 @@ import { BannerList } from './BannerList';
 import { createAfterDismiss } from '../workout/after-dismiss';
 import { FinishSheet } from './workout/FinishSheet';
 import { DaySheetFlow } from './today/DaySheet';
-import { BehindChoiceSheet, BehindRow, BehindSheet, DoneCard, HealthLine, OfferSheet, RecentList, RestDayCard, SectionLabel, ShowOnTodaySheet, StartDock, TodayCard, TodayHeader, TodayPickSheet, TODAY_SPACING, WeekTiles } from './today/TodaySession';
+import { BehindChoiceSheet, BehindRow, BehindSheet, BlockDoneRow, DoneCard, HealthLine, OfferSheet, PlanActionSheet, PlanActionsList, RecentList, RestDayCard, SectionLabel, ShowOnTodaySheet, StartDock, TodayCard, TodayHeader, TodayPickSheet, TODAY_SPACING, WeekTiles } from './today/TodaySession';
 import { useDevicePrefs } from '../device/DevicePrefsContext';
+import type { PlanActionRow, PlanActionSheet as PlanActionSheetView } from '@fizz/domain';
 import { LogPastWorkoutSheet } from './workout/LogPastWorkoutSheet';
 import { builderApplyOpId, type BuilderCoachReach } from '@fizz/coach';
 import { setTodaySetupDay } from '../builder/coach-ports';
@@ -861,6 +862,55 @@ export function TodayScreen() {
   const openWeek = useOpenWorkoutWeek(data.state === 'ready' ? data.value.active : null);
   const tiles = useMemo(() => (workoutOpen ? (openWeek?.tiles ?? []) : cardTiles), [workoutOpen, openWeek, cardTiles]);
   const blockLine = workoutOpen ? (openWeek?.block ?? null) : (session?.block ?? null);
+  // (Ben, 7 Dec; plan-home-actions §B) The plan's rows: read after the card (local, no coach); none while a workout is open,
+  // with no plan or a paused one (`session.block` is null then). A failed read shows no rows.
+  const [planRows, setPlanRows] = useState<readonly PlanActionRow[]>([]);
+  const [planSheet, setPlanSheet] = useState<{ row: PlanActionRow; sheet: PlanActionSheetView } | null>(null);
+  const dismissedPlanRows = prefs.planActionsDismissed;
+  const planRunning = !workoutOpen && session !== null && session.block !== null;
+  const planBlockDone = session?.block?.done === true;
+  useEffect(() => {
+    if (!planRunning) {
+      setPlanRows([]);
+      return undefined;
+    }
+    let live = true;
+    void services.planActions
+      .read({ running: true, blockDone: planBlockDone, dismissed: dismissedPlanRows ?? {} })
+      .then((r) => {
+        if (live) setPlanRows(r.rows);
+      })
+      .catch(() => {
+        if (live) setPlanRows([]);
+      });
+    return () => {
+      live = false;
+    };
+  }, [services, planRunning, planBlockDone, dismissedPlanRows, dataVersion, session]);
+  const blockDoneRow = planRows.find((r) => r.key === 'block_done') ?? null;
+  const planListRows = planRows.filter((r) => r.key !== 'block_done');
+  const openPlanRow = (row: PlanActionRow) => {
+    if (row.sheet !== null) setPlanSheet({ row, sheet: row.sheet });
+  };
+  const goPlanTarget = (row: PlanActionRow) => {
+    switch (row.target) {
+      case 'block_review':
+        navigation.dispatch(openBlockReview());
+        return;
+      case 'changes':
+        navigation.navigate('Tabs', { screen: 'Library', params: { screen: 'LibraryChanges' } });
+        return;
+      case 'muscles':
+        navigation.navigate('Tabs', { screen: 'Library', params: { screen: 'LibraryPlanMuscles' } });
+        return;
+      case 'plan':
+        navigation.dispatch(openYourPlan(newUuid()));
+        return;
+      case 'block_progress':
+        navigation.navigate('Tabs', { screen: 'Progress', params: { screen: 'ProgressBlock' } });
+        return;
+    }
+  };
   // (Ben, 29 Oct) `Push B ⌄` lists the week's plan days with weekday and status (no plan: Profile › Split's days).
   const pickRows = useMemo(() => {
     if (session === null) return [];
@@ -1248,11 +1298,11 @@ export function TodayScreen() {
           <View style={{ gap: TODAY_SPACING.labelToContent }}>
             <SectionLabel
               title={TODAY_PICK_COPY.thisWeek}
-              right={blockLine === null ? null : blockLine.done ? `${blockLine.text} ›` : TODAY_PICK_COPY.planWeek(blockLine.text)}
+              right={blockLine === null || blockLine.done ? null : TODAY_PICK_COPY.planWeek(blockLine.text)}
               rightLabel={blockLine?.accessibilityLabel ?? ''}
               onRight={() => {
-                // (Ben, 7 Dec) `Block done ›` opens the block review; the week line still opens Your plan.
-                navigation.dispatch(blockLine?.done === true ? openBlockReview() : openYourPlan(newUuid()));
+                // (Ben, 7 Dec) `Block done` is its own row above Up next; the week line opens Your plan.
+                navigation.dispatch(openYourPlan(newUuid()));
               }}
             />
             <WeekTiles tiles={tiles} onDay={setDaySheet} />
@@ -1294,7 +1344,26 @@ export function TodayScreen() {
 
         {error ? <StatusLine icon="exclamationmark.triangle" tone="warning" text={error} /> : null}
 
+        {blockDoneRow !== null && !openWorkout ? (
+          <BlockDoneRow
+            row={blockDoneRow}
+            onPress={() => {
+              goPlanTarget(blockDoneRow);
+            }}
+          />
+        ) : null}
+
         {cardBlock}
+
+        {!openWorkout ? (
+          <PlanActionsList
+            rows={planListRows}
+            onOpen={openPlanRow}
+            onDismiss={(row) => {
+              updatePrefs({ planActionsDismissed: { ...(prefs.planActionsDismissed ?? {}), [row.key]: row.dismissKey } });
+            }}
+          />
+        ) : null}
 
         {/* (Ben, 27 Oct) Recent: the last three things done, newest first. Nothing done: no section. */}
         {recentRows.length > 0 ? (
@@ -1422,6 +1491,17 @@ export function TodayScreen() {
         onSkip={dismissBehind}
         onClose={() => {
           setBehindSheet(false);
+        }}
+      />
+      <PlanActionSheet
+        sheet={planSheet?.sheet ?? null}
+        onPrimary={() => {
+          const row = planSheet?.row;
+          setPlanSheet(null);
+          if (row !== undefined) goPlanTarget(row);
+        }}
+        onClose={() => {
+          setPlanSheet(null);
         }}
       />
       <OfferSheet
