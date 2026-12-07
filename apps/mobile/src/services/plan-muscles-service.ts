@@ -9,6 +9,7 @@ import {
   localDateOf,
   addDays,
   muscleFlags,
+  type MuscleFlag,
   muscleStatus,
   muscleVolumeLines,
   painFlagCovering,
@@ -380,6 +381,22 @@ export function createPlanMusclesService(deps: PlanMusclesDeps) {
       const sel = r.weeks.find((w) => w.key === view.selected);
       const doneWeekOf = sel === undefined || sel.done === null ? null : sel.current ? r.doneWeekOf : (r.block?.mondays[Number(sel.key) - 1] ?? null);
       return { planId: r.plan.id, view, doneWeekOf, line: planMusclesLine(view.flags, r.goal.goal), canRebalance: pbAppliedBuilder(r.plan) !== null && editBlockOf(r.block) !== null };
+    },
+
+    /**
+     * (Ben, 7 Dec; plan-home-actions §A.9) What Today's plan rows need from one read: the typical week's flags, the
+     * plan's key, whether Rebalance can run, and the block's next week when it is a deload (and this one is not).
+     */
+    async summary(): Promise<{ key: string; flags: MuscleFlag[]; canRebalance: boolean; planId: string; deload: { week: number; mondayLocalDate: string } | null } | null> {
+      const r = await read();
+      if (r === null) return null;
+      const flags = r.goal.goal === null ? [] : muscleFlags(plannedMuscleSets(r.typical, r.of), r.goal);
+      const now = r.weeks.find((w) => w.current && w.kind === 'week');
+      const nowWeek = now === undefined ? null : Number(now.key);
+      const next = nowWeek === null || now?.deload === true || r.block === null ? undefined : r.weeks.find((w) => w.kind === 'week' && w.deload && Number(w.key) > nowWeek);
+      const monday = localWeekBounds(toMs(deps.now().utc), r.p.timezone).mondayLocalDate;
+      const deload = next === undefined || nowWeek === null ? null : { week: Number(next.key), mondayLocalDate: addDays(monday, 7 * (Number(next.key) - nowWeek)) };
+      return { key: planMuscleKey(r.plan.id, r.typical), flags, canRebalance: pbAppliedBuilder(r.plan) !== null && editBlockOf(r.block) !== null, planId: r.plan.id, deload };
     },
 
     /** Library › Plan's line: `Muscles · Biceps low`, `Muscles · all in range`; null with no plan or no goal. */

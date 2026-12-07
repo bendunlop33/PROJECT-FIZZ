@@ -27,3 +27,4 @@ export * from './block-history';
 export * from './block-review';
 export * from './plan-muscles';
 export * from './health-sessions';
+export * from './plan-actions';
