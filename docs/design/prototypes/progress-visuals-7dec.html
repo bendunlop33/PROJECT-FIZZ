@@ -368,23 +368,23 @@ svg .tx{font-variant-numeric:tabular-nums}
 .legend{display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--t2);margin-top:6px}
 .ic{width:36px;height:36px;border-radius:50%;background:var(--done-s);color:var(--done);display:inline-flex;align-items:center;justify-content:center;font-weight:700}
 </style>
-<h2>8. Month calendar (All workouts > Month). Icons are stand-ins: build uses the SF Symbols named in the spec. Example data</h2>
+<h2>8. Month calendar (All workouts > Month). One icon per activity kind (Ben, 7 Dec). Example data</h2>
 <div class="pair">
  <div class="frame"><p class="tag after">A. December, plan 6 a week</p><span class="ex">Example</span>
   <div class="mh"><span class="bt" aria-label="Previous month">&#8249;</span><b>December 2026</b><span class="bt" aria-label="Next month">&#8250;</span></div>
   <div class="cal">
    <div class="dh">M</div><div class="dh">T</div><div class="dh">W</div><div class="dh">T</div><div class="dh">F</div><div class="dh">S</div><div class="dh">S</div><div class="dh"></div>
    <!-- week 30 Nov: 1-6 -->
-   <div class="d"><div class="c done">&#8593;</div><span class="n out">30</span></div>
-   <div class="d"><div class="c done">&#8595;</div><span class="n">1</span></div>
-   <div class="d"><div class="c done">L</div><span class="n">2</span></div>
+   <div class="d"><div class="c done"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><rect x="1.5" y="8.5" width="3" height="7" rx="1"/><rect x="4.5" y="6" width="3.5" height="12" rx="1"/><rect x="8" y="10.8" width="8" height="2.4"/><rect x="16" y="6" width="3.5" height="12" rx="1"/><rect x="19.5" y="8.5" width="3" height="7" rx="1"/></svg></div><span class="n out">30</span></div>
+   <div class="d"><div class="c done"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><rect x="1.5" y="8.5" width="3" height="7" rx="1"/><rect x="4.5" y="6" width="3.5" height="12" rx="1"/><rect x="8" y="10.8" width="8" height="2.4"/><rect x="16" y="6" width="3.5" height="12" rx="1"/><rect x="19.5" y="8.5" width="3" height="7" rx="1"/></svg></div><span class="n">1</span></div>
+   <div class="d"><div class="c done"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><rect x="1.5" y="8.5" width="3" height="7" rx="1"/><rect x="4.5" y="6" width="3.5" height="12" rx="1"/><rect x="8" y="10.8" width="8" height="2.4"/><rect x="16" y="6" width="3.5" height="12" rx="1"/><rect x="19.5" y="8.5" width="3" height="7" rx="1"/></svg></div><span class="n">2</span></div>
    <div class="d"><div class="c miss">&#8211;</div><span class="n">3</span></div>
-   <div class="d"><div class="c done">&#8593;</div><span class="n">4</span></div>
-   <div class="d"><div class="c done">R</div><span class="n">5</span></div>
+   <div class="d"><div class="c done"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><rect x="1.5" y="8.5" width="3" height="7" rx="1"/><rect x="4.5" y="6" width="3.5" height="12" rx="1"/><rect x="8" y="10.8" width="8" height="2.4"/><rect x="16" y="6" width="3.5" height="12" rx="1"/><rect x="19.5" y="8.5" width="3" height="7" rx="1"/></svg></div><span class="n">4</span></div>
+   <div class="d"><div class="c done"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M2 14.5c0-1.4.9-2.3 2.3-2.5l3.6-.6 2.3-4.2 2.2 1.1-.6 1.4c1.6 1.4 3.6 2.1 6 2.3 2.7.2 4.2 1.4 4.2 3.3v.7H2z"/><rect x="2" y="16.2" width="20" height="2.6" rx="1.2"/></svg></div><span class="n">5</span></div>
    <div class="d"><div style="height:36px"></div><span class="n">6</span></div>
    <div class="w lo"><span>4/6</span></div>
    <!-- week 7-13 -->
-   <div class="d"><div class="c done today">&#8595;</div><span class="n td">7</span></div>
+   <div class="d"><div class="c done today"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><rect x="1.5" y="8.5" width="3" height="7" rx="1"/><rect x="4.5" y="6" width="3.5" height="12" rx="1"/><rect x="8" y="10.8" width="8" height="2.4"/><rect x="16" y="6" width="3.5" height="12" rx="1"/><rect x="19.5" y="8.5" width="3" height="7" rx="1"/></svg></div><span class="n td">7</span></div>
    <div class="d"><div class="c fut"></div><span class="n">8</span></div>
    <div class="d"><div class="c fut"></div><span class="n">9</span></div>
    <div class="d"><div class="c fut"></div><span class="n">10</span></div>
@@ -397,33 +397,31 @@ svg .tx{font-variant-numeric:tabular-nums}
    <div class="w lo"><span class="t3">0/6</span></div>
   </div>
   <div class="t2" style="margin-top:4px">2 weeks at plan</div>
-  <div class="legend"><span>&#8593; Push</span><span>&#8595; Pull</span><span>L Legs</span><span>R Run</span><span>- Missed</span></div>
+  <div class="legend"><span><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><rect x="1.5" y="8.5" width="3" height="7" rx="1"/><rect x="4.5" y="6" width="3.5" height="12" rx="1"/><rect x="8" y="10.8" width="8" height="2.4"/><rect x="16" y="6" width="3.5" height="12" rx="1"/><rect x="19.5" y="8.5" width="3" height="7" rx="1"/></svg> Gym</span><span><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M2 14.5c0-1.4.9-2.3 2.3-2.5l3.6-.6 2.3-4.2 2.2 1.1-.6 1.4c1.6 1.4 3.6 2.1 6 2.3 2.7.2 4.2 1.4 4.2 3.3v.7H2z"/><rect x="2" y="16.2" width="20" height="2.6" rx="1.2"/></svg> Run</span><span>- Missed</span></div>
   <div class="t3" style="margin-top:8px">Rows 4 to 6 omitted from the frame. Done day: icon in a tinted circle. Missed planned day: dashed circle with a dash. Today: accent ring. Rest day: nothing. Future planned day: outline. Week column: done / plan; green when met, secondary otherwise.</div>
  </div>
  <div class="frame"><p class="tag after">B. Tap 5 Dec: sheet, two workouts</p><span class="ex">Example</span>
   <div class="cal" style="opacity:.45">
-   <div class="d"><div class="c done">&#8593;</div><span class="n">4</span></div>
-   <div class="d"><div class="c done today" style="box-shadow:0 0 0 2px var(--canvas),0 0 0 4px var(--accent)">R<span class="bd">2</span></div><span class="n td">5</span></div>
+   <div class="d"><div class="c done"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><rect x="1.5" y="8.5" width="3" height="7" rx="1"/><rect x="4.5" y="6" width="3.5" height="12" rx="1"/><rect x="8" y="10.8" width="8" height="2.4"/><rect x="16" y="6" width="3.5" height="12" rx="1"/><rect x="19.5" y="8.5" width="3" height="7" rx="1"/></svg></div><span class="n">4</span></div>
+   <div class="d"><div class="c done today" style="box-shadow:0 0 0 2px var(--canvas),0 0 0 4px var(--accent)"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M2 14.5c0-1.4.9-2.3 2.3-2.5l3.6-.6 2.3-4.2 2.2 1.1-.6 1.4c1.6 1.4 3.6 2.1 6 2.3 2.7.2 4.2 1.4 4.2 3.3v.7H2z"/><rect x="2" y="16.2" width="20" height="2.6" rx="1.2"/></svg><span class="bd">2</span></div><span class="n td">5</span></div>
    <div class="d"><div style="height:36px"></div><span class="n">6</span></div>
   </div>
   <div class="sheet">
    <div class="gr"></div>
    <div style="display:flex;justify-content:space-between;min-height:48px;align-items:center"><b style="font-size:17px">Sat 5 Dec</b><span style="min-width:48px;text-align:right">Close</span></div>
-   <div class="sr"><span class="ic">&#8593;</span><span style="flex:1">Push</span><span class="t2 num">52 min</span><span>&#8250;</span></div>
-   <div class="sr"><span class="ic">R</span><span style="flex:1">Run</span><span class="t2 num">5.2 km</span><span>&#8250;</span></div>
+   <div class="sr"><span class="ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><rect x="1.5" y="8.5" width="3" height="7" rx="1"/><rect x="4.5" y="6" width="3.5" height="12" rx="1"/><rect x="8" y="10.8" width="8" height="2.4"/><rect x="16" y="6" width="3.5" height="12" rx="1"/><rect x="19.5" y="8.5" width="3" height="7" rx="1"/></svg></span><span style="flex:1">Push</span><span class="t2 num">52 min</span><span>&#8250;</span></div>
+   <div class="sr"><span class="ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M2 14.5c0-1.4.9-2.3 2.3-2.5l3.6-.6 2.3-4.2 2.2 1.1-.6 1.4c1.6 1.4 3.6 2.1 6 2.3 2.7.2 4.2 1.4 4.2 3.3v.7H2z"/><rect x="2" y="16.2" width="20" height="2.6" rx="1.2"/></svg></span><span style="flex:1">Run</span><span class="t2 num">5.2 km</span><span>&#8250;</span></div>
   </div>
   <div class="t3" style="margin-top:8px">Row opens that workout (Workout summary / activity detail). Empty day: sheet shows "Rest day" (past) or the planned day name (future, if a plan runs) with no link. Missed planned day: "Missed: Pull".</div>
  </div>
  <div class="frame"><p class="tag after">C. States</p><span class="ex">Example</span>
   <div class="card"><b>Icon set (SF Symbols, verify names in the SF Symbols app)</b>
-   <div class="row" style="grid-template-columns:44px 1fr"><span class="ic">&#8593;</span><span>Push: arrow.up.to.line</span></div>
-   <div class="row" style="grid-template-columns:44px 1fr"><span class="ic">&#8595;</span><span>Pull: arrow.down.to.line</span></div>
-   <div class="row" style="grid-template-columns:44px 1fr"><span class="ic">L</span><span>Legs, Lower: figure.step.training</span></div>
-   <div class="row" style="grid-template-columns:44px 1fr"><span class="ic">U</span><span>Upper: figure.arms.open</span></div>
-   <div class="row" style="grid-template-columns:44px 1fr"><span class="ic">F</span><span>Full body: figure.strengthtraining.functional</span></div>
-   <div class="row" style="grid-template-columns:44px 1fr"><span class="ic">D</span><span>Empty or other strength: dumbbell.fill</span></div>
-   <div class="row" style="grid-template-columns:44px 1fr"><span class="ic">R</span><span>Run figure.run, Ride figure.outdoor.cycle, Swim figure.pool.swim, Walk figure.walk, Sport/other figure.mixed.cardio</span></div>
-   <div class="row" style="grid-template-columns:44px 1fr"><span class="ic">B</span><span>Custom name: first letter, 17 pt bold, same circle</span></div>
+   <div class="row" style="grid-template-columns:44px 1fr"><span class="ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><rect x="1.5" y="8.5" width="3" height="7" rx="1"/><rect x="4.5" y="6" width="3.5" height="12" rx="1"/><rect x="8" y="10.8" width="8" height="2.4"/><rect x="16" y="6" width="3.5" height="12" rx="1"/><rect x="19.5" y="8.5" width="3" height="7" rx="1"/></svg></span><span>Gym (any strength workout): dumbbell.fill</span></div>
+   <div class="row" style="grid-template-columns:44px 1fr"><span class="ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M2 14.5c0-1.4.9-2.3 2.3-2.5l3.6-.6 2.3-4.2 2.2 1.1-.6 1.4c1.6 1.4 3.6 2.1 6 2.3 2.7.2 4.2 1.4 4.2 3.3v.7H2z"/><rect x="2" y="16.2" width="20" height="2.6" rx="1.2"/></svg></span><span>Run: shoe.fill (trainer)</span></div>
+   <div class="row" style="grid-template-columns:44px 1fr"><span class="ic">B</span><span>Ride: bicycle</span></div>
+   <div class="row" style="grid-template-columns:44px 1fr"><span class="ic">S</span><span>Swim: water.waves</span></div>
+   <div class="row" style="grid-template-columns:44px 1fr"><span class="ic">W</span><span>Walk: shoeprints.fill</span></div>
+   <div class="row" style="grid-template-columns:44px 1fr"><span class="ic">O</span><span>Sport or other: sportscourt.fill</span></div>
   </div>
   <div class="t3">Empty month: grid with plain dates and "No workouts" under it; week column shows "0/6" in secondary. Loading: grid with outline circles, no week numbers. Error: "Can't load. Retry." No plan and no aim: week column shows the count alone ("4").</div>
  </div>
@@ -448,9 +446,9 @@ svg .tx{font-variant-numeric:tabular-nums}
   <div class="seg"><span class="on">Feed</span><span>Month</span></div>
   <div class="chips"><span class="chip on">All</span><span class="chip">Workouts</span><span class="chip">Records</span><span class="chip">Reviews</span><span class="chip">Plan</span></div>
   <div class="wh">This week</div><div class="dl">Sat 5 Dec</div>
-  <div class="fc"><span class="ic">&#8593;</span><div><b>Push</b><span class="dt">52 min, 18 sets, Bench 80 kg x 6</span></div><span>&#8250;</span></div>
+  <div class="fc"><span class="ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><rect x="1.5" y="8.5" width="3" height="7" rx="1"/><rect x="4.5" y="6" width="3.5" height="12" rx="1"/><rect x="8" y="10.8" width="8" height="2.4"/><rect x="16" y="6" width="3.5" height="12" rx="1"/><rect x="19.5" y="8.5" width="3" height="7" rx="1"/></svg></span><div><b>Push</b><span class="dt">52 min, 18 sets, Bench 80 kg x 6</span></div><span>&#8250;</span></div>
   <div class="fc rec"><span class="ic">&#9733;</span><div><b>Bench press</b><span class="dt">80 kg x 6, best so far</span></div><span>&#8250;</span></div>
-  <div class="fc"><span class="ic">R</span><div><b>Run</b><span class="dt">5.2 km, 31 min</span> <span class="st">Imported</span></div><span>&#8250;</span></div>
+  <div class="fc"><span class="ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M2 14.5c0-1.4.9-2.3 2.3-2.5l3.6-.6 2.3-4.2 2.2 1.1-.6 1.4c1.6 1.4 3.6 2.1 6 2.3 2.7.2 4.2 1.4 4.2 3.3v.7H2z"/><rect x="2" y="16.2" width="20" height="2.6" rx="1.2"/></svg></span><div><b>Run</b><span class="dt">5.2 km, 31 min</span> <span class="st">Imported</span></div><span>&#8250;</span></div>
   <div class="dl">Fri 4 Dec</div>
   <div class="fc"><span class="ic">&#8635;</span><div><b>Plan updated</b><span class="dt">Bench +2.5 kg, next session</span> <span class="st">Applied</span></div><span>&#8250;</span></div>
   <div class="wh">Last week</div><div class="dl">Sun 29 Nov</div>
