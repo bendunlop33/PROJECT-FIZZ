@@ -112,6 +112,16 @@ h1{font-size:28px;line-height:34px;font-weight:700;margin:0}
 .sw[aria-checked=true]{background:var(--accent);color:var(--onaccent);border-color:var(--accent)}
 .toast{position:absolute;left:16px;right:16px;bottom:96px;z-index:6;background:var(--raised);border-radius:14px;padding:4px 8px 4px 16px;display:flex;align-items:center;gap:8px;justify-content:space-between;min-height:52px}
 .toast button{min-height:44px;min-width:44px;background:none;border:0;font-weight:600;text-decoration:underline}
+/* Up next, four corners (Ben 7 Dec): name + Edit, then a 2x2 grid. TL main lift, TR est. time, BL exercises, BR gym picker. */
+.ucg{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center}
+.ucg .c{min-height:32px;display:flex;align-items:center;min-width:0}
+.ucg .r{justify-content:flex-end;text-align:right}
+.ucg .tl{overflow-wrap:anywhere;line-height:1.25}
+.ucg .gym{min-height:44px;background:none;border:0;padding:0 0 0 8px;max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;text-align:right;font-size:inherit}
+.uname{font-size:22px;line-height:28px;font-weight:700;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.phone.w360{width:360px}
+.phone.dt{font-size:21px}.phone.dt .uname{font-size:26px;line-height:32px}
+.phone.dt .ucg{grid-template-columns:1fr}.phone.dt .ucg .r{justify-content:flex-start;text-align:left}.phone.dt .ucg .gym{padding-left:0;text-align:left;max-width:100%}
 .why{max-width:640px;margin:20px auto 0;padding:0 8px;overflow-wrap:anywhere}
 .why h2{font-size:22px;margin:0 0 4px}
 .why h3{font-size:16px;margin:16px 0 4px;letter-spacing:.04em;text-transform:uppercase;color:var(--t2)}
@@ -150,6 +160,12 @@ h1{font-size:28px;line-height:34px;font-weight:700;margin:0}
     <button data-rr="new" aria-pressed="true">New changes</button><button data-rr="nothing" aria-pressed="false">Nothing new</button><button data-rr="failed" aria-pressed="false">Failed</button></div>
   <div class="g"><b>Card lines</b>
     <button data-cl="neutral" aria-pressed="true">Neutral</button><button data-cl="asis" aria-pressed="false">As now</button></div>
+  <div class="g"><b>Up next (compare, Today)</b>
+    <button data-un="corners" aria-pressed="true">Corners</button><button data-un="list" aria-pressed="false">List (old)</button></div>
+  <div class="g"><b>Plan rows</b>
+    <button data-rows="auto" aria-pressed="true">Auto</button><button data-rows="0" aria-pressed="false">0</button><button data-rows="1" aria-pressed="false">1</button><button data-rows="3" aria-pressed="false">3</button></div>
+  <div class="g"><b>Stress</b>
+    <button data-x="long" aria-pressed="false">Long names</button><button data-x="dt" aria-pressed="false">Large text</button><button data-x="w360" aria-pressed="false">360 px</button></div>
   <div class="g"><button id="reset" aria-pressed="false">Reset</button><button id="theme" aria-pressed="false">Light</button></div>
 </div>
 <div class="stage"><main class="phone" id="phone" aria-label="App mockup"></main></div>
@@ -159,6 +175,7 @@ h1{font-size:28px;line-height:34px;font-weight:700;margin:0}
     <li><b>Library › Plan:</b> an ACTIONS group directly under the summary card, one line each with icon and verb, hidden when empty; <i>This week</i> sits below it. Rows open existing screens; none writes on tap.</li>
     <li><b>Biceps low</b> comes from the plan's typical week only (direct sets vs the goal range). It never changes when a session is missed. The missed-day row (Catch up) is a different cause with a different fix. Tap <i>Rebalance</i>: it opens a proposal; nothing changes until Apply.</li>
     <li><b>Today:</b> the same rows below the Up next card, all shown (no cap), each with a dismiss ✕ (until its key changes). No Catch up row on Today: the behind row is its Today form. Try the Behind week.</li>
+    <li><b>Up next, four corners:</b> compare Corners with List (old) on Today; List is removed once Ben picks. Try Plan rows 0/1/3, Long names, Large text, 360 px.</li>
     <li><b>Review now:</b> on Changes (always) and in the group (only when the last review has no coach part and the coach is reachable). Try Not reviewed, then Offline / AI off.</li>
   </ul>
   <h3>Not real</h3>
@@ -168,7 +185,7 @@ h1{font-size:28px;line-height:34px;font-weight:700;margin:0}
 <script>
 (function () {
   'use strict';
-  var S = { st: 'normal', off: false, ai: false, rv: 'reviewed', rr: 'new', cl: 'neutral', screen: 'plan', strip: null, sheet: null, toast: null, dis: {}, run: 'idle', runText: '', fixed: false, chg: null, rebAcc: true, beh: 'u', rvd: 'Mon 7 Dec' };
+  var S = { st: 'normal', off: false, ai: false, rv: 'reviewed', rr: 'new', cl: 'neutral', un: 'corners', rows: 'auto', long: false, dt: false, w360: false, screen: 'plan', strip: null, sheet: null, toast: null, dis: {}, run: 'idle', runText: '', fixed: false, chg: null, rebAcc: true, beh: 'u', rvd: 'Mon 7 Dec' };
   var toastTimer = null, runTimer = null;
   function freshChg() { return [{ id: 'r1', t: 'Bench press 82.5 → 85 kg', sub: 'Upper A', state: 'made' }, { id: 'r2', t: 'Cable lateral raise 3 → 4 sets', sub: 'Upper B', state: 'offer' }, { id: 'r3', t: 'Barbell row 4 → 3 sets', sub: 'Upper A', state: 'offer' }]; }
   S.chg = freshChg();
@@ -263,7 +280,16 @@ h1{font-size:28px;line-height:34px;font-weight:700;margin:0}
     var t = [['M', 7, 'done'], ['T', 8, m.bh ? 'miss' : 'done'], ['W', 9, ''], ['T', 10, 'today'], ['F', 11, ''], ['S', 12, 'plan'], ['S', 13, '']];
     s += '<div><div class="row2"><span class="cap">THIS WEEK</span><span class="lnk" style="min-height:32px">Plan week ' + m.wkn + ' of 6' + (m.dl ? ' · Deload' : '') + ' ›</span></div><div class="tiles" style="margin-top:6px">' + t.map(function (x) { return '<div class="tile ' + x[2] + ' num"><span>' + x[0] + '</span><b>' + x[1] + '</b><span aria-hidden="true">' + (x[2] === 'done' ? '●' : x[2] === 'miss' ? '▲' : '') + '</span></div>'; }).join('') + '</div></div>';
     if (m.bh) s += '<div class="brow"><button class="bt" data-a="behind"><span class="warnrow">' + ic('warn') + '<span>1 day behind</span></span><span class="ln">· Lower A missed</span><span>· Adjust today?</span></button><button class="x" data-a="toast" data-v="Hidden for today" aria-label="Dismiss for today">' + ic('x') + '</button></div>';
-    s += '<div class="cap">UP NEXT</div><div class="card"><div class="row2"><b style="font-size:22px">Upper B</b>' + (m.dl ? '<span class="pill" style="border-style:dashed">↓ Deload</span>' : '') + '<button class="ebtn" data-a="toast" data-v="Edit" aria-label="Edit Upper B">Edit</button></div><div class="vr"><span class="k">Main lift</span><span>Overhead press</span></div><div class="vr"><span class="k">Exercises</span><span class="num">5</span></div><div class="vr"><span class="k">Est. time</span><span class="num">~55 min</span></div><div class="vr"><span class="k">Gym</span><span>Main Gym ⌄</span></div></div>';
+    var nm = S.long ? 'Upper B: heavy press and pull day' : 'Upper B', ml = S.long ? 'Single-arm Dumbbell Romanian Deadlift' : 'Overhead press', gy = S.long ? 'Riverside Community Leisure Centre' : 'Main Gym';
+    var dlp = m.dl ? '<span class="pill" style="border-style:dashed">↓ Deload</span>' : '';
+    if (S.un === 'list') {
+      s += '<div class="cap">UP NEXT</div><div class="card"><div class="row2"><b style="font-size:22px">' + nm + '</b>' + dlp + '<button class="ebtn" data-a="toast" data-v="Edit" aria-label="Edit">Edit</button></div><div class="vr"><span class="k">Main lift</span><span>' + ml + '</span></div><div class="vr"><span class="k">Exercises</span><span class="num">5</span></div><div class="vr"><span class="k">Est. time</span><span class="num">~55 min</span></div><div class="vr"><span class="k">Gym</span><span>' + gy + ' ⌄</span></div></div>';
+    } else {
+      s += '<div class="cap">UP NEXT</div><div class="card" style="gap:4px"><div class="row2" style="flex-wrap:nowrap;align-items:flex-start"><span class="uname">' + nm + '</span><span style="display:flex;gap:6px;align-items:center;flex:none">' + dlp + '<button class="ebtn" data-a="toast" data-v="Edit" aria-label="Edit ' + nm + '">Edit</button></span></div>'
+        + '<div class="ucg"><span class="c tl" aria-label="Main lift ' + ml + '">' + ml + '</span><span class="c r num ln" aria-label="Estimated time about 55 minutes">~55 min</span>'
+        + '<span class="c ln num">5 exercises</span><span class="c r"><button class="gym" data-a="toast" data-v="Gym picker" aria-label="Gym, ' + gy + '. Change">' + gy + ' ⌄</button></span></div></div>';
+    }
+    if (S.rows !== 'auto') A = A.slice(0, parseInt(S.rows, 10));
     if (A.length) {
       var shown = A, more = 0;
       s += '<div style="display:flex;flex-direction:column;gap:6px"><div class="cap" role="heading" aria-level="2">PLAN</div>' + shown.map(function (r) {
@@ -346,6 +372,10 @@ h1{font-size:28px;line-height:34px;font-weight:700;margin:0}
     var html = '<div class="status"><span class="num">9:41</span><span aria-hidden="true">5G ▮</span></div><div class="scroll">' + v.body + '</div>' + (v.dock ? '<div class="dock">' + v.dock + '</div>' : '') + tabs() + sheet();
     if (S.toast) html += '<div class="toast" role="status"><span>' + S.toast.text + '</span>' + (S.toast.undo ? '<button data-a="undo">Undo</button>' : '') + '</div>';
     ph.innerHTML = html;
+    ph.classList.toggle('w360', S.w360); ph.classList.toggle('dt', S.dt);
+    bs = document.querySelectorAll('[data-un]'); for (i = 0; i < bs.length; i++) bs[i].setAttribute('aria-pressed', String(bs[i].getAttribute('data-un') === S.un));
+    bs = document.querySelectorAll('[data-rows]'); for (i = 0; i < bs.length; i++) bs[i].setAttribute('aria-pressed', String(bs[i].getAttribute('data-rows') === S.rows));
+    bs = document.querySelectorAll('[data-x]'); for (i = 0; i < bs.length; i++) bs[i].setAttribute('aria-pressed', String(!!S[bs[i].getAttribute('data-x')]));
     sc = ph.querySelector('.scroll'); if (sc) sc.scrollTop = y;
     var bs, i;
     bs = document.querySelectorAll('[data-st]'); for (i = 0; i < bs.length; i++) bs[i].setAttribute('aria-pressed', String(bs[i].getAttribute('data-st') === S.st));
@@ -424,6 +454,9 @@ h1{font-size:28px;line-height:34px;font-weight:700;margin:0}
   Array.prototype.forEach.call(document.querySelectorAll('[data-rv]'), function (b) { b.addEventListener('click', function () { S.rv = b.getAttribute('data-rv'); S.run = 'idle'; render(false); }); });
   Array.prototype.forEach.call(document.querySelectorAll('[data-rr]'), function (b) { b.addEventListener('click', function () { S.rr = b.getAttribute('data-rr'); render(false); }); });
   Array.prototype.forEach.call(document.querySelectorAll('[data-cl]'), function (b) { b.addEventListener('click', function () { S.cl = b.getAttribute('data-cl'); render(false); }); });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-un]'), function (b) { b.addEventListener('click', function () { S.un = b.getAttribute('data-un'); S.screen = 'today'; render(false); }); });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-rows]'), function (b) { b.addEventListener('click', function () { S.rows = b.getAttribute('data-rows'); S.screen = 'today'; render(false); }); });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-x]'), function (b) { b.addEventListener('click', function () { var k = b.getAttribute('data-x'); S[k] = !S[k]; S.screen = 'today'; render(false); }); });
   document.getElementById('reset').addEventListener('click', function () { reset(); render(true); });
   document.getElementById('theme').addEventListener('click', function () {
     var l = document.documentElement.getAttribute('data-theme') === 'light';

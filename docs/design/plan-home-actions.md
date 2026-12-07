@@ -206,7 +206,7 @@ Today is the home page and Today A is being built (`Start Upper B` in the dock, 
 
 Today A, top to bottom: header (day, date, chip, ✦, mic) → `THIS WEEK` tiles → behind row (only when behind) → `UP NEXT` card → **`PLAN` actions (new)** → `RECENT` → pinned dock.
 
-**Placement: below the Up next card, above Recent.** Reasons: (1) the card and the dock Start are the logging loop and keep their position; nothing is pushed down by a row that may or may not exist; (2) the rows read after the plan facts they relate to; (3) they load after the card (local reads, but never ahead of it). The behind row stays where D-behind put it, above the card, because it is about today's workout. Alternative above the card: open question 3.
+**Placement: below the Up next card, above Recent.** Reasons: (1) the card and the dock Start are the logging loop and keep their position; nothing is pushed down by a row that may or may not exist; (2) the rows read after the plan facts they relate to; (3) they load after the card (local reads, but never ahead of it). The behind row stays where D-behind put it, above the card, because it is about today's workout. Ben approved this placement (7 Dec).
 
 ```
 ┌──────────────────────────────────────┐
@@ -217,10 +217,9 @@ Today A, top to bottom: header (day, date, chip, ✦, mic) → `THIS WEEK` tiles
 │ ⚠ 1 day behind · Lower B missed · Adjust today?  ✕ │   behind row (D-behind)
 │ UP NEXT                              │
 │ ┌──────────────────────────────────┐ │
-│ │ Upper B ⌄                  Edit  │ │
-│ │ Main lift  Overhead press        │ │
-│ │ Est. time  ~55 min               │ │
-│ │ ...                              │ │
+│ │ Upper B                    Edit  │ │   name 22 pt bold
+│ │ Overhead press          ~55 min  │ │   TL main lift · TR est. time
+│ │ 5 exercises          Main Gym ⌄  │ │   BL exercises · BR gym picker
 │ └──────────────────────────────────┘ │
 │ PLAN                                 │
 │ ✦ 3 changes · next week     Open ›  ✕│   row 1
@@ -242,7 +241,10 @@ Each row: a 52 pt rounded surface (`bg.surface`), icon, **one line** (title only
   - **`Review now` never appears on Today** (it is housekeeping, not a plan decision; it lives on Plan and Changes).
 - Today's order: Block done, Changes, Muscles, Deload coming, Stalled.
 - **No cap (Ben, 7 Dec).** Every row shows, on Plan and on Today. There is no `N more ›` row.
-- **Up next card:** the rows between day name, `Exercises` and `Est. time` are tight (28 pt min height, was 36), and `Edit` is an outlined accent button, 44 pt tall or more, 16 pt text, labelled `Edit Upper B` for VoiceOver.
+- **Up next card: four corners (Ben, 7 Dec: "a bit smaller if we split the text into 4 corners rather than a list").** Header row: day name (22 pt bold, wraps to 2 lines, then truncates) with the `Deload` pill and `Edit` (outlined accent, 44 pt, labelled `Edit Upper B`) on the right. Under it a 2 x 2 grid, no labels: top-left the main lift (17 pt, primary, wraps to 2 lines); top-right `~55 min` (secondary, tabular, never wraps); bottom-left `5 exercises` (secondary); bottom-right the gym picker `Main Gym ⌄` (a 44 pt button, max 180 pt, truncates with an ellipsis; full name in its VoiceOver label "Gym, Main Gym. Change"). Rows 32 pt except the 44 pt gym button. About 150 pt tall against about 210 pt for the old 4-row list. The words are values, not labels; the dropped labels ("Main lift", "Est. time") stay in VoiceOver. Values are targets (the plan), not results.
+  - **Long names, 400 and 360 px:** "Upper B: heavy press and pull day" wraps to 2 lines beside Edit; "Single-arm Dumbbell Romanian Deadlift" wraps to 2 lines in the left column (time stays on one line at the right); "Riverside Community Leisure Centre" truncates in the gym button. At 360 px the left column narrows to about 190 pt; same rules.
+  - **Dynamic Type large and above (AX sizes):** the grid collapses to one column in reading order (main lift, time, exercises, gym), left-aligned, so nothing truncates except the gym name; the card grows rather than clipping.
+  - Rows below it (0, 1 or 3 plan rows) do not change the card. With 0 rows nothing is drawn between the card and `RECENT`.
 - **Never while a workout is in progress** (Today shows Resume instead), with no plan, or while the plan is paused: none of the rows show.
 - **Deload week:** rows show as they apply; `Deload coming` is not a row (the `Deload` chip on the card carries it).
 - The card's own `✦ 1 change` chip (today's pre-start offer) is a different thing from `3 changes · next week`; the words `· next week` keep them apart.
@@ -299,9 +301,10 @@ Each row: a 52 pt rounded surface (`bg.surface`), icon, **one line** (title only
 - No timing of reading the group's six sources together was measured (each calls `read()` on the plan; `planMuscles` already reads three times for three methods).
 - The prototype was not opened in a browser by me; JavaScript was checked by reading. Light-mode Direction D values are unreviewed.
 
-# D. Open questions for Ben
+# D. Decisions and open questions
 
-1. **Number wording for `Biceps low`.** I recommend `Biceps low` with `4 sets a week planned · aim 6–10` under it, and not `Biceps 4 of 6 sets`, because `of` already means done-so-far on this page and would blur the plan fix with the missed-session fix. OK?
-2. **Header card lines.** Recommend the card's two link lines go neutral (`Muscles ›`, `5 lifts up ›`) while a row in the group says the same thing, so no fact is shown twice. That changes the card's words only; say no to keep `Muscles · Biceps low ›` in the card as well.
-3. **Today placement.** Recommend the plan rows below the Up next card (nothing above the card moves). If you want them seen first, I would put one row (not two) above the card, below the behind row.
-4. **What should `Review now` review?** Recommend v1 reviews the same week the app-open review does (the week just ended, or this week from Sunday 18:00), so it can retry an offline or failed review right now, pick up a late-logged workout, and bypass the 6-hour failed-retry wait. A mid-week "week so far" review needs the Changes screen's `next week` logic to change, so I would decide it after you have used v1. See review-now.md.
+Decided (Ben, 7 Dec): `Biceps low` with `4 sets a week planned · aim 6–10`; the header card's link lines go neutral while a row repeats the fact; plan rows below the Up next card on Today; `Review now` reviews the same week as the app-open review (v1).
+
+Open:
+1. **Up next corners.** The prototype shows Corners and the old List side by side (control "Up next"). Pick Corners and the List is deleted from the prototype and this spec. Recommendation: Corners.
+2. **Which block?** I read "today ... the block" as the Up next card, the only stacked list on Today (four label/value lines). If you meant the plan summary card on Library › Plan (`Balanced · 6 weeks`, week line, `5 lifts up ›`, `Muscles ›`), the same four-corner idea fits it too; say so and I will do that one.
