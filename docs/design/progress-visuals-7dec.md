@@ -22,21 +22,118 @@ Each x-axis label sits under a 6 pt, 1 pt, faint tick (`divider` colour at about
 
 **Acceptance.** All charts use the shared axis component; a label never floats without a tick; ticks are decorative (hidden from VoiceOver); contrast stays faint, not competing with the data.
 
-## 3. Block review, graphical
+## 3. Block review and weekly review: insight first, data on demand (Ben, 7 Dec)
 
-Order top to bottom, each its own card:
-1. **Summary bars.** Sessions done vs planned as a progress bar with "21 / 24" in a fixed right column; time vs plan likewise (grey fill, since it is not a goal to maximise).
-2. **Lifts.** Per lift: name on its own full-width line (truncates, never wraps beside numbers); below it a row with targets-hit dots on the left (filled green = hit, amber ring = missed, one dot per session, max 8 then "+n") and the numbers on the right on their own line: start, arrow, end, change ("22.5 -> 25 kg +11%"). Legend under the list.
-3. **Sets a week by muscle.** Horizontal bar per muscle against a shaded band for the target range; label row above each bar with the muscle and "9 / 12-16". Out-of-range bars turn amber and add the word "below" or "above" (colour plus text). Target ranges come from the playbook, not invented here.
-4. **Feel.** Three chips with counts: Easy, Right, Hard (from the rated sessions). Counts only, no score.
+Ben: "If someone wants the data great but important to get to the point." Prototype: HTML sections 3 to 6, frames A to F. Not rendered or screenshot-checked: no shell this session, so no Playwright. Check by eye at 400 px. Patterns borrowed: verdict line plus ranked insight rows with sparklines, disclosure row for detail, bottom sheet for evidence. Nothing copied; Direction D tokens.
 
-Removed: prose sentences summarising the same numbers. Dots and bars have text equivalents in VoiceOver (e.g. "Incline Dumbbell Press, 3 of 4 sessions hit target").
+**Purpose.** Block: what did this block do, and what should change next? Weekly: anything to act on this week? Primary action: Apply (or Skip) a proposed change; block also "Start next block".
 
-**Acceptance.** No exercise name shares a line with numbers; every block-review fact is visible without reading a sentence; all text at least 16 pt; the layout survives Dynamic Type by stacking chips and truncating names.
+**One structure, both reviews (top to bottom).**
 
-## Data needed
+```
++--------------------------------------+
+| < Progress                           |  nav 44 pt
+| Block 3 review              (22 bold)|
+| 6 weeks . 12 Oct - 22 Nov            |  16 pt secondary
+| Strong block: 4 lifts up, 1 stalled. |  1. verdict, 20 pt semibold
+| +----------------------------------+ |
+| | ~~~  Back Squat stalled 3 weeks > | |  2. findings, max 3,
+| | [==] Biceps low v 5 of 6 weeks  > | |     rows 56 pt, 17 pt
+| | /~   Bench Press ^ 6 kg est. 1RM> | |
+| +----------------------------------+ |
+| Next block                           |  3. changes (weekly: "Next week",
+| | Squat 5x5 -> 4x8    Skip [Apply] | |     only if one exists)
+| | Squat stalled                    | |
+| | +2 biceps sets      Skip [Apply] | |
+| [        Start next block          ] |  block only, 50 pt
+| Trained              [Front|Back]    |  4. one body map 110 x 236 pt
+| | (map)   # In range               | |     + legend of states shown
+| |         # Below                  | |
+| All the numbers                   v  |  5. collapsed row, 52 pt
++--------------------------------------+
+```
 
-Existing view functions only, plus these fields if missing: per-lift per-session target-hit boolean; bodyweight flag and added load on lift rows; plan days a week from the active plan (fall back to Profile); previous-period averages; muscle weekly set targets from the playbook; per-session feel rating counts.
+1. **Verdict.** One sentence, 20 pt semibold, no card, no label. Built by code from the findings and counts when the coach is offline (stage 1); coach-written in the same slot when connected (stage 2), max 80 characters, must not state a number the findings and counts do not contain. No "AI" or "offline" badge: offline it is just facts. Code templates:
+   - Block: `<Lead> block: <n> lifts up, <m> stalled.` ("stalled" part dropped when 0; "lifts up" part "no lifts up" when 0). Lead word by fixed rule on main lifts: **Strong** when at least two thirds of compared lifts are up (est. 1RM, or reps for bodyweight) and sessions done are at least 80% of planned; **Steady** when any lift is up; **Flat** otherwise. Stopped early: `Block ended at week 4: ...`.
+   - Weekly: `<done> of <plan> sessions.` (no plan: `<done> sessions.`) then up to two short finding words: `Bench up, back low.` Nothing stood out: the count alone.
+2. **Findings.** At most 3, card of rows (56 pt, 17 pt): 56 x 28 pt visual, one line of text (wraps to 2 at large type), chevron. Tap opens the evidence sheet. Status is word plus arrow plus colour. If no rule passes: one row "Nothing stood out" (secondary), no padding, no filler.
+3. **What changes next.** Block heading "Next block"; weekly "Next week", section absent when no change exists. Each row: the change (17 pt semibold, tabular: "+2 biceps sets", "Squat 5x5 -> 4x8"), beneath it the finding it answers in secondary ("Biceps low"), then Skip (60 pt) and Apply (76 pt, accent fill), both 44 pt tall. Apply turns the row into "Applied" (check icon plus word) with Undo; Skip into "Skipped" with Undo. Rule 3: these are proposals; nothing applies until tapped; stale proposals (plan changed since) are rejected with "Out of date. Refresh." Block keeps "Start next block" (existing flow) below the rows; its carried-forward loads live in All the numbers.
+4. **Body map.** "Trained" heading with a Front | Back segment (40 pt inside a 44 pt hit row). One compact map 110 x 236 pt from the existing artwork (`#fig-front`/`#fig-back`, colours and patterns per the table below); right of it a legend listing only the states present. Block uses the weekly average over counted weeks; weekly uses this week. Tapping a region opens the same evidence sheet as a muscle finding. No chips, no second map, no Numbers segment.
+5. **All the numbers.** One 52 pt row, chevron down; opens in place (chevron up), state not remembered. Detail is compact rows (44 pt, 16 pt, tabular), grouped under 16 pt secondary headings:
+   - **Lifts** (main lifts): name (truncates) | start top set -> end top set (112 pt, right) | change % (52 pt, right; green up, secondary 0%, amber down; never red). Footnote "kg. Change is est. 1RM (reps for BW)." Weekly: this week's top set vs last week's.
+   - **Sets a week, avg** (weekly: "Sets this week"): muscle | sets | target range (secondary) | "low" with down arrow, "high" with up arrow, or "over" (secondary). Fixed body order, the 10 `PLAN_MUSCLE_GROUPS`. No bars.
+   - **Sessions**: Done "21 of 24"; Targets hit "31 of 40"; Missed by weekday "Fri 2, Mon 1"; Feel "Easy 2 . Good 16 . Hard 3" (counts, no score).
+   - Block only, **Next block starts**: the built-in carry-forward loads ("Bench Press 85 -> 87.5 kg").
+
+**Removed from the reviews.** Time vs plan; per-session target dots; the Map | Numbers segment and muscle chips; duplicate muscle bars; feel counts on the main view; the separate weekly "Numbers view".
+
+**Body-map fill (unchanged rules, real data only).** Status from `muscleStatus` and `overTarget` with the range from `directRange`.
+
+| State | Rule | Fill | Pattern | Word in detail |
+|---|---|---|---|---|
+| In range | `in`, not over | `--done` | solid | none |
+| Over target | `overTarget` (above range top, up to 20) | `#2F7A52` | solid | "over" |
+| Below | `below` | `--warn` | diagonal stripes | "low" plus down arrow |
+| Above | `above` (more than 20 a week) | `--danger` | dots | "high" plus up arrow |
+| No data | no range, no group | `--divider` | flat | none |
+
+A ranged muscle with 0 done sets is below (0 is real data). Forearms: grey (no range); traps merged into Back.
+
+**Finding rules (code, no AI; stored data and approved rules only).** Computed after excluding warm-ups, deload weeks (DL1 to DL3), pain-held sessions for the held lift (rule 9) and other-context workouts, as `blockReviewFacts` already does. Rank order below is the order shown; within a rank, larger magnitude first; a lift appears in at most one finding (higher rank wins).
+
+| Rank | Finding | Trigger | Text | Visual | Linked change |
+|---|---|---|---|---|---|
+| 1 | Deload signal | ST3: 2 or more lifts stalled within 14 days (`STALL_RULES.deloadAfterStalls`, `deloadWindowDays`). Replaces those lifts' stall findings | "2 lifts stalled" | flat sparklines stacked | "Deload week first" (rule 10 offer) |
+| 2 | Lift stalled | ST1 or ST2 from `stall.ts` (block: `liftBlockProgress` status `stalled`; weekly: `stalled_lift` fact). Not when pain-held or at a `ceiling` | "Back Squat stalled 3 weeks" (weeks since last best) | top-set sparkline, last point amber | ST3 offer: rep-scheme change first, else 5-10% reset snapped to equipment |
+| 3 | Muscle low | Block: `below` in at least 2/3 of counted weeks (min 2). Weekly: `below` this week and last week ("2 weeks running"); a week in progress never qualifies. Several muscles: one finding, up to 2 names then "+n" | "Biceps low 5 of 6 weeks" | mini-bar: value against shaded target band | "+2 <muscle> sets" a week (to the range floor, max +4) |
+| 4 | Muscle high | Same window, `above` (more than 20 a week) | "Chest high 4 of 6 weeks" | mini-bar | "-2 <muscle> sets" |
+| 5 | New record | Feed record rule (section 7): beats all earlier stored history, same unit and convention, working sets only, not a lift's first session | "Bench Press record 85x6" | sparkline, last point accent ring | none |
+| 6 | Best gain (block only) | Largest est. 1RM gain among main lifts, at least 2.5% and from 3 or more counted sessions; bodyweight lifts by reps. Skipped if the lift already has a record finding | "Bench Press up 6 kg est. 1RM" | rising sparkline | none |
+| 7 | Attendance pattern | At least 3 missed planned sessions in the window (block, or last 4 weeks for weekly) and at least 2/3 of them on one weekday. Weekly: only if this week's miss is on that weekday | "Fridays missed 3 of 4" | 7 weekday cells, that day dashed | "Move Friday's day?" opens the plan editor (proposal) |
+
+Findings without a linked change still show; changes exist only for ranks 1 to 4 and 7. Ranks 1 to 4 fill first, so a stall always outranks good news. If no lift was compared (no main lifts trained), ranks 1, 2, 5, 6 cannot fire.
+
+**Evidence sheet (shared sheet: grab handle, title left, "Close" right 44 pt, rows 48 pt at 16-17 pt; medium detent about half height, drag to large).** One per finding type:
+- Lift: chart of top set per counted session in the window (shared axis, section 2), last best ringed; rows Best "120x5 . 1 Nov", Since "4 sessions, 3 weeks", Last "120x4"; est. 1RM rows labelled "est."; then the linked change row (same Apply/Skip state as the review); "Why?" last.
+- Muscle (also opened by a map tap): bars per week against the dashed target band, deload week drawn as a dashed outline labelled "DL"; rows Avg a week (with arrow and target), contributing lifts with average direct sets, top 5 then "+n"; linked change row; "Why?".
+- Attendance: the window's weeks as rows of weekday cells; the change row.
+"Why?" opens one short text: the rule that fired, in a sentence. No rule text elsewhere.
+
+**States.**
+| State | Result |
+|---|---|
+| Normal | As above |
+| Nothing stood out | Verdict counts only; findings card shows "Nothing stood out"; no changes section; map and numbers stay |
+| Empty (no done sets) | Verdict "No workouts this week." / "No workouts in this block."; no findings, no map, no numbers row |
+| Block ended early | Sub-line "4 of 6 weeks"; rules use the weeks done |
+| Week in progress (weekly opened mid-week) | Sub-line "So far"; muscle-low rule waits for week end; other findings show |
+| Loading | Verdict and rows as grey skeletons, no spinner text |
+| Error | "Can't load. Retry." |
+| Offline or AI unavailable | Code verdict; everything else identical (local data). No message |
+| Coach connected | Coach verdict in the same slot; findings and changes still from code |
+| Change applied / skipped | Row shows "Applied" or "Skipped" plus Undo until the next session starts (block: until Start next block) |
+| Stale proposal | Apply rejected, row reads "Out of date. Refresh." |
+
+**Interactions.** Tap finding row or map region: evidence sheet; swipe down or Close dismisses. Apply / Skip / Undo per row, each one tap, idempotent operation ID. All the numbers toggles in place. Front/Back by segment or horizontal swipe on the map. Voice: "apply the biceps change", "what stalled?" route through the coach tool registry to the same actions. VoiceOver: verdict is a heading; each finding one button ("Back Squat stalled 3 weeks. Show evidence."); sparklines hidden; map regions are buttons ("Biceps, 5 sets a week, below 6 to 10"). Dynamic Type: finding text wraps to 2 lines, visual stays 56 pt; change rows stack buttons under the text at the largest sizes; legend moves under the map.
+
+**Copy.** Headings "Next block", "Next week", "Trained", "All the numbers", "Lifts", "Sets a week, avg", "Sets this week", "Sessions", "Next block starts". Buttons "Apply", "Skip", "Undo", "Start next block", "Close", "Why?". Words "Applied", "Skipped", "Nothing stood out", "low", "high", "over", "est.", "record", "stalled". Changes and target ranges are targets; every other number is an actual result.
+
+**Data needed.** `blockReviewFacts` (lifts with `stalled`, `e1rmValues`, `doneSet`; `targetsHit`; `workoutFeel`; `muscles` per-week averages), `nextBlockRowText` rows, `weeklyReviewFacts` (`stalled_lift`, `group_sets`, `lift_trend`, `sessions_vs_plan`, `week_day`, `feel`), `muscleStatus`, `overTarget`, `directRange`, `STALL_RULES`, the feed's records derivation. New pure domain (tested): `reviewFindings(facts) -> Finding[]` (ranked, max 3), `reviewVerdict(findings, counts)`, `findingChange(finding) -> Proposal | null` (snapped loads, rule 4).
+
+**Build lacks (likely).** Per-week direct sets per muscle inside a block (today only the average); weeks-below count per muscle; weeks since last best per lift as a number; per-session top-set series for the sheet; missed planned sessions by weekday (plan history); stored proposals for review-linked changes with Applied/Skipped and operation IDs; muscle-set change proposals (adding sets to a template is a structural-ish change: confirm it counts as "small"); record list (shared with the feed).
+
+**Acceptance checks.**
+1. Main view shows verdict, at most 3 findings, changes, one map, one collapsed row; nothing else.
+2. Each finding traces to one rule in the table; disabling the coach changes only the verdict wording.
+3. No time vs plan, no target dots, no feel counts, no muscle bars on the main view.
+4. A day with no passing rule shows "Nothing stood out" and no changes section.
+5. Every change names its finding; Apply, Skip and Undo each one tap; a stale Apply is rejected.
+6. Est. 1RM always reads "est."; records beat all stored history; deload and pain-held sessions never produce a stall or gain.
+7. Text 16 pt or more, rows 44 pt or more, fits 400 px; greyscale still separates below, over and in range.
+
+## Data needed (sections 1, 2)
+
+Existing view functions only, plus these fields if missing: bodyweight flag and added load on lift rows; plan days a week from the active plan (fall back to Profile); previous-period averages.
 
 ## Open questions (max 3)
 
@@ -162,7 +259,7 @@ Prototype: section 9 of the HTML file, frames A to C. Not rendered or screenshot
 | Workout | day-type icon (section 8) | Name ("Push") | "52 min, 18 sets, Bench 80 kg x 6" (actual; top lift = heaviest done working set) | Workout summary |
 | Imported activity | endurance icon | "Run" | "5.2 km, 31 min" plus "Imported" caption | Activity detail |
 | Record | `trophy` | "Bench press" | "80 kg x 6, best so far" or "Est. 1RM 96 kg (estimate)" | That lift's Progress |
-| Weekly review | `chart.bar` plus 44 pt body-map thumbnail (section 4, no chips) | "Week review" | "4 of 6 sessions, 2 muscles below range" | Weekly review |
+| Weekly review | `chart.bar` plus 44 pt body-map thumbnail (section 3 map) | "Week review" | "4 of 6 sessions, 2 muscles below range" | Weekly review |
 | Block review | same | "Block 2 review" | "6 weeks, 22 sessions" | Block review |
 | Plan change | `arrow.triangle.2.circlepath` | "Plan updated" | "Bench +2.5 kg, next session" and state word "Applied" or "Undone" | Changes detail (existing `ChangesScreen`) with Undo if still allowed |
 | Deload, block start or end | `flag` | "Deload week" / "Block 3 started" / "Block 2 ended" | Date range | Block review or Plan |
@@ -202,56 +299,6 @@ Transitions: switching a chip keeps scroll at top; returning from a detail resto
 1. Fold "Activities" into "Workouts", dropping the existing chip? Recommendation: yes, to hold five chips; the icon tells them apart.
 2. Show weekly review cards for the current, unfinished week? Recommendation: no, only on week end, so early-week "below" never appears in the feed.
 3. Count a record only for working sets, never warm-ups or imported estimates? Recommendation: yes.
-
-## 4. Body-map muscle review (weekly review and Block review)
-
-Prototype: sections 4 to 6 in `docs/design/prototypes/progress-visuals-7dec.html`. Not rendered or screenshot-checked: this session had no shell, so no Playwright run. Open the file at 400 px and check by eye.
-
-**Purpose.** Which muscles got too few or too many direct sets? Primary action: tap a flagged muscle. The map leads; Numbers is the second view. Segment `Map | Numbers`, default Map. Same component in two places: Weekly (Library > Plan > Changes / Progress this week; one week's sets) and Block review (weekly average over the block, replacing the "Sets a week by muscle" card in section 5 when Map is shown; Numbers shows that card).
-
-**Layout (400 px).** Header segment Map | Numbers. Title row "Direct sets, this week" (Block: "Direct sets a week, avg") with a Front | Back segment (44 pt tall). Card: map left (150 x 321 pt), chip column right, one chip per flagged muscle, each at least 56 pt tall: name, then arrow, sets and "/ min-max". Legend under the card (swatch plus word). Selected region gets a 3 pt accent outline and its chip an accent outline. Sheet opens under the card, using the shared sheet sizes: 16 pt rows, 48 pt high, grab handle, "Close".
-
-**Artwork.** Original stylised regions drawn as inline SVG (half-figure paths mirrored), in the prototype's `<defs>`. Regions: chest, shoulders (front and rear delts), biceps, triceps, forearms, core, quads, hamstrings, glutes, calves, back (lats and traps, one group). Region fill is a CSS variable per muscle, so the build sets `--r-<muscle>` from status.
-
-**Colour and non-colour cues (real data only).** Status comes from `muscleStatus` and `overTarget` in `packages/domain/src/progress/muscle-sets.ts`, using the range from `directRange`.
-
-| State | Rule | Fill token | Pattern | Marker |
-|---|---|---|---|---|
-| In range | `in` and not over | `--done` | solid | none |
-| Over target | `overTarget` (above range top, up to 20) | darker green `#2F7A52` | solid | none |
-| Below | `below` | `--warn` | diagonal stripes | down arrow |
-| Above | `above` (more than 20 direct sets a week) | `--danger` | dots | up arrow |
-| No data | no done sets, no range, or no group | `--divider` grey | flat | none |
-
-Amber vs coral are close for some colour-blind users, so stripes vs dots and the arrows carry the difference. No gradients, no intensity scale, no score. A muscle with 0 done sets but a range counts as below (0 is real data); a muscle with no range (no goal set) is no data.
-
-**States.** Normal; empty (no done sets in the period: all grey, one line "No sets this week", chips hidden); loading (grey map, chips absent); no goal (all grey, Numbers shows sets without a band); partial current week (Weekly only: "in progress" caption, still flagged by the same rules, so early-week "below" can show; caption "Week in progress" mitigates); offline and AI unavailable change nothing (local data).
-
-**Interactions.** Tap region or chip: select and open the sheet (tap again or Close dismisses). Chip tap on the other side flips Front/Back to show the region. Swipe sideways on the map flips Front/Back. VoiceOver: the map is a group; each region is a button reading "Back, 5 sets, below 6 to 10"; Numbers is the accessible default order. Region hit areas at least 44 pt: small regions (forearms, calves) get an invisible padded hit path; chips are the fallback. No undo needed (read only).
-
-**Sheet content.** Weekly: Direct sets this week; Target (range, "target" word); Last week with arrow and change; then the lifts that trained it with their direct sets (done working sets only), top 5 then "+n". Block: Avg direct sets a week; Target; First half then second half ("4 -> 6"); Previous block with arrow; lifts with average sets a week. Change arrows follow section 4: up green, down amber, neither red.
-
-**Numbers view.** Row: muscle, sets (tabular, right), range bar 104 pt wide on a 0 to 24 sets scale with the target band shaded, then the arrow. Bar colours match the map; the arrow is the non-colour cue. Fixed body order. Block: same list with the average; the first-to-second-half hint lives in the sheet and under the chips.
-
-**Copy.** Titles "Direct sets, this week" / "Direct sets a week, avg"; segments "Map", "Numbers", "Front", "Back"; legend "In range", "Below", "Above", "Over target", "No data"; sheet rows as above; empty "No sets this week". "Direct" because sets counted are done working sets assigned to their prime mover only; indirect work is not credited. The sets are actual results; the range is a target.
-
-**Data needed.** `buildProgressView` per muscle group: direct done working sets for the week, and per half-block; `directRange` plus `muscleStatus`/`overTarget` (existing); previous week and previous block; lifts contributing per muscle. Mapping from catalogue prime muscles to the 10 `PLAN_MUSCLE_GROUPS` plus Forearms (no range) and the map regions (Back covers lats and traps).
-
-**Acceptance checks.**
-1. Each region colour and pattern is derivable from a status; no region is coloured without a done-set count or range.
-2. Greyscale screenshot: all four states still distinguishable.
-3. Every flagged muscle appears as a chip and as an arrow in Numbers.
-4. All text at least 16 pt; chips and rows at least 44 pt; fits 400 px without horizontal scroll; Dynamic Type stacks the chip column under the map.
-5. Weekly shows one week's sets; Block shows the mean over full weeks, with the partial week excluded.
-6. No score, no percentage of "recovery", no total.
-
-**Possible missing data.** Per-set prime-muscle attribution (catalogue prime vs secondary); Forearms and Traps are not in `PLAN_MUSCLE_GROUPS` (forearms shown grey, traps merged into Back); half-block split; previous-block averages; range per muscle if priorities differ by block (use the range active in that block); warm-up flag on sets to exclude them.
-
-**Open questions (max 3).**
-1. Should secondary muscles ever count (e.g. 0.5 set)? Recommendation: no, direct sets only, matching the playbook ranges.
-2. Show Forearms and Traps as separate ranged regions? Recommendation: no, no approved range; keep grey and merged.
-3. Mid-week, should "below" be shown before the week ends? Recommendation: yes with a "Week in progress" caption, since hiding it delays a useful nudge.
-
 
 ## Body-map artwork (7 Dec, Ben: first drawing too low quality)
 
