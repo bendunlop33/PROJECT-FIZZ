@@ -22,7 +22,9 @@ Each x-axis label sits under a 6 pt, 1 pt, faint tick (`divider` colour at about
 
 **Acceptance.** All charts use the shared axis component; a label never floats without a tick; ticks are decorative (hidden from VoiceOver); contrast stays faint, not competing with the data.
 
-## 3. Training tab: labels, colour, plan line
+## 3. Training tab: labels, colour, plan line (SUPERSEDED by section 7 where they conflict)
+
+Still valid from this section: green, ticks at real date boundaries, plan/aim line rule. Replaced: bar chart (now area/line), per-metric chart titles, the "avg" at right (now the headline), month-only x labels for Week/Month (kept).
 
 - Bars are green (`status.done`), not the neutral accent. The current, unfinished week is the same green at about 55% with the caption "Faded bar: this week".
 - Each chart has a bold title above it and the average at right: "Sessions a week  4.3 avg", "Sets a week  62 avg". Time per session is not charted (see 4).
@@ -33,7 +35,7 @@ Each x-axis label sits under a 6 pt, 1 pt, faint tick (`divider` colour at about
   - If the plan changed days mid-range, the line steps with the plan (label shows the current value).
 - Drop the bare "aim 5" text under the chart.
 
-## 4. Averages card
+## 4. Averages card (REMOVED on Training by section 7; the trend rules below still apply to arrows)
 
 Replaces the three big Sessions / Time / Sets blocks and the "vs Jan - Jun" deltas. One card, three rows, identical for Week, Month, 3M, 6M, 1Y:
 
@@ -69,6 +71,56 @@ Existing view functions only, plus these fields if missing: per-lift per-session
 1. Is a dot alone enough for Stalled, or should the status column be a short fixed tag like "ST"? Recommendation: dot plus legend.
 2. For the Training line, if the plan has 6 days but Profile says 5, should Profile be shown anywhere? Recommendation: no, the plan wins while it runs.
 3. "Time per session" trend: is down good (efficient) or bad? Recommendation: neutral amber arrow either way, no judgement.
+
+## 7. Progress > Training v2: average headline, one chart, compare (Ben, 7 Dec)
+
+Prototype: section 9 of the HTML file (frames A to D). Not rendered or screenshot-checked: no shell this session, so no Playwright. Pattern borrowed: metric chips, headline with change, range chips, compare sheet with radio rows. No artwork or colours copied; Direction D tokens only.
+
+**Purpose.** How much am I training, and is it more or less than before? Primary action: change range or metric; Compare is secondary.
+
+**Layout (top to bottom).**
+1. Metric chips: Sessions | Time | Sets, 44 pt, one selected (default Sessions). Volume is left out (see open questions).
+2. Card: headline (28 pt bold, tabular) = weekly average for the range, then a change line, then the chart, then a legend row.
+3. Secondary line: "62 min a session" (Sessions and Time only).
+4. Range chips: Week | Month | 3M | 6M | YTD | 1Y, 44 pt, remembered per session.
+5. Compare button, 48 pt, 17 pt: "Compare" left, current choice right ("Prior 6M >").
+
+**Headline per metric.** Sessions "3.4 sessions a week"; Time "3 h 20 a week"; Sets "62 sets a week". Always the mean per full week in range; the current partial week is excluded from the average but drawn as a hollow marker. Never a total. Week range: a daily average is meaningless, so Week shows that week's total with the words "this week", compares with last week, and plots the 7 days.
+
+**Change line.** Arrow, absolute change, percent in brackets, then "vs prior 6M, 3.0": up green, down amber, flat "- 0" secondary (section 4 rules, never red). No comparison chosen: "Compare to see change". Comparison has no data for the period: "No data" instead of a change.
+
+**Chart.** One green area (18% fill) plus 2.5 pt line with markers at each weekly point (month for 1Y). Comparison is a second line, `t2` grey at 55% opacity, 2 pt, aligned by position in the period (not by date), with no area. Y labels on the right (0, mid, max) with 4 pt ticks; X ticks per section 2. Legend row: "6M", "Prior 6M", "this week" with a line swatch plus words. Sessions chart only: dashed target line, "plan 6" when a plan runs, else "aim 5" (Profile); the plan wins while it runs, steps if the plan changed.
+
+**Compare sheet (shared component, also usable by Lifts).** Bottom sheet, grab handle, title "Compare 6M with", "Close" at right. Radio rows, minimum 48 pt, 17 pt label (page-row size) with the date range beneath at 16 pt tabular. Rows offered, only if that period has at least one workout: Prior period (Week: "Last week"), Same period last year, 2 years ago, and "None". Selecting applies and dismisses. Default on first open: none; the choice persists across metrics, resets on range change to Prior period when it has data.
+
+**Averages card: removed.** The headline now carries the weekly average and the chips swap metrics, so the Sessions/Time/Sets rows duplicated it. Only "Time per session" added information, so it survives as the one secondary line.
+
+**States.**
+- Empty (no workouts at all): headline "-", flat axis, "No workouts yet", Compare disabled.
+- Partial history (range starts before first workout): average uses weeks since the first workout; caption "Since 14 Sep" under the legend; periods lacking data are absent from the sheet.
+- Loading: headline "-", chart skeleton grey lines. Error reading data: "Can't load. Retry." Offline and AI unavailable: no change (local data).
+- Comparison selected, then range changed: comparison recomputes; if its period has no data, falls back to None.
+
+**Interactions.** Tap chips; tap Compare opens the sheet; swipe down or Close dismisses. Touch and hold on the chart (optional, build later) shows the value and date for a point. VoiceOver: chart is one element: "Sessions a week, 6 months, average 3.4, up 0.4 from prior 6 months, plan 6." Ticks hidden. Read only, no undo.
+
+**Copy.** Chips "Sessions", "Time", "Sets"; ranges "Week", "Month", "3M", "6M", "YTD", "1Y"; "Compare"; "None"; "No workouts yet"; "Since 14 Sep". Values are actual results; "plan 6" and "aim 5" are targets.
+
+**Data needed.** `buildProgressView` training series: per week sessions, minutes, done working sets, with week boundaries; averages over full weeks; same series for a supplied comparison range; first-workout date; plan days a week (fallback Profile); list of candidate comparison periods with a has-data flag.
+
+**Acceptance checks.**
+1. Headline is a per-week mean, never a total; changing range changes it.
+2. Comparison appears only as a faint second line and an exact change line; none shown when no data.
+3. Sheet lists only periods with data; every row 48 pt or more, 17 pt text.
+4. New user sees dashes and "No workouts yet", no zeros presented as results.
+5. Plan 6 line shows with a plan; "aim 5" without; only on Sessions.
+6. All text 16 pt or more; Dynamic Type stacks range chips into two rows of three.
+
+**Possible missing data.** Weekly minutes per session (duration stored?); the has-data check for last year and earlier; Volume (kg times reps) is computed in places in `packages/domain/src/progress` but not as a weekly series, so it is left out.
+
+**Open questions (max 3).**
+1. Add Volume as a fourth chip? Recommendation: not now; it rewards junk sets and mixes bodyweight and machines.
+2. Week range: daily points, headline this week's total. OK? Recommendation: yes.
+3. Align comparison by position in the period, not by calendar date? Recommendation: yes, it is the only way two ranges overlay.
 
 ## 6. Body-map muscle review (weekly review and Block review)
 

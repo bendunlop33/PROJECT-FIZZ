@@ -312,4 +312,96 @@ svg .tx{font-variant-numeric:tabular-nums}
   </div>
   <div class="t3">Block Numbers view: same list as 7, header "avg a week".</div></div>
 </div>
+
+<!-- 9: Training v2 (supersedes 3 and 4 above) -->
+<style>
+.mchips{display:flex;gap:8px;margin-bottom:10px}
+.mchips span{flex:1;min-height:44px;line-height:44px;text-align:center;border-radius:12px;background:var(--raised);color:var(--t2)}
+.mchips .on{background:var(--control);color:var(--t1);font-weight:600}
+.rng{display:flex;gap:6px;margin-top:8px}
+.rng span{flex:1;min-height:44px;line-height:44px;text-align:center;border-radius:12px;color:var(--t2);padding:0}
+.rng .on{background:var(--raised);color:var(--t1);font-weight:600}
+.hl{font-size:28px;font-weight:700;line-height:1.15}
+.cmpbtn{display:flex;justify-content:space-between;align-items:center;min-height:48px;border-radius:12px;background:var(--raised);padding:0 14px;margin-top:8px;font-size:17px}
+.rrow{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:center;min-height:48px;border-top:1px solid var(--divider);font-size:17px}
+.rrow.first{border-top:0}
+.rd{width:22px;height:22px;border-radius:50%;border:2px solid var(--control);display:block}
+.rrow.on .rd{border-color:var(--accent);background:radial-gradient(var(--accent) 0 5px,transparent 6px)}
+.rrow.off{color:var(--t3)}
+.legend2{display:flex;gap:14px;color:var(--t2);margin-top:4px}
+</style>
+<h2>9. Progress > Training v2 (replaces 3 and 4): average headline, compare. Example data</h2>
+<p class="note">A: Sessions, 6M, compared with Prior 6M. B: Compare sheet (rows only for periods with data). C: new user, no data. D: Sets, 3M, no comparison chosen, no plan (aim line).</p>
+<div class="pair">
+ <div class="frame"><p class="tag after">A. Normal</p><span class="ex">Example</span>
+  <div class="mchips"><span class="on">Sessions</span><span>Time</span><span>Sets</span></div>
+  <div class="card">
+   <div class="hl num">3.4 <span style="font-size:17px;font-weight:600" class="t2">sessions a week</span></div>
+   <div class="num"><span class="done">&#9650; 0.4 (13%)</span> <span class="t2">vs prior 6M, 3.0</span></div>
+   <svg viewBox="0 0 368 176" width="100%" role="img" aria-label="Sessions a week, last 6 months, with prior 6 months faint. Plan 6.">
+    <g stroke="#302C29"><line x1="8" y1="20" x2="336" y2="20"/><line x1="8" y1="70" x2="336" y2="70"/><line x1="8" y1="120" x2="336" y2="120"/></g>
+    <g stroke="#302C29" stroke-opacity=".7"><line x1="40" y1="20" x2="40" y2="126"/><line x1="105" y1="20" x2="105" y2="126"/><line x1="170" y1="20" x2="170" y2="126"/><line x1="235" y1="20" x2="235" y2="126"/><line x1="300" y1="20" x2="300" y2="126"/><line x1="336" y1="20" x2="342" y2="20"/><line x1="336" y1="70" x2="342" y2="70"/><line x1="336" y1="120" x2="342" y2="120"/></g>
+    <polygon fill="#5CC98A" fill-opacity=".18" points="8,120 8,70 36,53 65,70 93,53 121,37 150,70 178,53 206,70 235,53 263,53 291,70 320,37 320,120"/>
+    <polyline fill="none" stroke="#B5ADA5" stroke-opacity=".55" stroke-width="2" points="8,70 36,70 65,87 93,70 121,53 150,70 178,70 206,70 235,70 263,70 291,53 320,70"/>
+    <polyline fill="none" stroke="#5CC98A" stroke-width="2.5" stroke-linejoin="round" points="8,70 36,53 65,70 93,53 121,37 150,70 178,53 206,70 235,53 263,53 291,70 320,37"/>
+    <g fill="#5CC98A"><circle cx="8" cy="70" r="3.5"/><circle cx="36" cy="53" r="3.5"/><circle cx="65" cy="70" r="3.5"/><circle cx="93" cy="53" r="3.5"/><circle cx="121" cy="37" r="3.5"/><circle cx="150" cy="70" r="3.5"/><circle cx="178" cy="53" r="3.5"/><circle cx="206" cy="70" r="3.5"/><circle cx="235" cy="53" r="3.5"/><circle cx="263" cy="53" r="3.5"/><circle cx="291" cy="70" r="3.5"/></g>
+    <circle cx="320" cy="37" r="3.5" fill="#0D0C0B" stroke="#5CC98A" stroke-width="2"/>
+    <line x1="8" y1="20" x2="336" y2="20" stroke="#EDE5DA" stroke-dasharray="5 4"/>
+    <text x="10" y="14" class="tx" style="fill:#EDE5DA">plan 6</text>
+    <g class="tx"><text x="346" y="125">0</text><text x="346" y="75">3</text><text x="346" y="25">6</text></g>
+    <g class="tx" text-anchor="middle"><text x="40" y="150">Jul</text><text x="105" y="150">Aug</text><text x="170" y="150">Sep</text><text x="235" y="150">Oct</text><text x="300" y="150">Nov</text></g>
+   </svg>
+   <div class="legend2"><span><span class="done">&#9473;</span> 6M</span><span><span class="t3">&#9473;</span> Prior 6M</span><span class="t3">&#9675; this week</span></div>
+  </div>
+  <div class="t2" style="margin:0 2px 4px">62 min a session</div>
+  <div class="rng"><span>Week</span><span>Month</span><span>3M</span><span class="on">6M</span><span>YTD</span><span>1Y</span></div>
+  <div class="cmpbtn"><span>Compare</span><span class="t2">Prior 6M &#8250;</span></div>
+ </div>
+
+ <div class="frame"><p class="tag after">B. Compare sheet</p><span class="ex">Example</span>
+  <div class="card" style="opacity:.5"><div class="hl num">3.4 <span style="font-size:17px" class="t2">sessions a week</span></div></div>
+  <div class="sheet"><div class="grab"></div>
+   <div class="srow first" style="font-size:17px"><b>Compare 6M with</b><span class="t2">Close</span></div>
+   <div class="rrow on"><i class="rd"></i><span>Prior 6M<br><span class="t2 num" style="font-size:16px">7 Jan - 6 Jul 2026</span></span></div>
+   <div class="rrow"><i class="rd"></i><span>Same period last year<br><span class="t2 num" style="font-size:16px">7 Jun 2025 - 6 Dec 2025</span></span></div>
+   <div class="rrow"><i class="rd"></i><span>None</span></div>
+  </div>
+  <div class="t3" style="margin-top:8px">Rows 48 pt min (two-line rows grow), 17 pt text, dates 16 pt. Selecting a row applies and closes. A period with no workouts is not listed ("2 years ago" absent here). Week range lists "Last week" and "Same week last month" if they have data.</div>
+ </div>
+</div>
+<div class="pair" style="margin-top:16px">
+ <div class="frame"><p class="tag after">C. Empty: no workouts yet</p><span class="ex">Example</span>
+  <div class="mchips"><span class="on">Sessions</span><span>Time</span><span>Sets</span></div>
+  <div class="card">
+   <div class="hl num">&#8211; <span style="font-size:17px" class="t2">sessions a week</span></div>
+   <svg viewBox="0 0 368 150" width="100%" role="img" aria-label="No workouts logged yet">
+    <g stroke="#302C29"><line x1="8" y1="20" x2="336" y2="20"/><line x1="8" y1="70" x2="336" y2="70"/><line x1="8" y1="120" x2="336" y2="120"/></g>
+    <text x="346" y="125" class="tx">0</text>
+   </svg>
+   <div class="t2">No workouts yet</div>
+  </div>
+  <div class="rng"><span>Week</span><span>Month</span><span>3M</span><span class="on">6M</span><span>YTD</span><span>1Y</span></div>
+  <div class="cmpbtn" style="opacity:.5"><span>Compare</span><span class="t3">None</span></div>
+  <div class="t3" style="margin-top:8px">Compare is disabled (not hidden) until a second period has data. If the range starts before the first workout, the average divides only the weeks since it and the caption reads "Since 14 Sep".</div>
+ </div>
+ <div class="frame"><p class="tag after">D. Sets, 3M, no plan, no comparison</p><span class="ex">Example</span>
+  <div class="mchips"><span>Sessions</span><span>Time</span><span class="on">Sets</span></div>
+  <div class="card">
+   <div class="hl num">62 <span style="font-size:17px" class="t2">sets a week</span></div>
+   <div class="t2">Compare to see change</div>
+   <svg viewBox="0 0 368 176" width="100%" role="img" aria-label="Sets a week, last 3 months. Aim line for 5 days a week not shown for sets.">
+    <g stroke="#302C29"><line x1="8" y1="20" x2="336" y2="20"/><line x1="8" y1="70" x2="336" y2="70"/><line x1="8" y1="120" x2="336" y2="120"/></g>
+    <g stroke="#302C29" stroke-opacity=".7"><line x1="60" y1="20" x2="60" y2="126"/><line x1="190" y1="20" x2="190" y2="126"/><line x1="320" y1="20" x2="320" y2="126"/></g>
+    <polygon fill="#5CC98A" fill-opacity=".18" points="8,120 8,66 36,58 65,72 93,52 121,46 150,62 178,54 206,60 235,44 263,56 291,50 320,40 320,120"/>
+    <polyline fill="none" stroke="#5CC98A" stroke-width="2.5" stroke-linejoin="round" points="8,66 36,58 65,72 93,52 121,46 150,62 178,54 206,60 235,44 263,56 291,50 320,40"/>
+    <g class="tx"><text x="346" y="125">0</text><text x="346" y="75">40</text><text x="346" y="25">80</text></g>
+    <g class="tx" text-anchor="middle"><text x="60" y="150">Oct</text><text x="190" y="150">Nov</text><text x="320" y="150">Dec</text></g>
+   </svg>
+  </div>
+  <div class="rng"><span>Week</span><span>Month</span><span class="on">3M</span><span>6M</span><span>YTD</span><span>1Y</span></div>
+  <div class="cmpbtn"><span>Compare</span><span class="t2">None &#8250;</span></div>
+  <div class="t3" style="margin-top:8px">The plan/aim line shows only on Sessions (days a week). With no plan it reads "aim 5". Y labels sit on the right with 4 pt ticks.</div>
+ </div>
+</div>
+<p class="note">Not rendered here: no shell in this session, so no Playwright run. Check by eye at 400 px.</p>
 </body></html>
