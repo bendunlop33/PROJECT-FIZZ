@@ -8,13 +8,13 @@ Applies to: Progress > Lifts (Block list), Overall chart, Progress > Training, B
 
 **Problem.** The STALLED pill takes variable width, so that row's bars shift left. Pull-up shows "0 kg".
 
-**Change.** Fixed grid on every row: name (flexible, one line, truncates with an ellipsis) | block bars 72 pt | top set 56 pt, right-aligned | change 52 pt, right-aligned | status 24 pt. Rows are at least 48 pt tall. A column header row (Lift, Block, Top set, Change) shows once.
+**Change.** Fixed grid on every row, numbers pushed right so the name gets the space (Ben, 7 Dec): name (flexible, full name, wraps to 2 lines, never truncates) | block bars 40 pt | top set 60 pt, right-aligned | change 44 pt, right-aligned | status 10 pt; 6 pt gaps. Numbers and header at 15 pt tabular (Ben's exception to the 16 pt floor; names stay 17 pt). Rows are at least 52 pt tall and grow for two-line names. At 400 px the name column is about 170 pt: "Barbell Overhead Press" fits on one or two lines, "Single-arm Dumbbell Romanian Deadlift" takes two. A column header row (Lift, Block, Top set, Change) shows once.
 - (Ben, 7 Dec) No stalled marker or legend on the list rows. A stalled lift is shown only in the lift detail and the block review. The status column stays so every row keeps the same geometry; the change reads "0%" in secondary text.
 - Bars: earlier sessions in `control` grey, latest in green (done), so the eye finds "now" at the same x on every row.
 - Change for a stalled lift reads "0%" in secondary text, not green.
 - Load display for bodyweight: `BW` when no added load; `BW +10` with added load (the weighted variant); `BW -20` for assisted. Never "0 kg". Percent change for bodyweight lifts uses reps (or added load if any).
 
-**Acceptance.** Every row's bars start at the same x; same for load and %; stalled row identical geometry to others; no row reads "0 kg"; the longest exercise name truncates on one line.
+**Acceptance.** Every row's bars start at the same x; same for load and %; stalled row identical geometry to others; no row reads "0 kg"; the longest exercise name shows in full on at most two lines at 400 px with numbers still aligned.
 
 ## 2. Axis ticks, every chart
 
@@ -63,24 +63,33 @@ Ben: "If someone wants the data great but important to get to the point." Protot
    - Weekly: `<done> of <plan> sessions.` (no plan: `<done> sessions.`) then up to two short finding words: `Bench up, back low.` Nothing stood out: the count alone.
 2. **Findings.** At most 3, card of rows (60 pt min): 32 pt tinted circle icon (same treatment as the activity icons; 20 pt stroke glyph on the 24 grid), then the name in 17 pt bold (one line, truncates), the fact beneath in 16 pt secondary ("Stalled 3 weeks"), chevron right. Icons: stalled = amber circle, flat arrow; low = amber circle, down arrow; up = green circle, up arrow; record = green circle, star; over/high = muted circle, up arrow under a dashed line. Colour plus glyph plus word, never colour alone. No sparklines or mini-bars on rows; charts live only in the evidence sheet. Tap opens the evidence sheet. If no rule passes: one row "Nothing stood out" (secondary), no padding, no filler.
 3. **What changes next.** Block heading "Next block"; weekly "Next week", section absent when no change exists. Each row: the change (17 pt semibold, tabular: "+2 biceps sets", "Squat 5x5 -> 4x8"), beneath it the finding it answers in secondary ("Biceps low"), then Skip (60 pt) and Apply (76 pt, accent fill), both 44 pt tall. Apply turns the row into "Applied" (check icon plus word) with Undo; Skip into "Skipped" with Undo. Rule 3: these are proposals; nothing applies until tapped; stale proposals (plan changed since) are rejected with "Out of date. Refresh." Block keeps "Start next block" (existing flow) below the rows; its carried-forward loads live in All the numbers.
-4. **Body map.** "Trained" heading with a Front | Back segment (40 pt inside a 44 pt hit row). One map 168 x 360 pt, centred, from the shaded artwork (see Body-map artwork); under it a single-row legend listing only the states present (wraps at large type). The figure follows Profile gender (`GenderSchema` in `packages/schemas`: `'male' | 'female'`, optional): female uses `#fig-front-f`/`#fig-back-f`, male or unset uses `#fig-front`/`#fig-back`. Unset never prompts. Block uses the weekly average over counted weeks; weekly uses this week. Tapping a region opens the same evidence sheet as a muscle finding. No chips, no second map, no Numbers segment.
+4. **Body map.** "Trained" heading with a Front | Back segment (40 pt inside a 44 pt hit row). One map 168 x 360 pt, centred, from the shaded artwork (see Body-map artwork); under it a stepped gradient bar (max 300 pt) labelled "Below", "In range", "Over", with "Not trained" and a grey swatch beneath; the bar is decorative to VoiceOver. The figure follows Profile gender (`GenderSchema` in `packages/schemas`: `'male' | 'female'`, optional): female uses `#fig-front-f`/`#fig-back-f`, male or unset uses `#fig-front`/`#fig-back`. Unset never prompts. Block uses the weekly average over counted weeks; weekly uses this week. Tapping a region opens the same evidence sheet as a muscle finding. No chips, no second map, no Numbers segment.
 5. **All the numbers.** One 52 pt row, chevron down; opens in place (chevron up), state not remembered. Detail is compact rows (44 pt, 16 pt, tabular), grouped under 16 pt secondary headings:
-   - **Lifts** (main lifts): name (truncates) | start top set -> end top set (112 pt, right) | change % (52 pt, right; green up, secondary 0%, amber down; never red). Footnote "kg. Change is est. 1RM (reps for BW)." Weekly: this week's top set vs last week's.
-   - **Sets a week, avg** (weekly: "Sets this week"): muscle | sets | target range (secondary) | "low" with down arrow, "high" with up arrow, or "over" (secondary). Fixed body order, the 10 `PLAN_MUSCLE_GROUPS`. No bars.
+   - **Lifts** (main lifts), heading "Lifts" with "top set, kg": header row "Lift | Previous | Now | Change" (15 pt muted). Columns: full name (wraps to 2 lines) | previous top set (64 pt, right, secondary) | now (64 pt, right) | change % (60 pt, right; green up, secondary 0%, amber down; never red). Footnote "Change is est. 1RM (reps for BW)." Weekly: Previous = last week, Now = this week.
+   - **Sets a week, avg** (weekly: "Sets this week"): header row "Muscle | Avg / week | Target" (15 pt muted). Muscles grouped under small muted sub-headers (15 pt semibold `t3`, a divider line, no boxes): **Upper body** (Chest, Back, Shoulders), **Arms** (Biceps, Triceps, Forearms if present), **Legs** (Quads, Hamstrings, Glutes, Calves), **Core**. Columns: muscle | sets (72 pt, right, bold) | target range (64 pt, right, muted) | status icon (28 pt): the finding-row glyphs at 24 pt (low: amber circle, down arrow; high: amber circle, up arrow; over: muted circle, over mark; in range: empty). Each row's accessible label states the word ("Biceps 5, target 6 to 10, low"). No bars.
+   - Same Previous/Now layout wherever a comparison repeats.
    - **Sessions**: Done "21 of 24"; Targets hit "31 of 40"; Missed by weekday "Fri 2, Mon 1"; Feel "Easy 2 . Good 16 . Hard 3" (counts, no score).
-   - Block only, **Next block starts**: the built-in carry-forward loads ("Bench Press 85 -> 87.5 kg").
+   - Block only, **Next block starts**: header "Lift, kg | Now | Next | Change"; the built-in carry-forward loads (Barbell Bench Press 85 | 87.5 | +2.5). Next is a target.
 
 **Removed from the reviews.** Time vs plan; per-session target dots; the Map | Numbers segment and muscle chips; duplicate muscle bars; feel counts on the main view; the separate weekly "Numbers view".
 
-**Body-map fill (unchanged rules, real data only).** Status from `muscleStatus` and `overTarget` with the range from `directRange`.
+**Body-map fill (stepped scale, Ben 7 Dec; real data only).** Position `p` of the muscle's weekly direct sets against its `directRange` [lo, hi]: below lo uses `sets / lo`; in range uses `(sets - lo) / (hi - lo)`. Status still from `muscleStatus` and `overTarget`. No hatch or dots.
 
-| State | Rule | Fill (radial: centre / base / edge) | Overlay | Word in detail |
-|---|---|---|---|---|
-| In range | `in`, not over | `#9BE6B8` / `--done` / `#2E8456` | none | none |
-| Over target | `overTarget` (above range top, up to 20) | `#5A9E78` / `#2F7A52` / `#1A4A31` | none | "over" |
-| Below | `below` | `#FAD892` / `--warn` / `#B07A1C` | diagonal stripes `#33280F` 70% | "low" plus down arrow |
-| Above | `above` (more than 20 a week) | `#FFB0A9` / `--danger` / `#B9443C` | dots `#3A1512` 70% | "high" plus up arrow |
-| No data (untrained) | no range, no group | skin grey `#8C847D` / `#6A635D` / `#45403C` | none | none |
+| Step | Rule | Base (radial centre / base / edge) | Word in detail |
+|---|---|---|---|
+| Far below | `below`, sets < 50% of lo | `#F07A73` / `#D9443F` / `#9A2A26` | "low" + down arrow |
+| A bit below | `below`, sets ≥ 50% of lo | `#FCD0CC` / `#F5A39C` / `#C2706A` | "low" + down arrow |
+| Bottom of range | `in`, p < 1/3 | `#E2F5E8` / `#BFE8CC` / `#8DB89A` | none |
+| Mid range | `in`, 1/3 ≤ p < 2/3 | `#A3E2BC` / `#6FCB93` / `#43965F` | none |
+| Top of range | `in`, p ≥ 2/3 | `#5CBF84` / `#2E9A5C` / `#1B6339` | none |
+| Over | `overTarget` or `above` | `#C3B9FF` / `#9B8CFF` / `#6A5AD0` | "over" (or "high" + up arrow above 20) |
+| No data | no range, no group, untrained | `#8C847D` / `#6A635D` / `#45403C` | none |
+
+Separation lines between muscles: `rgba(20,18,16,.28)`, 0.6 pt (softer than before); body outline unchanged (`t1` 30%, 4 pt).
+
+**Meaning without colour alone.** The map is a summary; the hatch is gone, so status is carried elsewhere: every muscle tap opens its evidence sheet with sets, target and the word; below/over muscles also appear as finding rows (icon shape plus word) and in "Sets a week" (arrow icon plus accessible word); VoiceOver reads each region as "Biceps, 5 sets a week, below 6 to 10". The red and purple ends also differ in lightness from the greens.
+
+**Palette check.** Must be run with `node scripts/validate_palette.js` (dataviz skill) against `--surface #181615`; not run this session (no shell). Pending result recorded here.
 
 A ranged muscle with 0 done sets is below (0 is real data). Forearms: grey (no range); traps merged into Back.
 
@@ -177,7 +186,7 @@ Prototype: section 7 of the HTML file (frames A to D). Not rendered or screensho
 - Loading: headline "-", chart skeleton grey lines. Error reading data: "Can't load. Retry." Offline and AI unavailable: no change (local data).
 - Comparison selected, then range changed: comparison recomputes; if its period has no data, falls back to None.
 
-**Interactions.** Tap chips; tap Compare opens the sheet; swipe down or Close dismisses. Touch and hold on the chart (optional, build later) shows the value and date for a point. VoiceOver: chart is one element: "Sessions a week, 6 months, average 3.4, up 0.4 from prior 6 months, plan 6." Ticks hidden. Read only, no undo.
+**Interactions.** Tap chips; tap Compare opens the sheet; swipe down or Close dismisses. Press and drag on the chart scrubs (section 2). VoiceOver: chart is one element: "Sessions a week, 6 months, average 3.4, up 0.4 from prior 6 months, plan 6." Ticks hidden. Read only, no undo.
 
 **Copy.** Chips "Sessions", "Time", "Sets"; ranges "Week", "Month", "3M", "6M", "YTD", "1Y"; "Compare"; "None"; "No workouts yet"; "Since 14 Sep". Values are actual results; "plan 6" and "aim 5" are targets.
 
@@ -219,7 +228,7 @@ Prototype: section 8 of the HTML file, frames A to C. Not rendered or screenshot
 | Outside month | Date at 50% |
 With no plan there are no missed or future-planned marks.
 
-**Icon set: one icon per activity kind, drawn in motion (Ben, 7 Dec: "dumbbells vs trainer", "angled as if running").** Our own icons, not SF Symbols (SF has no angled trainer): Gym, any strength workout (plan day, Repeat or empty), dumbbell tilted; Run, a trainer tilted heel-up with speed lines; Ride, a bike tilted forward with speed lines; Ski, skis and poles with speed lines; Swim, swimmer over waves; Walk, two footprints; Row, oar and water; Sport and other, a ball. 24 pt grid, one green colour, same tinted circle for every kind. Source paths are in the prototype (`#i-gym` to `#i-sport`); the build draws them with Skia (already in the app, ADR 0013) or react-native-svg if the body map brings it in. Ski and Row need new activity kinds (today: run, ride, swim, sport, other); until then they fall under Sport. The day name (Push, Pull A) is in the day sheet and the feed card, not the icon. The legend names the kinds shown that month.
+**Icon set: one icon per activity kind, drawn in motion (Ben, 7 Dec: "dumbbells vs trainer", "angled as if running").** Our own icons, not SF Symbols (SF has no angled trainer): Gym, any strength workout (plan day, Repeat or empty), dumbbell tilted; Run, a trainer tilted heel-up with speed lines; Ride, a bike tilted forward with speed lines; Ski, skis and poles with speed lines; Swim, swimmer over waves; Walk, two footprints; Row, oar and water; Sport and other, a ball. 24 pt grid, one green colour, same tinted circle for every kind. Source paths are in the prototype (`#i-gym` to `#i-sport`); the build draws them with Skia (already in the app, ADR 0013) or react-native-svg if the body map brings it in. Ski and Row need new activity kinds (today: run, ride, swim, sport, other); until then they fall under Sport. The day name (Push, Pull A) is in the day sheet and the feed card, not the icon. The legend names the kinds shown that month by kind name only ("Gym", "Run", "Ride", "Swim", "Walk", "Sport", "Ski", "Row"), no qualifiers.
 
 **Week column.** "done / plan", e.g. "4/6", tabular. Done = strength workouts finished that Monday to Sunday week; plan = training days a week from the active plan, else the Profile aim (as section 7); with neither, the count alone. Green text with "4/4" met, secondary otherwise; the number is the status, so no colour-only cue. Imported runs and rides show as icons but do not count toward the strength plan (see questions). Current week shows progress so far ("1/6").
 
@@ -256,7 +265,7 @@ Prototype: section 9 of the HTML file, frames A to C. Not rendered or screenshot
 
 **Purpose.** What happened lately? Primary action: tap a card to open it.
 
-**Layout.** Title "All workouts"; segment `Feed | Month` (44 pt); filter chips row (All, Workouts, Records, Reviews, Plan; 44 pt tall, horizontal, wraps to scroll at large type); then week headers ("This week", "Last week", "30 Nov", sticky, 16 pt semibold secondary) with day sub-labels ("Sat 5 Dec", 16 pt) over cards. Cards: 12 pt radius, surface fill, min 64 pt, 16 pt text minimum, one line of title, one line of detail, chevron when tappable. The existing select/delete mode and "Recently deleted" footer stay as built.
+**Layout.** Title "All workouts"; segment `Feed | Month` (44 pt); filter chips row (All, Workouts, Records, Reviews, Plan; 44 pt tall, five equal-width segments in one row, 4 pt gaps, 6 pt side padding, 15 pt text: a deliberate exception to the 16 pt floor at Ben's request, 7 Dec). The row never scrolls sideways: total about 306 pt, fits 376 pt inside a 400 px frame and 336 pt at 360 px. If Dynamic Type makes a label wider than its segment, the row wraps to a second row (chips keep their natural width), never scrolls; then week headers ("This week", "Last week", "30 Nov", sticky, 16 pt semibold secondary) with day sub-labels ("Sat 5 Dec", 16 pt) over cards. Cards: 12 pt radius, surface fill, min 64 pt, 16 pt text minimum, one line of title, one line of detail, chevron when tappable. The existing select/delete mode and "Recently deleted" footer stay as built.
 
 **Card types (all from stored data).**
 | Type | Icon | Title | Detail line | Tap opens |
@@ -297,7 +306,7 @@ Transitions: switching a chip keeps scroll at top; returning from a detail resto
 4. Chips filter correctly and an empty filter shows its own line.
 5. Each card opens the named target; plan-change Undo exists in the detail, not in the feed.
 6. Applied and Undone are words, not only colour; no likes, comments, scores or badge art.
-7. All text 16 pt or more, cards 64 pt or more, chips 44 pt, fits 400 px without horizontal scroll (chip row aside).
+7. All text 16 pt or more except filter chips (15 pt, Ben's exception), cards 64 pt or more, chips 44 pt; the whole screen, chip row included, fits 400 px and 360 px without horizontal scroll.
 8. Works offline; empty state shows "Start a workout".
 
 **Open questions (max 3).**
@@ -309,6 +318,6 @@ Transitions: switching a chip keeps scroll at top; returning from a detail resto
 
 The prototype figure now uses the muscle path data from `react-native-body-highlighter` 3.2.0 (MIT licence, (c) 2022 ELABBASSI Hicham): front and back, about 23 regions each, mapped onto our groups (deltoids to Shoulders, abs and obliques to Core, upper back, lower back and trapezius to Back, adductors to Quads; head, feet, knees and tibialis are the plain silhouette; the library's open-palm hands are replaced by our own side-on hands, Ben 7 Dec). Colours stay ours, from muscle status.
 
-Realism (Ben, 7 Dec: "more realistic looking. Also female option"), all vector, buildable in `react-native-svg` or Skia. Each figure draws the same paths in four passes: (1) outline, stroke `t1` at 30%, 4 pt; (2) body, every path filled and stroked skin grey `#6A635D` at 2.5 pt so the gaps close into one silhouette; (3) muscles, the state radial gradient per path (bounding box, centre 45%/40%, radius 75%) with 0.75 pt black 55% separation strokes, then fibre lines (0.6 pt black 22%) on pecs, delts, lats and quads; (4) overlay, Below stripes and Above dots on top. Head, hands and feet use the skin gradient; female hair `#3F3A36`. Strokes do not scale with the figure.
+Realism (Ben, 7 Dec: "more realistic looking. Also female option"), all vector, buildable in `react-native-svg` or Skia. Each figure draws the same paths in three passes: (1) outline, stroke `t1` at 30%, 4 pt; (2) body, every path filled and stroked skin grey `#6A635D` at 2.5 pt so the gaps close into one silhouette; (3) muscles, the step's radial gradient per path (bounding box, centre 45%/40%, radius 75%) with soft 0.6 pt `rgba(20,18,16,.28)` separation strokes, then fibre lines (0.6 pt black 22%) on pecs, delts, lats and quads. Head, hands and feet use the skin gradient; female hair `#3F3A36`. Strokes do not scale with the figure.
 
 Female figure: `bodyFemaleFront`/`bodyFemaleBack` from the same package, same slug mapping and passes (`#fig-front-f`/`#fig-back-f`, scale 0.17, which matches the male figure's height). Female back has no `head` slug (hair covers it) and no `ankles`; hands are again replaced by our side-on hand, scaled 0.8 and rotated 27 to 29 degrees to follow the more abducted forearms. The figure follows Profile gender (section 3, item 4). For the build the same library renders with `react-native-svg`, which the app does not have yet: adding both is an ADR and a pinned-version dependency change, and the MIT notice goes in the licences screen. Paths were read as data only; no code from the package was run.
