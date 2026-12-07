@@ -2,21 +2,22 @@ import { useNavigation, useRoute, type RouteProp } from '@react-navigation/nativ
 import { useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
-import { BLOCK_REVIEW_COPY, type BlockFeel } from '@fizz/domain';
+import { BLOCK_REVIEW_COPY, type BlockFeel, type Finding, type MapMuscle } from '@fizz/domain';
 
 import { newUuid } from '../../device/runtime';
 import type { RootStackParams } from '../../navigation/types';
+import { ChangeRowCard, EvidenceSheet, InsightReview } from '../../reviews/insight/InsightReview';
+import { useMuscleChange } from '../../reviews/insight/use-muscle-change';
 import type { BlockRecap, BlockRecapRef } from '../../services/block-review-service';
 import { useDataChanged, useScreenData, useServices } from '../../shell/context';
 import { useTheme } from '../../theme';
-import { AppText, Chip, PrimaryButton, SecondaryButton, StatusLine, TextButton } from '../../ui';
+import { AppText, Chip, PrimaryButton, StatusLine, TextButton } from '../../ui';
 
 /**
- * (Ben, 7 Dec; training-blocks.md §2.5 and §3.3, stage 1: no AI) The block review sheet: the facts, `How did it feel?`
- * and the next block as a proposal with Apply / Skip and Undo. Opened from Today's `Block done ›`, Library › Plan
- * (`Review`) and Previous (`Recap ›`), and Progress › All blocks. It lays out the service's view and computes nothing.
- * Facts are code's (rule 1) and read the same for a block that is over, ended early or replaced. No coach verdict
- * here yet (stage 2 adds it above the facts); no `Not reviewed` tag, as there is nothing the coach would have said.
+ * (Ben, 7 Dec; progress-visuals-7dec §3) The block review, insight first: verdict from counts, at most three findings
+ * (each opens its evidence), the next block and the muscle-set change as proposals with Skip / Apply, one body map, and
+ * `All the numbers` collapsed. Opened from Today's `Block done` row, Library › Plan and Progress › All blocks. It lays out
+ * the service's view and computes nothing. Facts are code's (rule 1): the same offline, with or without the coach.
  */
 
 export function BlockReviewScreen() {
@@ -28,8 +29,8 @@ export function BlockReviewScreen() {
   const p = route.params;
   const ref: BlockRecapRef = p?.blockKey !== undefined ? { blockKey: p.blockKey } : p?.planId !== undefined ? { planId: p.planId } : { current: true };
   const [data, reload] = useScreenData((s) => s.blockReview.recap(ref));
-  const [why, setWhy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+  const [sheet, setSheet] = useState<{ finding: Finding | null; group: MapMuscle['group'] | null } | null>(null);
   const busy = useRef(false);
   // One op ID per choice, so a retried tap is the same write (rule 5).
   const ops = useRef(new Map<string, string>());
@@ -40,24 +41,22 @@ export function BlockReviewScreen() {
     ops.current.set(k, id);
     return id;
   };
-
-  if (data.state === 'error') return <StatusLine icon="exclamationmark.triangle" tone="warning" text="Couldn’t open your training data." info={data.message} infoLabel="Error details" action={<TextButton label="Try again" onPress={reload} />} />;
   const r: BlockRecap | null = data.state === 'ready' ? data.value : null;
+  const muscleChange = useMuscleChange(r?.blockKey ?? 'block', r !== null);
+
+  if (data.state === 'error') return <StatusLine icon="exclamationmark.triangle" tone="warning" text="Can’t load." info={data.message} infoLabel="Error details" action={<TextButton label="Retry" onPress={reload} />} />;
   if (r === null) return data.state === 'ready' ? <StatusLine icon="exclamationmark.triangle" tone="warning" text="Couldn’t find that block." /> : null;
   const f = r.facts;
   const key = { blockKey: r.blockKey };
 
-  const run = (k: string, call: (o: string) => Promise<{ ok: boolean; message?: string }>, after?: () => void) => {
+  const run = (k: string, call: (o: string) => Promise<{ ok: boolean; message?: string }>) => {
     if (busy.current) return;
     busy.current = true;
     setNote(null);
     void call(op(k))
       .then((o) => {
-        if (o.ok) {
-          // The next tap is a new choice.
-          ops.current.delete(k);
-          after?.();
-        } else setNote(o.message ?? 'Couldn’t save. Try again.');
+        if (o.ok) ops.current.delete(k);
+        else setNote(o.message ?? 'Couldn’t save. Try again.');
         changed();
         reload();
       })
@@ -70,142 +69,137 @@ export function BlockReviewScreen() {
   };
 
   const next = r.next;
-  return (
-    <ScrollView contentInsetAdjustmentBehavior="automatic" style={{ backgroundColor: theme.colors['bg.canvas'] }} contentContainerStyle={{ padding: theme.components.screenMargin, paddingBottom: theme.space['8'], gap: theme.space['5'] }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <AppText variant="title2" accessibilityRole="header">
-          {BLOCK_REVIEW_COPY.title}
-        </AppText>
-        <TextButton
-          label="Done"
-          onPress={() => {
-            navigation.goBack();
-          }}
-        />
-      </View>
+  const finding = sheet?.finding ?? null;
+  const group = sheet?.group ?? null;
+  const evidenceMuscle = group !== null ? (r.insight.evidence.muscles.find((m) => m.group === group) ?? null) : finding !== null && finding.groups.length > 0 ? (r.insight.evidence.muscles.find((m) => m.group === finding.groups[0]) ?? null) : null;
+  const evidenceLifts = finding === null ? [] : r.insight.evidence.lifts.filter((l) => finding.liftIds.includes(l.id));
+  const showMuscleChange = (finding?.change?.kind === 'muscle_sets' || (finding === null && group !== null)) && muscleChange.visible;
 
+  const changes =
+    next !== null || muscleChange.visible ? (
       <View style={{ gap: theme.space['1'] }}>
-        <AppText variant="headline" numeric>
-          {f.title}
+        <AppText variant="title2" accessibilityRole="header" style={{ fontSize: 18, lineHeight: 24, fontWeight: '600' }}>
+          {BLOCK_REVIEW_COPY.nextHead}
         </AppText>
-        <AppText variant="callout" color="text.secondary" numeric>
-          {f.dates}
-        </AppText>
+        {next !== null ? (
+          <ChangeRowCard
+            text={next.text}
+            answers={BLOCK_REVIEW_COPY.nextHead}
+            state={next.status}
+            busy={false}
+            onApply={() => {
+              run('apply', (id) => services.blockReview.applyNext(key, id));
+            }}
+            onSkip={() => {
+              run('skip', (id) => services.blockReview.skipNext(key, id));
+            }}
+            onUndo={
+              next.status === 'applied' && next.made !== null
+                ? () => {
+                    run('undo', (id) => services.blockReview.undoNext(key, id));
+                  }
+                : undefined
+            }
+          />
+        ) : null}
+        {muscleChange.visible ? (
+          <ChangeRowCard
+            text={muscleChange.text ?? r.insight.findings.find((x) => x.change?.kind === 'muscle_sets')?.change?.text ?? ''}
+            answers={r.insight.findings.find((x) => x.change?.kind === 'muscle_sets')?.change?.answers ?? ''}
+            state={muscleChange.state}
+            busy={muscleChange.busy}
+            onApply={muscleChange.apply}
+            onSkip={muscleChange.skip}
+            onUndo={muscleChange.undo}
+            onRefresh={muscleChange.refresh}
+          />
+        ) : null}
       </View>
+    ) : null;
 
-      <View style={{ gap: theme.space['3'] }}>
-        {f.lifts.map((l) => (
-          <View key={l.exerciseId} accessible accessibilityLabel={l.line} style={{ gap: 2 }}>
-            <AppText variant="body" style={{ fontWeight: '600' }}>
-              {l.name}
-            </AppText>
-            <AppText variant="body" numeric>
-              {[l.plan === null ? null : `${BLOCK_REVIEW_COPY.plan} ${l.plan}`, l.done === null ? '—' : `${BLOCK_REVIEW_COPY.done.toLowerCase()} ${l.done}`, l.mark === 'on' ? '✓' : l.mark === 'below' ? '▼' : null].filter((x): x is string => x !== null).join(' · ')}
-            </AppText>
-            {l.targets !== null || l.e1rm !== null ? (
-              <AppText variant="callout" color="text.secondary" numeric>
-                {[l.targets === null ? null : `Targets hit ${l.targets}`, l.e1rm].filter((x): x is string => x !== null).join(' · ')}
+  return (
+    <>
+      <ScrollView contentInsetAdjustmentBehavior="automatic" style={{ backgroundColor: theme.colors['bg.canvas'] }} contentContainerStyle={{ padding: theme.components.screenMargin, paddingBottom: theme.space['8'], gap: theme.space['4'] }}>
+        <InsightReview
+          insight={r.insight}
+          gender={r.gender}
+          heading={
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <AppText variant="title2" accessibilityRole="header" style={{ fontSize: 22, fontWeight: '700' }}>
+                {f.heading}
               </AppText>
-            ) : null}
-          </View>
-        ))}
-        <AppText variant="body" numeric>
-          {[f.sessionsLine, f.targetsLine].filter((x): x is string => x !== null).join(' · ')}
-        </AppText>
-        {f.workoutFeel !== null ? (
-          <AppText variant="callout" color="text.secondary" numeric>
-            {`${BLOCK_REVIEW_COPY.workouts} · ${f.workoutFeel.text}`}
-          </AppText>
-        ) : null}
-        {f.muscles.length > 0 ? (
-          <View style={{ gap: 2 }}>
-            <AppText variant="sectionLabel" color="text.tertiary">
-              {BLOCK_REVIEW_COPY.setsPerWeek}
-            </AppText>
-            <AppText variant="callout" color="text.secondary" numeric>
-              {f.muscles.map((m) => `${m.group} ${String(m.perWeek)}`).join(' · ')}
-            </AppText>
-          </View>
-        ) : null}
-      </View>
-
-      <View style={{ gap: theme.space['2'] }}>
-        <AppText variant="sectionLabel" color="text.tertiary" accessibilityRole="header">
-          {BLOCK_REVIEW_COPY.feelHead}
-        </AppText>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space['2'] }}>
-          {BLOCK_REVIEW_COPY.feelOptions.map((o) => (
-            <Chip
-              key={o.value}
-              size="min"
-              label={o.label}
-              selected={r.feel === o.value}
-              onPress={() => {
-                // Tapping the chosen one again clears it (optional, one tap).
-                const v: BlockFeel | null = r.feel === o.value ? null : o.value;
-                run(`feel:${String(v)}`, (id) => services.blockReview.setFeel(key, v, id));
-              }}
-            />
-          ))}
-        </View>
-      </View>
-
-      {next !== null ? (
-        <View style={{ gap: theme.space['2'] }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <AppText variant="sectionLabel" color="text.tertiary" accessibilityRole="header">
-              {BLOCK_REVIEW_COPY.nextHead}
-            </AppText>
-            {next.status === 'open' ? (
               <TextButton
-                label="Why?"
-                tone="secondary"
+                label="Done"
                 onPress={() => {
-                  setWhy(!why);
+                  navigation.goBack();
                 }}
               />
-            ) : null}
-          </View>
-          <AppText variant="body" numeric>
-            {next.text}
-          </AppText>
-          {why && next.status === 'open' ? (
-            <AppText variant="callout" color="text.secondary">
-              {BLOCK_REVIEW_COPY.whyText}
-            </AppText>
-          ) : null}
-          {next.status === 'open' ? (
+            </View>
+          }
+          dates={f.span}
+          onFinding={(x) => {
+            setSheet({ finding: x, group: null });
+          }}
+          onMuscle={(g) => {
+            setSheet({ finding: null, group: g });
+          }}
+          changes={changes}
+          after={
+            <>
+              {note !== null ? <StatusLine icon="exclamationmark.triangle" tone="warning" text={note} /> : null}
+              {r.waiting && (next === null || next.status !== 'applied') ? (
+                <PrimaryButton
+                  label={BLOCK_REVIEW_COPY.startNext}
+                  onPress={() => {
+                    navigation.navigate('PlanSetup', { fromPlanId: r.planId });
+                  }}
+                />
+              ) : null}
+            </>
+          }
+          numbersExtra={
             <View style={{ gap: theme.space['2'] }}>
-              <PrimaryButton label={BLOCK_REVIEW_COPY.apply} onPress={() => {
-                run('apply', (id) => services.blockReview.applyNext(key, id));
-              }} />
-              <SecondaryButton label={BLOCK_REVIEW_COPY.skip} onPress={() => {
-                run('skip', (id) => services.blockReview.skipNext(key, id));
-              }} />
+              <AppText variant="callout" color="text.secondary" accessibilityRole="header" style={{ fontSize: 16 }}>
+                {BLOCK_REVIEW_COPY.feelHead}
+              </AppText>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space['2'] }}>
+                {BLOCK_REVIEW_COPY.feelOptions.map((o) => (
+                  <Chip
+                    key={o.value}
+                    size="min"
+                    label={o.label}
+                    selected={r.feel === o.value}
+                    onPress={() => {
+                      // Tapping the chosen one again clears it (optional, one tap).
+                      const v: BlockFeel | null = r.feel === o.value ? null : o.value;
+                      run(`feel:${String(v)}`, (id) => services.blockReview.setFeel(key, v, id));
+                    }}
+                  />
+                ))}
+              </View>
+              {f.targetsLine !== null || f.workoutFeel !== null ? (
+                <AppText variant="callout" color="text.secondary" numeric style={{ fontSize: 16 }}>
+                  {[f.sessionsLine, f.targetsLine, f.workoutFeel?.text].filter((x): x is string => x !== null && x !== undefined).join(' · ')}
+                </AppText>
+              ) : null}
             </View>
-          ) : next.status === 'applied' && next.made !== null ? (
-            <View style={{ alignItems: 'flex-start' }}>
-              <TextButton label={BLOCK_REVIEW_COPY.undo} onPress={() => {
-                run('undo', (id) => services.blockReview.undoNext(key, id));
-              }} />
-            </View>
-          ) : null}
-        </View>
-      ) : null}
-
-      {note !== null ? <StatusLine icon="exclamationmark.triangle" tone="warning" text={note} /> : null}
-
-      {r.waiting && (next === null || next.status !== 'applied') ? (
-        <View style={{ alignItems: 'flex-start' }}>
-          <TextButton
-            label={`${BLOCK_REVIEW_COPY.startNext} ›`}
-            tone="secondary"
-            onPress={() => {
-              navigation.navigate('PlanSetup', { fromPlanId: r.planId });
-            }}
-          />
-        </View>
-      ) : null}
-    </ScrollView>
+          }
+        />
+      </ScrollView>
+      <EvidenceSheet
+        finding={finding}
+        muscle={evidenceMuscle}
+        liftSeries={evidenceLifts}
+        onClose={() => {
+          setSheet(null);
+        }}
+        change={
+          showMuscleChange ? (
+            <ChangeRowCard text={muscleChange.text ?? finding?.change?.text ?? ''} answers={finding?.change?.answers ?? ''} state={muscleChange.state} busy={muscleChange.busy} onApply={muscleChange.apply} onSkip={muscleChange.skip} onUndo={muscleChange.undo} onRefresh={muscleChange.refresh} />
+          ) : null
+        }
+        why={finding?.why ?? null}
+      />
+    </>
   );
 }

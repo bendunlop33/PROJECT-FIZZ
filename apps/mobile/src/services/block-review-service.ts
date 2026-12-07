@@ -79,6 +79,8 @@ export interface BlockRecap {
   facts: BlockReviewFacts;
   /** (7 Dec) The insight-first view, from the facts. */
   insight: ReviewInsightView;
+  /** Profile gender for the body-map figure; absent: male (no prompt). */
+  gender?: 'male' | 'female';
   feel: BlockFeel | null;
   /** The finished block's last plan: what `Start next block` opens the builder from. */
   planId: string;
@@ -212,7 +214,7 @@ export function createBlockReviewService(deps: BlockReviewDeps) {
       next = { ...next, text: BLOCK_REVIEW_COPY.skipped };
     }
     const planId = block.planIds[block.planIds.length - 1] ?? block.key;
-    return { ok: true, block, p, review, recap: { blockKey: block.key, waiting, facts, insight: reviewInsight(facts.insight, { endedAtWeek: facts.partial ? facts.weeksDone : null }), feel: state.feel ?? null, planId, next } };
+    return { ok: true, block, p, review, recap: { blockKey: block.key, waiting, facts, insight: reviewInsight(facts.insight, { endedAtWeek: facts.partial ? facts.weeksDone : null }), ...(training?.about.gender === undefined ? {} : { gender: training.about.gender }), feel: state.feel ?? null, planId, next } };
   }
 
   /** One versioned write of the block's review row: create it (version 1) or update it at the version read (rule 5). */

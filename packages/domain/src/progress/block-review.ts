@@ -117,6 +117,9 @@ export interface BlockReviewMuscle {
 export interface BlockReviewFacts {
   blockKey: string;
   title: string;
+  /** (7 Dec) `Block 3 review`, and `6 weeks · 12 Oct – 22 Nov` (or `4 of 6 weeks · …`). */
+  heading: string;
+  span: string;
   dates: string;
   weeksDone: number;
   weeksOf: number | null;
@@ -194,6 +197,8 @@ export function blockReviewFacts(input: BlockReviewInput): BlockReviewFacts {
   return {
     blockKey: b.key,
     title: BLOCK_REVIEW_COPY.head(b.n, weeksDone, weeksOf),
+    heading: `Block ${String(b.n)} review`,
+    span: `${weeksOf !== null && weeksDone < weeksOf ? `${String(weeksDone)} of ${String(weeksOf)}` : String(weeksDone)} ${weeksDone === 1 && weeksOf === null ? 'week' : 'weeks'} · ${blockDates(b, input.tz)}`,
     dates: blockDates(b, input.tz),
     weeksDone,
     weeksOf,

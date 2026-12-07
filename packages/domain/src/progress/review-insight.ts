@@ -377,6 +377,8 @@ export interface ReviewInsightView {
   nothingStood: boolean;
   map: MapMuscle[];
   numbers: NumbersView;
+  /** What the evidence sheets show: per-muscle weeks and each lift's counted sessions. */
+  evidence: { muscles: InsightMuscle[]; lifts: { id: string; name: string; rows: { label: string; text: string }[] }[] };
 }
 
 export function reviewInsight(input: InsightInput, extra: { endedAtWeek: number | null }): ReviewInsightView {
@@ -387,7 +389,7 @@ export function reviewInsight(input: InsightInput, extra: { endedAtWeek: number 
   const verdict = reviewVerdict({ mode: input.mode, compared: compared.length, up, stalled, sessionsDone: input.sessions.done, sessionsPlanned: input.sessions.planned, endedAtWeek: extra.endedAtWeek, findings, hasWorkouts: input.hasWorkouts });
   const map = bodyMapMuscles(input.muscles, input.mode);
   const sub = input.mode === 'week' ? (input.inProgress ? INSIGHT_COPY.soFar : null) : input.weeksLabel;
-  return { mode: input.mode, empty: !input.hasWorkouts, verdict, sub, findings, nothingStood: input.hasWorkouts && findings.length === 0, map: input.hasWorkouts ? map : [], numbers: input.hasWorkouts ? numbersView(input, map) : { lifts: [], groups: [] } };
+  return { mode: input.mode, empty: !input.hasWorkouts, verdict, sub, findings, nothingStood: input.hasWorkouts && findings.length === 0, map: input.hasWorkouts ? map : [], numbers: input.hasWorkouts ? numbersView(input, map) : { lifts: [], groups: [] }, evidence: { muscles: [...input.muscles], lifts: input.lifts.map((l) => ({ id: l.id, name: l.name, rows: l.series })) } };
 }
 
 /** Whether an Apply made against `expected` is still current (rule 5: a stale proposal is rejected). */

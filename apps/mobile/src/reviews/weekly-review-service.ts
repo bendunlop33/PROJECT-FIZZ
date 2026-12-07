@@ -182,6 +182,8 @@ export interface ReviewDetail {
   changes: CoachChangesView | null;
   /** (7 Dec) The insight-first view: verdict, findings, map, numbers. Local facts only; the coach's verdict lands in the same slot later. */
   insight: ReviewInsightView | null;
+  /** Profile gender for the body-map figure; absent: male (no prompt). */
+  gender?: 'male' | 'female';
 }
 
 export type ProposalOutcome = { ok: true; line: string; proposal: ReviewProposalView } | { ok: false; reason: 'out_of_date' | 'pain' | 'changed_since' | 'missing' | 'failed'; message: string };
@@ -908,7 +910,8 @@ export function createWeeklyReviewService(deps: WeeklyReviewServiceDeps) {
       const before = all.filter((x) => mondayOf(x) !== '' && mondayOf(x) < monday).sort((a, b) => (mondayOf(a) < mondayOf(b) ? 1 : -1));
       const weekEnded = today > addDays(monday, 6);
       const insight = reviewInsight(weeklyInsightInput({ facts: r.facts, previous: before.slice(0, 3).map((x) => x.facts), nameOf: (id) => pool.get(id)?.name ?? 'Exercise', weekEnded }), { endedAtWeek: null });
-      return { card: reviewCardView(r, d, today, 99), changes: coachChangesView(r, today, { current: mondayOf(r) === weeklyReviewWeek(toMs(deps.now().utc), owner.timezone) }), insight };
+      const training = await repos().trainingProfiles.get(owner.id).catch(() => null);
+      return { card: reviewCardView(r, d, today, 99), changes: coachChangesView(r, today, { current: mondayOf(r) === weeklyReviewWeek(toMs(deps.now().utc), owner.timezone) }), insight, ...(training?.about.gender === undefined ? {} : { gender: training.about.gender }) };
     },
 
     /**
