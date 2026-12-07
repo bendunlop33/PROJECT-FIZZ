@@ -286,3 +286,75 @@ Competitor evidence supports: reliability, data safety, rest timer, no regressio
 | Q13 | Training chips: Sessions only first? | Yes, plus Compare; Time and Sets later. |
 
 What I did not verify: screens' actual layouts (Lifts list, Today position of rows), `records.ts` rules, pain-hold exclusion in block lifts, whether `react-native-gesture-handler` is installed, the brief, the prototypes, and anything on a device.
+
+---
+
+## 13. Added item: import and export of the plan and of progress, to and from Claude or ChatGPT
+
+**Asked (Ben, 7 Dec):** plan and progress, separately; copy a summary out, discuss it in another app, paste a revised plan back. No design doc exists yet. Everything below is from reading file names, greps and ADR titles; I did not open the backup, import or AI-import code in depth. Treat "exists" claims as unverified detail.
+
+### 13.1 What exists today
+| Piece | State |
+|---|---|
+| Full backup and restore | Built: `apps/mobile/src/backup/` (`backup-service`, `restore-service`, `manifest`, `data-domain-service`), `packages/persistence/src/backup`, ADR 0005, 0009. Whole-app, device-bound, not a readable or editable format. |
+| Data domains (Your data vs Coaching knowledge) | Built: `packages/persistence/src/data-domains.ts`, `data-domain-view.ts` (rule 10 separation exists in backup/export/delete). |
+| FitNotes import preview and commit | Built (ADR 0016, `apps/mobile/src/import/`). Reads a FitNotes file; not a plan format. |
+| AI import | Built (ADR 0026, `docs/design/ai-import-build-plan.md`; `note-service.ts` for pasted Notes). Pasted past workouts are parsed and reviewed; this is the closest existing "paste text back" path and snaps typed loads to the gym's nearest load (CHANGELOG 24 Nov). Whether it can import a *plan* (templates) rather than past workouts: not verified. |
+| CSV export | Designed only (`docs/design/data-import-export.md`, P9). Not found in code. |
+| Share / copy | Only `Share.share({ message })` for diagnostic reports (`AppStatusScreen`, probe screens, import problem lines). No clipboard module found, no share of plan or progress. |
+| Coach context builder | `packages/coach` / `coach-service.ts` already assembles a plan and history text for the coach (including gender, l.1651). It is the nearest existing "summary for an LLM" and applies rule 10 filtering; reusing it as the export text is attractive but unverified. |
+| Plan proposals with before/after, Apply, Undo, stale rejection | Built for coach plan cards (`PlanChangeCard.tsx`, `propose_plan` in `coach/plan.ts`), `planBuilder.applyEdit`/`undoEdit`, versioned writes with op IDs. This is the path an imported plan must use. |
+| Schemas | Plan documents and workout templates are typed in `@fizz/schemas`; no public, versioned "interchange" schema exists. |
+
+### 13.2 Formats
+Two outputs, one per purpose; do not merge them.
+1. **Readable summary (Markdown/plain text), people and LLMs.** Plan: goal, days, each day's exercises with sets x reps and load convention and unit, deload weeks, gym name. Progress: per main lift top set and est. 1RM (labelled est.), sessions per week, sets per muscle per week against range, block outcomes. Every number is an actual or a labelled target. Header says what it is, its date and app version. No instructions to the other model are needed beyond a neutral header; Ben types his own question.
+2. **Round-trip JSON, plan only, explicit and versioned.** `{ format: 'gymsmarter.plan', version: 1, exportedAt, unit, loadConventions, days: [{ name, exercises: [{ exerciseId or name, sets, reps/range, load?, loadConvention, rest?, notes? }] }], blockWeeks, deloadWeeks }`. Exercises referenced by catalogue ID where known, with the name as a fallback. Validated by a Zod schema in `packages/schemas` (new, additive). **Progress is export-only** (summary + optional read-only JSON): importing progress would rewrite history, which is FitNotes-import territory and rule 2 territory. Recommend no progress import.
+
+A prompt block ("here is my plan; return the same JSON with changes") can be placed above the JSON so the round trip works with any chat; it is copy, not a coach feature.
+
+### 13.3 Rules touched
+| Rule | Effect |
+|---|---|
+| 8 Imported text is data | Pasted text is parsed by a strict schema, never executed or passed to the coach as instructions. Free-text fields (notes, exercise names) are shown as data and length-limited. If the app later hands the pasted block to the coach for repair, it goes in as quoted data, as AI import already does. |
+| 2 and 5 Proposals, versions | An imported plan **never applies directly.** It arrives as a previewed proposal with before/after against the current plan, scope (this week onwards / from week N / only week N, as the builder offers), Apply and Undo; it records the plan version it was exported from (`basedOn`), and if the live plan has moved on, Apply is refused as stale ("Out of date. Refresh."). Op IDs from the paste so a double paste replays. Done days and completed sets are untouchable (rule 2). |
+| 10 Your data vs coaching knowledge | Export contains the plan and progress only. No playbook rules, evidence, catalogue text, or memories. No unrelated personal memories (injuries, notes, goals text) unless added by Ben. |
+| 9 Pain | Pain flags and holds are **off by default**; an opt-in tick adds "pain flags" as a plain line. On import, an exercise held for pain is still held; a pasted plan cannot clear a hold or add a held exercise silently (it is flagged in the preview). |
+| 7 No credentials | Export never contains tokens, account IDs, device identifiers or the ChatGPT sign-in state. Static check: the exporter reads only plan and progress views. The owner ID is omitted (stable ID is a re-identifier; not needed). |
+| 4 Loads | On import, every load is re-snapped to the *selected* gym's real equipment (plates, rack, stack, min/max), never past a machine max. A weight Ben typed in the pasted text is kept as typed and the gym learns it (28 Oct), except above a max. The preview shows `120 kg -> 120 kg` or `32 -> 32.5` per row so a change from the paste is visible. Load convention (total barbell, per-dumbbell, stack, assisted) and unit must be explicit in the JSON; a missing convention rejects the row, it is not guessed. |
+| 6 No invented data | Missing fields stay missing. Est. loads in the summary say `est.`. |
+| 1 | Works offline (copy and paste are local); no AI needed on the phone. |
+| Minimal copy | One row each: "Copy plan", "Copy progress", "Paste plan". Detail behind "Why?". |
+
+### 13.4 Privacy
+- Data leaves the phone only when Ben taps Copy or Share and pastes it into another app; nothing is sent by GymSmarter, no network call, no background upload. The preview before copying (what is included: plan, progress, date range) is shown once as a sheet, with the pain-flags tick unchecked.
+- Once pasted into Claude or ChatGPT it is under that service's terms. Say that in the share sheet in six words at most ("Leaves GymSmarter when you paste it"), not a paragraph.
+- Clipboard contents are readable by other apps on iOS 16+ (paste prompt appears); prefer the share sheet or a one-tap Copy, and clear nothing automatically. Do not write exports to files in shared storage. If a file export is added later, it goes through the share sheet only.
+- Name of gym, bodyweight and dates are personal; default off for bodyweight, birth year, height and gender (not needed for a plan).
+
+### 13.5 Effort and risk
+| Piece | Effort | Notes |
+|---|---|---|
+| Plan summary (Markdown) + progress summary | S-M | Pure domain functions over existing plan and progress views; unit-tested; one screen entry (Profile › Data or Library › Plan `⋯`). |
+| Plan JSON schema + export | S | Additive schema, version field from day one. |
+| Paste plan: parse, validate, preview as proposal | M-L | Reuse the plan-edit preview/apply/undo path (`applyEdit`), the gym snapping used by AI import, stale check. Hardest part: mapping names to catalogue exercises and showing a readable diff. |
+| Clipboard/share | S | `Share.share` exists; clipboard module not in the app: adding `expo-clipboard` is a native module needing an ADR and Ben's OK (Expo SDK 57 pin). The paste field can be a plain multiline text input with the system paste action instead, so no new library is needed. |
+| Risks | | LLMs alter JSON (wrong keys, invented exercises, loads above max): strict validation with row-level rejection and a readable error list; never auto-correct silently. Prompt-injection text inside a pasted block (rule 8): treated as data. A pasted plan that silently drops a lift or cuts sets: the before/after must show removals loudly. Format drift between versions: version field, refuse unknown versions. Real-device: paste prompt and keyboard behaviour, not verified. |
+
+### 13.6 Additive or nice?
+**Plan export/paste back: additive** for Ben, who plans by conversation and already pastes Notes workouts into AI import; it is the only item in this review that serves his stated way of working, and it reuses built machinery (proposals, snapping, AI import). **Progress summary export: additive and cheap** (one text, no round trip). **Progress import: not recommended.** Competitor evidence: Strong/Liftin praise data control and export (Pass 6 P9), nothing about LLM round-tripping; that is Ben-specific, so the evidence is thin but the cost is modest.
+
+### 13.7 Recommendation
+Build in this order, after P1 (backup safety): (1) progress summary and plan summary, copy via share sheet, pain flags off by default; (2) plan JSON export with versioned schema; (3) paste-back as a previewed proposal through the existing builder edit path, snapped to the selected gym, stale-rejected, with Undo. No progress import; no coach-hosted "send to ChatGPT" integration (rule 7, and ChatGPT-plan route is for the coach only). Put it ahead of the body map, scrubber, feed and streak in the build order.
+
+### 13.8 Questions for Ben
+| # | Question | Recommendation |
+|---|---|---|
+| Q14 | Is progress export read-only (summary text), with no progress import? | Yes. |
+| Q15 | Include the current gym name and equipment limits in the plan export so the other model can respect them? | Yes, as plain text (min/max, rack steps), no address or GPS. |
+| Q16 | Are pain flags ever included? | Only if ticked per export, default off. |
+| Q17 | Should a pasted plan replace the plan (new version, Undo) or only edit it (changes against the running plan)? | Edit: show changes against the running plan; a whole new plan goes through the builder's new-plan path. |
+| Q18 | Where does it live? | Library › Plan `⋯` for the plan, Progress for the summary; one "Data" row in Profile points to both. |
+| Q19 | Is adding a clipboard library acceptable, or use the share sheet and a paste field? | Share sheet and a paste field; no new library. |
+
+Data this item lacks: a public plan interchange schema and version; a name-to-catalogue-ID matcher for pasted exercise names (AI import may already have one, not verified); a plan version stamp (`basedOn`) exposed to the export (plan versions exist, per `expectedVersion` in the builder). Top risks added: malformed or hostile pasted text (rules 8, 4); stale or partial application (rules 2, 5); accidental over-sharing of personal data (rules 9, 10, 7).
