@@ -173,11 +173,11 @@ svg .tx{font-variant-numeric:tabular-nums}
  <!-- stepped scale, 6 steps + no data. Base colour at .55; centre lighter, edge darker, per muscle bounding box.
       s-r2 far below | s-r1 a bit below | s-g1 bottom of range | s-g2 mid range | s-g3 top of range | s-ov over target | p-none no data -->
  <radialGradient id="s-r2" cx=".45" cy=".4" r=".75"><stop offset="0" stop-color="#F07A73"/><stop offset=".55" stop-color="#D9443F"/><stop offset="1" stop-color="#9A2A26"/></radialGradient>
- <radialGradient id="s-r1" cx=".45" cy=".4" r=".75"><stop offset="0" stop-color="#FCD0CC"/><stop offset=".55" stop-color="#F5A39C"/><stop offset="1" stop-color="#C2706A"/></radialGradient>
- <radialGradient id="s-g1" cx=".45" cy=".4" r=".75"><stop offset="0" stop-color="#E2F5E8"/><stop offset=".55" stop-color="#BFE8CC"/><stop offset="1" stop-color="#8DB89A"/></radialGradient>
+ <radialGradient id="s-r1" cx=".45" cy=".4" r=".75"><stop offset="0" stop-color="#F4ACA6"/><stop offset=".55" stop-color="#E8857E"/><stop offset="1" stop-color="#B25A54"/></radialGradient>
+ <radialGradient id="s-g1" cx=".45" cy=".4" r=".75"><stop offset="0" stop-color="#EEF9F1"/><stop offset=".55" stop-color="#D4F0DC"/><stop offset="1" stop-color="#9CC3A8"/></radialGradient>
  <radialGradient id="s-g2" cx=".45" cy=".4" r=".75"><stop offset="0" stop-color="#A3E2BC"/><stop offset=".55" stop-color="#6FCB93"/><stop offset="1" stop-color="#43965F"/></radialGradient>
  <radialGradient id="s-g3" cx=".45" cy=".4" r=".75"><stop offset="0" stop-color="#5CBF84"/><stop offset=".55" stop-color="#2E9A5C"/><stop offset="1" stop-color="#1B6339"/></radialGradient>
- <radialGradient id="s-ov" cx=".45" cy=".4" r=".75"><stop offset="0" stop-color="#C3B9FF"/><stop offset=".55" stop-color="#9B8CFF"/><stop offset="1" stop-color="#6A5AD0"/></radialGradient>
+ <radialGradient id="s-ov" cx=".45" cy=".4" r=".75"><stop offset="0" stop-color="#C9BEE0"/><stop offset=".55" stop-color="#A99BC9"/><stop offset="1" stop-color="#776A98"/></radialGradient>
  <radialGradient id="p-none" cx=".45" cy=".4" r=".75"><stop offset="0" stop-color="#8C847D"/><stop offset=".55" stop-color="#6A635D"/><stop offset="1" stop-color="#45403C"/></radialGradient>
  <!-- finding-row icons, 24 grid, stroke -->
  <g id="f-flat"><path d="M4 12h14M13 7l5 5-5 5"/></g>
@@ -364,7 +364,8 @@ svg .tx{font-variant-numeric:tabular-nums}
 .fd .fact{display:block;color:var(--t2);font-size:16px}
 .fi{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center}
 .fi svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.fi.amb{background:var(--warn-s);color:var(--warn)}.fi.grn{background:var(--done-s);color:var(--done)}.fi.mut{background:#3A3532;color:var(--t1)}
+.fi.amb{background:var(--warn-s);color:var(--warn)}.fi.grn{background:var(--done-s);color:var(--done)}.fi.mut{background:#2A2533;color:#A99BC9}.fi.red{background:#3A1F1D;color:#E8857E}
+.low{color:#E8857E}
 .cg{display:grid;grid-template-columns:minmax(0,1fr) 60px 76px;gap:8px;align-items:center;min-height:60px;border-top:1px solid var(--divider)}
 .cg:first-child{border-top:0}
 .cg .what{font-size:17px;font-weight:600}
@@ -415,7 +416,7 @@ svg .tx{font-variant-numeric:tabular-nums}
     <span class="fi amb"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#f-flat"/></svg></span>
     <span><b>Back Squat</b><span class="fact">Stalled 3 weeks</span></span><span class="ch">&#8250;</span></div>
    <div class="fd" role="button" aria-label="Biceps below target 5 of 6 weeks. Show evidence.">
-    <span class="fi amb"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#f-down"/></svg></span>
+    <span class="fi red"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#f-down"/></svg></span>
     <span><b>Biceps</b><span class="fact">Low 5 of 6 weeks</span></span><span class="ch">&#8250;</span></div>
    <div class="fd" role="button" aria-label="Bench Press estimated one rep max up 6 kilograms. Show evidence.">
     <span class="fi grn"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#f-up"/></svg></span>
@@ -433,7 +434,7 @@ svg .tx{font-variant-numeric:tabular-nums}
   <div class="card"><div class="mapc">
    <svg class="bmc bk2 fig-m" viewBox="0 0 140 300" role="img" aria-label="Front, block average. Biceps below. Quads over target. Others in range."><use href="#fig-front"/></svg>
    <svg class="bmc bk2 fig-f" viewBox="0 0 140 300" role="img" aria-label="Front, block average. Biceps below. Quads over target. Others in range."><use href="#fig-front-f"/></svg>
-   <div class="scale" aria-hidden="true"><div class="bar"><i style="background:#D9443F"></i><i style="background:#F5A39C"></i><i class="gap"></i><i style="background:#BFE8CC"></i><i style="background:#6FCB93"></i><i style="background:#2E9A5C"></i><i class="gap"></i><i style="background:#9B8CFF"></i></div><div class="w"><span>Below</span><span>In range</span><span>Over</span></div><div class="nd"><i class="sw" style="background:#6A635D;width:12px;height:12px"></i>Not trained</div></div></div>
+   <div class="scale" aria-hidden="true"><div class="bar"><i style="background:#D9443F"></i><i style="background:#E8857E"></i><i class="gap"></i><i style="background:#D4F0DC"></i><i style="background:#6FCB93"></i><i style="background:#2E9A5C"></i><i class="gap"></i><i style="background:#A99BC9"></i></div><div class="w"><span>Below</span><span>In range</span><span>Over</span></div><div class="nd"><i class="sw" style="background:#6A635D;width:12px;height:12px"></i>Not trained</div></div></div>
    <div class="sxt">Review only:<label><input type="radio" name="sx" id="sx-m" checked> Male</label><label><input type="radio" name="sx" id="sx-f"> Female</label></div></div>
 
   <div class="card more" role="button" aria-expanded="false"><span>All the numbers</span><span class="t3">&#8964;</span></div>
@@ -472,7 +473,7 @@ svg .tx{font-variant-numeric:tabular-nums}
    <div class="st4"><span>Back</span><b class="num r">9</b><span class="num t3 r">6-10</span><span></span></div>
    <div class="st4"><span>Shoulders</span><b class="num r">8</b><span class="num t3 r">6-10</span><span></span></div>
    <div class="sg">Arms</div>
-   <div class="st4" aria-label="Biceps 5, target 6 to 10, low"><span>Biceps</span><b class="num r">5</b><span class="num t3 r">6-10</span><span class="fi sm amb"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#f-down"/></svg></span></div>
+   <div class="st4" aria-label="Biceps 5, target 6 to 10, low"><span>Biceps</span><b class="num r">5</b><span class="num t3 r">6-10</span><span class="fi sm red"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#f-down"/></svg></span></div>
    <div class="st4"><span>Triceps</span><b class="num r">8</b><span class="num t3 r">6-10</span><span></span></div>
    <div class="sg">Legs &amp; core</div>
    <div class="st4" aria-label="Quads 12, target 6 to 10, over"><span>Quads</span><b class="num r">12</b><span class="num t3 r">6-10</span><span class="fi sm mut"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#f-over"/></svg></span></div>
@@ -508,7 +509,7 @@ svg .tx{font-variant-numeric:tabular-nums}
   <div class="rv-verdict">5 of 6 sessions. Bench up, back low.</div>
   <div class="card" style="padding:0 12px">
    <div class="fd" role="button" aria-label="Back below target 2 weeks running. Show evidence.">
-    <span class="fi amb"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#f-down"/></svg></span>
+    <span class="fi red"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#f-down"/></svg></span>
     <span><b>Back</b><span class="fact">Low 2 weeks running</span></span><span class="ch">&#8250;</span></div>
    <div class="fd" role="button" aria-label="Bench Press record, 85 kilograms for 6. Show evidence.">
     <span class="fi grn"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#f-star"/></svg></span>
@@ -521,7 +522,7 @@ svg .tx{font-variant-numeric:tabular-nums}
   <div class="rv-h" style="margin-top:10px">Trained <span class="seg2"><span>Front</span><span class="on">Back</span></span></div>
   <div class="card"><div class="mapc">
    <svg class="bmc wk2" viewBox="0 0 140 300" role="img" aria-label="Back, this week. Back below. Triceps over target. Others in range."><use href="#fig-back"/></svg>
-   <div class="scale" aria-hidden="true"><div class="bar"><i style="background:#D9443F"></i><i style="background:#F5A39C"></i><i class="gap"></i><i style="background:#BFE8CC"></i><i style="background:#6FCB93"></i><i style="background:#2E9A5C"></i><i class="gap"></i><i style="background:#9B8CFF"></i></div><div class="w"><span>Below</span><span>In range</span><span>Over</span></div><div class="nd"><i class="sw" style="background:#6A635D;width:12px;height:12px"></i>Not trained</div></div></div></div>
+   <div class="scale" aria-hidden="true"><div class="bar"><i style="background:#D9443F"></i><i style="background:#E8857E"></i><i class="gap"></i><i style="background:#D4F0DC"></i><i style="background:#6FCB93"></i><i style="background:#2E9A5C"></i><i class="gap"></i><i style="background:#A99BC9"></i></div><div class="w"><span>Below</span><span>In range</span><span>Over</span></div><div class="nd"><i class="sw" style="background:#6A635D;width:12px;height:12px"></i>Not trained</div></div></div></div>
   <div class="card more" role="button" aria-expanded="false"><span>All the numbers</span><span class="t3">&#8964;</span></div>
  </div>
 
@@ -534,7 +535,7 @@ svg .tx{font-variant-numeric:tabular-nums}
   <div class="rv-h" style="margin-top:10px">Trained <span class="seg2"><span class="on">Front</span><span>Back</span></span></div>
   <div class="card"><div class="mapc">
    <svg class="bmc wk3" viewBox="0 0 140 300" role="img" aria-label="Front, this week. All in range."><use href="#fig-front"/></svg>
-   <div class="scale" aria-hidden="true"><div class="bar"><i style="background:#D9443F"></i><i style="background:#F5A39C"></i><i class="gap"></i><i style="background:#BFE8CC"></i><i style="background:#6FCB93"></i><i style="background:#2E9A5C"></i><i class="gap"></i><i style="background:#9B8CFF"></i></div><div class="w"><span>Below</span><span>In range</span><span>Over</span></div><div class="nd"><i class="sw" style="background:#6A635D;width:12px;height:12px"></i>Not trained</div></div></div></div>
+   <div class="scale" aria-hidden="true"><div class="bar"><i style="background:#D9443F"></i><i style="background:#E8857E"></i><i class="gap"></i><i style="background:#D4F0DC"></i><i style="background:#6FCB93"></i><i style="background:#2E9A5C"></i><i class="gap"></i><i style="background:#A99BC9"></i></div><div class="w"><span>Below</span><span>In range</span><span>Over</span></div><div class="nd"><i class="sw" style="background:#6A635D;width:12px;height:12px"></i>Not trained</div></div></div></div>
   <div class="card more" role="button" aria-expanded="false"><span>All the numbers</span><span class="t3">&#8964;</span></div>
  </div>
 </div>
@@ -574,11 +575,11 @@ svg .tx{font-variant-numeric:tabular-nums}
     <rect x="8" y="30" width="322" height="40" fill="#ffffff14"/>
     <line x1="8" y1="30" x2="330" y2="30" stroke="#B5ADA5" stroke-dasharray="4 4"/><line x1="8" y1="70" x2="330" y2="70" stroke="#B5ADA5" stroke-dasharray="4 4"/>
     <line x1="8" y1="110" x2="330" y2="110" stroke="#302C29"/>
-    <g class="bars-src"><rect x="22" y="94" width="30" height="16" rx="3" fill="#F2B84B"/><rect x="75" y="94" width="30" height="16" rx="3" fill="#F2B84B"/><rect x="128" y="90" width="30" height="20" rx="3" fill="#F2B84B"/><rect x="181" y="70" width="30" height="40" rx="3" fill="#5CC98A"/><rect x="234" y="98" width="30" height="12" rx="3" fill="none" stroke="#75706A" stroke-dasharray="3 3"/><rect x="287" y="90" width="30" height="20" rx="3" fill="#F2B84B"/></g>
+    <g class="bars-src"><rect x="22" y="94" width="30" height="16" rx="3" fill="#E8857E"/><rect x="75" y="94" width="30" height="16" rx="3" fill="#E8857E"/><rect x="128" y="90" width="30" height="20" rx="3" fill="#E8857E"/><rect x="181" y="70" width="30" height="40" rx="3" fill="#5CC98A"/><rect x="234" y="98" width="30" height="12" rx="3" fill="none" stroke="#75706A" stroke-dasharray="3 3"/><rect x="287" y="90" width="30" height="20" rx="3" fill="#E8857E"/></g>
     <g class="tx"><text x="338" y="35">10</text><text x="338" y="75">6</text><text x="338" y="115">0</text></g>
     <g class="tx" text-anchor="middle"><text x="37" y="136">W1</text><text x="90" y="136">W2</text><text x="143" y="136">W3</text><text x="196" y="136">W4</text><text x="249" y="136">DL</text><text x="302" y="136">W6</text></g>
    </svg>
-   <div class="srow"><span>Avg a week</span><span class="num"><b class="warn">&#9660; 5</b> <span class="t3">target 6-10</span></span></div>
+   <div class="srow"><span>Avg a week</span><span class="num"><b class="low">&#9660; 5</b> <span class="t3">target 6-10</span></span></div>
    <div class="srow"><span>Barbell Curl</span><span class="num t2">avg 3</span></div>
    <div class="srow"><span>Hammer Curl</span><span class="num t2">avg 2</span></div>
    <div class="cg" style="grid-template-columns:minmax(0,1fr) 76px"><span><span class="what num">+2 biceps sets</span><br><span class="done">&#10003; Applied</span></span><span class="btn sec" style="background:var(--surface)">Undo</span></div>
