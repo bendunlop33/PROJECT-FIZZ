@@ -48,23 +48,19 @@ svg .tx{font-variant-numeric:tabular-nums}
 .dots{display:flex;gap:4px}
 .dots i{width:10px;height:10px;border-radius:50%;background:var(--done);display:block}
 .dots i.m{background:transparent;border:2px solid var(--warn)}
-/* 6-10: body-map review */
-.bm{width:150px;height:321px;display:block}
-.bm [class^="rg-"]{stroke:var(--canvas);stroke-width:2;stroke-linejoin:round}
-.rg-chest{fill:var(--r-chest)}.rg-back{fill:var(--r-back)}.rg-shoulders{fill:var(--r-shoulders)}.rg-biceps{fill:var(--r-biceps)}
-.rg-triceps{fill:var(--r-triceps)}.rg-forearms{fill:var(--r-forearms)}.rg-core{fill:var(--r-core)}.rg-quads{fill:var(--r-quads)}
-.rg-hams{fill:var(--r-hams)}.rg-glutes{fill:var(--r-glutes)}.rg-calves{fill:var(--r-calves)}
-#fig-front .head,#fig-back .head{fill:var(--control);stroke:var(--canvas);stroke-width:1;vector-effect:non-scaling-stroke}
-#fig-front path,#fig-back path{vector-effect:non-scaling-stroke}
-.sel-back .rg-back,.sel-biceps .rg-biceps{stroke:var(--accent);stroke-width:3}
-.wk{--r-chest:url(#p-above);--r-back:url(#p-below);--r-shoulders:url(#p-in);--r-biceps:url(#p-in);--r-triceps:url(#p-over);--r-forearms:url(#p-none);--r-core:url(#p-in);--r-quads:url(#p-in);--r-hams:url(#p-below);--r-glutes:url(#p-in);--r-calves:url(#p-below)}
-.bk{--r-chest:url(#p-in);--r-back:url(#p-in);--r-shoulders:url(#p-in);--r-biceps:url(#p-below);--r-triceps:url(#p-in);--r-forearms:url(#p-none);--r-core:url(#p-below);--r-quads:url(#p-over);--r-hams:url(#p-in);--r-glutes:url(#p-in);--r-calves:url(#p-below)}
-.mapwrap{display:grid;grid-template-columns:150px minmax(0,1fr);gap:10px;align-items:start}
-.mchip{display:flex;flex-direction:column;justify-content:center;min-height:56px;border-radius:12px;background:var(--raised);padding:4px 10px;margin-bottom:8px;border-left:4px solid var(--control)}
-.mchip.lo{border-left-color:var(--warn)}.mchip.hi{border-left-color:var(--danger)}
-.mchip.on{outline:2px solid var(--accent)}
+/* body map (sections 3, 5). Everything is driven by custom properties so it works through <use>.
+   Each figure is drawn as 4 passes of the same shapes: outline, body, muscles (+ fibre lines), overlay (Below hatch / Above dots). */
+.rg-chest{fill:var(--fx,var(--r-chest))}.rg-back{fill:var(--fx,var(--r-back))}.rg-shoulders{fill:var(--fx,var(--r-shoulders))}.rg-biceps{fill:var(--fx,var(--r-biceps))}
+.rg-triceps{fill:var(--fx,var(--r-triceps))}.rg-forearms{fill:var(--fx,var(--r-forearms))}.rg-core{fill:var(--fx,var(--r-core))}.rg-quads{fill:var(--fx,var(--r-quads))}
+.rg-hams{fill:var(--fx,var(--r-hams))}.rg-glutes{fill:var(--fx,var(--r-glutes))}.rg-calves{fill:var(--fx,var(--r-calves))}
+.fs .head{fill:var(--fx,var(--skin))}.fs .hair{fill:var(--fx,var(--hair))}
+.fs path{stroke:var(--sx);stroke-width:var(--sw);stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.L-out{--fx:none;--sx:rgba(237,229,218,.30);--sw:4px}
+.L-body{--fx:#6A635D;--sx:#6A635D;--sw:2.5px}
+.L-mus{--sx:rgba(0,0,0,.55);--sw:.75px;--skin:url(#p-none);--hair:#3F3A36}
+.L-ovl{--sx:none;--sw:0;--skin:none;--hair:none;--r-chest:var(--h-chest,none);--r-back:var(--h-back,none);--r-shoulders:var(--h-shoulders,none);--r-biceps:var(--h-biceps,none);--r-triceps:var(--h-triceps,none);--r-forearms:none;--r-core:var(--h-core,none);--r-quads:var(--h-quads,none);--r-hams:var(--h-hams,none);--r-glutes:var(--h-glutes,none);--r-calves:var(--h-calves,none)}
+.fb{fill:none;stroke:#000;stroke-opacity:.22;stroke-width:.6px;stroke-linecap:round;vector-effect:non-scaling-stroke}
 .sw{display:inline-block;width:16px;height:16px;border-radius:4px;vertical-align:-3px;margin-right:4px}
-.lg{display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--t2);margin-top:8px}
 .sheet{background:var(--raised);border:1px solid var(--divider);border-radius:18px 18px 12px 12px;padding:6px 14px 8px;margin-top:10px}
 .sheet .grab{width:36px;height:5px;border-radius:3px;background:var(--control);margin:2px auto 4px}
 .srow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;min-height:48px;border-top:1px solid var(--divider)}
@@ -186,10 +182,14 @@ svg .tx{font-variant-numeric:tabular-nums}
 .rv-sub{color:var(--t2);margin-bottom:10px}
 .rv-verdict{font-size:20px;font-weight:600;line-height:1.3;margin:0 2px 12px}
 .rv-h{display:flex;justify-content:space-between;align-items:center;min-height:44px;color:var(--t2);font-weight:600;margin:0 2px}
-.fd{display:grid;grid-template-columns:56px minmax(0,1fr) 16px;gap:12px;align-items:center;min-height:56px;border-top:1px solid var(--divider);font-size:17px}
+.fd{display:grid;grid-template-columns:32px minmax(0,1fr) 16px;gap:12px;align-items:center;min-height:60px;border-top:1px solid var(--divider);font-size:17px}
 .fd:first-child{border-top:0}
 .fd .ch{color:var(--t3);font-size:20px;text-align:right}
-.spk{width:56px;height:28px;display:block}
+.fd b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fd .fact{display:block;color:var(--t2);font-size:16px}
+.fi{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+.fi svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.fi.amb{background:var(--warn-s);color:var(--warn)}.fi.grn{background:var(--done-s);color:var(--done)}.fi.mut{background:var(--raised);color:var(--t2)}
 .cg{display:grid;grid-template-columns:minmax(0,1fr) 60px 76px;gap:8px;align-items:center;min-height:60px;border-top:1px solid var(--divider)}
 .cg:first-child{border-top:0}
 .cg .what{font-size:17px;font-weight:600}
@@ -232,14 +232,14 @@ svg .tx{font-variant-numeric:tabular-nums}
 
   <div class="card" style="padding:0 12px">
    <div class="fd" role="button" aria-label="Back Squat stalled 3 weeks. Show evidence.">
-    <svg class="spk" viewBox="0 0 56 28" aria-hidden="true"><polyline fill="none" stroke="#948C84" stroke-width="2" stroke-linejoin="round" points="2,24 12,16 22,8 32,8 42,8 52,8"/><circle cx="52" cy="8" r="3.5" fill="#F2B84B"/></svg>
-    <span><b>Back Squat</b> stalled 3 weeks</span><span class="ch">&#8250;</span></div>
+    <span class="fi amb"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#f-flat"/></svg></span>
+    <span><b>Back Squat</b><span class="fact">Stalled 3 weeks</span></span><span class="ch">&#8250;</span></div>
    <div class="fd" role="button" aria-label="Biceps below target 5 of 6 weeks. Show evidence.">
-    <svg class="spk" viewBox="0 0 56 28" aria-hidden="true"><rect x="0" y="10" width="56" height="8" rx="4" fill="#23201E"/><rect x="17" y="6" width="17" height="16" fill="#ffffff22" stroke="#B5ADA5" stroke-width="1.5"/><rect x="0" y="10" width="14" height="8" rx="4" fill="#F2B84B"/></svg>
-    <span><b>Biceps</b> low <span class="warn">&#9660;</span> 5 of 6 weeks</span><span class="ch">&#8250;</span></div>
+    <span class="fi amb"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#f-down"/></svg></span>
+    <span><b>Biceps</b><span class="fact">Low 5 of 6 weeks</span></span><span class="ch">&#8250;</span></div>
    <div class="fd" role="button" aria-label="Bench Press estimated one rep max up 6 kilograms. Show evidence.">
-    <svg class="spk" viewBox="0 0 56 28" aria-hidden="true"><polyline fill="none" stroke="#5CC98A" stroke-width="2" stroke-linejoin="round" points="2,24 12,20 22,17 32,13 42,9 52,5"/><circle cx="52" cy="5" r="3.5" fill="#5CC98A"/></svg>
-    <span><b>Bench Press</b> <span class="done num">&#9650; 6 kg</span> est. 1RM</span><span class="ch">&#8250;</span></div>
+    <span class="fi grn"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#f-up"/></svg></span>
+    <span><b>Bench Press</b><span class="fact num">Up 6 kg est. 1RM</span></span><span class="ch">&#8250;</span></div>
   </div>
 
   <div class="rv-h">Next block</div>
@@ -315,8 +315,8 @@ svg .tx{font-variant-numeric:tabular-nums}
   <div class="rv-verdict">5 of 6 sessions. Bench up, back low.</div>
   <div class="card" style="padding:0 12px">
    <div class="fd" role="button" aria-label="Back below target 2 weeks running. Show evidence.">
-    <svg class="spk" viewBox="0 0 56 28" aria-hidden="true"><rect x="0" y="10" width="56" height="8" rx="4" fill="#23201E"/><rect x="17" y="6" width="17" height="16" fill="#ffffff22" stroke="#B5ADA5" stroke-width="1.5"/><rect x="0" y="10" width="14" height="8" rx="4" fill="#F2B84B"/></svg>
-    <span><b>Back</b> low <span class="warn">&#9660;</span> 2 weeks running</span><span class="ch">&#8250;</span></div>
+    <span class="fi amb"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#f-down"/></svg></span>
+    <span><b>Back</b><span class="fact">Low 2 weeks running</span></span><span class="ch">&#8250;</span></div>
    <div class="fd" role="button" aria-label="Bench Press record, 85 kilograms for 6. Show evidence.">
     <svg class="spk" viewBox="0 0 56 28" aria-hidden="true"><polyline fill="none" stroke="#5CC98A" stroke-width="2" stroke-linejoin="round" points="2,22 12,22 22,18 32,18 42,14 52,6"/><circle cx="52" cy="6" r="4" fill="none" stroke="#EDE5DA" stroke-width="2"/></svg>
     <span><b>Bench Press</b> record <span class="num">85&times;6</span></span><span class="ch">&#8250;</span></div>
