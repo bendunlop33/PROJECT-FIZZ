@@ -404,4 +404,87 @@ svg .tx{font-variant-numeric:tabular-nums}
  </div>
 </div>
 <p class="note">Not rendered here: no shell in this session, so no Playwright run. Check by eye at 400 px.</p>
+<style>
+.cal{display:grid;grid-template-columns:repeat(7,44px) 60px;justify-content:center;column-gap:0}
+.cal .dh{height:32px;display:flex;align-items:center;justify-content:center;color:var(--t3);font-weight:600}
+.cal .d{height:64px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:2px;padding-top:2px}
+.cal .c{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;position:relative}
+.cal .c.done{background:var(--done-s);color:var(--done)}
+.cal .c.miss{border:1.5px dashed var(--control);color:var(--t3)}
+.cal .c.fut{border:1.5px solid var(--divider)}
+.cal .c.today{box-shadow:0 0 0 2px var(--canvas),0 0 0 4px var(--accent)}
+.cal .n{font-variant-numeric:tabular-nums;color:var(--t2)}
+.cal .n.out{color:var(--t3);opacity:.5}
+.cal .n.td{color:var(--t1);font-weight:700}
+.cal .bd{position:absolute;right:-6px;top:-6px;background:var(--raised);color:var(--t1);border-radius:99px;min-width:20px;height:20px;font-size:16px;line-height:20px;text-align:center}
+.cal .w{height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-variant-numeric:tabular-nums;font-weight:600}
+.cal .w.ok{color:var(--done)}.cal .w.lo{color:var(--t2)}
+.mh{display:flex;align-items:center;justify-content:space-between;min-height:48px}
+.mh b{font-size:20px}.mh .bt{width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:var(--t1);font-size:24px}
+.sheet{background:var(--surface);border-radius:16px 16px 0 0;padding:8px 12px 12px;margin:8px -12px -12px}
+.sheet .gr{width:36px;height:5px;border-radius:3px;background:var(--control);margin:0 auto 8px}
+.sheet .sr{display:flex;align-items:center;gap:12px;min-height:48px;font-size:17px;border-top:1px solid var(--divider)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--t2);margin-top:6px}
+.ic{width:36px;height:36px;border-radius:50%;background:var(--done-s);color:var(--done);display:inline-flex;align-items:center;justify-content:center;font-weight:700}
+</style>
+<h2>10. Month calendar (All workouts > Month). Icons are stand-ins: build uses the SF Symbols named in the spec. Example data</h2>
+<div class="pair">
+ <div class="frame"><p class="tag after">A. December, plan 6 a week</p><span class="ex">Example</span>
+  <div class="mh"><span class="bt" aria-label="Previous month">&#8249;</span><b>December 2026</b><span class="bt" aria-label="Next month">&#8250;</span></div>
+  <div class="cal">
+   <div class="dh">M</div><div class="dh">T</div><div class="dh">W</div><div class="dh">T</div><div class="dh">F</div><div class="dh">S</div><div class="dh">S</div><div class="dh"></div>
+   <!-- week 30 Nov: 1-6 -->
+   <div class="d"><div class="c done">&#8593;</div><span class="n out">30</span></div>
+   <div class="d"><div class="c done">&#8595;</div><span class="n">1</span></div>
+   <div class="d"><div class="c done">L</div><span class="n">2</span></div>
+   <div class="d"><div class="c miss">&#8211;</div><span class="n">3</span></div>
+   <div class="d"><div class="c done">&#8593;</div><span class="n">4</span></div>
+   <div class="d"><div class="c done">R</div><span class="n">5</span></div>
+   <div class="d"><div style="height:36px"></div><span class="n">6</span></div>
+   <div class="w lo"><span>4/6</span></div>
+   <!-- week 7-13 -->
+   <div class="d"><div class="c done today">&#8595;</div><span class="n td">7</span></div>
+   <div class="d"><div class="c fut"></div><span class="n">8</span></div>
+   <div class="d"><div class="c fut"></div><span class="n">9</span></div>
+   <div class="d"><div class="c fut"></div><span class="n">10</span></div>
+   <div class="d"><div class="c fut"></div><span class="n">11</span></div>
+   <div class="d"><div style="height:36px"></div><span class="n">12</span></div>
+   <div class="d"><div style="height:36px"></div><span class="n">13</span></div>
+   <div class="w lo"><span>1/6</span></div>
+   <!-- week 14-20 empty future -->
+   <div class="d"><div class="c fut"></div><span class="n">14</span></div><div class="d"><div class="c fut"></div><span class="n">15</span></div><div class="d"><div class="c fut"></div><span class="n">16</span></div><div class="d"><div class="c fut"></div><span class="n">17</span></div><div class="d"><div class="c fut"></div><span class="n">18</span></div><div class="d"><div style="height:36px"></div><span class="n">19</span></div><div class="d"><div style="height:36px"></div><span class="n">20</span></div>
+   <div class="w lo"><span class="t3">0/6</span></div>
+  </div>
+  <div class="t2" style="margin-top:4px">2 weeks at plan</div>
+  <div class="legend"><span>&#8593; Push</span><span>&#8595; Pull</span><span>L Legs</span><span>R Run</span><span>- Missed</span></div>
+  <div class="t3" style="margin-top:8px">Rows 4 to 6 omitted from the frame. Done day: icon in a tinted circle. Missed planned day: dashed circle with a dash. Today: accent ring. Rest day: nothing. Future planned day: outline. Week column: done / plan; green when met, secondary otherwise.</div>
+ </div>
+ <div class="frame"><p class="tag after">B. Tap 5 Dec: sheet, two workouts</p><span class="ex">Example</span>
+  <div class="cal" style="opacity:.45">
+   <div class="d"><div class="c done">&#8593;</div><span class="n">4</span></div>
+   <div class="d"><div class="c done today" style="box-shadow:0 0 0 2px var(--canvas),0 0 0 4px var(--accent)">R<span class="bd">2</span></div><span class="n td">5</span></div>
+   <div class="d"><div style="height:36px"></div><span class="n">6</span></div>
+  </div>
+  <div class="sheet">
+   <div class="gr"></div>
+   <div style="display:flex;justify-content:space-between;min-height:48px;align-items:center"><b style="font-size:17px">Sat 5 Dec</b><span style="min-width:48px;text-align:right">Close</span></div>
+   <div class="sr"><span class="ic">&#8593;</span><span style="flex:1">Push</span><span class="t2 num">52 min</span><span>&#8250;</span></div>
+   <div class="sr"><span class="ic">R</span><span style="flex:1">Run</span><span class="t2 num">5.2 km</span><span>&#8250;</span></div>
+  </div>
+  <div class="t3" style="margin-top:8px">Row opens that workout (Workout summary / activity detail). Empty day: sheet shows "Rest day" (past) or the planned day name (future, if a plan runs) with no link. Missed planned day: "Missed: Pull".</div>
+ </div>
+ <div class="frame"><p class="tag after">C. States</p><span class="ex">Example</span>
+  <div class="card"><b>Icon set (SF Symbols, verify names in the SF Symbols app)</b>
+   <div class="row" style="grid-template-columns:44px 1fr"><span class="ic">&#8593;</span><span>Push: arrow.up.to.line</span></div>
+   <div class="row" style="grid-template-columns:44px 1fr"><span class="ic">&#8595;</span><span>Pull: arrow.down.to.line</span></div>
+   <div class="row" style="grid-template-columns:44px 1fr"><span class="ic">L</span><span>Legs, Lower: figure.step.training</span></div>
+   <div class="row" style="grid-template-columns:44px 1fr"><span class="ic">U</span><span>Upper: figure.arms.open</span></div>
+   <div class="row" style="grid-template-columns:44px 1fr"><span class="ic">F</span><span>Full body: figure.strengthtraining.functional</span></div>
+   <div class="row" style="grid-template-columns:44px 1fr"><span class="ic">D</span><span>Empty or other strength: dumbbell.fill</span></div>
+   <div class="row" style="grid-template-columns:44px 1fr"><span class="ic">R</span><span>Run figure.run, Ride figure.outdoor.cycle, Swim figure.pool.swim, Walk figure.walk, Sport/other figure.mixed.cardio</span></div>
+   <div class="row" style="grid-template-columns:44px 1fr"><span class="ic">B</span><span>Custom name: first letter, 17 pt bold, same circle</span></div>
+  </div>
+  <div class="t3">Empty month: grid with plain dates and "No workouts" under it; week column shows "0/6" in secondary. Loading: grid with outline circles, no week numbers. Error: "Can't load. Retry." No plan and no aim: week column shows the count alone ("4").</div>
+ </div>
+</div>
 </body></html>

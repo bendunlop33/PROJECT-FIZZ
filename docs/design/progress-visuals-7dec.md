@@ -122,6 +122,55 @@ Prototype: section 9 of the HTML file (frames A to D). Not rendered or screensho
 2. Week range: daily points, headline this week's total. OK? Recommendation: yes.
 3. Align comparison by position in the period, not by calendar date? Recommendation: yes, it is the only way two ranges overlay.
 
+## 8. Month calendar, type icons (Ben, 7 Dec)
+
+Prototype: section 10 of the HTML file, frames A to C. Not rendered or screenshot-checked: no shell this session, so no Playwright. Pattern borrowed: icon-in-circle days, ringed today, weekly column. No artwork copied; icons are SF Symbols through `apps/mobile/src/ui/Icon.tsx`. The prototype uses letter and arrow stand-ins because a browser cannot draw SF Symbols.
+
+**Where it lives.** `All workouts` (`apps/mobile/src/screens/history/HistoryScreen.tsx`, reached from Progress top right). Add a `List | Month` segment under its title; List stays the default. Reasons: History already takes a `month` (`YYYY-MM`) param and opens from Training's "October workouts >", and it is the screen about specific days; Progress > Training is about trend and should stay charts only. The Training link "October workouts >" opens Month view on that month. Not a new tab.
+
+**Purpose.** Which days did I train, and did I hit the week? Primary action: tap a day.
+
+**Layout.** Month header (48 pt: previous, "December 2026", next; chevrons 44 pt; swipe sideways also switches). Weekday row (M T W T F S S, 16 pt). Grid: 7 day columns of 44 pt, 64 pt rows, plus a 60 pt week column on the right (fits 400 px). Each day: 36 pt circle above a 16 pt tabular date. Beneath: "2 weeks at plan" (only if 2 or more) and a legend of the icons present this month.
+
+**Day states (colour plus shape).**
+| State | Mark |
+|---|---|
+| Done | Icon for type in a tinted green circle (`done-s` fill, `done` icon). Two or more workouts: first icon plus a count badge "2" |
+| Missed planned (past, plan had a day, nothing done) | Dashed grey circle with a dash; VoiceOver "Missed, Pull" |
+| Today | 2 pt accent ring around the circle (also when done) |
+| Future planned | Plain outline circle (no icon) |
+| Rest or unplanned | Date only |
+| Outside month | Date at 50% |
+With no plan there are no missed or future-planned marks.
+
+**Icon set (SF Symbols; names to verify in the SF Symbols app, replace any that do not exist).** Push `arrow.up.to.line`; Pull `arrow.down.to.line`; Legs and Lower `figure.step.training`; Upper `figure.arms.open`; Full body `figure.strengthtraining.functional`; empty or other strength `dumbbell.fill`; Run `figure.run`; Ride `figure.outdoor.cycle`; Swim `figure.pool.swim`; Walk `figure.walk`; Sport and Other `figure.mixed.cardio`. Custom-named day with no known type: its first letter, 17 pt bold, in the same circle. Endurance icons use the same green circle (done is done); the legend names them.
+
+**Week column.** "done / plan", e.g. "4/6", tabular. Done = strength workouts finished that Monday to Sunday week; plan = training days a week from the active plan, else the Profile aim (as section 7); with neither, the count alone. Green text with "4/4" met, secondary otherwise; the number is the status, so no colour-only cue. Imported runs and rides show as icons but do not count toward the strength plan (see questions). Current week shows progress so far ("1/6").
+
+**Streak (only this, no flames).** "N weeks at plan": consecutive completed weeks, ending with the last full week, where done >= plan (or aim). The current week counts only once met. Hidden below 2, and when no plan or aim exists. Text only, no icon. Tapping shows "Why?": the definition.
+
+**Day sheet (shared sheet, 16 pt rows).** Tap any day. Title "Sat 5 Dec", Close right. One 48 pt row per workout, 17 pt: type icon, name ("Push"), duration or distance (actual result), chevron; tap opens the workout summary or activity detail. Past empty: "Rest day". Missed: "Missed: Pull". Future planned: planned day name, no link. No edit actions here.
+
+**States.** Empty month: plain grid, "No workouts". Loading: outline circles, no week numbers. Error: "Can't load. Retry." Offline and AI unavailable: no change (local data). Months before the first workout: plain, previous chevron disabled at the earliest month.
+
+**Interactions.** Tap day opens sheet; chevrons or horizontal swipe change month; tapping the month title returns to the current month. Read only, no undo. VoiceOver: each day is a button, "5 December, Push and Run, 2 workouts"; week column "Week of 30 November, 4 of 6 planned"; icons hidden, the label carries the type. Dynamic Type: date and week text scale, circles stay 36 pt, rows grow; at the largest sizes the week column moves under each row.
+
+**Data needed.** From the history feed (`historyView`/feed items): per local date, list of workouts and activities (id, name, type, duration, distance), the `kind` of each item; day type for strength sessions (Push, Pull, Legs, Upper, Lower, Full body, empty or custom name); the active plan's days by weekday (past weeks as they were then) for missed and planned marks; plan days a week and Profile aim; earliest workout date. `ActivityKind` in `packages/domain/src/activity.ts` is run, ride, swim, sport, other: it has no walk. The build may lack: a stored day type on a session (derive from the plan day or name, else letter), plan history for past weeks, a month-range query (the feed pages by week from `historyFeedFrom`).
+
+**Acceptance checks.**
+1. A done day shows the icon for its type; a custom name shows its letter; two workouts show a badge "2".
+2. Missed, future and rest days are distinguishable in greyscale (dashed circle with a dash, solid outline, nothing).
+3. Today is ringed whether or not done.
+4. Week column equals the count of finished strength workouts over the plan or aim; never shown as a percentage or score.
+5. No streak text unless 2 or more completed weeks met plan; no flame or badge art.
+6. Day rows 48 pt or more at 17 pt; all text 16 pt or more; fits 400 px without horizontal scroll.
+7. Month switch works offline; sheet link opens the right workout.
+
+**Open questions (max 3).**
+1. Should imported runs, rides and swims count toward the week column? Recommendation: no, strength plan only, until a plan includes endurance days.
+2. Show future planned days as plain outlines, or with the planned type icon in grey? Recommendation: plain outline; the icon appears once done.
+3. Is "Missed" the right tone for a skipped planned day? Recommendation: keep the mark subtle and wording neutral ("Missed: Pull"); no red.
+
 ## 6. Body-map muscle review (weekly review and Block review)
 
 Prototype: frames 6 to 8 in `docs/design/prototypes/progress-visuals-7dec.html`. Not rendered or screenshot-checked: this session had no shell, so no Playwright run. Open the file at 400 px and check by eye.
