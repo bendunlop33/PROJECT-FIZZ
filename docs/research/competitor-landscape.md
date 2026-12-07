@@ -2117,6 +2117,52 @@ Evidence grades: **Doc** = vendor or help page; **Anecdote** = a user or forum p
 - Any independent, user-voiced evidence about block-review insight (topic a) or heat-map reception (topic b).
 - Hacker News comments for the Axletic post (the fetch returned none).
 
+### 7.6 Moving the plan and progress to and from Claude or ChatGPT (added 7 Dec, Ben's request)
+
+Ben wants plan and progress to be importable and exportable **separately**, to and from Claude or ChatGPT. Depth: 6 searches and 1 fetch (a second fetch, the Strongsplit request board, returned HTTP 500). Everything below is vendor text, search snippets or third-party guides; **no user thread about pasting history to a chatbot was read** (Reddit blocked, see §7.1), so "how people use it" is mostly inference.
+
+**What apps offer (Doc or Snippet, checked 7 Dec)**
+
+| App | Route | Detail | Source |
+|---|---|---|---|
+| Hevy | Custom GPT, now a ChatGPT app, plus a Claude connector (MCP) | Plans built in ChatGPT save as routines; ChatGPT or Claude can read history and create or update routines. Free ChatGPT plan works but a plan with more than 4 unique workouts cannot be imported; not in the Android ChatGPT app. A third-party guide says an API key and Pro are needed, which conflicts with Hevy's "free" wording | [HevyGPT page](https://www.hevyapp.com/features/hevy-gpt/), [Wellness Project guide](https://wellnessproject.ai/guides/connect-hevy-to-chatgpt) (third party) |
+| Hevy | CSV import of Strong exports only | Support will not fix or convert other CSVs; routines are not imported because the Strong CSV holds completed history only; exercise names are matched to Hevy's library | [Hevy help](https://help.hevyapp.com/hc/en-us/articles/35687878672663) |
+| Hevy (community) | Open-source MCP server (chrisdoc/hevy-mcp) | Reads workouts, every set with RPE and notes, creates and saves routines; needs the user's Hevy API key; not endorsed by Hevy | [README](https://raw.githubusercontent.com/chrisdoc/hevy-mcp/HEAD/README.md) |
+| Liftosaur | ChatGPT app "Create scriptable workouts" | Writes and manages Liftoscript programs, reads and changes history, gyms, equipment; needs login and an active subscription; ChatGPT may share chat context with it | [ChatGPT listing](https://chatgpt.com/plugins/plugin_asdk_app_6a5bb283d24481918813e6efbc3d66ad) |
+| Strongsplit | Routine import from .csv or .json | Shipped after a user asked for a defined format so ChatGPT or Claude could write workouts for import | [request](https://strongsplit.userjot.com/board/p/import-export-data), [update](https://strongsplit.userjot.com/updates/p/226) (snippets) |
+| Strong | CSV export of history | Praised in reviews (pass 6 #10); one reviewer wants a ChatGPT interface | pass 6 §6.2 |
+
+Not found: any logger that offers a "copy as Markdown" or share-sheet text export built for pasting into a chatbot (absence in search results, not proof). A third-party guide says a one-off CSV export "is stale the moment you train again", which is why it recommends the live connector ([Wellness Project](https://wellnessproject.ai/guides/connect-hevy-to-chatgpt), third party, snippet).
+
+**How people use it (evidence is thin)**
+- The shipped pattern is the connector: ask for a block, the assistant writes routines straight into the logger. A reviewer in pass 6 said "I created all my workouts from ChatGPT directly" (Hevy App Store, 7 Dec).
+- The file pattern, paste history, ask, paste a plan back, shows up as feature requests, not as reported workflows. Strongsplit's users asked for a published format so a chatbot could write importable workouts.
+- A Hacker News commenter wants to log freely and have an LLM add structure and trends afterwards ([HN](https://hn.nuxt.dev/item/46371139), Anecdote).
+- Formats seen: CSV (Strong, Hevy import, Strongsplit), JSON (Strongsplit), plain-text script (Liftosaur's Liftoscript). No Markdown format found.
+
+**What goes wrong (documented limits, not user complaints)**
+- Imports are bounded: Hevy's four-workout cap on ChatGPT plans; CSV only from one source; routines not carried by history files.
+- Name matching is the weak step [Inference]: Hevy matches imported exercise names to its library; a chatbot that invents or renames an exercise has nothing to match. No user report of this was found.
+- Wrong loads are not a documented import failure; they are the known chatbot failure (§7.3 e, Fitbod) and are why GymSmarter snaps loads to the gym (rule 4) [Inference].
+- Prompt injection: general MCP guidance says to assume injected text reaches the tools, separate read from write, and require approval for writes ([OWASP MCP cheat sheet](https://cheatsheetseries.owasp.org/cheatsheets/MCP_Security_Cheat_Sheet), [OpenAI apps security guide](https://developers.openai.com/apps-sdk/guides/security-privacy), snippets). No incident involving a gym app was found. Hevy's and Liftosaur's connectors let the assistant write routines; how they gate writes was not documented in what I read.
+- Privacy: ChatGPT may pass chat context to a connected app (Liftosaur listing); a health-skill audit warned about sending health context to external services ([ClawHub audit](https://clawhub.ai/thcjp/skills/apple-health-skill/security-audit), snippet).
+
+**What users wish existed (Anecdote, thin)**: a published import format so a chatbot can write plans (Strongsplit request); an API or ChatGPT interface for Strong (reviewer, pass 6); free access (Hevy's connector is free; Liftosaur's needs a subscription).
+
+**Fit with GymSmarter**
+- **Supports** the idea that Ben's own use (his current ChatGPT habit, the baseline row) has a real peer pattern. It also supports the design rules already in CLAUDE.md: imported text is data (rule 8), changes arrive as proposals with a version check (rules 2, 5), loads are snapped (rule 4), and Your data and Coaching knowledge stay apart (rule 10).
+- **Constraint, not conflict:** there is no HTTP layer or server (CLAUDE.md stack), so a Hevy-style hosted MCP connector is out of scope. The route is files, clipboard and the share sheet.
+
+**Proposals (Ben decides; none approved)**
+1. **Two separate exports, copy or share, as Markdown for reading plus JSON for exact round trip** (S-M, Step 3): *Plan* (goal, schedule, sessions, exercises with load convention, rep ranges, gym equipment limits) and *Progress* (recent sessions, top sets, est. 1RM labelled estimate, pain flags only if Ben ticks them). Each carries a schema version, an export ID and a short header telling the assistant the output format to reply in. Progress is Your data; the plan export names exercises by catalogue ID plus name so matches survive renames.
+2. **Plan import is a proposal, never a write:** pasted or shared text goes through the schema validator, exercise names match against the catalogue (unknown ones shown as "not found" for Ben to map or drop, never auto-created), loads snapped to the selected gym, then shown as before and after with Apply and Undo; stale versions rejected (rules 2, 4, 5, 8). Import only into the plan builder's existing review (`plan-builder-onepage.md`), no new screen.
+3. **Progress is export-only in v1:** pasting progress back adds no value and risks rewriting completed sets (rule 2). The FitNotes importer already covers history in.
+4. **Exclude by default from exports:** memories, pain notes and credentials; ask once per export for pain flags. Check against rule 7 and 10 before build.
+5. **Add to the baseline check (Opportunity #5):** have Ben do one round trip by hand in ChatGPT and Claude with a mock export before building, to see which format his assistant keeps intact.
+- Effort and order: 1 and 2 are M together, Step 3 (export/restore) for export and Step 4 for the coach-linked import. A hosted connector is not proposed.
+
+**Could not reach for this topic:** Reddit and forum threads on pasting history into ChatGPT or Claude; Hevy's connector write-approval behaviour; Strongsplit's request board (HTTP 500); Strong's current export columns; any user report of invented exercises on import.
+
 ## Opportunities for GymSmarter (Recommendations)
 
 Pass 6 (7 Dec) adds ranked proposals P1-P10 in "Pass 6" §6.5. They are separate from #1-#25 below, and P2 and P8 reinforce #1 and pass 5 gap 1.
