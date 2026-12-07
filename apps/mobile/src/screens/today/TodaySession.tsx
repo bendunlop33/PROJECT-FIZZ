@@ -280,49 +280,75 @@ export function TodayPickSheet({
 /** (Ben, 27 Oct; 7 Dec: the 16 pt floor, design-system §3) One text scale on the card: label/value rows and notes 16 pt (labels regular secondary, values semibold). */
 export const CARD_TEXT = { row: { fontSize: 16, lineHeight: 21 }, small: { fontSize: 16, lineHeight: 21 } } as const;
 
-function ValueRows({ rows, onNote, onValue }: { rows: readonly LabelValueRow[]; /** The row's small note (`(1 left out)`) was tapped. */ onNote?: () => void; /** Rows whose value is a control (`Gym  Main Gym ⌄`), by label. */ onValue?: Readonly<Record<string, { onPress: () => void; accessibilityLabel: string }>> }) {
+/**
+ * (Ben, 7 Dec; plan-home-actions §B.3 "four corners") Under the day name: main lift top-left (17 pt, wraps to 2 lines),
+ * `~55 min` top-right (never wraps), `5 exercises` bottom-left (with its `(1 left out)` note), the gym picker bottom-right
+ * (44 pt, at most 180 pt, truncates). No visible labels: the dropped labels (`Main lift`, `Est. time`, `Exercises`, `Gym`)
+ * are in each cell's VoiceOver label. At accessibility text sizes the grid is one column. Values are the plan's targets.
+ */
+function CornerGrid({ rows, onNote, onGym, gymLabel }: { rows: readonly LabelValueRow[]; hasGym: boolean; onNote?: () => void; onGym: () => void; gymLabel: string }) {
   const theme = useTheme();
   const ax = useAx();
+  const by = (label: string) => rows.find((r) => r.label === label);
+  const main = by(TODAY_PICK_COPY.mainLift);
+  const count = by(TODAY_PICK_COPY.exercises);
+  const time = by(TODAY_PICK_COPY.estTime);
+  const text = { fontSize: 16, lineHeight: 21 } as const;
+  const mainCell = main === undefined ? <View style={{ flex: 1 }} /> : (
+    <View accessible accessibilityLabel={`${main.label}, ${main.value}`} style={{ flex: 1, minHeight: 32, justifyContent: 'center' }}>
+      <AppText variant="body" numberOfLines={2} accessible={false} style={{ fontSize: 17, lineHeight: 22, fontWeight: '600' }}>
+        {main.value}
+      </AppText>
+    </View>
+  );
+  const timeCell = time === undefined ? null : (
+    <View accessible accessibilityLabel={`${time.label}, ${time.value}`} style={{ minHeight: 32, justifyContent: 'center', flexShrink: 0 }}>
+      <AppText variant="callout" color="text.secondary" numeric numberOfLines={1} accessible={false} style={text}>
+        {time.value}
+      </AppText>
+    </View>
+  );
+  const countCell = count === undefined ? <View style={{ flex: 1 }} /> : (
+    <View style={{ flex: 1, minHeight: 32, flexDirection: 'row', alignItems: 'center', gap: theme.space['2'], flexWrap: 'wrap' }}>
+      <AppText variant="callout" color="text.secondary" numeric accessible accessibilityLabel={`${count.label}, ${count.value}`} style={text}>
+        {`${count.value} ${count.value === '1' ? 'exercise' : 'exercises'}`}
+      </AppText>
+      {count.note === undefined ? null : (
+        <Pressable accessibilityRole="button" accessibilityLabel={`${count.note.replace(/[()]/g, '')}. Shows what changed to fit`} hitSlop={{ top: 10, bottom: 10, left: 6, right: 10 }} onPress={onNote} style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
+          <AppText variant="callout" color="text.secondary" numeric style={text}>
+            {count.note}
+          </AppText>
+        </Pressable>
+      )}
+    </View>
+  );
+  const gymCell = (
+    <Pressable accessibilityRole="button" accessibilityLabel={`${TODAY_PICK_COPY.gym}, ${gymLabel}. Change`} onPress={onGym} style={({ pressed }) => ({ minHeight: 44, maxWidth: 180, flexShrink: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 4, opacity: pressed ? 0.7 : 1 })}>
+      <AppText variant="callout" color="text.secondary" numberOfLines={1} accessible={false} style={{ ...text, flexShrink: 1 }}>
+        {gymLabel}
+      </AppText>
+      <Icon name="chevron.down" size={12} color="text.secondary" />
+    </Pressable>
+  );
+  if (ax)
+    return (
+      <View style={{ gap: theme.space['1'] }}>
+        {mainCell}
+        {timeCell}
+        {countCell}
+        {gymCell}
+      </View>
+    );
   return (
     <View>
-      {rows.map((r) => {
-        const control = onValue?.[r.label];
-        const plain = control === undefined && r.note === undefined;
-        const label = (
-          <AppText variant="callout" color="text.secondary" accessible={false} style={{ ...CARD_TEXT.row, ...(ax ? {} : { width: TODAY_SPACING.labelColumn }) }}>
-            {r.label}
-          </AppText>
-        );
-        const value = (
-          <AppText variant="body" numeric accessible={false} style={{ ...CARD_TEXT.row, flexShrink: 1, fontWeight: '600' }}>
-            {control !== undefined ? `${r.value} ⌄` : r.value}
-          </AppText>
-        );
-        const rowStyle = { flexDirection: ax ? ('column' as const) : ('row' as const), alignItems: ax ? ('flex-start' as const) : ('center' as const), minHeight: 28, gap: ax ? 0 : theme.space['2'] };
-        if (control !== undefined) {
-          return (
-            <Pressable key={r.label} accessibilityRole="button" accessibilityLabel={control.accessibilityLabel} onPress={control.onPress} style={({ pressed }) => ({ ...rowStyle, opacity: pressed ? 0.7 : 1 })}>
-              {label}
-              {value}
-            </Pressable>
-          );
-        }
-        return (
-          <View key={r.label} accessible={plain} accessibilityLabel={`${r.label}, ${r.value}`} style={rowStyle}>
-            {label}
-            <View accessible={!plain} accessibilityLabel={`${r.label}, ${r.value}`} style={{ flexShrink: 1 }}>
-              {value}
-            </View>
-            {r.note !== undefined ? (
-              <Pressable accessibilityRole="button" accessibilityLabel={`${r.note.replace(/[()]/g, '')}. Shows what changed to fit`} hitSlop={{ top: 10, bottom: 10, left: 6, right: 10 }} onPress={onNote} style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
-                <AppText variant="callout" color="text.secondary" numeric style={CARD_TEXT.small}>
-                  {r.note}
-                </AppText>
-              </Pressable>
-            ) : null}
-          </View>
-        );
-      })}
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: theme.space['3'] }}>
+        {mainCell}
+        {timeCell}
+      </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.space['3'] }}>
+        {countCell}
+        {gymCell}
+      </View>
     </View>
   );
 }
@@ -418,11 +444,7 @@ export function TodayCard({
         </View>
       </View>
       {movedByYou}
-      <ValueRows
-        rows={todayCardRows(view, gymLabel)}
-        onNote={onTimeNote}
-        onValue={{ [TODAY_PICK_COPY.gym]: { onPress: onGym, accessibilityLabel: `${TODAY_PICK_COPY.gym}, ${gymLabel}` } }}
-      />
+      <CornerGrid rows={todayCardRows(view, gymLabel)} hasGym onNote={onTimeNote} onGym={onGym} gymLabel={gymLabel} />
       {time?.overText != null ? (
         <AppText variant="callout" color="status.warning" numeric style={CARD_TEXT.small}>
           {time.overText}
