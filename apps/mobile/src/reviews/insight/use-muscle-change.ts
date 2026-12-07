@@ -48,10 +48,8 @@ export function useMuscleChange(reviewKey: string, wanted: boolean) {
   };
   const remember = useCallback(
     (next: { status: 'applied' | 'skipped'; planId?: string; version?: number } | null) => {
-      const rest = { ...(prefs.reviewChanges ?? {}) };
-      if (next === null) delete rest[key];
-      else rest[key] = next;
-      update({ reviewChanges: rest });
+      const rest = Object.fromEntries(Object.entries(prefs.reviewChanges ?? {}).filter(([k]) => k !== key));
+      update({ reviewChanges: next === null ? rest : { ...rest, [key]: next } });
     },
     [key, prefs.reviewChanges, update],
   );

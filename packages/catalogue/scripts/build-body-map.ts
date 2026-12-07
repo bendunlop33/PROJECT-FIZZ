@@ -44,7 +44,7 @@ function pathBounds(d: string): Bounds {
   };
   const flag = (): number => { skip(); const c = d[pos]; pos += 1; return c === '1' ? 1 : 0; };
   const arity: Record<string, number> = { m: 2, l: 2, h: 1, v: 1, c: 6, s: 4, q: 4, t: 2, a: 7, z: 0 };
-  while (true) {
+  for (;;) {
     skip();
     if (pos >= d.length) break;
     if (/[a-zA-Z]/.test(d[pos] as string)) { cmd = d[pos] as string; pos += 1; }

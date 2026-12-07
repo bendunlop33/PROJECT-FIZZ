@@ -1,4 +1,4 @@
-import type { MuscleGroup, ReviewFact } from '@fizz/schemas';
+import type { ReviewFact } from '@fizz/schemas';
 
 import { weekdayIndexOfDate } from '../calendar';
 import { reviewSetText } from './block-review';
@@ -66,11 +66,11 @@ export function weeklyInsightInput(a: WeeklyInsightArgs): InsightInput {
     if (cur === undefined) continue;
     const prev = prevSets.get(g);
     const range = cur.range === null ? null : { min: cur.range.min, max: cur.range.max };
-    muscles.push({ group: g as MuscleGroup, weeks: [...(prev === undefined ? [] : [{ label: 'Last week', sets: prev.sets, deload: false }]), { label: 'This week', sets: cur.sets, deload: false }], range, avg: cur.sets, contributors: [] });
+    muscles.push({ group: g, weeks: [...(prev === undefined ? [] : [{ label: 'Last week', sets: prev.sets, deload: false }]), { label: 'This week', sets: cur.sets, deload: false }], range, avg: cur.sets, contributors: [] });
   }
 
   const vs = pick(a.facts, 'sessions_vs_plan')[0];
-  const ws = pick(a.facts, 'week_sessions').find((w) => w.weekMonday !== undefined);
+  const ws = pick(a.facts, 'week_sessions')[0];
   const days = pick(a.facts, 'week_day');
   const doneDays = days.filter((d) => d.done).length;
   const sessions = vs !== undefined ? { done: vs.done, planned: vs.planned } : ws !== undefined ? { done: ws.done, planned: ws.planned } : { done: doneDays, planned: null };

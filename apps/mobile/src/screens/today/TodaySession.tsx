@@ -280,6 +280,53 @@ export function TodayPickSheet({
 /** (Ben, 27 Oct; 7 Dec: the 16 pt floor, design-system §3) One text scale on the card: label/value rows and notes 16 pt (labels regular secondary, values semibold). */
 export const CARD_TEXT = { row: { fontSize: 16, lineHeight: 21 }, small: { fontSize: 16, lineHeight: 21 } } as const;
 
+function ValueRows({ rows, onNote, onValue }: { rows: readonly LabelValueRow[]; /** The row's small note (`(1 left out)`) was tapped. */ onNote?: () => void; /** Rows whose value is a control (`Gym  Main Gym ⌄`), by label. */ onValue?: Readonly<Record<string, { onPress: () => void; accessibilityLabel: string }>> }) {
+  const theme = useTheme();
+  const ax = useAx();
+  return (
+    <View>
+      {rows.map((r) => {
+        const control = onValue?.[r.label];
+        const plain = control === undefined && r.note === undefined;
+        const label = (
+          <AppText variant="callout" color="text.secondary" accessible={false} style={{ ...CARD_TEXT.row, ...(ax ? {} : { width: TODAY_SPACING.labelColumn }) }}>
+            {r.label}
+          </AppText>
+        );
+        const value = (
+          <AppText variant="body" numeric accessible={false} style={{ ...CARD_TEXT.row, flexShrink: 1, fontWeight: '600' }}>
+            {control !== undefined ? `${r.value} ⌄` : r.value}
+          </AppText>
+        );
+        const rowStyle = { flexDirection: ax ? ('column' as const) : ('row' as const), alignItems: ax ? ('flex-start' as const) : ('center' as const), minHeight: 28, gap: ax ? 0 : theme.space['2'] };
+        if (control !== undefined) {
+          return (
+            <Pressable key={r.label} accessibilityRole="button" accessibilityLabel={control.accessibilityLabel} onPress={control.onPress} style={({ pressed }) => ({ ...rowStyle, opacity: pressed ? 0.7 : 1 })}>
+              {label}
+              {value}
+            </Pressable>
+          );
+        }
+        return (
+          <View key={r.label} accessible={plain} accessibilityLabel={`${r.label}, ${r.value}`} style={rowStyle}>
+            {label}
+            <View accessible={!plain} accessibilityLabel={`${r.label}, ${r.value}`} style={{ flexShrink: 1 }}>
+              {value}
+            </View>
+            {r.note !== undefined ? (
+              <Pressable accessibilityRole="button" accessibilityLabel={`${r.note.replace(/[()]/g, '')}. Shows what changed to fit`} hitSlop={{ top: 10, bottom: 10, left: 6, right: 10 }} onPress={onNote} style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
+                <AppText variant="callout" color="text.secondary" numeric style={CARD_TEXT.small}>
+                  {r.note}
+                </AppText>
+              </Pressable>
+            ) : null}
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
 /**
  * (Ben, 7 Dec; plan-home-actions §B.3 "four corners") Under the day name: main lift top-left (17 pt, wraps to 2 lines),
  * `~55 min` top-right (never wraps), `5 exercises` bottom-left (with its `(1 left out)` note), the gym picker bottom-right
