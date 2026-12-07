@@ -9,7 +9,7 @@ Applies to: Progress > Lifts (Block list), Overall chart, Progress > Training, B
 **Problem.** The STALLED pill takes variable width, so that row's bars shift left. Pull-up shows "0 kg".
 
 **Change.** Fixed grid on every row: name (flexible, one line, truncates with an ellipsis) | block bars 72 pt | top set 56 pt, right-aligned | change 52 pt, right-aligned | status 24 pt. Rows are at least 48 pt tall. A column header row (Lift, Block, Top set, Change) shows once.
-- Stalled becomes a 12 pt amber dot in the 24 pt status column, with VoiceOver label "Stalled". A one-line legend ("Stalled" with the dot) sits under the list, shown only if a row has it. Colour plus legend text meets the status rule. The row detail shows the word "Stalled".
+- (Ben, 7 Dec) No stalled marker or legend on the list rows. A stalled lift is shown only in the lift detail and the block review. The status column stays so every row keeps the same geometry; the change reads "0%" in secondary text.
 - Bars: earlier sessions in `control` grey, latest in green (done), so the eye finds "now" at the same x on every row.
 - Change for a stalled lift reads "0%" in secondary text, not green.
 - Load display for bodyweight: `BW` when no added load; `BW +10` with added load (the weighted variant); `BW -20` for assisted. Never "0 kg". Percent change for bodyweight lifts uses reps (or added load if any).
@@ -68,7 +68,7 @@ Existing view functions only, plus these fields if missing: per-lift per-session
 
 ## Open questions (max 3)
 
-1. Is a dot alone enough for Stalled, or should the status column be a short fixed tag like "ST"? Recommendation: dot plus legend.
+1. Is a dot alone enough for Stalled, or should the status column be a short fixed tag like "ST"? Resolved by Ben, 7 Dec: no marker on the list.
 2. For the Training line, if the plan has 6 days but Profile says 5, should Profile be shown anywhere? Recommendation: no, the plan wins while it runs.
 3. "Time per session" trend: is down good (efficient) or bad? Recommendation: neutral amber arrow either way, no judgement.
 
@@ -170,6 +170,64 @@ With no plan there are no missed or future-planned marks.
 1. Should imported runs, rides and swims count toward the week column? Recommendation: no, strength plan only, until a plan includes endurance days.
 2. Show future planned days as plain outlines, or with the planned type icon in grey? Recommendation: plain outline; the icon appears once done.
 3. Is "Missed" the right tone for a skipped planned day? Recommendation: keep the mark subtle and wording neutral ("Missed: Pull"); no red.
+
+## 9. Activity feed (Ben, 7 Dec: "an activity feed you can scroll through")
+
+Prototype: section 11 of the HTML file, frames A to C. Not rendered or screenshot-checked: no shell this session, so no Playwright. Check by eye at 400 px. Pattern borrowed: a dated, scrolling stream of compact cards. No social parts (no likes, comments, follows, sharing).
+
+**Where it lives (decision).** The List side of `All workouts` (`HistoryScreen.tsx`) becomes the feed. It already is a newest-first list grouped by week with an `All | Workouts | Activities` filter (`FEED_FILTERS`, `groupFeedByWeek`), so the feed extends it instead of adding a screen. Segment stays `List | Month`; rename "List" to "Feed". Rejected: expanding Today's Recent (Today must stay one-tap to resume, and a long scroll there pushes the primary action away); a new tab (navigation is full, and this is read-only history).
+**Feed vs Month.** They answer different questions. Month: "which days did I train, did I hit the week?" (pattern, spatial, needs no reading). Feed: "what happened, in order, and what changed?" (events, includes things with no day-cell: records, reviews, plan changes). Month taps lead to the day sheet; the feed is where the sheet's links are listed with context. They share data and one header; the feed does not repeat the week-met column.
+
+**Purpose.** What happened lately? Primary action: tap a card to open it.
+
+**Layout.** Title "All workouts"; segment `Feed | Month` (44 pt); filter chips row (All, Workouts, Records, Reviews, Plan; 44 pt tall, horizontal, wraps to scroll at large type); then week headers ("This week", "Last week", "30 Nov", sticky, 16 pt semibold secondary) with day sub-labels ("Sat 5 Dec", 16 pt) over cards. Cards: 12 pt radius, surface fill, min 64 pt, 16 pt text minimum, one line of title, one line of detail, chevron when tappable. The existing select/delete mode and "Recently deleted" footer stay as built.
+
+**Card types (all from stored data).**
+| Type | Icon | Title | Detail line | Tap opens |
+|---|---|---|---|---|
+| Workout | day-type icon (section 8) | Name ("Push") | "52 min, 18 sets, Bench 80 kg x 6" (actual; top lift = heaviest done working set) | Workout summary |
+| Imported activity | endurance icon | "Run" | "5.2 km, 31 min" plus "Imported" caption | Activity detail |
+| Record | `trophy` | "Bench press" | "80 kg x 6, best so far" or "Est. 1RM 96 kg (estimate)" | That lift's Progress |
+| Weekly review | `chart.bar` plus 44 pt body-map thumbnail (section 6, no chips) | "Week review" | "4 of 6 sessions, 2 muscles below range" | Weekly review |
+| Block review | same | "Block 2 review" | "6 weeks, 22 sessions" | Block review |
+| Plan change | `arrow.triangle.2.circlepath` | "Plan updated" | "Bench +2.5 kg, next session" and state word "Applied" or "Undone" | Changes detail (existing `ChangesScreen`) with Undo if still allowed |
+| Deload, block start or end | `flag` | "Deload week" / "Block 3 started" / "Block 2 ended" | Date range | Block review or Plan |
+Colour: record uses accent outline, not a new hue; status is always a word ("Applied", "Undone", "Imported", "Estimate"). Thumbnails are optional: if the review has no done sets the card shows no thumbnail.
+
+**Records, rules.** Real only: computed from stored done working sets (heaviest weight at or above a rep count, or best est. 1RM) and shown only when it beats all earlier stored history for that lift in the same unit and load convention. A lift's first logged session is not a record. Imported FitNotes history counts as stored history. Estimated 1RM is always "Est." with "(estimate)" in the VoiceOver label; no score, level, streak or badge art. Several records in one workout collapse into one card "3 records" that expands in place (rows 48 pt).
+
+**States.**
+| State | Result |
+|---|---|
+| Empty (no history) | Centered "Nothing yet" and button "Start a workout" (44 pt). Filter chips hidden |
+| Empty filter | "No records yet" / "No reviews yet" / "No plan changes yet" / "No workouts yet", chips stay |
+| Loading | 4 grey card skeletons, no spinner text |
+| Paging | Feed loads a week at a time (`historyFeedFrom`); at the end "Show more" row (existing) rather than endless auto-scroll, so the end is findable and reading position is stable |
+| Error | "Can't load. Retry." |
+| Offline, AI unavailable | No change; all data local. Coach-sourced plan changes show their stored reason |
+| Unreadable row | Existing `unreadableLine` behaviour |
+Transitions: switching a chip keeps scroll at top; returning from a detail restores scroll position; a new workout saved appears at top.
+
+**Interactions.** Tap card opens its target. Pull to refresh not needed (local). Chip tap filters; one chip at a time. Select mode (existing) applies to workout and activity cards only; other cards are not deletable here. Plan-change Undo is not offered on the card itself, only in its detail, so a scroll cannot undo a change by accident. Swipe on cards: none new. Voice: "show my records" is a coach navigation action, no feed-specific voice. VoiceOver: each card one element, "Saturday 5 December, Push, 52 minutes, 18 sets"; week headers are headings; chips are a tab-like group with selected state. Dynamic Type: card detail wraps to 2 lines, thumbnails stay 44 pt.
+
+**Copy.** Segment "Feed", "Month". Chips "All", "Workouts", "Records", "Reviews", "Plan". Existing chip "Activities" is folded into Workouts (imported runs show an endurance icon and "Imported"). Headers as above. Words: "Applied", "Undone", "Imported", "Est. 1RM", "Show more". Targets never appear on feed cards except inside a plan-change line, where the word "next session" marks it as a target; everything else is an actual result.
+
+**Data needed.** Extend `FeedItem` (`packages/domain/src/history-feed.ts`) from workout and activity to: `record`, `review` (weekly, block), `plan_change`, `block_event`, all with local date and ids; `filterFeed` gets the new filters. Sources: `historyView`/`historyFeedFrom` (existing), a records derivation over stored sets (pure domain, tested), stored weekly and block reviews, the changes log behind `ChangesScreen`, block and deload records from the plan. The build may lack: a stored or derivable PR record list (compute on read, or store at save to avoid recompute per page); stored weekly and block review snapshots dated by week (reviews may be computed on demand, with no history to list); plan-change entries with applied and undone timestamps; block start, end and deload events as dated records; a day type per session (section 8).
+
+**Acceptance checks.**
+1. Order is newest first by local date, grouped under week headers, then days.
+2. Every card shows only stored or derived facts; a record exists only if it beats all earlier stored history; a first session produces none.
+3. Est. 1RM is labelled "Est." and as an estimate to VoiceOver.
+4. Chips filter correctly and an empty filter shows its own line.
+5. Each card opens the named target; plan-change Undo exists in the detail, not in the feed.
+6. Applied and Undone are words, not only colour; no likes, comments, scores or badge art.
+7. All text 16 pt or more, cards 64 pt or more, chips 44 pt, fits 400 px without horizontal scroll (chip row aside).
+8. Works offline; empty state shows "Start a workout".
+
+**Open questions (max 3).**
+1. Fold "Activities" into "Workouts", dropping the existing chip? Recommendation: yes, to hold five chips; the icon tells them apart.
+2. Show weekly review cards for the current, unfinished week? Recommendation: no, only on week end, so early-week "below" never appears in the feed.
+3. Count a record only for working sets, never warm-ups or imported estimates? Recommendation: yes.
 
 ## 6. Body-map muscle review (weekly review and Block review)
 

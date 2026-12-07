@@ -90,11 +90,10 @@ svg .tx{font-variant-numeric:tabular-nums}
   <div class="card">
    <div class="hdr"><span>Lift</span><span>Block</span><span class="r">Top set</span><span class="r">Change</span><span></span></div>
    <div class="row"><span class="name">Bench Press</span><span class="bars"><i class="f" style="height:12px"></i><i class="f" style="height:16px"></i><i class="f" style="height:20px"></i><i style="height:24px"></i></span><span class="num r">82.5 kg</span><span class="done num r">+4%</span><span></span></div>
-   <div class="row"><span class="name">Back Squat</span><span class="bars"><i class="f" style="height:20px"></i><i class="f" style="height:20px"></i><i class="f" style="height:20px"></i><i style="height:20px"></i></span><span class="num r">120 kg</span><span class="t2 num r">0%</span><span class="dot" role="img" aria-label="Stalled"></span></div>
+   <div class="row"><span class="name">Back Squat</span><span class="bars"><i class="f" style="height:20px"></i><i class="f" style="height:20px"></i><i class="f" style="height:20px"></i><i style="height:20px"></i></span><span class="num r">120 kg</span><span class="t2 num r">0%</span><span class="dot" style="visibility:hidden"></span></div>
    <div class="row"><span class="name">Pull-up</span><span class="bars"><i class="f" style="height:14px"></i><i class="f" style="height:18px"></i><i class="f" style="height:22px"></i><i style="height:24px"></i></span><span class="num r">BW</span><span class="done num r">+9%</span><span></span></div>
    <div class="row"><span class="name">Weighted Pull-up</span><span class="bars"><i class="f" style="height:8px"></i><i class="f" style="height:12px"></i><i class="f" style="height:16px"></i><i style="height:22px"></i></span><span class="num r">BW +10</span><span class="done num r">+11%</span><span></span></div>
   </div>
-  <div class="leg"><span class="dot" style="display:inline-block"></span> Stalled</div>
  </div>
 </div>
 
@@ -485,6 +484,56 @@ svg .tx{font-variant-numeric:tabular-nums}
    <div class="row" style="grid-template-columns:44px 1fr"><span class="ic">B</span><span>Custom name: first letter, 17 pt bold, same circle</span></div>
   </div>
   <div class="t3">Empty month: grid with plain dates and "No workouts" under it; week column shows "0/6" in secondary. Loading: grid with outline circles, no week numbers. Error: "Can't load. Retry." No plan and no aim: week column shows the count alone ("4").</div>
+ </div>
+</div>
+<style>
+.chips{display:flex;gap:8px;overflow-x:auto;margin:8px 0}
+.chip{min-height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--divider);display:inline-flex;align-items:center;color:var(--t2);white-space:nowrap}
+.chip.on{background:var(--raised);color:var(--t1);border-color:var(--accent);font-weight:600}
+.seg{display:flex;background:var(--surface);border-radius:10px;min-height:44px;padding:2px;margin-bottom:4px}
+.seg span{flex:1;display:flex;align-items:center;justify-content:center;border-radius:8px;color:var(--t2)}.seg .on{background:var(--raised);color:var(--t1);font-weight:600}
+.wh{color:var(--t2);font-weight:600;margin:10px 0 2px}.dl{color:var(--t3);margin:6px 0 4px}
+.fc{display:grid;grid-template-columns:36px 1fr auto;gap:10px;align-items:center;min-height:64px;background:var(--surface);border-radius:12px;padding:8px 12px;margin-bottom:6px}
+.fc b{display:block;font-size:17px}.fc .dt{color:var(--t2);font-variant-numeric:tabular-nums}
+.fc.rec{border:1px solid var(--accent)}
+.wd{display:inline-block;width:36px;height:36px;border-radius:8px;background:var(--raised);border:1px solid var(--divider)}
+.st{color:var(--t2);font-weight:600}
+</style>
+<h2>11. Activity feed (All workouts > Feed). Icons are stand-ins; example data</h2>
+<div class="pair">
+ <div class="frame"><p class="tag after">A. Feed, All</p><span class="ex">Example</span>
+  <b style="font-size:20px">All workouts</b>
+  <div class="seg"><span class="on">Feed</span><span>Month</span></div>
+  <div class="chips"><span class="chip on">All</span><span class="chip">Workouts</span><span class="chip">Records</span><span class="chip">Reviews</span><span class="chip">Plan</span></div>
+  <div class="wh">This week</div><div class="dl">Sat 5 Dec</div>
+  <div class="fc"><span class="ic">&#8593;</span><div><b>Push</b><span class="dt">52 min, 18 sets, Bench 80 kg x 6</span></div><span>&#8250;</span></div>
+  <div class="fc rec"><span class="ic">&#9733;</span><div><b>Bench press</b><span class="dt">80 kg x 6, best so far</span></div><span>&#8250;</span></div>
+  <div class="fc"><span class="ic">R</span><div><b>Run</b><span class="dt">5.2 km, 31 min</span> <span class="st">Imported</span></div><span>&#8250;</span></div>
+  <div class="dl">Fri 4 Dec</div>
+  <div class="fc"><span class="ic">&#8635;</span><div><b>Plan updated</b><span class="dt">Bench +2.5 kg, next session</span> <span class="st">Applied</span></div><span>&#8250;</span></div>
+  <div class="wh">Last week</div><div class="dl">Sun 29 Nov</div>
+  <div class="fc"><span class="wd"></span><div><b>Week review</b><span class="dt">4 of 6 sessions, 2 muscles below</span></div><span>&#8250;</span></div>
+  <div class="fc"><span class="ic">&#9873;</span><div><b>Deload week</b><span class="dt">23 to 29 Nov</span></div><span>&#8250;</span></div>
+  <div class="t3" style="margin-top:6px">Week headers sticky. Last row "Show more". Record = accent outline plus word; the thumbnail is the body map (section 6) at 36 pt here, 44 pt in build.</div>
+ </div>
+ <div class="frame"><p class="tag after">B. Records filter, estimate labelled</p><span class="ex">Example</span>
+  <b style="font-size:20px">All workouts</b>
+  <div class="seg"><span class="on">Feed</span><span>Month</span></div>
+  <div class="chips"><span class="chip">All</span><span class="chip">Workouts</span><span class="chip on">Records</span><span class="chip">Reviews</span><span class="chip">Plan</span></div>
+  <div class="wh">This week</div>
+  <div class="fc rec"><span class="ic">&#9733;</span><div><b>Bench press</b><span class="dt">80 kg x 6, best so far</span></div><span>&#8250;</span></div>
+  <div class="fc rec"><span class="ic">&#9733;</span><div><b>Squat</b><span class="dt">Est. 1RM 140 kg (estimate)</span></div><span>&#8250;</span></div>
+  <div class="wh">30 Nov</div>
+  <div class="fc rec"><span class="ic">&#9733;</span><div><b>3 records</b><span class="dt">Row, Press, Curl</span></div><span>&#8964;</span></div>
+  <div class="t3" style="margin-top:6px">A lift's first session is never a record. Several in one workout collapse; tap expands rows in place.</div>
+ </div>
+ <div class="frame"><p class="tag after">C. Empty and empty filter</p><span class="ex">Example</span>
+  <div class="seg"><span class="on">Feed</span><span>Month</span></div>
+  <div style="text-align:center;padding:48px 0"><b style="font-size:20px">Nothing yet</b><div style="margin-top:16px"><span class="chip on" style="padding:0 24px">Start a workout</span></div></div>
+  <hr style="border:0;border-top:1px solid var(--divider)">
+  <div class="chips"><span class="chip">All</span><span class="chip">Workouts</span><span class="chip">Records</span><span class="chip on">Reviews</span><span class="chip">Plan</span></div>
+  <div class="t2" style="text-align:center;padding:24px 0">No reviews yet</div>
+  <div class="t3">Loading: 4 grey card skeletons. Error: "Can't load. Retry." Offline: no change.</div>
  </div>
 </div>
 </body></html>
