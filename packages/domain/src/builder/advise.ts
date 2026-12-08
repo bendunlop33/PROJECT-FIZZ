@@ -22,6 +22,8 @@ export type BuilderAdvice =
   | { kind: 'heavy_pair'; key: string; a: AdviceRef; b: AdviceRef; reason: string; fix: { kind: 'unlink'; slotKey: string; label: string } }
   | { kind: 'abs_heavy'; key: string; a: AdviceRef; b: AdviceRef; reason: string; fix: { kind: 'unlink'; slotKey: string; label: string } }
   | { kind: 'shared_muscle'; key: string; a: AdviceRef; b: AdviceRef; muscle: string; reason: string; fix: { kind: 'unlink'; slotKey: string; label: string } }
+  /** (Ben, 8 Dec) Both exercises are loaded with the lifter's own dumbbells: no realistic way to swap weights mid-round. */
+  | { kind: 'own_dumbbells'; key: string; a: AdviceRef; b: AdviceRef; reason: string; fix: { kind: 'unlink'; slotKey: string; label: string } }
   /** (Ben, 23 Oct) Two near-duplicates in one workout (`nearDuplicate`): advice only, Ben may keep both. */
   | { kind: 'near_duplicate'; key: string; a: AdviceRef; b: AdviceRef; reason: string; fix: { kind: 'remove'; slotKey: string; label: string } };
 
@@ -37,6 +39,7 @@ export const ADVICE_TEXT = {
   heavyPair: 'Two heavy lifts back to back: both get weaker and form slips.',
   absHeavy: 'Ab work between sets tires the bracing that protects your lower back.',
   sharedMuscle: (muscle: string) => `Both work your ${muscle}, so the second one suffers.`,
+  ownDumbbells: "Both need their own dumbbells: no way to swap weights mid-round.",
   moveFirst: (name: string) => `Move ${name} first`,
   unlinkNamed: (name: string) => `Unlink ${name}`,
   unlink: 'Unlink',
@@ -98,6 +101,9 @@ export function adviseBuilder(blocks: readonly AdviceBlock[], info: BuilderInfoL
             out.push({ kind: 'shared_muscle', key, a: A, b: B, muscle, reason: ADVICE_TEXT.sharedMuscle(muscle), fix: { kind: 'unlink', slotKey: q.key, label: ADVICE_TEXT.unlink } });
             break;
           }
+          case 'own_dumbbells':
+            out.push({ kind: 'own_dumbbells', key, a: A, b: B, reason: ADVICE_TEXT.ownDumbbells, fix: { kind: 'unlink', slotKey: q.key, label: ADVICE_TEXT.unlinkNamed(qi.name) } });
+            break;
           case 'main':
           case null:
             break;
