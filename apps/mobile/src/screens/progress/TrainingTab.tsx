@@ -10,13 +10,14 @@ import { haptic } from '../../device/haptics';
 import { consistencyCardView, type ConsistencyCardView } from '../../progress/consistency-view';
 import { FrequencyHeader, FrequencyRow, FrequencySubRows, Segmented, useAx } from '../../progress/components';
 import { unreadableText } from '../../progress/copy';
+import { CompareSheet, TrainingHeadlines, type CompareOption } from '../../progress/TrainingHeadlines';
 import { barLook, markHex, tileLook } from '../../progress/training-view';
 import { RecapCard } from '../../reviews/RecapCard';
 import { useReloadOn } from '../../progress/use-reload-on';
 import type { PeriodChoice, ProgressTraining } from '../../services/progress-service';
 import { useDataChanged, useScreenData, useServices } from '../../shell/context';
 import { useTheme } from '../../theme';
-import { AppText, Card, Group, Icon, Row, StatStrip, StatusLine, TextButton } from '../../ui';
+import { AppText, Card, Group, Icon, Row, StatusLine, TextButton } from '../../ui';
 import { ActivitySheet, type ActivitySaved } from '../activity/ActivitySheet';
 
 /**
@@ -56,6 +57,9 @@ export function TrainingTab({
   // A new period on the bar: read again (the selected busy day belongs to the old one).
   useReloadOn(`${choice.span}:${String(choice.offset)}`, reload);
   const [editing, setEditing] = useState<Activity | null>(null);
+  // (7 Dec redesign) Compare: "Prior period" (the default while it has data) or "None"; no AI, no network.
+  const [compare, setCompare] = useState<CompareOption['key']>('prior');
+  const [compareOpen, setCompareOpen] = useState(false);
 
   if (data.state === 'error') {
     return <StatusLine icon="exclamationmark.triangle" tone="warning" text="Couldn’t open your training data." info={data.message} infoLabel="Error details" action={<TextButton label="Try again" onPress={reload} />} />;
@@ -157,8 +161,22 @@ export function TrainingTab({
             </Group>
           ) : null}
           {view.bars !== null ? <WeekBars bars={view.bars} /> : null}
+          {view.headlines !== null ? (
+            <TrainingHeadlines
+              headlines={compare === 'none' ? { sessions: { ...view.headlines.sessions, change: null }, time: { ...view.headlines.time, change: null } } : view.headlines}
+              compareLabel={view.headlines.sessions.change === null && view.headlines.time.change === null ? null : compare === 'none' ? 'None' : `${t.bar.previousLabel} ›`}
+              onCompare={() => {
+                setCompareOpen(true);
+              }}
+            />
+          ) : null}
+          {(() => {
+            const setsTotal = view.totals.find((it) => it.key === 'sets');
+            return setsTotal !== undefined ? (
+              <AppText variant="callout" color="text.secondary" numeric>{`${setsTotal.value} sets${setsTotal.delta !== null ? `, ${setsTotal.delta}` : ''}`}</AppText>
+            ) : null;
+          })()}
           <View style={{ gap: theme.space['2'] }}>
-            <StatStrip items={view.totals.map((s) => ({ value: s.value, label: s.label.toUpperCase(), ...(s.delta !== null ? { note: s.delta } : {}) }))} accessibilityLabel={view.totalsWords} ax={ax} />
             {home.activity.footnote !== null ? (
               <Pressable
                 accessibilityRole="button"
@@ -192,6 +210,20 @@ export function TrainingTab({
           {t.home.unreadable > 0 ? <StatusLine icon="exclamationmark.triangle" tone="warning" text={unreadableText(t.home.unreadable)} /> : null}
         </>
       )}
+      {view !== null && view.headlines !== null ? (
+        <CompareSheet
+          visible={compareOpen}
+          options={[
+            { key: 'prior', label: 'Prior period', sublabel: t.bar.previousLabel },
+            { key: 'none', label: 'None', sublabel: null },
+          ]}
+          selected={compare}
+          onSelect={setCompare}
+          onClose={() => {
+            setCompareOpen(false);
+          }}
+        />
+      ) : null}
       <ActivitySheet
         visible={editing !== null}
         activity={editing}
@@ -244,7 +276,7 @@ function Mark({ mark, size = 8, showIcon = false }: { mark: TileMark; size?: num
 function Tile({ tile, selected, onPress, showIcon = false }: { tile: DayTile; selected: boolean; onPress: (t: DayTile) => void; showIcon?: boolean }) {
   const theme = useTheme();
   const look = tileLook(tile, selected);
-  const dimmed = tile.inMonth === false;
+  const dimmed = !tile.inMonth;
   const style = {
     flex: 1,
     minHeight: 46,

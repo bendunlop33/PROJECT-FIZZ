@@ -251,9 +251,9 @@ export function buildTrainingHeadlines(input: { counted: readonly CountedSession
   const { window, spanIsWeek, comparable, previousLabel } = input;
   const counts = countSessions(input.counted, window);
   const time = timeInGym(input.counted, window);
-  const buckets: readonly { from: string; to: string }[] = counts.weeks ?? counts.months ?? [];
+  const buckets: readonly { from: string; to: string; count: number }[] = counts.weeks ?? counts.months ?? [];
   const minutes = minutesByBucket(input.counted, buckets);
-  const sessionsSeries: TrainingSeriesPoint[] = buckets.map((b, i) => ({ date: b.from, value: buckets === counts.weeks ? (counts.weeks?.[i]?.count ?? 0) : (counts.months?.[i]?.count ?? 0) }));
+  const sessionsSeries: TrainingSeriesPoint[] = buckets.map((b) => ({ date: b.from, value: b.count }));
   const timeSeries: TrainingSeriesPoint[] = buckets.map((b, i) => ({ date: b.from, value: Math.round((minutes[i] ?? 0) / 60_000) }));
 
   const weeksSpan = Math.max(1 / 7, window.days / 7);
