@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { BlockScreen, BlocksScreen, LiftBlockScreen } from '../../src/screens/progress/BlockScreens';
+import { BlockReviewScreen } from '../../src/screens/library/BlockReviewScreen';
 import { ProgressScreen } from '../../src/screens/progress/ProgressScreen';
 import { LibraryScreen } from '../../src/screens/library/LibraryScreen';
 import { benWithBlocks, type BlockBen } from '../block-seed';
@@ -115,15 +116,44 @@ describe('block progress screens', () => {
 
   it('Blocks: every block with Now on the current, Earlier blocks’ sessions, and the comparison table', async () => {
     ben = await benWithBlocks();
+    const key = (await ben.s.blockProgress.blocks())?.rows[1]?.key ?? '';
     const r = await renderScreen(ben.h, ben.launched, BlocksScreen, { name: 'ProgressBlocks' }, (t) => t.includes('Block 1 · Strength'));
     const text = r.text();
     for (const w of ['Block 3 · Muscle', 'Now', 'Block 2 · Muscle', '4 of 12 sessions', 'Block 1 · Strength', 'by block', 'Block', 'Start', 'End', 'Change']) expect(text).toContain(w);
     const row = r.all((n) => typeof n.props.onPress === 'function' && typeof n.props.accessibilityLabel === 'string' && n.props.accessibilityLabel.startsWith('Block 2 · Muscle'))[0];
     if (row === undefined) throw new Error('no Block 2 row');
+    // (8 Dec) A past block's row opens its own review directly: the way back to a skipped change once it's finished.
     (row.props.onPress as () => void)();
-    expect(JSON.stringify(r.nav)).toContain('ProgressBlock');
+    expect(JSON.stringify(r.nav)).toContain('BlockReview');
+    expect(JSON.stringify(r.nav)).toContain(key);
     // The comparison shows best sets, or Est. 1RM labelled est. when rep ranges differ.
     expect(text).toMatch(/×\d+ kg|est\./);
+    expectHealthy(r);
+    await r.unmount();
+  });
+
+  it('(8 Dec) a Skipped next-block proposal stays visible and undoable after leaving the review and reopening it from All blocks', async () => {
+    ben = await benWithBlocks();
+    const key = (await ben.s.blockProgress.blocks())?.rows[1]?.key ?? '';
+    // Ben skips the finished block's next-block proposal, then starts the next block by some other route (the
+    // builder directly), so this block is no longer `waiting` when he comes back to it.
+    const skipped = await ben.s.blockReview.skipNext({ blockKey: key }, 'op-skip-8dec');
+    expect(skipped.ok && skipped.recap.next?.status).toBe('skipped');
+
+    // Away: the Blocks list, reached from Progress › All blocks.
+    const list = await renderScreen(ben.h, ben.launched, BlocksScreen, { name: 'ProgressBlocks' }, (t) => t.includes('Block 2 · Muscle'));
+    const row = list.all((n) => typeof n.props.onPress === 'function' && typeof n.props.accessibilityLabel === 'string' && n.props.accessibilityLabel.startsWith('Block 2 · Muscle'))[0];
+    if (row === undefined) throw new Error('no Block 2 row');
+    (row.props.onPress as () => void)();
+    const open = list.nav.find((c) => JSON.stringify(c).includes('BlockReview'));
+    expect(open).toBeDefined();
+    await list.unmount();
+
+    // Back: the block's own review, opened the same way the row would (`openBlockReview({ blockKey })`).
+    const r = await renderScreen(ben.h, ben.launched, BlockReviewScreen, { name: 'BlockReview', params: { blockKey: key } }, (t) => t.includes('Block 2 review'));
+    expect(r.text()).toContain('Skipped');
+    await r.press('Undo');
+    await r.waitFor((t) => !t.includes('Skipped'), 'reopened after Undo');
     expectHealthy(r);
     await r.unmount();
   });
