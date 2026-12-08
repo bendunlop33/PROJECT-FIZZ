@@ -20,7 +20,7 @@ export const INSIGHT_COPY = {
   high: 'high',
 } as const;
 
-export type FindingKind = 'deload' | 'lift_stalled' | 'muscle_low' | 'muscle_high' | 'record' | 'best_gain' | 'attendance';
+export type FindingKind = 'deload' | 'lift_stalled' | 'session_frequency' | 'muscle_low' | 'muscle_high' | 'record' | 'best_gain' | 'attendance';
 export type FindingTone = 'stalled' | 'low' | 'up' | 'record' | 'over';
 
 export interface InsightLift {
@@ -115,7 +115,10 @@ export interface Finding {
 }
 
 /** Findings the reviews show now. */
-export const SHIPPED_FINDINGS: ReadonlySet<FindingKind> = new Set<FindingKind>(['lift_stalled', 'muscle_low', 'record']);
+export const SHIPPED_FINDINGS: ReadonlySet<FindingKind> = new Set<FindingKind>(['lift_stalled', 'session_frequency', 'muscle_low', 'record']);
+
+/** Below four fifths of the block's planned sessions: a real count against the plan, not a proxy. */
+export const SESSION_FREQUENCY_RULES = { attendedFraction: 0.8 } as const;
 
 const WEEKDAY = ['Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays', 'Sundays'] as const;
 const names = (xs: readonly string[]): string => (xs.length <= 2 ? xs.join(', ') : `${xs.slice(0, 2).join(', ')} +${String(xs.length - 2)}`);
@@ -188,6 +191,21 @@ export function reviewFindings(input: InsightInput): Finding[] {
     all.push({ kind: 'lift_stalled', rank: 2, tone: 'stalled', name: l.name, fact, accessibilityLabel: `${l.name} ${fact.toLowerCase()}. Show evidence.`, liftIds: [l.id], groups: [], magnitude: l.stalledFor ?? 0, change: null, why: 'No new best for three trained weeks and three sessions.' });
   }
 
+  // 2.5. Session frequency (block only; real counts against the plan, not a proxy): fewer than four in five sessions
+  // done. Below the stall findings (a lift's own trend outranks attendance), above the muscle findings (showing up is
+  // more fundamental than any one muscle's volume).
+  if (input.mode === 'block' && input.sessions.planned !== null && input.sessions.planned > 0) {
+    const { done, planned } = input.sessions;
+    if (done < SESSION_FREQUENCY_RULES.attendedFraction * planned) {
+      const missed = planned - done;
+      all.push({
+        kind: 'session_frequency', rank: 2.5, tone: 'stalled', name: 'Sessions', fact: `${String(done)} of ${String(planned)}`,
+        accessibilityLabel: `${String(done)} of ${String(planned)} planned sessions done. Show evidence.`, liftIds: [], groups: [], magnitude: missed,
+        change: null, why: `Fewer than ${String(Math.round(SESSION_FREQUENCY_RULES.attendedFraction * 5))} in 5 planned sessions done across the block.`,
+      });
+    }
+  }
+
   // 3. Muscle low, 4. Muscle high.
   const low = input.muscles.filter((m) => muscleIsLow(m, input.mode, input.inProgress));
   if (low.length > 0) {
@@ -244,8 +262,8 @@ export function reviewFindings(input: InsightInput): Finding[] {
     }
   }
 
-  // (Ben, 7 Dec) Only the stalled, low-muscle and record findings ship at first; the other rules stay written and tested
-  // behind this list until Ben turns them on.
+  // (Ben, 7 Dec, 8 Dec) Only the stalled, session-frequency, low-muscle and record findings ship at first; the other
+  // rules stay written and tested behind this list until Ben turns them on.
   return all
     .filter((f) => SHIPPED_FINDINGS.has(f.kind))
     .sort((a, b) => a.rank - b.rank || b.magnitude - a.magnitude)

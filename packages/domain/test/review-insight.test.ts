@@ -31,6 +31,25 @@ describe('review findings (7 Dec)', () => {
     expect(reviewFindings(input({ missed: [4, 4, 4], plannedByWeekday: [0, 0, 0, 0, 4, 0, 0] }))).toEqual([]);
     expect(reviewFindings(input({ lifts: [lift({ id: 'bp', name: 'Bench Press', record: '85 × 6' })] }))[0]?.kind).toBe('record');
   });
+  it('(8 Dec) session frequency: below 4 in 5 planned sessions, block only, ranked between a stall and muscle findings', () => {
+    const f = reviewFindings(input({ sessions: { done: 16, planned: 24 } }));
+    expect(f.map((x) => x.kind)).toEqual(['session_frequency']);
+    expect(f[0]).toMatchObject({ name: 'Sessions', fact: '16 of 24', magnitude: 8 });
+    // Attended enough (above the four-fifths line): no finding.
+    expect(reviewFindings(input({ sessions: { done: 20, planned: 24 } }))).toEqual([]);
+    // No planned count to compare against: never invented.
+    expect(reviewFindings(input({ sessions: { done: 3, planned: null } }))).toEqual([]);
+    // Weekly review: not shown (its own verdict already says `X of Y sessions`).
+    expect(reviewFindings(input({ mode: 'week', sessions: { done: 1, planned: 4 } }))).toEqual([]);
+    // Ranked below a stall, above a low muscle.
+    const both = reviewFindings(input({
+      sessions: { done: 10, planned: 24 },
+      lifts: [lift({ id: 'sq', name: 'Back Squat', stalled: true, stalledFor: 3 })],
+      muscles: [muscle('Biceps', [4, 5, 5, 4, 5, 9])],
+    }));
+    expect(both.map((x) => x.kind)).toEqual(['lift_stalled', 'session_frequency', 'muscle_low']);
+  });
+
   it('weekly muscle-low needs 2 weeks running and waits for week end', () => {
     const m = muscle('Biceps', [4, 5]);
     expect(reviewFindings(input({ mode: 'week', muscles: [m], inProgress: true }))).toEqual([]);
