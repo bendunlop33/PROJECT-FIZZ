@@ -56,6 +56,9 @@ const DESCRIPTIONS: Readonly<Record<BuilderCoachToolName, string>> = {
   mix_pick: 'Pick one exercise from `shortlist` to swap in today, with a one-line reason.',
   pre_session_nudge: 'Decide whether today’s signals deserve one line on the session card. speak=false to stay silent. If you speak, one plain line; the app shows the code offer with it as Apply.',
   weekly_review: 'Review Ben’s week from the facts given: a verdict of a few words, up to 3 short lines, and up to 2 plan tweaks (an exercise’s working sets on one of the plan’s days, by routineId and exerciseId), each with a one-line reason. Ben applies or skips each tweak.',
+  // (ai-plan-builder-7dec §6a) Built and sent by `buildPlanDraftRequest` in `plan-draft.ts`, not through `request()`
+  // here; kept in this record only so `BuilderCoachToolName` stays total.
+  plan_draft: 'Draft a new training plan by choosing answers to the existing plan questions (split, days, session length, main lifts, pairing, likes/never); see `plan-draft.ts`.',
 };
 
 export function builderToolDefinition(name: BuilderCoachToolName): FunctionToolDefinition {

@@ -33,6 +33,15 @@ export const PB_COPY = {
   plan: 'Your plan',
   /** (Ben, 23 Oct) A built plan left unapplied: offered on the first page, never the landing page. */
   continueDraft: 'Continue last draft ›',
+  /** (ai-plan-builder-7dec §1, §2) "Let the coach draft this": the row, the sheet and its states. */
+  coachDraft: 'Let the coach draft this ›',
+  coachDraftTitle: 'Coach draft',
+  coachDraftButton: 'Draft plan',
+  coachDraftContinue: 'Continue with questions',
+  coachDraftFailed: "Couldn't reach the coach",
+  coachDraftNeedsCheck: 'Uses recent/estimated numbers for lifts not yet checked.',
+  coachDraftNoReasons: 'Nothing to show.',
+  retry: 'Retry',
   prefs: 'Any preferences',
   length: 'Plan length',
   effort: 'Effort',

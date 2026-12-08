@@ -6,6 +6,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { toMs, fmt, PB_EDIT_COPY, pbDaysReady, pbSetExercisePreference, pbToggleDay, pbTapSport, pbTogglePriority, pbToggleSportDay, pbWarmUpText, pbWithSessions,  PB_EXTRA_LIFTS, PB_PREF_DAYS, type PbEditScope, type PbExercise, type PlanKit } from '@fizz/domain';
 import type { PlanBuilderAnswers, PlanPrefAnswer, PlanTarget } from '@fizz/schemas';
 
+import { BUILDER_STATUS_WORD, type BuilderCoachReach } from '@fizz/coach';
+import type { PlanDraftFact } from '@fizz/domain';
 import { newUuid } from '../../device/runtime';
 import { formatShortDate } from '../../format/dates';
 import { CHANGE_PLAN_COPY } from '../../library/change-plan-view';
@@ -62,6 +64,8 @@ type Sheet =
   | { kind: 'likes' }
   | { kind: 'never' }
   | { kind: 'exercise'; day: number; key: string }
+  | { kind: 'coachDraft' }
+  | { kind: 'coachDraftWhy'; reasons: readonly { section: 'split' | 'mainLifts' | 'setScheme'; line: string }[] }
   | null;
 type Draft = PlanBuilderSession['draft'];
 
@@ -93,6 +97,13 @@ export function PlanSetupScreen() {
   const [draft, setDraft] = useState<Draft>(null);
   // (Ben, 23 Oct) A built plan left unapplied: a quiet `Continue last draft ›` on the first page.
   const [lastDraft, setLastDraft] = useState<PlanBuilderSession['lastDraft']>(null);
+  // (ai-plan-builder-7dec §1, §2) "Let the coach draft this": the row's status word, the sheet's phase, and the
+  // headline/Why? shown on Your plan once drafted (null: a hand-built or edited plan, nothing to show).
+  const [coachReach, setCoachReach] = useState<BuilderCoachReach | null>(null);
+  const [draftPhase, setDraftPhase] = useState<'idle' | 'busy' | 'failed'>('idle');
+  const [draftWords, setDraftWords] = useState('');
+  const [draftInfo, setDraftInfo] = useState<{ headline: string; reasons: readonly { section: 'split' | 'mainLifts' | 'setScheme'; line: string }[] } | null>(null);
+  const draftOp = useRef(newUuid());
   const [openDay, setOpenDay] = useState(-1);
   const [sheet, setSheet] = useState<Sheet>(null);
   const [toast, setToast] = useState<{ text: string; undo?: () => void } | null>(null);
@@ -130,6 +141,7 @@ export function PlanSetupScreen() {
       });
   };
   useEffect(() => { load(); }, []);
+  useEffect(() => { void services.planDraftCoach.status().then(setCoachReach); }, []);
   // (Ben, 26 Oct; app review findings 17, 20) While loading: the frame and Close at once, a light skeleton after a beat.
   const [placeholder, setPlaceholder] = useState(false);
   useEffect(() => {
@@ -263,6 +275,33 @@ export function PlanSetupScreen() {
   };
   const continueRow = lastDraft !== null && draft === null && fromPlan === null && page === flow[0] ? <TextButton label={C.continueDraft} tone="secondary" onPress={continueLast} /> : null;
 
+  /**
+   * "Let the coach draft this ›" (spec §1, §2): a row, always present, never blocking manual Set up (rule 1). Edit
+   * plan (`editPlanId`) and `fromPlan` sub-pages don't get it (spec §1, "does not get this row").
+   */
+  const draftRowLabel = coachReach === null || coachReach === 'ok' ? C.coachDraft : `${C.coachDraft.replace(' ›', '')} · ${BUILDER_STATUS_WORD[coachReach]}`;
+  const draftRow = editPlanId === undefined && fromPlan === null && page === flow[0] ? <TextButton label={draftRowLabel} tone="secondary" onPress={() => { setDraftPhase('idle'); setSheet({ kind: 'coachDraft' }); }} /> : null;
+
+  /** `Draft plan`: one request, checked and sanitised; lands on Your plan exactly like a hand-built one (spec §4.5). */
+  async function runCoachDraft(): Promise<void> {
+    if (s === null || answers === null) return;
+    setDraftPhase('busy');
+    const r = await services.planDraftCoach.draft({ session: s, answers, words: draftWords, opId: draftOp.current });
+    if (r.kind === 'failed') {
+      setDraftPhase('failed');
+      setCoachReach(r.status === 'failed' ? coachReach : r.status);
+      return;
+    }
+    draftOp.current = newUuid();
+    setDraftPhase('idle');
+    setDraftWords('');
+    setDraftInfo({ headline: r.headline, reasons: r.reasons });
+    setAnswers(r.answers);
+    setSheet(null);
+    setOpenDay(-1);
+    setPage('plan');
+  }
+
   const openFromPlan = (p: Page): void => {
     setFromPlan(answers);
     setPage(p);
@@ -344,6 +383,7 @@ export function PlanSetupScreen() {
       <>
         {title(C.goals)}
         {continueRow}
+        {draftRow}
         <Question label={C.length}>
           <Boxes items={PB_WEEKS.map((w) => ({ key: String(w), label: `${String(w)} weeks`, rec: w === 6, selected: answers.weeks === w }))} onPick={(k) => { set({ ...answers, weeks: Number(k) as PlanBuilderAnswers['weeks'] }); }} />
         </Question>
@@ -415,6 +455,7 @@ export function PlanSetupScreen() {
       <>
         {title(C.check)}
         {continueRow}
+        {draftRow}
         <Card>
           <FitTable cells={[checkHeader(headUnit), ...rows.map((r) => [r.name, r.six, r.oneRm])]}>
             {(widths) => (
@@ -592,6 +633,12 @@ export function PlanSetupScreen() {
     body = (
       <>
         {title(fromChange ? CHANGE_PLAN_COPY.changes : C.plan)}
+        {draftInfo !== null ? (
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: theme.space['2'] }}>
+            <AppText variant="callout" color="text.secondary" style={{ flex: 1 }}>{draftInfo.headline}</AppText>
+            <TextButton label={C.why} onPress={() => { setSheet({ kind: 'coachDraftWhy', reasons: draftInfo.reasons }); }} />
+          </View>
+        ) : null}
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
           <AppText variant="callout" color="text.secondary">{`${String(answers.weeks)} weeks · ${PB_EFFORTS.find((e) => e.key === answers.effort)?.label ?? ''}`}</AppText>
           <AppText variant="callout" color="text.secondary">{`${String(answers.minutes)} min`}</AppText>
@@ -850,6 +897,55 @@ export function PlanSetupScreen() {
           </AppText>
         </>
       );
+  } else if (sheet?.kind === 'coachDraft') {
+    const facts: readonly PlanDraftFact[] = services.planDraftCoach.facts(s, answers);
+    sheetBody = (
+      <>
+        <AppText variant="headline">{C.coachDraftTitle}</AppText>
+        <StatusLine
+          icon={coachReach === 'ok' ? 'checkmark.circle' : 'info.circle'}
+          tone={coachReach === 'ok' ? 'info' : 'warning'}
+          text={draftPhase === 'failed' ? C.coachDraftFailed : coachReach === null ? '…' : BUILDER_STATUS_WORD[coachReach]}
+        />
+        {/* (spec §5) Check your lifts still runs first; while it hasn't, the draft uses recent/estimated numbers rather than being skipped. */}
+        {s.needsCheck ? <AppText variant="callout" color="text.secondary">{C.coachDraftNeedsCheck}</AppText> : null}
+        {coachReach === 'ok' ? (
+          facts.length === 0 ? null : (
+            <View style={{ gap: theme.space['1'] }}>
+              {facts.map((f) => (
+                <AppText key={f.code} variant="callout" color="text.secondary">{f.text}</AppText>
+              ))}
+            </View>
+          )
+        ) : null}
+      </>
+    );
+    sheetFooter =
+      coachReach === 'ok' ? (
+        <View style={{ flexDirection: 'row', gap: theme.space['2'] }}>
+          <View style={{ flex: 1 }}>
+            <SecondaryButton label={C.coachDraftContinue} onPress={() => { setSheet(null); }} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <PrimaryButton label={draftPhase === 'failed' ? C.retry : C.coachDraftButton} busy={draftPhase === 'busy'} onPress={() => void runCoachDraft()} />
+          </View>
+        </View>
+      ) : (
+        <SecondaryButton label={C.coachDraftContinue} onPress={() => { setSheet(null); }} />
+      );
+  } else if (sheet?.kind === 'coachDraftWhy') {
+    sheetBody = (
+      <>
+        <AppText variant="headline">{C.why}</AppText>
+        {sheet.reasons.length === 0 ? (
+          <AppText variant="callout" color="text.secondary">{C.coachDraftNoReasons}</AppText>
+        ) : (
+          sheet.reasons.map((r, i) => (
+            <AppText key={`${r.section}${String(i)}`} variant="callout" color="text.secondary">{r.line}</AppText>
+          ))
+        )}
+      </>
+    );
   }
 
   return (

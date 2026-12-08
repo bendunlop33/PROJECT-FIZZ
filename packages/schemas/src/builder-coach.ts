@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { WeightUnitSchema } from './common';
 import { BUILDER_GROUPS } from './builder-groups';
+import { PlanPrefAnswerSchema } from './plan-builder';
 
 /**
  * Workout builder v3 coach tools (workout-builder-v3.md §5, §6.1; Ben,
@@ -22,6 +23,7 @@ export const BUILDER_COACH_TOOL = {
   mixPick: 'mix_pick',
   preSessionNudge: 'pre_session_nudge',
   weeklyReview: 'weekly_review',
+  planDraft: 'plan_draft',
 } as const;
 export type BuilderCoachToolName = (typeof BUILDER_COACH_TOOL)[keyof typeof BUILDER_COACH_TOOL];
 
@@ -232,6 +234,32 @@ export const WeeklyReviewArgsSchema = z.strictObject({
 });
 export type WeeklyReviewArgs = z.infer<typeof WeeklyReviewArgsSchema>;
 
+/**
+ * `plan_draft` (AI-drafted plan, ai-plan-builder-7dec §4, §6a): the model chooses ANSWERS to the existing plan
+ * questions (split, days, session length, main lifts by slot, pairing, likes/never) — never sets, reps or loads
+ * directly. `sanitisePlanDraftCandidate` (`@fizz/domain`) checks every field against the gym and pain flags before
+ * it ever reaches `s.build(answers)`. `usedFactCodes`/`reasons` are claim-checked (`planDraftFactLine`,
+ * `planDraftCheckedReasons`) before display — a fact code or reason number not independently verified is dropped.
+ */
+export const PlanDraftMainLiftSchema = z.strictObject({ slot: z.int().min(0).max(20), key: RefSchema });
+
+export const PlanDraftReasonSchema = z.strictObject({ section: z.enum(['split', 'mainLifts', 'setScheme']), line: coachText(200) });
+
+export const PlanDraftArgsSchema = z.strictObject({
+  split: RefSchema.nullable(),
+  sessions: z.int().min(0).max(14).nullable(),
+  minutes: z.int().min(0).max(600).nullable(),
+  supersets: z.boolean().nullable(),
+  mainLifts: z.array(PlanDraftMainLiftSchema).max(14),
+  prefs: z.record(RefSchema, PlanPrefAnswerSchema).nullable(),
+  /** Catalogue keys Ben explicitly stated in this conversation (never inferred); code still requires the trace. */
+  likes: z.array(RefSchema).max(20),
+  never: z.array(RefSchema).max(20),
+  usedFactCodes: z.array(RefSchema).max(20),
+  reasons: z.array(PlanDraftReasonSchema).max(12),
+});
+export type PlanDraftArgs = z.infer<typeof PlanDraftArgsSchema>;
+
 export const BUILDER_COACH_TOOL_ARGS = {
   fill_setup: FillSetupArgsSchema,
   propose_workout_edit: ProposeWorkoutEditArgsSchema,
@@ -239,6 +267,7 @@ export const BUILDER_COACH_TOOL_ARGS = {
   mix_pick: MixPickArgsSchema,
   pre_session_nudge: PreSessionNudgeArgsSchema,
   weekly_review: WeeklyReviewArgsSchema,
+  plan_draft: PlanDraftArgsSchema,
 } as const satisfies Record<BuilderCoachToolName, z.ZodType>;
 
 export type BuilderCoachToolArgs = { [K in BuilderCoachToolName]: z.infer<(typeof BUILDER_COACH_TOOL_ARGS)[K]> };

@@ -97,6 +97,7 @@ import { createWorkoutEditService } from '../workout/workout-edit-service';
 import { createBuilderCoachPorts } from '../builder/coach-ports';
 import { setBuilderReviewProvider } from '../builder/review';
 import { createBuilderCoachService, createDayNotes } from '../coach/builder-coach-service';
+import { createPlanDraftCoachService } from '../coach/plan-draft-coach-service';
 import { createBuilderReviewProvider } from '../coach/builder-review-provider';
 import { deloadAtOf } from './deload-at';
 import { createHealthService } from '../health/health-service';
@@ -1525,6 +1526,19 @@ export function createAppServices(deps: AppServicesDeps) {
   setBuilderReviewProvider(createBuilderReviewProvider(builderCoach, builderPorts.review, { newId: deps.newId }));
 
   /**
+   * (ai-plan-builder-7dec §1, §2, §6.5) The Plan builder's "Let the coach draft this" sheet: a one-shot plan draft
+   * from the already-open `PlanBuilderSession`. Apply stays the existing `planBuilder.save`/`apply` path (§4.5);
+   * this only produces sanitised answers plus any visible likes/never memory write.
+   */
+  const planDraftCoach = createPlanDraftCoachService({
+    availability: () => coach.availability(),
+    ...(deps.coach === undefined ? {} : { model: deps.coach.model }),
+    now: deps.now,
+    ownerId: ownerIdOf,
+    memories: () => repos().coach,
+  });
+
+  /**
    * (Workout builder v3 §6.1, §6.2) The weekly auto-review and Progress › Reviews: code's facts always,
    * the coach's verdict and plan tweaks when reachable (the plan route only, rule 7). Runs on app open.
    */
@@ -1612,6 +1626,7 @@ export function createAppServices(deps: AppServicesDeps) {
     planActions,
     builder,
     builderCoach,
+    planDraftCoach,
     reviews,
     libraryChanges,
     blockProgress,
