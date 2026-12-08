@@ -87,7 +87,7 @@ async function views(s: AppServices, w: Week) {
   const health = (await s.activities.between(day(26), day(33))).filter((a) => a.source === 'health');
   const t = await s.progress.training({ span: 'week', offset: 0 });
   const marks: Record<string, string[]> = {};
-  for (const tile of t?.view?.month?.weeks.flat() ?? []) if (tile !== null && tile.marks.length > 0) marks[tile.date] = tile.marks.map((x) => x.kind);
+  for (const tile of t?.view?.month?.weeks.flat() ?? []) if (tile.marks.length > 0) marks[tile.date] = tile.marks.map((x) => x.kind);
   const feed = (await s.history.feed()).items.flatMap((i) => (i.kind === 'activity' ? [i.activityId] : []));
   const thu = tiles.find((x) => x.date === day(29));
   if (thu === undefined) throw new Error('no Thu tile');

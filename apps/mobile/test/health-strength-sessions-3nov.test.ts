@@ -87,12 +87,12 @@ describe('Garmin-only strength workouts count as sessions (Ben, 3 Nov)', () => {
     expect(minutes(total(oct?.view, 'time')) - minutes(total(beforeOct?.view, 'time'))).toBe(50);
     expect(oct?.view?.month?.workouts.count).toBe(3);
     // The 14th: shaded, its Health ring opening its Health sheet (the activity), never a logged workout.
-    const tile = oct?.view?.month?.weeks.flat().find((d) => d?.date === '2026-10-14');
+    const tile = oct?.view?.month?.weeks.flat().find((d) => d.date === '2026-10-14');
     expect(tile).toMatchObject({ state: 'done', marks: [{ kind: 'ring' }], open: { kind: 'activity', activityId: o.garminOnly } });
     const act = await s.activities.get(o.garminOnly);
     expect(act?.source).toBe('health');
     // The 20th: the workout's dot only (its Garmin recording is linked to it).
-    const tile20 = oct?.view?.month?.weeks.flat().find((d) => d?.date === '2026-10-20');
+    const tile20 = oct?.view?.month?.weeks.flat().find((d) => d.date === '2026-10-20');
     expect(tile20?.marks).toEqual([{ kind: 'dot', colour: 'neutral', activityKind: 'gym' }]);
     expect(await s.health.forWorkout((beforeLifts?.sessions.find((x) => x.date === '2026-10-20')?.sessionId) ?? '')).toMatchObject({ kind: 'linked', healthUuid: o.overlapping });
 

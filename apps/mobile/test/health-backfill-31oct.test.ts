@@ -103,7 +103,7 @@ async function month(s: AppServices) {
   const m = t?.view?.month;
   if (m === undefined || m === null || t?.view === null || t?.view === undefined) throw new Error('no month');
   const marks: Record<string, string[]> = {};
-  for (const tile of m.weeks.flat()) if (tile !== null && tile.marks.length > 0) marks[tile.date] = tile.marks.map((x) => x.kind);
+  for (const tile of m.weeks.flat()) if (tile.marks.length > 0) marks[tile.date] = tile.marks.map((x) => x.kind);
   return { marks, workouts: m.workouts, sessions: t.view.totals.find((x) => x.key === 'sessions')?.value, sets: t.view.totals.find((x) => x.key === 'sets')?.value, dayRows: t.view.dayRows };
 }
 
