@@ -85,7 +85,7 @@ export function orderSlots<S extends Pick<BuilderSlot, 'exerciseId' | 'main'>>(s
   return [...main, ...outC, ...iso, ...abs];
 }
 
-export type PairRefusal = 'main' | 'heavy_pair' | 'abs_heavy' | 'shared_muscle';
+export type PairRefusal = 'main' | 'heavy_pair' | 'abs_heavy' | 'shared_muscle' | 'own_dumbbells';
 
 export interface PairCheck {
   ok: boolean;
@@ -96,8 +96,11 @@ export interface PairCheck {
 
 /**
  * `canPair` (§3.5): never the main lift, two heavy lifts, abs with a heavy
- * lift, or two exercises that share a muscle. Quads, hamstrings/glutes and
- * calves count as different muscles here (the part), one group for counts.
+ * lift, two exercises that share a muscle, or two that both load the
+ * lifter's own dumbbells (swapping weights mid-round isn't realistic; a
+ * dumbbell exercise pairs fine with a cable, machine or barbell one).
+ * Quads, hamstrings/glutes and calves count as different muscles here (the
+ * part), one group for counts.
  */
 export function canPair(a: Pick<BuilderSlot, 'exerciseId' | 'main'>, b: Pick<BuilderSlot, 'exerciseId' | 'main'>, info: BuilderInfoLookup): PairCheck {
   if (a.main || b.main) return { ok: false, reason: 'main', muscle: null };
@@ -105,6 +108,7 @@ export function canPair(a: Pick<BuilderSlot, 'exerciseId' | 'main'>, b: Pick<Bui
   const y = infoOrDefault(info, b.exerciseId);
   if (x.heavy && y.heavy) return { ok: false, reason: 'heavy_pair', muscle: null };
   if ((isAbs(x) && y.heavy) || (isAbs(y) && x.heavy)) return { ok: false, reason: 'abs_heavy', muscle: null };
+  if (x.dumbbells === true && y.dumbbells === true) return { ok: false, reason: 'own_dumbbells', muscle: null };
   const shared = sharedMuscle(x, y);
   if (shared !== null) return { ok: false, reason: 'shared_muscle', muscle: shared };
   return { ok: true, reason: null, muscle: null };

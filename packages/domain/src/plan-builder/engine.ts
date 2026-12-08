@@ -687,7 +687,7 @@ function buildWithCaps(input: PlanEngineInput, caps: readonly number[]): Omit<Pb
     d.exercises.splice(ci < 0 ? d.exercises.length : ci, 0, e);
   }
 
-  if (a.supersets) for (const d of plan) pairUp(d.exercises);
+  if (a.supersets) for (const d of plan) pairUp(d.exercises, input.factsOf);
 
   const weekly = weeklySetsOf(plan, chart);
   const ranges = Object.fromEntries(chart.map((m) => [m, pbRange(a, m)])) as Partial<Record<PbMuscle, readonly [number, number]>>;
@@ -846,18 +846,31 @@ function sortDay(a: PlanBuilderAnswers, d: Pick<PbDay, 'exercises'>): void {
 }
 
 /**
- * Supersets: accessories paired A1/A2, B1/B2 …; never the main lift or heavy barbell compounds. Each pair's second
- * member moves up to sit right after its first, so the pair is done back to back (and stored adjacent).
+ * Supersets: accessories paired A1/A2, B1/B2 …; never the main lift or heavy barbell compounds, nor two that share a
+ * primary muscle (Ben, 8 Dec: Incline dumbbell press + Dumbbell shoulder press both work the front delts — no
+ * trainer would superset that). The catalogue's own primary muscles decide it (`factsOf`), falling back on the
+ * muscle it was picked for when the catalogue has none. Each pair's second member moves up to sit right after its
+ * first, so the pair is done back to back (and stored adjacent).
  */
-function pairUp(list: PbExercise[]): void {
+function pairUp(list: PbExercise[], factsOf?: (key: string) => WarmupExerciseFacts | null): void {
   const free = list.filter((e) => e.role !== 'main' && !PB_HEAVY.has(e.key));
-  for (let i = 0; i + 1 < free.length && i / 2 < 3; i += 2) {
-    const L = 'ABC'[i / 2] ?? 'C';
+  const musclesOf = (e: PbExercise): readonly string[] => {
+    const f = factsOf?.(e.key) ?? null;
+    return f?.primaryMuscles !== undefined && f.primaryMuscles.length > 0 ? f.primaryMuscles : [e.muscle];
+  };
+  const shares = (x: PbExercise, y: PbExercise): boolean => musclesOf(x).some((m) => musclesOf(y).includes(m));
+  const taken = new Set<PbExercise>();
+  let made = 0;
+  for (let i = 0; i < free.length && made < 3; i += 1) {
     const x = free[i];
-    const y = free[i + 1];
-    if (x === undefined || y === undefined) break;
+    if (x === undefined || taken.has(x)) continue;
+    const y = free.slice(i + 1).find((c) => !taken.has(c) && !shares(x, c));
+    if (y === undefined) continue;
+    const L = 'ABC'[made] ?? 'C';
+    made += 1;
     x.pair = `${L}1`;
     y.pair = `${L}2`;
+    taken.add(x).add(y);
     list.splice(list.indexOf(y), 1);
     list.splice(list.indexOf(x) + 1, 0, y);
   }

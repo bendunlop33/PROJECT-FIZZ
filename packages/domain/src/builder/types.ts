@@ -48,6 +48,8 @@ export interface BuilderExerciseInfo {
   angle: string;
   /** Loaded on a bar (barbell, EZ or trap bar). */
   barbell: boolean;
+  /** Loaded with the lifter's own dumbbells (never a machine, cable or barbell): no pair with another one (§3.5). Absent: false. */
+  dumbbells?: boolean;
   /**
    * (Ben, 29 Oct) Loaded with plates on a machine (leg press, Smith): its `added` load is the plates, a kg target, never
    * bodyweight plus. Absent: false.

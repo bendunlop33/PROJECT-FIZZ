@@ -15,6 +15,8 @@ import type { BuilderExerciseInfo, BuilderExtraInfo } from './types';
 
 const HEAVY_KINDS: ReadonlySet<string> = new Set(['barbell', 'trap_bar', 'smith_machine', 'plate_loaded_machine']);
 const BAR_KINDS: ReadonlySet<string> = new Set(['barbell', 'ez_bar', 'trap_bar']);
+/** Equipment that isn't held free-weight (a machine, cable stack or bar): excludes `dumbbells` even when offered alongside it. */
+const NOT_HELD_FREE_WEIGHT: ReadonlySet<string> = new Set(['barbell', 'ez_bar', 'trap_bar', 'smith_machine', 'plate_loaded_machine', 'weight_stack', 'assisted_stack']);
 /** Helpers too general to decide pairing (every lift braces and grips). */
 const QUIET: ReadonlySet<string> = new Set(['core', 'grip', 'forearms']);
 
@@ -40,6 +42,7 @@ export function builderInfoOf(
     muscles,
     angle: focus,
     barbell: kinds.some((k) => BAR_KINDS.has(k)),
+    dumbbells: kinds.includes('dumbbells') && !kinds.some((k) => NOT_HELD_FREE_WEIGHT.has(k)),
     ...(e.defaultLoadConvention === 'added' && kinds.length > 0 && kinds.every((k) => isPlatesAddedKind(k)) ? { platesAdded: true } : {}),
     // (WU1–WU12) What the warm-up planner classifies by.
     warmup: {

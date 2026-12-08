@@ -1,4 +1,5 @@
-import { readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { PlanDraftSchema } from '@fizz/schemas';
@@ -57,6 +58,16 @@ const at = { utc: '2026-10-22T12:00:00.000Z', tz: 'Europe/London' } as const;
 function build(patch: Partial<PlanEngineInput> = {}, a = answers()): PbPlan {
   return buildPlanFromAnswers({ answers: a, profileSplit: null, kitOf: KIT_OF, historyOf: HISTORY_OF, nowMs: NOW, ...patch });
 }
+
+/** `factsOf` over the real bundled catalogue (as the service wires it, apps/mobile `plan-builder-service.ts`). */
+const CATALOGUE_DIR = join(__dirname, '../../catalogue/data/exercises');
+const CATALOGUE_FACTS = new Map<string, { primaryMuscles: readonly string[]; family: string | null; mechanic: 'compound' | 'isolation' | null }>(
+  readdirSync(CATALOGUE_DIR)
+    .filter((f) => f.endsWith('.json'))
+    .map((f) => JSON.parse(readFileSync(join(CATALOGUE_DIR, f), 'utf8')) as { key: string; primaryMuscles: string[]; family?: string; mechanic?: 'compound' | 'isolation' })
+    .map((e) => [e.key, { primaryMuscles: e.primaryMuscles, family: e.family ?? null, mechanic: e.mechanic ?? null }]),
+);
+const CATALOGUE_FACTS_OF = (key: string) => CATALOGUE_FACTS.get(key) ?? null;
 
 const mains = (p: PbPlan): PbExercise[] => p.days.flatMap((d) => d.exercises.filter((e) => e.role === 'main'));
 const mainOf = (p: PbPlan, key: string): PbExercise | undefined => mains(p).find((e) => e.key === key);
@@ -355,6 +366,34 @@ describe('the build', () => {
       });
     }
     for (const d of build({}, answers({ supersets: true })).days) expect(d.cap).toBeLessThanOrEqual(Math.max(2, Math.floor((60 - d.warmupS / 60) / 2.3 + 1e-9)));
+  });
+
+  it('never supersets two exercises that share a primary muscle, over the real catalogue (Ben, 8 Dec: Incline dumbbell press + Dumbbell shoulder press both work the front delts)', () => {
+    for (const split of ['ppl', 'ul', 'full'] as const) {
+      const p = buildPlanFromAnswers({ answers: answers({ supersets: true, split }), profileSplit: null, kitOf: KIT_OF, historyOf: HISTORY_OF, factsOf: CATALOGUE_FACTS_OF, nowMs: NOW });
+      for (const d of p.days) {
+        for (const e of d.exercises) {
+          if (e.pair === null || !e.pair.endsWith('1')) continue;
+          const mate = d.exercises[d.exercises.indexOf(e) + 1];
+          if (mate === undefined) continue;
+          const ef = CATALOGUE_FACTS_OF(e.key);
+          const mf = CATALOGUE_FACTS_OF(mate.key);
+          const shared = (ef?.primaryMuscles ?? [e.muscle]).some((m) => (mf?.primaryMuscles ?? [mate.muscle]).includes(m));
+          expect(shared, `${e.key} + ${mate.key} on ${d.focus}`).toBe(false);
+        }
+      }
+    }
+  });
+
+  it("exact case: Incline dumbbell press and Dumbbell shoulder press never pair, whichever day holds both", () => {
+    for (const split of ['ppl', 'ul', 'full'] as const) {
+      const p = buildPlanFromAnswers({ answers: answers({ supersets: true, split }), profileSplit: null, kitOf: KIT_OF, historyOf: HISTORY_OF, factsOf: CATALOGUE_FACTS_OF, nowMs: NOW });
+      for (const d of p.days) {
+        const incline = d.exercises.find((e) => e.key === 'dumbbell-incline-bench-press');
+        const press = d.exercises.find((e) => e.key === 'dumbbell-seated-shoulder-press' || e.key === 'dumbbell-standing-shoulder-press');
+        if (incline?.pair !== null && incline?.pair !== undefined && press !== undefined) expect(press.pair).not.toBe(incline.pair);
+      }
+    }
   });
 
   it('specific targets get trained: Glutes about 6 sets over 2 days; rear delts count toward Back (D5)', () => {
