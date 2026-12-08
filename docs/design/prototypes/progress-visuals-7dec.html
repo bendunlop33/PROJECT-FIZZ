@@ -767,6 +767,9 @@ svg .tx{font-variant-numeric:tabular-nums}
 /* feed body-map thumbnail: front figure in a 40 x 56 pt cell (row stays 64 pt). Strokes thinned for the small size. */
 .fc.fm{grid-template-columns:40px 1fr auto}
 .thm{width:40px;height:56px;display:block;--ow:1.2px;--bw:1px}
+/* both sides worked: front + back in a 48 pt cell, each 23 x 50 pt (row stays 64 pt) */
+.fc.fm2{grid-template-columns:48px 1fr auto}
+.thp{display:flex;gap:2px;align-items:center}.thp .thm{width:23px;height:50px;--ow:1px;--bw:.8px}
 /* planned workout (Push, plan day): per muscle, done direct sets vs that day's planned sets. Met = green, short = light red, under half = red. Here triceps 2 of 4 planned. */
 .fw-push{--r-chest:url(#s-g2);--r-shoulders:url(#s-g2);--r-triceps:url(#s-r1);--r-back:url(#p-none);--r-biceps:url(#p-none);--r-forearms:url(#p-none);--r-core:url(#p-none);--r-quads:url(#p-none);--r-hams:url(#p-none);--r-glutes:url(#p-none);--r-calves:url(#p-none)}
 /* unplanned workout (Legs, empty start): fallback, worked = green, rest grey */
@@ -788,7 +791,7 @@ svg .tx{font-variant-numeric:tabular-nums}
   <div class="fc rec"><span class="ic">&#9733;</span><div><b>Bench press</b><span class="dt">80 kg x 6, best so far</span></div><span>&#8250;</span></div>
   <div class="fc"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><use href="#i-run"/></svg></span><div><b>Run</b><span class="dt">5.2 km, 31 min</span></div><span>&#8250;</span></div>
   <div class="dl">Fri 4 Dec</div>
-  <div class="fc fm"><svg class="thm fw-legs" viewBox="10 20 120 270" aria-hidden="true"><use href="#fig-front"/></svg><div><b>Legs</b><span class="dt">61 min, 20 sets, Squat 120 kg x 5</span></div><span>&#8250;</span></div>
+  <div class="fc fm2"><span class="thp"><svg class="thm fw-legs" viewBox="10 20 120 270" aria-hidden="true"><use href="#fig-front"/></svg><svg class="thm fw-legs" viewBox="10 20 120 270" aria-hidden="true"><use href="#fig-back"/></svg></span><div><b>Legs</b><span class="dt">61 min, 20 sets, Squat 120 kg x 5</span></div><span>&#8250;</span></div>
   <div class="fc"><span class="ic">&#8635;</span><div><b>Plan updated</b><span class="dt">Bench +2.5 kg, next session</span></div><span>&#8250;</span></div>
   <div class="fc"><span class="ic">&#8635;</span><div><b>Plan updated</b><span class="dt">Squat 5&times;5 &rarr; 4&times;8, next block</span></div><span class="tg">Undone</span></div>
   <div class="wh">Last week</div><div class="dl">Sun 29 Nov</div>
