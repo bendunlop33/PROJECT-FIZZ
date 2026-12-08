@@ -60,7 +60,7 @@ const PLAN: TrainingPlanDays = {
     { dayIndex: 2, name: 'Legs', routineIds: ['r-legs'] },
   ],
 };
-const run = (activityId: string): ActivityRow => ({ activityId, version: 1, title: 'Run', when: 'Mon', detail: '5.2 km', planned: false, accessibilityLabel: 'Run, 5.2 km' });
+const run = (activityId: string): ActivityRow => ({ activityId, version: 1, title: 'Run', when: 'Mon', detail: '5.2 km', planned: false, accessibilityLabel: 'Run, 5.2 km', kind: 'run' });
 
 function sept(): ProgressSession[] {
   // 9 sessions in September, 3 sets each.
@@ -79,12 +79,15 @@ describe('Month (C3)', () => {
   ];
   const bar = periodBar({ today: TODAY, span: 'month', offset: 0, earliest: '2026-09-01' });
   const view = buildTrainingPeriodView({ sessions, exercises: INFO, today: TODAY, bar, plan: PLAN, aim: 3, earliest: '2026-09-01', activities: [{ date: '2026-10-12', row: run('a1') }, { date: '2026-10-20', row: run('a2') }, { date: '2026-10-30', row: { ...run('a3'), planned: true } }] });
-  const tiles = (view.month?.weeks ?? []).flat().filter((t) => t !== null);
+  const allTiles = (view.month?.weeks ?? []).flat();
+  const tiles = allTiles.filter((t) => t.inMonth);
   const tile = (d: string) => tiles.find((t) => t.date === d);
 
-  it('a Monday-first grid of every day in October', () => {
-    expect(view.month?.weeks[0]?.slice(0, 3)).toEqual([null, null, null]); // 1 Oct 2026 is a Thursday
+  it('a Monday-first grid of every day in October, other-month days dimmed not blank', () => {
+    expect(view.month?.weeks[0]?.slice(0, 3).map((t) => t.inMonth)).toEqual([false, false, false]); // 1 Oct 2026 is a Thursday
+    expect(view.month?.weeks[0]?.slice(0, 3).map((t) => t.date)).toEqual(['2026-09-28', '2026-09-29', '2026-09-30']);
     expect(tiles).toHaveLength(31);
+    expect(allTiles).toHaveLength(35); // 5 Monday-first rows, no gaps
     expect(view.weekdayLetters).toEqual(['M', 'T', 'W', 'T', 'F', 'S', 'S']);
   });
 
@@ -97,13 +100,13 @@ describe('Month (C3)', () => {
     expect(tile('2026-10-30')?.marks).toEqual([]);
   });
 
-  it('one dot per session coloured by plan day (old plan workouts by routine), neutral otherwise, a ring per activity', () => {
-    expect(tile('2026-10-05')?.marks).toEqual([{ kind: 'dot', colour: 'orange' }]);
-    expect(tile('2026-10-06')?.marks).toEqual([{ kind: 'dot', colour: 'blue' }]);
-    expect(tile('2026-10-08')?.marks).toEqual([{ kind: 'dot', colour: 'violet' }]);
-    expect(tile('2026-10-10')?.marks).toEqual([{ kind: 'dot', colour: 'neutral' }]);
-    expect(tile('2026-10-12')?.marks).toEqual([{ kind: 'ring' }]);
-    expect(tile('2026-10-20')?.marks).toEqual([{ kind: 'dot', colour: 'orange' }, { kind: 'dot', colour: 'violet' }, { kind: 'ring' }]);
+  it('one dot per session coloured by plan day (old plan workouts by routine), neutral otherwise, a ring per activity; every mark carries its icon kind', () => {
+    expect(tile('2026-10-05')?.marks).toEqual([{ kind: 'dot', colour: 'orange', activityKind: 'gym' }]);
+    expect(tile('2026-10-06')?.marks).toEqual([{ kind: 'dot', colour: 'blue', activityKind: 'gym' }]);
+    expect(tile('2026-10-08')?.marks).toEqual([{ kind: 'dot', colour: 'violet', activityKind: 'gym' }]);
+    expect(tile('2026-10-10')?.marks).toEqual([{ kind: 'dot', colour: 'neutral', activityKind: 'gym' }]);
+    expect(tile('2026-10-12')?.marks).toEqual([{ kind: 'ring', activityKind: 'run' }]);
+    expect(tile('2026-10-20')?.marks).toEqual([{ kind: 'dot', colour: 'orange', activityKind: 'gym' }, { kind: 'dot', colour: 'violet', activityKind: 'gym' }, { kind: 'ring', activityKind: 'run' }]);
   });
 
   it('a tap opens the one thing, or lists a busy day', () => {
@@ -118,14 +121,31 @@ describe('Month (C3)', () => {
   it('legend: the plan days, Other, and the ring, always', () => {
     expect(view.legend.map((l) => l.label)).toEqual(['Push', 'Pull', 'Legs', 'Other', 'Run / other']);
     expect(view.legend.map((l) => l.mark)).toEqual([
-      { kind: 'dot', colour: 'orange' },
-      { kind: 'dot', colour: 'blue' },
-      { kind: 'dot', colour: 'violet' },
-      { kind: 'dot', colour: 'neutral' },
-      { kind: 'ring' },
+      { kind: 'dot', colour: 'orange', activityKind: 'gym' },
+      { kind: 'dot', colour: 'blue', activityKind: 'gym' },
+      { kind: 'dot', colour: 'violet', activityKind: 'gym' },
+      { kind: 'dot', colour: 'neutral', activityKind: 'gym' },
+      { kind: 'ring', activityKind: 'other' },
     ]);
     const empty = buildTrainingPeriodView({ sessions: [], exercises: INFO, today: TODAY, bar, plan: null, aim: null, earliest: TODAY });
     expect(empty.legend.map((l) => l.label)).toEqual(['Workout', 'Run / other']);
+  });
+
+  it('month kind legend: only the kinds actually logged this month, in a fixed order', () => {
+    expect(view.month?.kindLegend).toEqual([
+      { key: 'gym', kind: 'gym', label: 'Gym' },
+      { key: 'run', kind: 'run', label: 'Run' },
+    ]);
+    const empty = buildTrainingPeriodView({ sessions: [], exercises: INFO, today: TODAY, bar, plan: null, aim: null, earliest: TODAY });
+    expect(empty.month?.kindLegend).toEqual([]);
+  });
+
+  it('the week column: done strength sessions over the plan’s days a week, met in green', () => {
+    expect(view.month?.weekColumnHeader).toBe('Done/plan');
+    // Mon-first weeks covering October: Sep28–Oct4, Oct5–11, Oct12–18, Oct19–25, Oct26–Nov1.
+    expect(view.month?.weekTotals.map((w) => w.value)).toEqual(['1/3', '4/3', '0/3', '2/3', '0/3']);
+    expect(view.month?.weekTotals[1]).toMatchObject({ value: '4/3', met: true });
+    expect(view.month?.weekTotals[0]).toMatchObject({ value: '1/3', met: false });
   });
 
   it('`October workouts · 6` and totals against the whole of September', () => {

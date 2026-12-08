@@ -150,7 +150,7 @@ describe('counts and time (Progress › Training)', () => {
 
   it('Month: Sessions, Time and the month count include it; sets don’t; the tile stays its Health ring', () => {
     const bar = periodBar({ today: TODAY, span: 'month', offset: -1, earliest: '2026-09-01' });
-    const input = { sessions: app, exercises: INFO, today: TODAY, bar, plan: null, aim: null, earliest: '2026-09-01', activities: [{ date: garminOnly.fields.date, row: { activityId: garminOnly.id, version: 1, title: 'Strength', when: 'Wed', detail: '50 min · Garmin', planned: false, fromHealth: 'Garmin', accessibilityLabel: 'Strength' } }] };
+    const input = { sessions: app, exercises: INFO, today: TODAY, bar, plan: null, aim: null, earliest: '2026-09-01', activities: [{ date: garminOnly.fields.date, row: { activityId: garminOnly.id, version: 1, title: 'Strength', when: 'Wed', detail: '50 min · Garmin', planned: false, fromHealth: 'Garmin', accessibilityLabel: 'Strength', kind: 'other' as const } }] };
     const without = buildTrainingPeriodView(input);
     const withHealth = buildTrainingPeriodView({ ...input, healthSessions: hs });
     const total = (v: typeof without, k: string) => v.totals.find((t) => t.key === k)?.value;
@@ -159,7 +159,7 @@ describe('counts and time (Progress › Training)', () => {
     expect(total(withHealth, 'time')).toBe(total(buildTrainingPeriodView({ ...input, sessions: [...app, session('2026-10-14', '07:00')] }), 'time'));
     expect(total(withHealth, 'sets')).toBe(total(without, 'sets'));
     expect(withHealth.month?.workouts.count).toBe(4);
-    const tile = withHealth.month?.weeks.flat().find((d) => d?.date === '2026-10-14');
+    const tile = withHealth.month?.weeks.flat().find((d) => d.date === '2026-10-14');
     expect(tile).toMatchObject({ state: 'done', marks: [{ kind: 'ring' }], open: { kind: 'activity', activityId: garminOnly.id } });
   });
 

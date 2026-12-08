@@ -93,7 +93,7 @@ describe('Garmin-only strength workouts count as sessions (Ben, 3 Nov)', () => {
     expect(act?.source).toBe('health');
     // The 20th: the workout's dot only (its Garmin recording is linked to it).
     const tile20 = oct?.view?.month?.weeks.flat().find((d) => d?.date === '2026-10-20');
-    expect(tile20?.marks).toEqual([{ kind: 'dot', colour: 'neutral' }]);
+    expect(tile20?.marks).toEqual([{ kind: 'dot', colour: 'neutral', activityKind: 'gym' }]);
     expect(await s.health.forWorkout((beforeLifts?.sessions.find((x) => x.date === '2026-10-20')?.sessionId) ?? '')).toMatchObject({ kind: 'linked', healthUuid: o.overlapping });
 
     // Lifts and Muscles: the same workouts, the same sets.

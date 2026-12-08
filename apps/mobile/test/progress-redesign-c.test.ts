@@ -30,9 +30,9 @@ describe('tileLook / markHex / barLook (C3, C4)', () => {
     expect(tileLook({ state: 'done', isToday: true }, true)).toMatchObject({ border: 'accent', borderWidth: 2 });
   });
   it('dots take the theme mode’s hex; a ring has none (an outline)', () => {
-    expect(markHex({ kind: 'dot', colour: 'orange' }, 'dark')).toBe(PLAN_DAY_HEX.orange.dark);
-    expect(markHex({ kind: 'dot', colour: 'neutral' }, 'light')).toBe(PLAN_DAY_HEX.neutral.light);
-    expect(markHex({ kind: 'ring' }, 'dark')).toBeNull();
+    expect(markHex({ kind: 'dot', colour: 'orange', activityKind: 'gym' }, 'dark')).toBe(PLAN_DAY_HEX.orange.dark);
+    expect(markHex({ kind: 'dot', colour: 'neutral', activityKind: 'gym' }, 'light')).toBe(PLAN_DAY_HEX.neutral.light);
+    expect(markHex({ kind: 'ring', activityKind: 'other' }, 'dark')).toBeNull();
   });
   it('bars: height against the max, under-aim weeks greyed, an empty week a sliver', () => {
     expect(barLook({ count: 3, underAim: false }, 3)).toEqual({ height: 1, fill: 'accent' });
