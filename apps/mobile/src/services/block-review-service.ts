@@ -314,12 +314,21 @@ export function createBlockReviewService(deps: BlockReviewDeps) {
       return write({ blockKey: block.key }, opId, (st, at) => ({ ...st, next: { status: 'applied', planId: applied.plan.id, opId, atUtc: at.utc } }));
     },
 
-    /** `Undo` after Apply: the plan's own Undo (the setup before it back), then the proposal is open again. */
+    /**
+     * `Undo`: after Apply, the plan's own Undo (the setup before it back); after Skip (nothing was ever applied), just
+     * reopens the proposal. Either way the block's review is left open again (8 Dec: so a Skip is never a dead end —
+     * findable and reversible from the block's own review, reached from Today, Library › Plan or Progress › All blocks).
+     */
     async undoNext(ref: BlockRecapRef, opId: string): Promise<BlockRecapOutcome> {
       const first = await build(ref).catch(() => null);
       if (first === null) return { ok: false, reason: 'failed', message: BLOCK_REVIEW_SERVICE_COPY.failed };
       if (!first.ok) return first;
-      const made = first.recap.next?.made ?? null;
+      const next = first.recap.next;
+      if (next === null) return { ok: false, reason: 'stale', message: BLOCK_REVIEW_SERVICE_COPY.stale };
+      if (next.status === 'skipped') {
+        return write({ blockKey: first.block.key }, opId, (st) => (st.next?.status === 'skipped' ? { ...st, next: { status: 'undone', opId, atUtc: deps.now().utc } } : null));
+      }
+      const made = next.made ?? null;
       if (made === null) return { ok: false, reason: 'stale', message: BLOCK_REVIEW_SERVICE_COPY.stale };
       const u = await deps.planBuilder.undo({ planId: made.planId, expectedVersion: made.version, opId: `${opId}:undo` });
       if (!u.ok) return { ok: false, reason: u.reason === 'stale' || u.reason === 'changed_since' || u.reason === 'closed' ? 'stale' : 'failed', message: u.reason === 'failed' ? BLOCK_REVIEW_SERVICE_COPY.failed : BLOCK_REVIEW_SERVICE_COPY.stale };

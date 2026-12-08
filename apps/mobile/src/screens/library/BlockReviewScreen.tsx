@@ -94,7 +94,7 @@ export function BlockReviewScreen() {
               run('skip', (id) => services.blockReview.skipNext(key, id));
             }}
             onUndo={
-              next.status === 'applied' && next.made !== null
+              next.status === 'skipped' || (next.status === 'applied' && next.made !== null)
                 ? () => {
                     run('undo', (id) => services.blockReview.undoNext(key, id));
                   }
