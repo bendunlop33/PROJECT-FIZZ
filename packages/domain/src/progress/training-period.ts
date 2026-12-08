@@ -215,6 +215,12 @@ function signedCount(n: number): string {
   return n > 0 ? `+${String(n)}` : n < 0 ? `−${String(-n)}` : '±0';
 }
 
+/** `signedCount`, but for a per-week rate (a float, not a whole count): `+1.3`, `−0.5`, `±0`. */
+function signedRate(n: number): string {
+  const r = oneDecimal(n);
+  return r > 0 ? `+${oneDecimal(r).toFixed(1)}` : r < 0 ? `−${oneDecimal(-r).toFixed(1)}` : '±0';
+}
+
 /** `+1 h 10`, `−25 min`, `±0`. */
 function signedTime(ms: number): string {
   const minutes = Math.round(ms / 60_000);
@@ -266,7 +272,7 @@ export function buildTrainingHeadlines(input: { counted: readonly CountedSession
   };
 
   const sessionsHeadline = spanIsWeek ? `${countNoun(counts.count, 'session', 'sessions')} this week` : `${oneDecimal(counts.count / weeksSpan).toFixed(1)} sessions a week`;
-  const sessionsChange = spanIsWeek ? change(counts.count, counts.previousCount, signedCount, counts.previousCount) : change(counts.count / weeksSpan, counts.previousCount / weeksSpan, signedCount, counts.previousCount / weeksSpan);
+  const sessionsChange = spanIsWeek ? change(counts.count, counts.previousCount, signedCount, counts.previousCount) : change(counts.count / weeksSpan, counts.previousCount / weeksSpan, signedRate, counts.previousCount / weeksSpan);
   const sessions: TrainingMetricHeadline = {
     headline: sessionsHeadline,
     change: sessionsChange,
