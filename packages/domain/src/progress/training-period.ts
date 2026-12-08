@@ -403,6 +403,10 @@ export function buildTrainingPeriodView(input: TrainingPeriodInput): TrainingPer
     inMonth: false,
   });
 
+  // (Design, 7 Dec) The plan's own sessions-a-week wins over Profile's aim while it runs.
+  const planSessionsAWeek = input.plan === null ? null : input.plan.days.filter((d) => d.routineIds.length > 0).length;
+  const planOrAim = planSessionsAWeek !== null && planSessionsAWeek > 0 ? planSessionsAWeek : (input.aim ?? null);
+
   let month: TrainingPeriodView['month'] = null;
   let week: TrainingPeriodView['week'] = null;
   let bars: TrainingPeriodView['bars'] = null;
@@ -427,15 +431,13 @@ export function buildTrainingPeriodView(input: TrainingPeriodInput): TrainingPer
     const name = monthName(first.slice(0, 7));
     // The month's list shows the Health ones too (as their Health rows), so its count does.
     const listed = inWindow.length + (input.healthSessions ?? []).filter((s) => inRange(s.date, window)).length;
-    const planCount = input.plan === null ? null : input.plan.days.filter((d) => d.routineIds.length > 0).length;
-    const weekPlanOrAim = planCount !== null && planCount > 0 ? planCount : (input.aim ?? null);
-    const weekTotals = weeks.map((w) => monthWeekTotal(input.sessions, w, weekPlanOrAim));
+    const weekTotals = weeks.map((w) => monthWeekTotal(input.sessions, w, planOrAim));
     const kindLegend = monthKindLegend(weeks);
     month = { weeks, workouts: { label: `${name} workouts`, count: listed, month: first.slice(0, 7), words: `${name} workouts, ${String(listed)}` }, weekTotals, weekColumnHeader: 'Done/plan', kindLegend };
   } else if (bar.span === 'week') {
     week = Array.from({ length: 7 }, (_, i) => tile(addDays(bar.full.from, i)));
   } else {
-    bars = weekBars(counted, bar.full, today, input.aim);
+    bars = weekBars(counted, bar.full, today, planOrAim, planSessionsAWeek !== null && planSessionsAWeek > 0 ? 'plan' : 'aim');
   }
 
   const legend: LegendItem[] = [];
@@ -446,7 +448,7 @@ export function buildTrainingPeriodView(input: TrainingPeriodInput): TrainingPer
     legend.push({ key: 'activity', label: ACTIVITY_LEGEND, mark: { kind: 'ring' } });
   }
 
-  return { month, week, bars, legend, weekdayLetters: WEEKDAY_LETTER, dayRows, totals, totalsWords };
+  return { month, week, bars, legend, weekdayLetters: WEEKDAY_LETTER, dayRows, headlines, totals, totalsWords };
 }
 
 function sessionTitle(s: ProgressSession, exercises: ReadonlyMap<string, MuscleInfo>, gymNames: Readonly<Record<string, string>>): string {
@@ -477,8 +479,12 @@ function monthWeekTotal(sessions: readonly ProgressSession[], week: readonly Day
   return { value, met, words };
 }
 
-/** One bar per Monday–Sunday week whose Monday is in `full`, up to this week; weeks under the aim greyed once over. */
-export function weekBars(sessions: readonly CountedSession[], full: DateRange, today: string, aim: number | null): NonNullable<TrainingPeriodView['bars']> {
+/**
+ * One bar per Monday–Sunday week whose Monday is in `full`, up to this week; weeks under the target greyed once
+ * over. `source`: `plan` reads `plan N` on the target line (Ben/design, 7 Dec: the plan's own sessions-a-week wins
+ * over Profile's aim while a plan runs); `aim` (default) reads `aim N` (Profile, no plan running).
+ */
+export function weekBars(sessions: readonly CountedSession[], full: DateRange, today: string, aim: number | null, source: 'plan' | 'aim' = 'aim'): NonNullable<TrainingPeriodView['bars']> {
   const firstMonday = weekdayIndexOfDate(full.from) === 0 ? full.from : addDays(mondayOf(full.from), 7);
   const lastDay = full.to < today ? full.to : today;
   const thisMonday = mondayOf(today);
@@ -504,10 +510,10 @@ export function weekBars(sessions: readonly CountedSession[], full: DateRange, t
   return {
     weeks,
     max,
-    aim: aim === null || aim <= 0 ? null : `aim ${String(aim)}`,
+    aim: aim === null || aim <= 0 ? null : `${source} ${String(aim)}`,
     aimLine: aim === null || aim <= 0 ? null : aim / max,
     first: weeks[0] === undefined ? '' : dayMonth(weeks[0].monday),
     last: last === undefined ? '' : last.current ? 'this week' : dayMonth(last.monday),
-    words: `Sessions per week, ${countNoun(weeks.length, 'week', 'weeks')}${aim === null || aim <= 0 ? '' : `, aim ${String(aim)}`}. ${weeks.map((w) => w.words).join('. ')}`,
+    words: `Sessions per week, ${countNoun(weeks.length, 'week', 'weeks')}${aim === null || aim <= 0 ? '' : `, ${source} ${String(aim)}`}. ${weeks.map((w) => w.words).join('. ')}`,
   };
 }

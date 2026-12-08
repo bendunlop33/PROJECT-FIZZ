@@ -2,9 +2,10 @@ import { useNavigation } from '@react-navigation/native';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { weekdayDayMonth, type ActivityView, type DayListRow, type DayTile, type LegendItem, type ProgressHomeView, type TileMark, type TrainingPeriodView } from '@fizz/domain';
+import { weekdayDayMonth, type ActivityView, type DayListRow, type DayTile, type KindLegendItem, type LegendItem, type MonthWeekTotal, type ProgressHomeView, type TileMark, type TrainingPeriodView } from '@fizz/domain';
 import type { Activity, ProgressGrouping } from '@fizz/schemas';
 
+import { ActivityKindIcon } from '../../activity/ActivityKindIcon';
 import { haptic } from '../../device/haptics';
 import { consistencyCardView, type ConsistencyCardView } from '../../progress/consistency-view';
 import { FrequencyHeader, FrequencyRow, FrequencySubRows, Segmented, useAx } from '../../progress/components';
@@ -105,15 +106,27 @@ export function TrainingTab({
         <>
           {view.month !== null ? (
             <View style={{ gap: theme.space['3'] }}>
-              <WeekdayLetters letters={view.weekdayLetters} />
+              <View style={{ flexDirection: 'row', gap: 7 }}>
+                <View style={{ flex: 1 }}>
+                  <WeekdayLetters letters={view.weekdayLetters} />
+                </View>
+                <View style={{ width: 44, alignItems: 'center' }}>
+                  <AppText variant="label" color="text.tertiary" numberOfLines={2} style={{ textAlign: 'center' }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+                    {view.month.weekColumnHeader}
+                  </AppText>
+                </View>
+              </View>
               <View style={{ gap: 7 }}>
                 {view.month.weeks.map((week, wi) => (
-                  <View key={String(wi)} style={{ flexDirection: 'row', gap: 7 }}>
-                    {week.map((d, di) => (d === null ? <View key={`pad-${String(di)}`} style={{ flex: 1 }} /> : <Tile key={d.date} tile={d} selected={d.date === busyDay} onPress={tap} />))}
+                  <View key={String(wi)} style={{ flexDirection: 'row', gap: 7, alignItems: 'center' }}>
+                    {week.map((d) => (
+                      <Tile key={d.date} tile={d} selected={d.date === busyDay} onPress={tap} />
+                    ))}
+                    <WeekTotal total={view.month?.weekTotals[wi] ?? null} />
                   </View>
                 ))}
               </View>
-              <Legend items={view.legend} />
+              <KindLegend items={view.month.kindLegend} />
             </View>
           ) : null}
           {view.week !== null ? (
