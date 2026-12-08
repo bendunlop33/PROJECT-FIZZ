@@ -164,25 +164,66 @@ anything Ben doesn't see on the normal review screen before Apply.
   coach draft sheet notes "uses recent/estimated numbers for lifts not yet checked" rather than
   skipping the check) — never silently inventing 1RMs.
 
-## 6. Open questions for Ben
+## 6. Decided (Ben, 8 Dec)
 
-1. **`lastDays`/history depth**: the single-session builder coach reads a rolling 7-day window
-   (`LastDaysView`). Is 7 days enough signal for a *new block's* draft (which looks more like the
-   stall/goal history a Review already uses), or should this call read further back (e.g. the
-   current/previous block's `PbHistory` per lift, which is already available via `s.historyOf`)? I
-   assumed `historyOf` (full comparable history) plus the 7-day window, not a new read.
-2. **Where exactly is "today's stated goal/constraint" free text captured** if Ben taps the row
-   before answering anything? I assumed a single optional text field in the "Coach draft" sheet
-   (e.g. "Anything to tell the coach? optional"), parsed the same way Set up's free-text bar is
-   (`parseBuildRequest`, numbers read by code). Confirm this is wanted versus requiring Ben to use
-   Goals/Week chips first.
-3. **Catalogue substitution/rationale depth**: should the `Why?` sheet ever name *why an exercise
-   was swapped* (e.g. "Smith machine squat instead of back squat — this gym's rack is often busy")
-   or is that overreach for a first version? I left it out (the day cards already show `est.`/lift
-   names; the `Why?` sheet only covers split/lift/style choices), but flagging in case Ben wants it.
-4. **Cost/latency**: this is a heavier call than `fill_setup`/`mix_pick` (it needs the gym's full
-   compatible-exercise list and playbook text). Should it use the "main" model (like `edit`/
-   `review`) rather than the "light" model used for `mix`/`nudge`? I assumed main model, given it's
-   a one-off, infrequent, high-stakes call — confirm.
-5. **Does drafting overwrite `answers.likes`/`never` from Prefs**, or only read them? I assumed
-   read-only (never written by the draft) since "likes/never" are Ben's own explicit edits (rule 2/10).
+1. **History depth**: core/main lifts only, last 30 days of actual logged data where it exists,
+   cross-checked against `s.checkWeights`-style "check your lifts" numbers — i.e. recent real
+   history wins when there's enough of it; the check-weights number (current believed strength) is
+   the fallback/reconciliation input, not a second opinion overriding real data. Accessories are not
+   given this treatment (rule 6 — don't manufacture confidence on thin data); the engine picks
+   accessories the same way it always has.
+2. **Free text**: requires the existing chip answers first (Goals/Week), same structured facts the
+   deterministic engine needs regardless of AI. The optional free-text field in the Coach-draft sheet
+   is a supplement on top, not a substitute — if chips are empty the sheet asks for them first rather
+   than accepting prose alone.
+3. **Substitution rationale**: left out of `Why?` entirely for v1. It could only ever restate
+   equipment/pain/goal limits, which the sheet already shows; anything gym-logistics-based (a busy
+   rack on Tue/Thu) has no source in the app today and would have to come from Ben as a stated
+   preference, not be inferred — a possible future Prefs field, not built here.
+4. **Model**: the "main" model (like `edit`/`review`), not the "light" `mix`/`nudge` model — settled.
+5. **`likes`/`never` writes**: the draft **can** write to `answers.likes`/`never`, but only from an
+   explicit statement in that conversation (Ben types "no cable flyes" in the free-text field, or
+   says so after seeing the draft) — never inferred from what it happened to pick. Each such write
+   shows as its own visible, undoable line (same pattern as any other memory/preference write, rule
+   2) — never silently folded into the plan Apply.
+
+## 6a. The system prompt (new, following the existing `COACH_INSTRUCTIONS`/`BUILD_INSTRUCTIONS` pattern)
+
+Every AI call in this app already has an explicit, narrow, hard-coded instruction block it's sent on
+top of the structured facts — see `packages/coach/src/turn.ts`'s `COACH_INSTRUCTIONS` (the base
+persona: *"You are Ben's strength coach in GymSmarter. Talk like a good coach on the gym floor:
+direct, warm and specific to his training. No filler, no disclaimers, no lectures."* plus the
+no-invented-numbers rule, the estimate-labelling rule, the "one function call per step" rule) and
+`packages/coach/src/build.ts`'s `BUILD_INSTRUCTIONS`/`OFFERED_BUILD_INSTRUCTIONS` (scoped,
+call-specific additions). The plan-draft call needs its own block in the same file/pattern, not a
+new mechanism:
+
+```ts
+export const PLAN_DRAFT_INSTRUCTIONS = [
+  'You are acting as Ben's strength coach drafting a new training plan in GymSmarter — an
+   experienced personal trainer building a programme for one specific, real lifter, not generic
+   advice. Base every choice on the facts given below (his gym's real equipment, his recent lift
+   history, his stated goal and time, any pain flags, his likes/avoids) — never on a generic
+   template.',
+  'You are choosing ANSWERS to the existing plan questions (split, days, session length, main
+   lifts, pairing/accessory style) — never sets, reps or loads directly; the app computes those from
+   your answers the same way it would from Ben typing them himself.',
+  'A pain-flagged movement must never be chosen as a main lift or placed anywhere progression would
+   apply to it. A movement not available at this gym must never be chosen.',
+  'State your reasons as short, specific, checkable facts (what in his data led to each choice) —
+   never a generic training-philosophy paragraph. Anything you say that isn\'t grounded in the facts
+   given to you will be removed before Ben sees it.',
+].join('\n');
+```
+
+Confirmed by reading the actual source (`packages/coach/src/build.ts:645`): `MULTI_WEEK_LINE` is
+*'It builds one session. … multi-week blocks and deloads are not available yet: if Ben asks for one,
+say so plainly.'* — written for the chat coach, which can't build multi-week plans. That's the
+opposite of this call, whose entire job is a multi-week draft, so **`PLAN_DRAFT_INSTRUCTIONS` must
+not include `MULTI_WEEK_LINE`** — drop it from the block above; it was a placeholder, not an actual
+reuse candidate.
+
+This is a developer task, not a new design surface — the "fitness trainer" framing Ben asked for is
+the system-prompt text itself (the hard-coded persona line + scope rules above), sent once per draft
+call alongside the Your-data/Coaching-knowledge facts in §3, not a separate thing to design on
+screen.
