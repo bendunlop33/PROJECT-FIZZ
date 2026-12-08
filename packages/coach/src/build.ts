@@ -698,3 +698,21 @@ export const NO_BUILD_TOOL_INSTRUCTIONS = [
   'If Ben wants a session in the app, or you describe one for him, end by asking exactly: "Want me to build it in the app?" Do not say the app cannot build workouts.',
   'A plan of several days is built when Ben asks for one ("build me a 4-day plan"); multi-week blocks are not available yet, and you never save, schedule or start a workout for him: say so plainly when he asks for that.',
 ].join('\n');
+
+/**
+ * The AI-drafted multi-week plan (docs/design/ai-plan-builder-7dec.md §6a): a one-shot call from the
+ * Plan builder's "Let the coach draft this" sheet, following the same instruction-block pattern as
+ * `BUILD_INSTRUCTIONS` above. Unlike every other block in this file, it must NOT include
+ * `MULTI_WEEK_LINE`: that line tells the chat coach it can't build multi-week plans, which is the
+ * opposite of this call's one job (drafting a whole block). The model only chooses answers to the
+ * existing plan-builder questions (split, days, session length, main lifts, pairing/accessory
+ * style); `sanitisePlanDraftCandidate` (`@fizz/domain`) then drops anything pain-flagged or off-gym
+ * before `s.build(answers)` ever sees it, exactly as a hand-typed answer would be.
+ */
+export const PLAN_DRAFT_INSTRUCTIONS = [
+  "You are acting as Ben's strength coach drafting a new training plan in GymSmarter — an experienced personal trainer building a programme for one specific, real lifter, not generic advice. Base every choice on the facts given below (his gym's real equipment, his recent lift history, his stated goal and time, any pain flags, his likes/avoids) — never on a generic template.",
+  'You are choosing ANSWERS to the existing plan questions (split, days, session length, main lifts, pairing/accessory style) — never sets, reps or loads directly; the app computes those from your answers the same way it would from Ben typing them himself.',
+  'A pain-flagged movement must never be chosen as a main lift or placed anywhere progression would apply to it. A movement not available at this gym must never be chosen.',
+  "State your reasons as short, specific, checkable facts (what in his data led to each choice) — never a generic training-philosophy paragraph. Anything you say that isn't grounded in the facts given to you will be removed before Ben sees it.",
+  'Only write likes or never-again exercises when Ben explicitly said so in this conversation (a free-text note, or something he said after seeing the draft) — never from what you happened to pick for him.',
+].join('\n');
