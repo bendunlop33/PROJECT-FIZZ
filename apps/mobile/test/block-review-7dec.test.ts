@@ -130,6 +130,19 @@ describe('block recap, stage 1', () => {
     expect((await s.planBuilder.open({ fromPlanId: planId }))?.answers.weeks).toBe(6);
   });
 
+  it('(8 Dec) Undo after Skip reopens the proposal (no plan was ever applied, so nothing to reverse there)', async () => {
+    const { s } = await finishedBlock();
+    const key = (await s.blockReview.recap({ current: true }))?.blockKey ?? '';
+    const skipped = await s.blockReview.skipNext({ blockKey: key }, 'op-skip-undo-1');
+    expect(skipped.ok && skipped.recap.next?.status).toBe('skipped');
+    const undone = await s.blockReview.undoNext({ blockKey: key }, 'op-skip-undo-2');
+    expect(undone.ok).toBe(true);
+    expect((await s.blockReview.recap({ blockKey: key }))?.next?.status).toBe('open');
+    // A retried Undo with the same op is the same result.
+    const replay = await s.blockReview.undoNext({ blockKey: key }, 'op-skip-undo-2');
+    expect(replay.ok).toBe(true);
+  });
+
   it('Apply is refused as stale when the plan in use is no longer the finished block’s', async () => {
     const { s } = await finishedBlock();
     const key = (await s.blockReview.recap({ current: true }))?.blockKey ?? '';

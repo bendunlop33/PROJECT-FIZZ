@@ -323,6 +323,8 @@ export function createBlockReviewService(deps: BlockReviewDeps) {
       const first = await build(ref).catch(() => null);
       if (first === null) return { ok: false, reason: 'failed', message: BLOCK_REVIEW_SERVICE_COPY.failed };
       if (!first.ok) return first;
+      // A retried tap (force-close, or this Undo already ran): the same op, the same result, read fresh.
+      if (first.review?.blockReview?.next?.opId === opId) return build(ref);
       const next = first.recap.next;
       if (next === null) return { ok: false, reason: 'stale', message: BLOCK_REVIEW_SERVICE_COPY.stale };
       if (next.status === 'skipped') {
