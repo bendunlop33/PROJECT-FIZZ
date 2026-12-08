@@ -257,6 +257,7 @@ export interface ActivityRow {
   /** (Ben, 27 Oct) Read from Apple Health: its source (`Garmin`). Read-only; its sheet shows it and offers a link. */
   fromHealth?: string;
   accessibilityLabel: string;
+  kind: ActivityKind;
 }
 
 /**
@@ -281,6 +282,7 @@ export function activityRow(a: Activity, today: string): ActivityRow {
     planned,
     ...(source === null ? {} : { fromHealth: source }),
     accessibilityLabel: [title, when, detail, source === null ? '' : 'from Apple Health'].filter((x) => x !== '').join(', ').replaceAll(NBSP, ' '),
+    kind: a.fields.kind,
   };
 }
 

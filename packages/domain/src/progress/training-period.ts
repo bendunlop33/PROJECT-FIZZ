@@ -1,7 +1,9 @@
 import { addDays, daysBetween, weekdayIndexOfDate } from '../calendar';
 import { NBSP } from '../display';
+import type { ActivityKind } from '@fizz/schemas';
+
 import type { ActivityRow } from '../activity';
-import { countSessions, oneDecimal, timeInGym } from './activity';
+import { countSessions, oneDecimal, sessionTimeKind, timeInGym } from './activity';
 import { calendarSessionRow, type CalendarSessionRow } from './calendar-view';
 import { countRowSets, type MuscleInfo } from './muscles';
 import { mondayOf } from './exercise';
@@ -59,7 +61,10 @@ export interface TrainingPeriodInput {
   earliest: string;
 }
 
-export type TileMark = { kind: 'dot'; colour: PlanDayColour } | { kind: 'ring' };
+export type TileMark = ({ kind: 'dot'; colour: PlanDayColour } | { kind: 'ring' }) & { activityKind: MonthActivityKind };
+
+/** The activity-kind icon a mark draws: `gym` for a strength session, else the logged activity's kind. */
+export type MonthActivityKind = 'gym' | ActivityKind;
 
 /** What a day tile opens: its one workout or activity, or (several) the day's list under the grid. */
 export type TileOpen = { kind: 'session'; sessionId: string } | { kind: 'activity'; activityId: string } | { kind: 'day'; date: string };
@@ -76,12 +81,21 @@ export interface DayTile {
   /** `Tuesday 27 October, today, Push, Run`. */
   words: string;
   open: TileOpen | null;
+  /** Month only: false for a leading or trailing day of an adjacent month (dimmed, no marks, not tappable). */
+  inMonth: boolean;
 }
 
 export interface LegendItem {
   key: string;
   label: string;
   mark: TileMark;
+}
+
+/** Month only: an icon-and-word legend row for the activity kinds actually logged that month (gym, run, ride, swim, sport, other). */
+export interface KindLegendItem {
+  key: string;
+  kind: MonthActivityKind;
+  label: string;
 }
 
 export interface DayListRow {
@@ -112,9 +126,47 @@ export interface WeekBar {
   words: string;
 }
 
+/** Month only, the week column: strength workouts done that Monday–Sunday week against the plan or aim (`4/6`); the count alone with neither. */
+export interface MonthWeekTotal {
+  value: string;
+  /** True once done meets plan/aim (shown in `status.done` text, never colour alone: the number itself is the status). */
+  met: boolean;
+  words: string;
+}
+
+/** One weekly (or monthly, for 1Y) point on a Training mini chart. */
+export interface TrainingSeriesPoint {
+  date: string;
+  value: number;
+}
+
+/** (7 Dec redesign) The weekly-average headline for one metric, its change line and the mini chart's series. */
+export interface TrainingMetricHeadline {
+  /** `4.6 sessions a week`, `3 h 20 a week`, `5 sessions this week` (Week span: a total, not an average). */
+  headline: string;
+  /** Null: nothing honest to compare (not comparable, or the metric has no data in either period). */
+  change: { text: string; tone: 'up' | 'down' | 'flat' } | null;
+  series: readonly TrainingSeriesPoint[];
+  words: string;
+}
+
+export interface TrainingHeadlinesView {
+  sessions: TrainingMetricHeadline;
+  time: TrainingMetricHeadline;
+}
+
 export interface TrainingPeriodView {
-  /** Month: Monday-first rows of 7 (null pads days outside the month). */
-  month: { weeks: (DayTile | null)[][]; workouts: { label: string; count: number; month: string; words: string } } | null;
+  /** Month: Monday-first rows of 7, every day in the grid (leading/trailing days of other months are `inMonth: false`, dimmed). */
+  month: {
+    weeks: DayTile[][];
+    workouts: { label: string; count: number; month: string; words: string };
+    /** Aligned to `weeks`: that row's done/plan. */
+    weekTotals: MonthWeekTotal[];
+    /** Column header over the week total, e.g. `Done/plan`. */
+    weekColumnHeader: string;
+    /** Icon-and-word legend of kinds actually logged this month; empty when nothing was logged. */
+    kindLegend: KindLegendItem[];
+  } | null;
   /** Week: the 7 days. */
   week: DayTile[] | null;
   /** 3M/6M/1Y: one bar per Monday–Sunday week starting in the period, up to this week. */
@@ -124,6 +176,8 @@ export interface TrainingPeriodView {
   weekdayLetters: readonly string[];
   /** Days with more than one thing: the list a tap shows under the grid. */
   dayRows: Readonly<Record<string, DayListRow[]>>;
+  /** (7 Dec redesign) The weekly-average headline, replacing the flat Sessions/Time/A week tiles. Null: nothing logged. */
+  headlines: TrainingHeadlinesView | null;
   totals: TotalItem[];
   totalsWords: string;
 }
@@ -173,6 +227,67 @@ function signedTime(ms: number): string {
   return m === 0 ? `${sign}${String(h)}${NBSP}h` : `${sign}${String(h)}${NBSP}h ${String(m)}`;
 }
 
+/** The weekly/monthly buckets' total timed minutes (ms), lined up with `SessionCounts.weeks`/`months`. */
+function minutesByBucket(sessions: readonly CountedSession[], buckets: readonly { from: string; to: string }[]): number[] {
+  return buckets.map((b) => {
+    let ms = 0;
+    for (const s of sessions) {
+      if (!inRange(s.date, { from: b.from, to: b.to })) continue;
+      const kind = sessionTimeKind(s);
+      if (kind.kind === 'timed') ms += kind.ms;
+    }
+    return ms;
+  });
+}
+
+/**
+ * (7 Dec redesign) The weekly average for Sessions and Time, replacing the old flat tiles: a mean per full week in
+ * `window` (the window's own span is the divisor, same basis as `SessionCounts.perWeek` — a close approximation of
+ * "full weeks only", not an exact exclusion of the current partial week); Week span shows that week's total instead
+ * (PG: "a daily average is meaningless"). The change line compares against the previous period at the same
+ * per-week rate; null when not comparable or the metric has no timed data in either period.
+ */
+export function buildTrainingHeadlines(input: { counted: readonly CountedSession[]; window: ProgressWindow; spanIsWeek: boolean; comparable: boolean; previousLabel: string }): TrainingHeadlinesView {
+  const { window, spanIsWeek, comparable, previousLabel } = input;
+  const counts = countSessions(input.counted, window);
+  const time = timeInGym(input.counted, window);
+  const buckets: readonly { from: string; to: string }[] = counts.weeks ?? counts.months ?? [];
+  const minutes = minutesByBucket(input.counted, buckets);
+  const sessionsSeries: TrainingSeriesPoint[] = buckets.map((b, i) => ({ date: b.from, value: buckets === counts.weeks ? (counts.weeks?.[i]?.count ?? 0) : (counts.months?.[i]?.count ?? 0) }));
+  const timeSeries: TrainingSeriesPoint[] = buckets.map((b, i) => ({ date: b.from, value: Math.round((minutes[i] ?? 0) / 60_000) }));
+
+  const weeksSpan = Math.max(1 / 7, window.days / 7);
+  const change = (curr: number, prev: number, fmt: (n: number) => string, pctBase: number): TrainingMetricHeadline['change'] => {
+    if (!comparable) return null;
+    const d = curr - prev;
+    const tone: 'up' | 'down' | 'flat' = d > 1e-9 ? 'up' : d < -1e-9 ? 'down' : 'flat';
+    const pct = pctBase > 0 ? Math.round((d / pctBase) * 100) : null;
+    return { text: `${fmt(d)}${pct === null || pct === 0 ? '' : ` (${pct > 0 ? '+' : ''}${String(pct)}%)`} vs ${previousLabel}`, tone };
+  };
+
+  const sessionsHeadline = spanIsWeek ? `${String(counts.count)} ${countNoun(counts.count, 'session', 'sessions')} this week` : `${oneDecimal(counts.count / weeksSpan).toFixed(1)} sessions a week`;
+  const sessionsChange = spanIsWeek ? change(counts.count, counts.previousCount, signedCount, counts.previousCount) : change(counts.count / weeksSpan, counts.previousCount / weeksSpan, signedCount, counts.previousCount / weeksSpan);
+  const sessions: TrainingMetricHeadline = {
+    headline: sessionsHeadline,
+    change: sessionsChange,
+    series: sessionsSeries,
+    words: `${sessionsHeadline}${sessionsChange === null ? '' : `, ${sessionsChange.text.replace('−', 'minus ').replace('±0', 'same')}`}`,
+  };
+
+  const timeComparable = comparable && time.timedCount > 0 && time.previousTimedCount > 0;
+  const minutesAWeek = time.totalMs / weeksSpan;
+  const timeHeadline = time.timedCount === 0 ? '—' : spanIsWeek ? gymTimeText(time.totalMs) : `${gymTimeText(minutesAWeek)} a week`;
+  const timeChangeRaw = timeComparable ? change(spanIsWeek ? time.totalMs : minutesAWeek, spanIsWeek ? time.previousTotalMs : time.previousTotalMs / weeksSpan, signedTime, time.previousTotalMs) : null;
+  const time_: TrainingMetricHeadline = {
+    headline: timeHeadline,
+    change: timeChangeRaw,
+    series: timeSeries,
+    words: `Time ${timeHeadline === '—' ? 'not available' : timeHeadline}${timeChangeRaw === null ? '' : `, ${timeChangeRaw.text.replace('−', 'minus ').replace('±0', 'same')}`}`,
+  };
+
+  return { sessions, time: time_ };
+}
+
 export function buildTrainingPeriodView(input: TrainingPeriodInput): TrainingPeriodView {
   const { bar, today } = input;
   const window = bar.window;
@@ -185,6 +300,7 @@ export function buildTrainingPeriodView(input: TrainingPeriodInput): TrainingPer
   const counts = countSessions(counted, window);
   const time = timeInGym(counted, window);
   const comparable = window.previous.to >= input.earliest;
+  const headlines = buildTrainingHeadlines({ counted, window, spanIsWeek: bar.span === 'week', comparable, previousLabel: bar.previousLabel });
   let sets = 0;
   for (const s of inWindow) sets += workingSets(s);
   let prevSets = 0;
@@ -239,9 +355,9 @@ export function buildTrainingPeriodView(input: TrainingPeriodInput): TrainingPer
     for (const { name } of named) {
       const colour = name === null ? 'neutral' : planDayColour(name, planNames);
       if (colour !== 'neutral' && name !== null && !legendNames.has(planDayKey(name))) legendNames.set(planDayKey(name), name);
-      marks.push({ kind: 'dot', colour });
+      marks.push({ kind: 'dot', colour, activityKind: 'gym' });
     }
-    for (let i = 0; i < acts.length; i += 1) marks.push({ kind: 'ring' });
+    for (const a of acts) marks.push({ kind: 'ring', activityKind: a.kind });
     const future = date > today;
     const any = ss.length + acts.length;
     const parts = [...named.map(({ s, name }) => name ?? sessionTitle(s, input.exercises, gymNames)), ...acts.map((a) => a.title)];
@@ -270,8 +386,22 @@ export function buildTrainingPeriodView(input: TrainingPeriodInput): TrainingPer
       more: Math.max(0, marks.length - TILE_MARKS_MAX),
       words,
       open,
+      inMonth: true,
     };
   };
+
+  /** A dimmed day outside the shown month: no data read for it, not tappable. */
+  const outsideTile = (date: string): DayTile => ({
+    date,
+    day: Number(date.slice(8, 10)),
+    state: 'empty',
+    isToday: false,
+    marks: [],
+    more: 0,
+    words: weekdayDayMonthLong(date),
+    open: null,
+    inMonth: false,
+  });
 
   let month: TrainingPeriodView['month'] = null;
   let week: TrainingPeriodView['week'] = null;
@@ -279,8 +409,9 @@ export function buildTrainingPeriodView(input: TrainingPeriodInput): TrainingPer
   if (bar.span === 'month') {
     const first = bar.full.from;
     const length = daysBetween(first, bar.full.to) + 1;
-    const weeks: (DayTile | null)[][] = [];
-    let row: (DayTile | null)[] = Array.from({ length: weekdayIndexOfDate(first) }, () => null);
+    const leading = weekdayIndexOfDate(first);
+    const weeks: DayTile[][] = [];
+    let row: DayTile[] = Array.from({ length: leading }, (_, i) => outsideTile(addDays(first, i - leading)));
     for (let i = 0; i < length; i += 1) {
       row.push(tile(addDays(first, i)));
       if (row.length === 7) {
@@ -288,11 +419,19 @@ export function buildTrainingPeriodView(input: TrainingPeriodInput): TrainingPer
         row = [];
       }
     }
-    if (row.length > 0) weeks.push([...row, ...Array.from({ length: 7 - row.length }, () => null)]);
+    if (row.length > 0) {
+      const have = row.length;
+      for (let i = 0; i < 7 - have; i += 1) row.push(outsideTile(addDays(bar.full.to, i + 1)));
+      weeks.push(row);
+    }
     const name = monthName(first.slice(0, 7));
     // The month's list shows the Health ones too (as their Health rows), so its count does.
     const listed = inWindow.length + (input.healthSessions ?? []).filter((s) => inRange(s.date, window)).length;
-    month = { weeks, workouts: { label: `${name} workouts`, count: listed, month: first.slice(0, 7), words: `${name} workouts, ${String(listed)}` } };
+    const planCount = input.plan === null ? null : input.plan.days.filter((d) => d.routineIds.length > 0).length;
+    const weekPlanOrAim = planCount !== null && planCount > 0 ? planCount : (input.aim ?? null);
+    const weekTotals = weeks.map((w) => monthWeekTotal(input.sessions, w, weekPlanOrAim));
+    const kindLegend = monthKindLegend(weeks);
+    month = { weeks, workouts: { label: `${name} workouts`, count: listed, month: first.slice(0, 7), words: `${name} workouts, ${String(listed)}` }, weekTotals, weekColumnHeader: 'Done/plan', kindLegend };
   } else if (bar.span === 'week') {
     week = Array.from({ length: 7 }, (_, i) => tile(addDays(bar.full.from, i)));
   } else {
@@ -312,6 +451,30 @@ export function buildTrainingPeriodView(input: TrainingPeriodInput): TrainingPer
 
 function sessionTitle(s: ProgressSession, exercises: ReadonlyMap<string, MuscleInfo>, gymNames: Readonly<Record<string, string>>): string {
   return calendarSessionRow(s, exercises, gymNames).title;
+}
+
+/** Word for each month-calendar icon kind, used by the legend. */
+export const MONTH_KIND_WORD: Readonly<Record<MonthActivityKind, string>> = { gym: 'Gym', run: 'Run', ride: 'Ride', swim: 'Swim', sport: 'Sport', other: 'Other' };
+
+const MONTH_KIND_ORDER: readonly MonthActivityKind[] = ['gym', 'run', 'ride', 'swim', 'sport', 'other'];
+
+/** Icon-and-word legend of the activity kinds actually drawn on the grid this month, in a fixed order; empty if none. */
+function monthKindLegend(weeks: readonly (readonly DayTile[])[]): KindLegendItem[] {
+  const present = new Set<MonthActivityKind>();
+  for (const week of weeks) for (const t of week) for (const m of t.marks) present.add(m.activityKind);
+  return MONTH_KIND_ORDER.filter((k) => present.has(k)).map((k) => ({ key: k, kind: k, label: MONTH_KIND_WORD[k] }));
+}
+
+/** The week column (`4/6`): strength workouts finished that Monday–Sunday week against the plan's or Profile's days a week; the count alone with neither. */
+function monthWeekTotal(sessions: readonly ProgressSession[], week: readonly DayTile[], planOrAim: number | null): MonthWeekTotal {
+  const monday = week[0]?.date ?? '';
+  const sunday = week[6]?.date ?? monday;
+  let done = 0;
+  for (const s of sessions) if (s.date >= monday && s.date <= sunday) done += 1;
+  const met = planOrAim !== null && planOrAim > 0 && done >= planOrAim;
+  const value = planOrAim !== null && planOrAim > 0 ? `${String(done)}/${String(planOrAim)}` : String(done);
+  const words = `Week of ${dayMonth(monday)}, ${countNoun(done, 'session', 'sessions')}${planOrAim !== null && planOrAim > 0 ? ` of ${String(planOrAim)} planned` : ''}`;
+  return { value, met, words };
 }
 
 /** One bar per Monday–Sunday week whose Monday is in `full`, up to this week; weeks under the aim greyed once over. */
