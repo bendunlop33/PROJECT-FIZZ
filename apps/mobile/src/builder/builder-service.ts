@@ -562,6 +562,8 @@ export function adviceToast(a: BuilderAdvice): { text: string; why: string } {
       return { text: 'Not recommended: two heavy lifts', why: a.reason };
     case 'abs_heavy':
       return { text: 'Not recommended: abs with a heavy lift', why: a.reason };
+    case 'own_dumbbells':
+      return { text: 'Not recommended: both need their own dumbbells', why: a.reason };
     case 'isolation_first':
       return { text: `Not recommended: tires your ${a.muscle} first`, why: a.reason };
     case 'near_duplicate':
