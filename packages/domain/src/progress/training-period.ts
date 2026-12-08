@@ -265,7 +265,7 @@ export function buildTrainingHeadlines(input: { counted: readonly CountedSession
     return { text: `${fmt(d)}${pct === null || pct === 0 ? '' : ` (${pct > 0 ? '+' : ''}${String(pct)}%)`} vs ${previousLabel}`, tone };
   };
 
-  const sessionsHeadline = spanIsWeek ? `${String(counts.count)} ${countNoun(counts.count, 'session', 'sessions')} this week` : `${oneDecimal(counts.count / weeksSpan).toFixed(1)} sessions a week`;
+  const sessionsHeadline = spanIsWeek ? `${countNoun(counts.count, 'session', 'sessions')} this week` : `${oneDecimal(counts.count / weeksSpan).toFixed(1)} sessions a week`;
   const sessionsChange = spanIsWeek ? change(counts.count, counts.previousCount, signedCount, counts.previousCount) : change(counts.count / weeksSpan, counts.previousCount / weeksSpan, signedCount, counts.previousCount / weeksSpan);
   const sessions: TrainingMetricHeadline = {
     headline: sessionsHeadline,

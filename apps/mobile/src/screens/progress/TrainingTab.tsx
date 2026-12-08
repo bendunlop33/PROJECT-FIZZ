@@ -120,7 +120,7 @@ export function TrainingTab({
                 {view.month.weeks.map((week, wi) => (
                   <View key={String(wi)} style={{ flexDirection: 'row', gap: 7, alignItems: 'center' }}>
                     {week.map((d) => (
-                      <Tile key={d.date} tile={d} selected={d.date === busyDay} onPress={tap} />
+                      <Tile key={d.date} tile={d} selected={d.date === busyDay} onPress={tap} showIcon />
                     ))}
                     <WeekTotal total={view.month?.weekTotals[wi] ?? null} />
                   </View>
@@ -221,8 +221,17 @@ function WeekdayLetters({ letters }: { letters: readonly string[] }) {
   );
 }
 
-function Mark({ mark, size = 8 }: { mark: TileMark; size?: number }) {
+function Mark({ mark, size = 8, showIcon = false }: { mark: TileMark; size?: number; showIcon?: boolean }) {
   const theme = useTheme();
+  if (showIcon) {
+    // Month grid (Ben, 7 Dec): the kind's icon in a tinted circle, same tint for every kind. A ring stays an outline.
+    const ringStyle = mark.kind === 'ring' ? { borderWidth: 1.5, borderColor: theme.colors['text.secondary'] } : { backgroundColor: theme.colors['status.done.subtle'] };
+    return (
+      <View style={{ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center', ...ringStyle }}>
+        <ActivityKindIcon kind={mark.activityKind} size={Math.round(size * 0.62)} color={mark.kind === 'ring' ? 'text.secondary' : 'status.done'} />
+      </View>
+    );
+  }
   const hex = markHex(mark, theme.scheme);
   return hex === null ? (
     <View style={{ width: size, height: size, borderRadius: size / 2, borderWidth: 1.5, borderColor: theme.colors['text.secondary'] }} />
@@ -231,10 +240,11 @@ function Mark({ mark, size = 8 }: { mark: TileMark; size?: number }) {
   );
 }
 
-/** One day: a shaded tile with the date and its dots; a tap opens the day's one thing (or its list). */
-function Tile({ tile, selected, onPress }: { tile: DayTile; selected: boolean; onPress: (t: DayTile) => void }) {
+/** One day: a shaded tile with the date and its marks; a tap opens the day's one thing (or its list). */
+function Tile({ tile, selected, onPress, showIcon = false }: { tile: DayTile; selected: boolean; onPress: (t: DayTile) => void; showIcon?: boolean }) {
   const theme = useTheme();
   const look = tileLook(tile, selected);
+  const dimmed = tile.inMonth === false;
   const style = {
     flex: 1,
     minHeight: 46,
@@ -243,18 +253,20 @@ function Tile({ tile, selected, onPress }: { tile: DayTile; selected: boolean; o
     alignItems: 'center' as const,
     justifyContent: 'center' as const,
     gap: 5,
+    opacity: dimmed ? 0.4 : 1,
     backgroundColor: look.fill === null ? 'transparent' : theme.colors[look.fill],
     borderWidth: look.borderWidth,
     borderColor: look.border === null ? 'transparent' : theme.colors[look.border],
   };
+  const markSize = showIcon ? 20 : 8;
   const body = (
     <>
       <AppText variant="callout" color={look.day} numeric maxFontSizeMultiplier={1.3} style={{ fontSize: 14, lineHeight: 16 }}>
         {String(tile.day)}
       </AppText>
-      <View style={{ height: 8, flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+      <View style={{ height: showIcon ? 20 : 8, flexDirection: 'row', alignItems: 'center', gap: 3 }}>
         {tile.marks.map((m, i) => (
-          <Mark key={String(i)} mark={m} />
+          <Mark key={String(i)} mark={m} size={markSize} showIcon={showIcon} />
         ))}
         {tile.more > 0 ? (
           <AppText variant="label" color="text.secondary" numeric maxFontSizeMultiplier={1.2} style={{ fontSize: 10, lineHeight: 10 }}>
@@ -264,9 +276,9 @@ function Tile({ tile, selected, onPress }: { tile: DayTile; selected: boolean; o
       </View>
     </>
   );
-  if (tile.open === null) {
+  if (dimmed || tile.open === null) {
     return (
-      <View accessible accessibilityLabel={tile.words} style={style}>
+      <View accessible={!dimmed} accessibilityLabel={tile.words} style={style} importantForAccessibility={dimmed ? 'no' : 'auto'}>
         {body}
       </View>
     );
@@ -299,6 +311,38 @@ function Legend({ items }: { items: readonly LegendItem[] }) {
           </AppText>
         </View>
       ))}
+    </View>
+  );
+}
+
+/** Below the grid, icon + word for each activity kind actually logged this month; nothing when the month is empty. */
+function KindLegend({ items }: { items: readonly KindLegendItem[] }) {
+  const theme = useTheme();
+  if (items.length === 0) return null;
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: theme.space['4'], rowGap: theme.space['1'] }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      {items.map((it) => (
+        <View key={it.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+          <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: theme.colors['status.done.subtle'], alignItems: 'center', justifyContent: 'center' }}>
+            <ActivityKindIcon kind={it.kind} size={13} color="status.done" />
+          </View>
+          <AppText variant="label" color="text.secondary">
+            {it.label}
+          </AppText>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** The week column: `4/6`, green once met; the number itself is the status, never colour alone. */
+function WeekTotal({ total }: { total: MonthWeekTotal | null }) {
+  if (total === null) return <View style={{ width: 44 }} />;
+  return (
+    <View accessible accessibilityLabel={total.words} style={{ width: 44, alignItems: 'center' }}>
+      <AppText variant="callout" color={total.met ? 'status.done' : 'text.secondary'} numeric maxFontSizeMultiplier={1.3}>
+        {total.value}
+      </AppText>
     </View>
   );
 }
