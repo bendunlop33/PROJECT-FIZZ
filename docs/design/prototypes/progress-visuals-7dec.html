@@ -58,8 +58,8 @@ svg .tx{font-variant-numeric:tabular-nums}
 .rg-hams{fill:var(--fx,var(--r-hams))}.rg-glutes{fill:var(--fx,var(--r-glutes))}.rg-calves{fill:var(--fx,var(--r-calves))}
 .fs .head{fill:var(--fx,var(--skin))}.fs .hair{fill:var(--fx,var(--hair))}
 .fs path{stroke:var(--sx);stroke-width:var(--sw);stroke-linejoin:round;vector-effect:non-scaling-stroke}
-.L-out{--fx:none;--sx:rgba(237,229,218,.30);--sw:4px}
-.L-body{--fx:#6A635D;--sx:#6A635D;--sw:2.5px}
+.L-out{--fx:none;--sx:rgba(237,229,218,.30);--sw:var(--ow,4px)}
+.L-body{--fx:#6A635D;--sx:#6A635D;--sw:var(--bw,2.5px)}
 .L-mus{--sx:rgba(20,18,16,.28);--sw:.6px;--skin:url(#p-none);--hair:#3F3A36}
 .fb{fill:none;stroke:#000;stroke-opacity:.22;stroke-width:.6px;stroke-linecap:round;vector-effect:non-scaling-stroke}
 .sw{display:inline-block;width:16px;height:16px;border-radius:4px;vertical-align:-3px;margin-right:4px}
@@ -764,6 +764,15 @@ svg .tx{font-variant-numeric:tabular-nums}
 .seg span{flex:1;display:flex;align-items:center;justify-content:center;border-radius:8px;color:var(--t2)}.seg .on{background:var(--raised);color:var(--t1);font-weight:600}
 .wh{color:var(--t2);font-weight:600;margin:10px 0 2px}.dl{color:var(--t3);margin:6px 0 4px}
 .fc{display:grid;grid-template-columns:36px 1fr auto;gap:10px;align-items:center;min-height:64px;background:var(--surface);border-radius:12px;padding:8px 12px;margin-bottom:6px}
+/* feed body-map thumbnail: front figure in a 40 x 56 pt cell (row stays 64 pt). Strokes thinned for the small size. */
+.fc.fm{grid-template-columns:40px 1fr auto}
+.thm{width:40px;height:56px;display:block;--ow:1.2px;--bw:1px}
+/* planned workout (Push, plan day): per muscle, done direct sets vs that day's planned sets. Met = green, short = light red, under half = red. Here triceps 2 of 4 planned. */
+.fw-push{--r-chest:url(#s-g2);--r-shoulders:url(#s-g2);--r-triceps:url(#s-r1);
+/* unplanned workout (Legs, empty start): fallback, worked = green, rest grey */--r-back:url(#p-none);--r-biceps:url(#p-none);--r-forearms:url(#p-none);--r-core:url(#p-none);--r-quads:url(#p-none);--r-hams:url(#p-none);--r-glutes:url(#p-none);--r-calves:url(#p-none)}
+.fw-legs{--r-quads:url(#s-g2);--r-hams:url(#s-g2);--r-glutes:url(#s-g2);--r-calves:url(#s-g2);--r-core:url(#s-g2);--r-chest:url(#p-none);--r-shoulders:url(#p-none);--r-triceps:url(#p-none);--r-back:url(#p-none);--r-biceps:url(#p-none);--r-forearms:url(#p-none)}
+/* week review: graded scale, front (same data as frame C) */
+.wkf{--r-chest:url(#s-g2);--r-back:url(#s-r2);--r-shoulders:url(#s-g2);--r-biceps:url(#s-r1);--r-triceps:url(#s-ov);--r-forearms:url(#p-none);--r-core:url(#s-g1);--r-quads:url(#s-g2);--r-hams:url(#s-g3);--r-glutes:url(#s-g2);--r-calves:url(#s-g1)}
 .fc b{display:block;font-size:17px}.fc .dt{color:var(--t2);font-variant-numeric:tabular-nums}
 .fc.rec{border:1px solid var(--accent)}
 .tg{font-size:15px;color:var(--t2);border:1px solid var(--divider);border-radius:6px;padding:1px 6px;justify-self:end}
@@ -775,14 +784,15 @@ svg .tx{font-variant-numeric:tabular-nums}
   <div class="seg"><span class="on">Feed</span><span>Month</span></div>
   <div class="chips"><span class="chip on">All</span><span class="chip">Workouts</span><span class="chip">Records</span><span class="chip">Reviews</span><span class="chip">Plan</span></div>
   <div class="wh">This week</div><div class="dl">Sat 5 Dec</div>
-  <div class="fc"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><use href="#i-gym"/></svg></span><div><b>Push</b><span class="dt">52 min, 18 sets, Bench 80 kg x 6</span></div><span>&#8250;</span></div>
+  <div class="fc fm"><svg class="thm fw-push" viewBox="10 20 120 270" aria-hidden="true"><use href="#fig-front"/></svg><div><b>Push</b><span class="dt">52 min, 18 sets, Bench 80 kg x 6</span></div><span>&#8250;</span></div>
   <div class="fc rec"><span class="ic">&#9733;</span><div><b>Bench press</b><span class="dt">80 kg x 6, best so far</span></div><span>&#8250;</span></div>
   <div class="fc"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><use href="#i-run"/></svg></span><div><b>Run</b><span class="dt">5.2 km, 31 min</span></div><span>&#8250;</span></div>
   <div class="dl">Fri 4 Dec</div>
+  <div class="fc fm"><svg class="thm fw-legs" viewBox="10 20 120 270" aria-hidden="true"><use href="#fig-front"/></svg><div><b>Legs</b><span class="dt">61 min, 20 sets, Squat 120 kg x 5</span></div><span>&#8250;</span></div>
   <div class="fc"><span class="ic">&#8635;</span><div><b>Plan updated</b><span class="dt">Bench +2.5 kg, next session</span></div><span>&#8250;</span></div>
   <div class="fc"><span class="ic">&#8635;</span><div><b>Plan updated</b><span class="dt">Squat 5&times;5 &rarr; 4&times;8, next block</span></div><span class="tg">Undone</span></div>
   <div class="wh">Last week</div><div class="dl">Sun 29 Nov</div>
-  <div class="fc"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M8.5 15l2.5 2.5 4.5-5"/></svg></span><div><b>Week review</b><span class="dt">4 of 6 sessions, 2 muscles below</span></div><span>&#8250;</span></div>
+  <div class="fc fm"><svg class="thm wkf" viewBox="10 20 120 270" aria-hidden="true"><use href="#fig-front"/></svg><div><b>Week review</b><span class="dt">4 of 6 sessions, 2 muscles below</span></div><span>&#8250;</span></div>
   <div class="fc"><span class="ic">&#9873;</span><div><b>Deload week</b><span class="dt">23 to 29 Nov</span></div><span>&#8250;</span></div> </div>
  <div class="frame"><p class="tag after">B. Records filter, estimate labelled</p><span class="ex">Example</span>
   <b style="font-size:20px">All workouts</b>
