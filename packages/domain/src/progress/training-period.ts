@@ -12,7 +12,7 @@ import { planDayColour, planDayHues, planDayKey, type PlanDayColour } from './pl
 import type { CountedSession, HealthStrengthSession } from './health-sessions';
 import type { ProgressSession } from './projection';
 import { countNoun, dayMonth, gymTimeText, gymTimeWords, monthName, weekdayDayMonthLong, WEEKDAY_LETTER } from './text';
-import { inRange, type DateRange } from './window';
+import { inRange, type DateRange, type ProgressWindow } from './window';
 
 /**
  * (Redesign v3 C3, C4; Ben 27 Oct) Progress › Training for the period bar's period: the Month calendar (shaded day
@@ -442,10 +442,10 @@ export function buildTrainingPeriodView(input: TrainingPeriodInput): TrainingPer
 
   const legend: LegendItem[] = [];
   if (tiled) {
-    for (const [key, label] of legendNames) legend.push({ key: `d:${key}`, label, mark: { kind: 'dot', colour: hues.get(key) ?? planDayColour(label, planNames) } });
+    for (const [key, label] of legendNames) legend.push({ key: `d:${key}`, label, mark: { kind: 'dot', colour: hues.get(key) ?? planDayColour(label, planNames), activityKind: 'gym' } });
     // Always shown, so the legend is never empty and never colour alone.
-    legend.push({ key: 'neutral', label: planNames.length === 0 ? 'Workout' : 'Other', mark: { kind: 'dot', colour: 'neutral' } });
-    legend.push({ key: 'activity', label: ACTIVITY_LEGEND, mark: { kind: 'ring' } });
+    legend.push({ key: 'neutral', label: planNames.length === 0 ? 'Workout' : 'Other', mark: { kind: 'dot', colour: 'neutral', activityKind: 'gym' } });
+    legend.push({ key: 'activity', label: ACTIVITY_LEGEND, mark: { kind: 'ring', activityKind: 'other' } });
   }
 
   return { month, week, bars, legend, weekdayLetters: WEEKDAY_LETTER, dayRows, headlines, totals, totalsWords };
