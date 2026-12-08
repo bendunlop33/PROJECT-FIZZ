@@ -108,11 +108,11 @@ describe('Progress screen structure (C1, C2, C5)', () => {
     }
   });
 
-  it('C3: the month list row, totals, Consistency then Muscles · sets, in that order', () => {
+  it('C3: the month list row, the weekly-average headline, Consistency then Muscles · sets, in that order', () => {
     const at = (s: string) => training.indexOf(s);
     expect(at('view.month.workouts.label')).toBeGreaterThan(0);
-    expect(at('<StatStrip items={view.totals')).toBeGreaterThan(at('view.month.workouts.label'));
-    expect(at('<ConsistencyCard')).toBeGreaterThan(at('<StatStrip items={view.totals'));
+    expect(at('<TrainingHeadlines')).toBeGreaterThan(at('view.month.workouts.label'));
+    expect(at('<ConsistencyCard')).toBeGreaterThan(at('<TrainingHeadlines'));
     expect(at('<Muscles')).toBeGreaterThan(at('<ConsistencyCard'));
     expect(training).toContain('MUSCLES · SETS');
     expect(training).toContain('<Legend items={view.legend} />');
