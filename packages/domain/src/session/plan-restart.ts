@@ -46,11 +46,19 @@ export const PREVIOUS_PLANS_MAX = 12;
  * Ben's earlier plans, newest end first. A plan that was started again
  * (a copy that was applied, and maybe ended since) shows once: as its
  * newest copy. A copy whose Apply was undone doesn't count, so the plan
- * it came from is listed again.
+ * it came from is listed again. The same for a plan a builder edit
+ * continued mid-block (`applied.block`, block.ts `pbContinuedBlock`:
+ * "edits never restart the block" — so it carries no `restartedFrom`,
+ * but the plan it superseded is still the same ongoing plan, not a
+ * separate one Ben used before): that superseded plan is hidden too, so
+ * its mid-block edit date never shows as when "the plan" ended.
  */
 export function previousPlans(plans: readonly PlanDraft[], ownerId: string): PreviousPlan[] {
   const mine = plans.filter((p) => p.ownerId === ownerId);
-  const restarted = new Set(mine.filter((p) => USED_STATUSES.has(p.status) && p.restartedFrom != null).map((p) => p.restartedFrom?.planId ?? ''));
+  const restarted = new Set([
+    ...mine.filter((p) => USED_STATUSES.has(p.status) && p.restartedFrom != null).map((p) => p.restartedFrom?.planId ?? ''),
+    ...mine.filter((p) => p.applied?.block !== undefined).flatMap((p) => (p.applied?.superseded ?? []).map((s) => s.planId)),
+  ]);
   const out: PreviousPlan[] = [];
   for (const p of mine) {
     const at = planEndedAtUtc(p);
