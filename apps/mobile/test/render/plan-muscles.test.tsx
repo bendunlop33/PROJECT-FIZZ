@@ -23,7 +23,9 @@ describe('Plan › Muscles', () => {
     h = createHarness('2026-11-01T10:00:00.000Z');
     const ben = await bensPlanNoCurls(h);
     const r = await renderScreen(h, ben.launched, LibraryScreen, { name: 'LibraryHome', params: { segment: 'plan' } }, (t) => t.includes('Muscles ·'));
-    expect(r.text()).toMatch(/Muscles · [^|]*Biceps[^|]* low/);
+    // (Dec restyle) The row reads as coloured/iconed chips now; `Muscles ·` then each low group as its own chip.
+    expect(r.text()).toContain('Muscles ·');
+    expect(r.text()).toContain('Biceps low');
     const row = r.all((n) => typeof n.props.onPress === 'function' && typeof n.props.accessibilityLabel === 'string' && n.props.accessibilityLabel.startsWith('Muscles ·'))[0];
     if (row === undefined) throw new Error('no line');
     (row.props.onPress as () => void)();
