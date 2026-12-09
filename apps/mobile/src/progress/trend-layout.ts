@@ -129,7 +129,8 @@ export const DATE_TICK_MAX_DAYS = 190;
 /** Room one date label (`30 Sep`) needs at the capped tick scale; `XLabels` still thins by measured widths. */
 const DATE_LABEL_ROOM = 60;
 
-function dateLabel(date: string): string {
+/** A date as an axis/tooltip label: `19 Oct`. Exported for charts (e.g. `TrainingMiniChart`) that need the same short format for a selected-point readout. */
+export function dateLabel(date: string): string {
   return `${String(Number(date.slice(8, 10)))} ${MONTHS[Number(date.slice(5, 7)) - 1] ?? ''}`;
 }
 
@@ -188,7 +189,10 @@ export function trendLayout(input: TrendLayoutInput): TrendLayout {
     hi = Math.max(hi, ticks[ticks.length - 1] ?? hi);
   }
   const yOf = (v: number) => plot.y + plot.height - ((v - lo) / Math.max(1e-9, hi - lo)) * plot.height;
-  const xs = input.points.map((p) => dateX(p.date, input.from, input.to, plot));
+  // A single point (e.g. Training's Week scope, one session so far) has `from === to`: `dateX` would pin it to
+  // the plot's left edge, crowding it against the y-axis labels with no visible gap to the x label under it
+  // (device fix, 9 Dec). One point centres in the plot instead, same as `activityLineLayout` already does.
+  const xs = input.points.length === 1 ? [plot.x + plot.width / 2] : input.points.map((p) => dateX(p.date, input.from, input.to, plot));
   const ys = input.points.map((p) => yOf(p.value));
   const segments: number[][] = [];
   input.points.forEach((p, i) => {
@@ -210,7 +214,8 @@ export function trendLayout(input: TrendLayoutInput): TrendLayout {
     ys,
     segments,
     yTicks: ticks.filter((v) => v >= lo - 1e-9 && v <= hi + 1e-9).map((v) => ({ y: yOf(v), label: axisLabel(v, input.format) })),
-    xTicks: axisTicks(input.from, input.to, plot),
+    // The single-point case's one tick lines up with the centred point above, not the plot's left edge.
+    xTicks: input.points.length === 1 ? axisTicks(input.from, input.to, plot).map((t) => ({ ...t, x: plot.x + plot.width / 2 })) : axisTicks(input.from, input.to, plot),
     bars,
     overlayYs: (input.overlay ?? []).map(yOf),
     ...(target === null || input.bars ? {} : { targetY: yOf(target) }),
