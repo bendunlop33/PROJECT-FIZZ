@@ -33,7 +33,7 @@ import { FinishSheet } from './workout/FinishSheet';
 import { DaySheetFlow } from './today/DaySheet';
 import { BehindChoiceSheet, BehindRow, BehindSheet, BlockDoneRow, BlockHighlightLine, DoneCard, HealthLine, OfferSheet, PlanActionSheet, PlanActionsList, RecentList, RestDayCard, SectionLabel, ShowOnTodaySheet, StartDock, TodayCard, TodayHeader, TodayPickSheet, TODAY_SPACING, WeekTiles } from './today/TodaySession';
 import { useDevicePrefs } from '../device/DevicePrefsContext';
-import type { PlanActionRow, PlanActionSheet as PlanActionSheetView } from '@fizz/domain';
+import type { PlanActionRow, PlanActionSheet as PlanActionSheetView, PlanBlockLineParts } from '@fizz/domain';
 import { LogPastWorkoutSheet } from './workout/LogPastWorkoutSheet';
 import { builderApplyOpId, type BuilderCoachReach } from '@fizz/coach';
 import { setTodaySetupDay } from '../builder/coach-ports';
@@ -890,7 +890,7 @@ export function TodayScreen() {
   const blockDoneRow = planRows.find((r) => r.key === 'block_done') ?? null;
   const planListRows = planRows.filter((r) => r.key !== 'block_done');
   // (Dec, item 3) A condensed version of Library's lifts-up/stalled highlights, next to `Block done`.
-  const [blockHighlight, setBlockHighlight] = useState<import('@fizz/domain').PlanBlockLineParts | null>(null);
+  const [blockHighlight, setBlockHighlight] = useState<PlanBlockLineParts | null>(null);
   useEffect(() => {
     if (!planRunning) {
       setBlockHighlight(null);
@@ -1372,6 +1372,15 @@ export function TodayScreen() {
             row={blockDoneRow}
             onPress={() => {
               goPlanTarget(blockDoneRow);
+            }}
+          />
+        ) : null}
+
+        {!openWorkout ? (
+          <BlockHighlightLine
+            parts={blockHighlight}
+            onPress={() => {
+              navigation.navigate('Tabs', { screen: 'Progress', params: { screen: 'ProgressBlock', params: {} } });
             }}
           />
         ) : null}
