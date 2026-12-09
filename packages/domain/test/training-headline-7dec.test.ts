@@ -136,7 +136,7 @@ describe('Sets metric and the Sessions target (chip-switcher data, 8 Dec)', () =
           sets: Array.from({ length: 3 }, (_, i) => ({ setId: `x${String(i)}`, setType: 'working' as const, side: null, load: { value: 60, unit: 'kg' as const, convention: 'total' as const }, reps: 8, durationS: null, rpe: null, rir: null, completedAtUtc: null, index: i })),
         },
       ],
-    } as ProgressSession;
+    };
     const bar = periodBar({ today: '2026-11-30', span: 'month', offset: 0, earliest: '2026-01-01' });
     const h = buildTrainingHeadlines({ counted: [s1], window: bar.window, spanIsWeek: false, comparable: false, previousLabel: 'Oct', setsSessions: [s1] });
     expect(h.sets.series.reduce((a, p) => a + p.value, 0)).toBe(3);
