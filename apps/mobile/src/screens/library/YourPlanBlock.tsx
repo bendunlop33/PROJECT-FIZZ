@@ -37,7 +37,7 @@ import { newUuid } from '../../device/runtime';
 import type { LibraryStackParams } from '../../navigation/types';
 import { useDataChanged, useScreenData, useServices } from '../../shell/context';
 import { useTheme } from '../../theme';
-import { AppText, Chip, Eyebrow, HighlightChip, Icon, TextButton } from '../../ui';
+import { AppText, Chip, Eyebrow, HighlightChip, Icon, SecondaryButton, TextButton } from '../../ui';
 import { SwipeRow } from '../../ui/table-parts';
 import { activitySavedToast } from '../../activity/activity-toast';
 import { ActivitySheet } from '../activity/ActivitySheet';
@@ -514,7 +514,7 @@ export function YourPlanBlock({ plan, changes, onToast }: { plan: PlanOverviewWi
       {/* (Ben, 7 Dec) Block done: the review first (facts, how it felt, the next block as a proposal), then Start next block. */}
       {edit?.kind === 'next' ? (
         <View style={{ alignItems: 'flex-start' }}>
-          <TextButton
+          <SecondaryButton
             label="Review ›"
             onPress={() => {
               navigation.dispatch(openBlockReview({ planId: plan.planId }));
