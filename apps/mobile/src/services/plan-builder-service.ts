@@ -45,6 +45,8 @@ import {
   pbWithoutLighterWeeks,
   stableStringify,
   toMs,
+  hasRestSettings,
+  restDefaultsOf,
   type PbHistory,
   type PbLiftStart,
   type PbPlan,
@@ -231,6 +233,8 @@ export function createPlanBuilderService(deps: PlanBuilderDeps) {
     // (Ben, 28 Oct) Each day sized at Ben's own pace (the one estimate), the defaults until he has timed workouts.
     const learned = await learnedPace(store, p.id, nowMs);
     const pace = learned.workouts > 0 ? learned : undefined;
+    // (Fix, Dec) The same rest defaults Today reads, so a day's estimate here and its live session agree.
+    const restDefaultsS = !hasRestSettings(training ?? null) ? undefined : restDefaultsOf(training ?? null);
 
     const byId = new Map<string, Exercise>();
     for (const e of deps.catalogueExercises()) byId.set(e.id, e);
@@ -323,7 +327,7 @@ export function createPlanBuilderService(deps: PlanBuilderDeps) {
       painHeld,
       lifts,
       needsCheck: pbNeedsLiftCheck(lifts(answers)),
-      build: (a) => buildPlanFromAnswers({ answers: a, profileSplit, kitOf, historyOf, factsOf, painHeld, nowMs, keep, pace }),
+      build: (a) => buildPlanFromAnswers({ answers: a, profileSplit, kitOf, historyOf, factsOf, painHeld, nowMs, keep, pace, restDefaultsS }),
       expect: (a) =>
         pbExpect(
           a,
@@ -363,7 +367,7 @@ export function createPlanBuilderService(deps: PlanBuilderDeps) {
 
     /** The rebuild for new answers as the plan's own days (its ID seeds the slot keys, so kept exercises match). */
     function editNext(planId: string, a: PlanBuilderAnswers): { days: PlanDayDraft[]; startReps: Record<string, number> } {
-      const built = buildPlanFromAnswers({ answers: a, profileSplit, kitOf, historyOf, factsOf, painHeld, nowMs, keep, pace });
+      const built = buildPlanFromAnswers({ answers: a, profileSplit, kitOf, historyOf, factsOf, painHeld, nowMs, keep, pace, restDefaultsS });
       const v = pbPlanVersion({ plan: built, answers: a, kitOf, gymId: gym?.id ?? null, equipmentVersion: 'edit', opId: 'edit', at, planId });
       return { days: v.days, startReps: pbStartReps(built, planId) };
     }

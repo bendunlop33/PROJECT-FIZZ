@@ -5,6 +5,7 @@ import { pbLiftStart, type PbHistoryOf, type PbKitOf, type PbLiftStart } from '.
 import { nearDuplicate, trapsIsolation, type SimilarityFacts } from '../builder/similar';
 import { estimateBuilderSeconds } from '../builder/estimate';
 import type { BuilderPace } from '../builder/pace';
+import type { RestDefaults } from '../builder/rest';
 import type { BuilderBlock, BuilderInfoLookup, BuilderSetRow, BuilderSlot } from '../builder/types';
 import {
   PB_COMPAT,
@@ -86,6 +87,12 @@ export interface PlanEngineInput {
   nowMs: number;
   /** (Ben, 28 Oct) Ben's own pace for the day sizing (`learnPace`); absent: the defaults. */
   pace?: BuilderPace | undefined;
+  /**
+   * (Fix, Dec) Ben's own rest defaults (Profile › Rest times), the same ones Today and the single-session builder
+   * read (`restDefaultsOf`); absent: the standard ones. Without this the day estimate silently used the standard
+   * rests even when Ben had set his own, drifting from what Today actually shows.
+   */
+  restDefaultsS?: RestDefaults | undefined;
 }
 
 export type PbLoad =
@@ -345,7 +352,7 @@ export function buildPlanFromAnswers(input: PlanEngineInput): PbPlan {
     let d = { ...d0, exercises: d0.exercises.map((e) => ({ ...e })) };
     let w = warm[i];
     let cut = false;
-    for (let guard = 0; guard < PB_FIT_ROUNDS && pbDayEstimateS(d, w, input.pace) > limitS; guard += 1) {
+    for (let guard = 0; guard < PB_FIT_ROUNDS && pbDayEstimateS(d, w, input.pace, input.restDefaultsS) > limitS; guard += 1) {
       const next = trimOnce(a, d.exercises);
       if (next === null) break;
       cut = true;
@@ -367,7 +374,7 @@ export function buildPlanFromAnswers(input: PlanEngineInput): PbPlan {
       const warmupS = w?.timeS ?? 0;
       // The main lift's warm-ups as the day plans them (its place, the day's budget, the Warm-ups setting).
       const exercises = d.exercises.map((e, k) => (e.role !== 'main' || e.main === null || w === undefined ? e : { ...e, main: { ...e.main, warmup: w.mainSteps(k) ?? e.main.warmup } }));
-      return { ...d, exercises, cap: Math.min(caps[i] ?? pbCapSets(a, warmupS), pbCapSets(a, warmupS)), warmupS, minutes: Math.round(pbDayEstimateS(d, w, input.pace) / 60) };
+      return { ...d, exercises, cap: Math.min(caps[i] ?? pbCapSets(a, warmupS), pbCapSets(a, warmupS)), warmupS, minutes: Math.round(pbDayEstimateS(d, w, input.pace, input.restDefaultsS) / 60) };
     }),
   };
 }
@@ -798,8 +805,11 @@ export function pbDayWarmups(day: Pick<PbDay, 'exercises'>, a: Pick<PlanBuilderA
  * Your workout and Time use (`estimateBuilderSeconds`: 2 min setup, 1 min between stations, 45 s a set plus its rest
  * by role, a superset's rounds, each exercise's warm-up steps and the rest before its first working set). The day as
  * its workout will hold it: the exercises in order, its supersets (`pair`), the main lift's top set and back-offs.
+ * (Fix, Dec) `restDefaultsS` carries Ben's own rest times (Profile › Rest times) through to the same rest table Today
+ * reads, so a day sized here and the live session it becomes agree; absent, both fall back to the same standard
+ * rests, so they still agree.
  */
-export function pbDayEstimateS(day: Pick<PbDay, 'exercises'>, w: Pick<PbDayWarmups, 'stepsOf'> | undefined, pace?: BuilderPace): number {
+export function pbDayEstimateS(day: Pick<PbDay, 'exercises'>, w: Pick<PbDayWarmups, 'stepsOf'> | undefined, pace?: BuilderPace, restDefaultsS?: RestDefaults): number {
   const roleOf = new Map(day.exercises.map((e) => [e.key, e.role] as const));
   const info: BuilderInfoLookup = (id) => {
     const r = roleOf.get(id);
@@ -820,7 +830,7 @@ export function pbDayEstimateS(day: Pick<PbDay, 'exercises'>, w: Pick<PbDayWarmu
     if (last !== undefined && letter !== null && prev?.pair?.charAt(0) === letter) last.slots.push(slot);
     else blocks.push({ slots: [slot], auto: false });
   });
-  return estimateBuilderSeconds({ blocks, restLevel: 'normal' }, { info, ...(pace === undefined ? {} : { pace }) });
+  return estimateBuilderSeconds({ blocks, restLevel: 'normal' }, { info, ...(pace === undefined ? {} : { pace }), ...(restDefaultsS === undefined ? {} : { restDefaultsS }) });
 }
 
 /** A muscle's exercise list (Core has its own pair). */
