@@ -153,6 +153,10 @@ export interface TrainingMetricHeadline {
 export interface TrainingHeadlinesView {
   sessions: TrainingMetricHeadline;
   time: TrainingMetricHeadline;
+  /** Sets a week, same shape; its series uses working sets, not health-session data (none carries sets). */
+  sets: TrainingMetricHeadline;
+  /** Sessions only (§5 "Chart.": dashed target line, `plan N` while a plan runs, else `aim N`); null with neither. */
+  sessionsTarget: { value: number; label: string } | null;
 }
 
 export interface TrainingPeriodView {
