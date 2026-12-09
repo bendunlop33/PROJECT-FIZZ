@@ -28,7 +28,7 @@ import { PLAN_DRAFT_INSTRUCTIONS } from '../build';
  */
 
 const PLAN_DRAFT_DESCRIPTION =
-  'Draft a new training plan for Ben by choosing answers to the existing plan questions: split (one of the given split keys, or null to keep his current one), sessions (days a week), minutes (session length), supersets, mainLifts (by slot index and a catalogue key from the given gym-usable list), prefs (answers to the given preference questions), and likes/never (catalogue keys, only when Ben explicitly said so in his own words this turn). usedFactCodes: the fact codes below that you actually used. reasons: up to one short, checkable line per section (split / mainLifts / setScheme) naming only numbers given to you.';
+  'Draft a new training plan for Ben by choosing answers to the existing plan questions: split (one of the given split keys, or null to keep his current one), sessions (days a week), minutes (session length), supersets, mainLifts (by slot index and a catalogue key from the given gym-usable list), and likes/never (catalogue keys, only when Ben explicitly said so in his own words this turn). usedFactCodes: the fact codes below that you actually used. reasons: up to one short, checkable line per section (split / mainLifts / setScheme) naming only numbers given to you.';
 
 /** One fact given to the model, as code built it from Your data (never the model's own words; rule 6). */
 export interface PlanDraftFacts {
@@ -125,7 +125,6 @@ function candidateOf(args: PlanDraftArgs): PlanDraftCandidate {
     ...(args.sessions === null ? {} : { sessions: args.sessions }),
     ...(args.minutes === null ? {} : { minutes: args.minutes }),
     ...(args.supersets === null ? {} : { supersets: args.supersets }),
-    ...(args.prefs === null ? {} : { prefs: args.prefs }),
   };
 }
 

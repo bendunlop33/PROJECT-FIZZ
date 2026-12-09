@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import { WeightUnitSchema } from './common';
 import { BUILDER_GROUPS } from './builder-groups';
-import { PlanPrefAnswerSchema } from './plan-builder';
 
 /**
  * Workout builder v3 coach tools (workout-builder-v3.md §5, §6.1; Ben,
@@ -251,7 +250,12 @@ export const PlanDraftArgsSchema = z.strictObject({
   minutes: z.int().min(0).max(600).nullable(),
   supersets: z.boolean().nullable(),
   mainLifts: z.array(PlanDraftMainLiftSchema).max(14),
-  prefs: z.record(RefSchema, PlanPrefAnswerSchema).nullable(),
+  // `prefs` was dropped (strict-mode fix, Dec): an open-ended `z.record()` has no fixed property set, so its JSON
+  // Schema needs `propertyNames` — not in the Responses API's strict-mode subset (packages/coach/test/strict-tool-
+  // schemas.test.ts's documented keyword list), so the whole tool registration was rejected, surfacing as
+  // "Couldn't reach the coach" even though ChatGPT-plan was connected. Nothing used this field yet: `prefQuestions`
+  // is always sent empty until real preference-question support is built. Re-add as a closed, fixed-key object
+  // (one optional field per known preference question ID) when that lands, never a `z.record()`.
   /** Catalogue keys Ben explicitly stated in this conversation (never inferred); code still requires the trace. */
   likes: z.array(RefSchema).max(20),
   never: z.array(RefSchema).max(20),

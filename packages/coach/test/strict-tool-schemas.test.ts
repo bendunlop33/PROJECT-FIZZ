@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { functionToolDefinitions, type FunctionToolDefinition } from '../src/function-tools';
+import { BUILDER_COACH_TOOL_ARGS } from '@fizz/schemas';
+import { functionToolDefinitions, strictJsonSchema, type FunctionToolDefinition } from '../src/function-tools';
 import { COACH_TOOLS } from '../src/registry';
 import { replyToolDefinition } from '../src/reply-tool';
 
@@ -68,8 +69,32 @@ function check(def: FunctionToolDefinition): Report {
 
 const ALL = [...functionToolDefinitions(COACH_TOOLS), replyToolDefinition()];
 
+/**
+ * The plan builder's own tool set (`BUILDER_COACH_TOOL_ARGS`, e.g. `plan_draft`) isn't in the main
+ * coach registry above, but is sent the same way (`strictJsonSchema`, `strict: true`): it needs the
+ * same check. (Build 689, Ben: `plan_draft`'s `prefs: z.record(...)` produced a `propertyNames`
+ * keyword — not in the documented strict subset — rejected by the plan route as "Couldn't reach the
+ * coach" even though ChatGPT-plan was connected.)
+ */
+const BUILDER_TOOL_DEFS: readonly FunctionToolDefinition[] = Object.entries(BUILDER_COACH_TOOL_ARGS).map(([name, schema]) => ({
+  type: 'function',
+  name,
+  description: name,
+  strict: true,
+  parameters: strictJsonSchema(schema),
+}));
+
 describe('every coach tool schema stays inside the strict-mode subset (review coach-fail S6)', () => {
   it.each(ALL.map((d) => [d.name, d] as const))('%s', (_name, def) => {
+    expect(def.strict).toBe(true);
+    const r = check(def);
+    expect(r.issues).toEqual([]);
+    expect(r.objectDepth).toBeLessThanOrEqual(MAX_OBJECT_DEPTH);
+    expect(r.properties).toBeLessThanOrEqual(MAX_PROPERTIES);
+    expect(r.enumValues).toBeLessThanOrEqual(MAX_ENUM_VALUES);
+  });
+
+  it.each(BUILDER_TOOL_DEFS.map((d) => [d.name, d] as const))('builder: %s', (_name, def) => {
     expect(def.strict).toBe(true);
     const r = check(def);
     expect(r.issues).toEqual([]);

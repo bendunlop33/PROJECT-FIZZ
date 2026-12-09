@@ -38,7 +38,6 @@ const baseArgs = (overrides: Partial<PlanDraftArgs> = {}): PlanDraftArgs => ({
   minutes: null,
   supersets: null,
   mainLifts: [],
-  prefs: null,
   likes: [],
   never: [],
   usedFactCodes: [],
