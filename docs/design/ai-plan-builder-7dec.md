@@ -157,12 +157,81 @@ anything Ben doesn't see on the normal review screen before Apply.
   specific fields as a Changes proposal.
 - **The model picking specific loads/percentages.** It picks structure (split, lifts, style,
   pairing); the engine still computes every number, same as today.
-- **A conversational back-and-forth ("draft it again but more legs").** First version is one-shot:
-  Draft plan → review on Your plan → edit by hand like any plan, or dismiss and answer questions.
-  A follow-up "ask for changes" turn on the draft is a natural v2, not built here.
 - **Replacing Check your lifts.** If `s.needsCheck` is true, that page still runs first (or the
   coach draft sheet notes "uses recent/estimated numbers for lifts not yet checked" rather than
   skipping the check) — never silently inventing 1RMs.
+
+~~A conversational back-and-forth ("draft it again but more legs"). First version is one-shot.~~
+**Superseded, §5a (Ben, 9 Dec): build the conversational round now, not as a v2.**
+
+## 5a. Conversational draft, focused (Ben, 9 Dec)
+
+Ben, seeing the one-shot version on device: *"Why does it draft a plan before the ai coach works?
+Why don't I get to hear feedback and hear what the coach suggests and give any input if I want or
+ask questions?"* Asked directly, his answer: *"Yes conversational but focussed — explain what has
+been done and why and then give prompts for any changes."* Not open-ended chat: one explain step,
+then a bounded change loop, each round re-using the exact same guardrail pipeline (§4) — nothing
+about §4's checks, equipment bounds, pain-flag blocking or claim-check changes here, only *when* Ben
+sees the result and gets to react before Apply.
+
+**Flow, replacing §2's one-shot "land straight on Your plan":**
+
+1. **Draft plan** runs the call exactly as today (§2–§4), but the result lands in the **Coach-draft
+   sheet itself**, not straight on Your plan. The sheet now shows:
+   - the same one-line headline (`Drafted by coach · built around your squat stall and Tue/Thu
+     availability`) and the same claim-checked `Why?` detail (§2, §4.4) — this is the "explain what
+     has been done and why" half, already built, just shown a beat earlier and in-sheet rather than
+     only reachable after landing on Your plan,
+   - a compact **preview** of what changed vs Ben's own answers so far, reusing the running-plan
+     change-line pattern (`ChangeLine`, tick/cross-free here since nothing's applied yet — just the
+     line of text, no accept/reject per line; the whole draft is one unit at this stage) rather than
+     inventing a new preview widget,
+   - one **prompt field** ("Ask for changes", same `TextInput` pattern as the existing free-text
+     field in §6 point 2) and two actions: **Use this plan** (closes the sheet, lands on Your plan
+     exactly as §2 describes, still fully hand-editable before Apply) and **Ask for changes**
+     (sends the typed request).
+2. **Ask for changes** sends a second call: the model gets everything from the first call (§3's
+   facts, unchanged) **plus** the previous candidate (so it adjusts, not restarts from nothing) plus
+   Ben's new free-text line, through the same `parseBuildRequest`-style numeric-reading discipline
+   §3 already requires for free text (so "make it 3 days" is read by code, not trusted to the
+   model's own arithmetic). Response replaces the shown draft with a new one, headline/`Why?`/preview
+   updated, same guardrails re-run in full (nothing from the previous round is grandfathered past the
+   checks). Ben can repeat this as many times as he likes — no round limit in this spec, but each
+   round is one request in, one checked draft out: never a running chat transcript UI, never the
+   model asking Ben clarifying questions back (if a request is too vague to act on, e.g. "make it
+   better", the response is a plain refusal line — `Can't tell what to change. Try something
+   specific, like "fewer leg days" or "add more arms".` — not a model-generated follow-up question;
+   rule 1/6 discipline: no canned back-and-forth pretending to be a conversation engine this app
+   doesn't have).
+3. **Use this plan** is the only way out to Your plan / Apply — there's no auto-apply after N
+   rounds, no timeout. Close on the sheet at any point keeps nothing (same as today: Set up itself
+   is untouched until Apply).
+4. **Failure mid-round** (the "Ask for changes" call itself fails): the sheet keeps showing the
+   *last good draft* with a small inline `Couldn't reach the coach for that change. Try again?` line
+   next to the prompt field — never discards a draft Ben already has in front of him because a
+   follow-up request failed.
+
+This reuses: the Coach-draft sheet (already built), the headline/`Why?`/claim-check pipeline
+(already built, §4.4), the free-text numeric-reading discipline (already required by §3/§6 point 2),
+and the running-plan `ChangeLine` visual pattern (already built, S3). New: the sheet keeps the
+draft in-sheet instead of leaving immediately, a prompt field + "Ask for changes" sends a second
+(third, …) call carrying the previous candidate forward, and the plain-refusal-line copy for an
+unactionable request.
+
+## 5b. Session minutes: no forced padding (Ben, 9 Dec)
+
+Earlier open question (builder shows `Length: 50 min` but individual days build out lower — 32/30/
+43/36). Asked whether to pad days up to the stated length or show the true lower number as-is; Ben's
+answer: *"This should be driven by the coach if deemed worth it? Also if the coach thinks sessions
+should fluctuate, that's also fine."* **Decided: no forced padding rule in the deterministic engine.**
+The plain Length answer stays exactly what it is today — a target the engine tries to fit sessions
+under, not a promise every day hits it — and the one-page screen keeps showing the true per-day
+`~min` (§S1/S2, already built, unchanged). When Ben uses the AI draft (§5a), the model already has
+an existing lever for this: its choice of accessory style/day-mix per §4 point 1 can even out session
+length across days if it judges that worthwhile for this plan, exactly like any other structural
+choice it's allowed to make — no new mechanism, no new guardrail, no change to §4's bounds. This is
+explicitly *not* "the coach is told to pad minutes"; it's "uneven session length across the week is
+allowed and not a bug, whether built by hand or by the coach."
 
 ## 6. Decided (Ben, 8 Dec)
 
