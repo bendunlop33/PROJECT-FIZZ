@@ -7,6 +7,7 @@ import {
   PB_TARGETS,
   dayChips,
   fmt,
+  localDateText,
   muscleFlags,
   pbDayName,
   pbLoadText,
@@ -20,6 +21,7 @@ import {
   volumeGoalOfFocus,
   type MuscleGoalInput,
   type PbBalanceWord,
+  type PbChangeItem,
   type PbExercise,
   type PbLiftStart,
   type PbPlan,
@@ -197,6 +199,19 @@ export const ONEPAGE_COPY = {
   offline: 'Offline · Not reviewed',
   aiOff: 'AI off · Not reviewed',
   apply: 'Apply plan',
+  /** (S3, plan-builder-onepage.md §2 item 3, §4.5) Running plan: the Apply to row and its scope sheet. */
+  applyTo: 'Apply to',
+  editTitle: 'Edit plan',
+  applyChanges: 'Apply changes',
+  applying: 'Applying…',
+  noChanges: 'No changes',
+  nextWeek: 'next week',
+  acceptedOf: (n: number, of: number) => `${String(n)} of ${String(of)} accepted`,
+  refresh: 'Refresh',
+  stale: 'Out of date. Nothing changed.',
+  discardTitle: 'Discard changes?',
+  discard: 'Discard',
+  keepEditing: 'Keep editing',
 } as const;
 
 /** `Standard · Balanced · ★ Back`. */
@@ -360,6 +375,61 @@ export function onePageDayRows(plan: PbPlan, nameOf: (k: string) => string): PbO
     mainLifts: d.exercises.slice(0, 2).map((e) => nameOf(e.key)).join(', '),
     minutesText: `~${String(d.minutes)} min`,
   }));
+}
+
+/** A change line under its day: the day-name prefix dropped (`Upper B: + Hammer curl 2` → `+ Hammer curl 2`). */
+export function pbChangeLineText(text: string): string {
+  const i = text.indexOf(': ');
+  return i < 0 ? text : text.slice(i + 2);
+}
+
+export interface PbChangeLineView {
+  id: string;
+  text: string;
+  accepted: boolean;
+  /** (plan-builder-onepage.md §3.4) The day it reaches is already done this week: the change is deferred. */
+  nextWeek: boolean;
+}
+
+export interface PbRunningDayRow extends PbOnePageDayRow {
+  done: boolean;
+  /** `1 Dec`; null: not done. */
+  doneText: string | null;
+  changes: PbChangeLineView[];
+}
+
+/**
+ * (S3, plan-builder-onepage.md §2, §3.4, §6) The running plan's flat day list: `onePageDayRows`' rows (session
+ * number, name, main lifts, minutes) plus the viewed week's done state and date, and each change line placed under
+ * its day by `dayIndex` (the additive `PlanEditView.items` fields). A `gone` day (removed from the rebuild, so it
+ * has no row of its own) gets a line-only pseudo-row, dimmed, with no session number of its own content.
+ */
+export function onePageRunningDayRows(
+  plan: PbPlan,
+  blockDays: readonly { index: number; done: boolean; doneOn: string | null }[],
+  nameOf: (k: string) => string,
+  items: readonly { id: string; text: string; accepted: boolean; dayIndex: number; kind: PbChangeItem['kind'] }[],
+): PbRunningDayRow[] {
+  const base = onePageDayRows(plan, nameOf);
+  const haveIndex = new Set(base.map((r) => r.index));
+  const rows: PbRunningDayRow[] = base.map((r) => {
+    const bd = blockDays.find((d) => d.index === r.index);
+    const done = bd?.done ?? false;
+    const mine = items.filter((it) => it.dayIndex === r.index);
+    return {
+      ...r,
+      done,
+      doneText: done && bd?.doneOn != null ? localDateText(bd.doneOn) : null,
+      changes: mine.map((it) => ({ id: it.id, text: pbChangeLineText(it.text), accepted: it.accepted, nextWeek: done })),
+    };
+  });
+  const goneIndexes = [...new Set(items.filter((it) => it.kind === 'gone' && !haveIndex.has(it.dayIndex)).map((it) => it.dayIndex))].sort((a, b) => a - b);
+  for (const idx of goneIndexes) {
+    const mine = items.filter((it) => it.dayIndex === idx);
+    const name = mine[0]?.text.split(': ')[0]?.replace(/^\d+ · /, '') ?? '';
+    rows.push({ index: idx, n: idx + 1, name, mainLifts: '', minutesText: '', done: false, doneText: null, changes: mine.map((it) => ({ id: it.id, text: pbChangeLineText(it.text), accepted: it.accepted, nextWeek: false })) });
+  }
+  return rows.sort((a, b) => a.index - b.index);
 }
 
 export interface PbCheckRow {

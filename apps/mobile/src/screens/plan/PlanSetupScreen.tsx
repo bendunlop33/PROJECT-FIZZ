@@ -1,9 +1,9 @@
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Pressable, View, useWindowDimensions } from 'react-native';
+import { ActionSheetIOS, Alert, Pressable, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { toMs, fmt, deriveId, stableStringify, PB_EDIT_COPY, pbDaysReady, pbNeedsLiftCheck, pbSetExercisePreference, pbToggleDay, pbTapSport, pbTogglePriority, pbToggleSportDay, pbWarmUpText, pbWithSessions,  PB_EXTRA_LIFTS, PB_PREF_DAYS, type PbEditScope, type PbExercise, type PlanKit } from '@fizz/domain';
+import { toMs, fmt, deriveId, stableStringify, PB_EDIT_COPY, pbDaysReady, pbNeedsLiftCheck, pbSetExercisePreference, pbToggleDay, pbTapSport, pbTogglePriority, pbToggleSportDay, pbWarmUpText, pbWithSessions, planTabChips, planWeekStrip, PB_EXTRA_LIFTS, PB_PREF_DAYS, type PbEditScope, type PbExercise, type PlanKit } from '@fizz/domain';
 import type { PlanBuilderAnswers, PlanPrefAnswer, PlanTarget } from '@fizz/schemas';
 
 import { BUILDER_STATUS_WORD, type BuilderCoachReach } from '@fizz/coach';
@@ -13,6 +13,7 @@ import { formatShortDate } from '../../format/dates';
 import { CHANGE_PLAN_COPY } from '../../library/change-plan-view';
 import { libraryAfterPlanChange, todayAfterPlanApplied } from '../../navigation/actions';
 import { PlanWeeksBlock } from '../library/PlanWeeksBlock';
+import { WeekStrip } from '../library/WeekStrip';
 import { PlanChangesCard, type PlanEditScopeKind } from './PlanChangesCard';
 import { NotPreferredInPlanLines } from './NotPreferredInPlan';
 import type { RootStackParams } from '../../navigation/types';
@@ -44,6 +45,7 @@ import {
   onePageDaysValue,
   onePageGoalValue,
   onePageLengthValue,
+  onePageRunningDayRows,
   otherOf,
   pbFirstPage,
   prefQuestions,
@@ -52,11 +54,12 @@ import {
   splitBoxes,
   targetChoices,
   weekRowValue,
+  type PbRunningDayRow,
 } from '../../plan-builder/plan-builder-view';
 import type { PlanBuilderSession } from '../../services/plan-builder-service';
 import { useDataChanged, useServices } from '../../shell/context';
 import { useTheme } from '../../theme';
-import { AppText, BottomCard, Card, Chip, Group, PrimaryButton, Row, Screen, SecondaryButton, StatusLine, TextButton, Toast } from '../../ui';
+import { AppText, BottomCard, Card, Chip, Group, Icon, PrimaryButton, Row, Screen, SecondaryButton, StatusLine, TextButton, Toast } from '../../ui';
 import { chipGrid, tableValueWidths } from '../../ui/chip-fit';
 
 type Page = 'check' | 'goals' | 'week' | 'plan' | 'prefs' | 'onepage';
@@ -98,10 +101,8 @@ export function PlanSetupScreen() {
   // (Redesign 27 Oct, D4) Change plan's `Days and time` / `Goal`: open on that page, then `Review changes` (the Changes
   // review on Your plan), and Apply lands back on Library › Plan with `Plan updated · Undo`.
   const start = editPlanId === undefined ? undefined : params?.start;
-  // (S2, plan-builder-onepage.md) A new plan (`Set up a plan`, `Start next block`): the one-page screen replaces the
-  // Gym goals / Your week / Your plan wizard. Only `Edit plan` (`editPlanId`) still opens the old running-plan pages;
-  // S3 moves that path onto this same page.
-  const isNewPlan = editPlanId === undefined;
+  // (S2, S3, plan-builder-onepage.md) Every entry (`Set up a plan`, `Start next block`, `Edit plan`, `Change plan`)
+  // now opens the same one-page screen; the old Gym goals / Your week / Your plan wizard is reached by none of them.
   const insets = useSafeAreaInsets();
   const [session, setSession] = useState<PlanBuilderSession | null | 'error'>(null);
   const [answers, setAnswers] = useState<PlanBuilderAnswers | null>(null);
@@ -131,6 +132,10 @@ export function PlanSetupScreen() {
   const [rejected, setRejected] = useState<ReadonlySet<string>>(new Set());
   const [scopeKind, setScopeKind] = useState<PlanEditScopeKind>('now');
   const [viewWeek, setViewWeek] = useState<number | null>(null);
+  // (S3, plan-builder-onepage.md §3.1) `Apply changes` refused as stale: the banner + `Refresh` replace the toast.
+  const [stale, setStale] = useState(false);
+  // (S3) `Change plan › Days and time / Goal` pre-opens the matching sheet on first load only.
+  const startSheetOpened = useRef(false);
 
   /** Reads Ben's records for the builder. `keep`: the answers on screen stay (a gym was just added). */
   const load = (keep: PlanBuilderAnswers | null = null): void => {
@@ -149,7 +154,13 @@ export function PlanSetupScreen() {
           return;
         }
         setAnswers(s.answers);
-        setPage(start !== undefined && s.running !== null ? start : isNewPlan ? (s.needsCheck ? 'check' : 'onepage') : pbFirstPage(s));
+        // (S3) Every entry opens the one page: Check your lifts first only when needed and not already editing an
+        // applied plan (`pbFirstPage` still names the running-plan step `'plan'`, now drawn as the one page).
+        setPage(s.needsCheck && pbFirstPage(s) !== 'plan' ? 'check' : 'onepage');
+        if (start !== undefined && !startSheetOpened.current) {
+          startSheetOpened.current = true;
+          setSheet({ kind: 'onePage', which: start === 'week' ? 'days' : 'goal' });
+        }
       })
       .catch(() => {
         setSession('error');
@@ -175,7 +186,7 @@ export function PlanSetupScreen() {
   const run = s?.running ?? null;
   const scopeWeek = run === null ? 1 : Math.max(run.week, viewWeek ?? run.week);
   const scope: PbEditScope = scopeKind === 'now' || run === null ? { kind: 'from', week: run?.week ?? 1 } : { kind: scopeKind, week: scopeWeek };
-  const editView = useMemo(() => (run === null || answers === null || page !== 'plan' ? null : run.preview(answers, rejected, scope)), [run, answers, page, rejected, scope.kind, scope.week]);
+  const editView = useMemo(() => (run === null || answers === null || (page !== 'plan' && page !== 'onepage') ? null : run.preview(answers, rejected, scope)), [run, answers, page, rejected, scope.kind, scope.week]);
 
   if (session === 'error') {
     return (
@@ -188,7 +199,10 @@ export function PlanSetupScreen() {
   if (s === null || answers === null) return <PlanSetupLoading placeholder={placeholder} onClose={() => { navigation.goBack(); }} />;
 
   const set = (next: PlanBuilderAnswers): void => { setAnswers(next); };
-  const flow: Page[] = isNewPlan ? [...(s.needsCheck ? (['check'] as const) : []), 'onepage'] : [...(s.needsCheck ? (['check'] as const) : []), 'goals', 'week'];
+  // (S3) Every entry's flow is now Check your lifts (when needed) then the one page; the old wizard's `goals` /
+  // `week` / `prefs` / `plan` pages are no longer reached (kept only for their now-unreachable render branches
+  // below, which S5 removes).
+  const flow: Page[] = [...(s.needsCheck ? (['check'] as const) : []), 'onepage'];
   const kitOf = (k: string): PlanKit | null => {
     const kit = s.kitOf(k);
     return kit === null || kit === 'bodyweight' ? null : kit;
@@ -249,6 +263,9 @@ export function PlanSetupScreen() {
     }
     const ready = next.schedule === 'any' && next.days.length !== next.sessions ? { ...next, days: [...(PB_PREF_DAYS[next.sessions] ?? [])] } : next;
     setAnswers(ready);
+    // (S3) The plan in use: nothing is written until `Apply changes` (rule 2); the change lines under the week show
+    // the difference, and this answers change is only a sheet state until Apply.
+    if (s.running !== null) return;
     if (JSON.stringify(ready) === JSON.stringify(answers)) return;
     setBusy(true);
     const r = await services.planBuilder.save(s, ready, draft, deriveId(stableStringify(ready)));
@@ -298,15 +315,21 @@ export function PlanSetupScreen() {
     setBusy(false);
     if (!r.ok) {
       setToast({ text: r.message });
-      if (r.reason === 'stale' || r.reason === 'changed_since') {
-        setRejected(new Set());
-        load();
-      }
+      // (S3, plan-builder-onepage.md §3.1 Stale) Never applied to a newer state (rule 5): the banner + `Refresh`
+      // replace the toast; `Refresh` resets Accept / Reject to accepted and re-reads.
+      if (r.reason === 'stale' || r.reason === 'changed_since') setStale(true);
       return;
     }
     changed();
     const applied = { key: applyOp.current, planId: r.planId, version: r.version, edit: true as const };
     navigation.dispatch(start !== undefined ? libraryAfterPlanChange(applied) : todayAfterPlanApplied(applied));
+  }
+
+  /** `Refresh` (stale): re-open the session, keep the answers where it still allows them, reset Accept / Reject. */
+  function refresh(): void {
+    setStale(false);
+    setRejected(new Set());
+    load();
   }
 
   /** `Continue last draft ›`: that built plan's answers on Your plan (Build there writes its next version). */
@@ -316,7 +339,7 @@ export function PlanSetupScreen() {
     setDraft({ planId: lastDraft.planId, version: lastDraft.version, versionN: lastDraft.versionN });
     setLastDraft(null);
     setOpenDay(-1);
-    setPage('plan');
+    setPage('onepage');
   };
   const continueRow = lastDraft !== null && draft === null && fromPlan === null && (page === flow[0] || page === 'onepage') ? <TextButton label={C.continueDraft} tone="secondary" onPress={continueLast} /> : null;
 
@@ -344,7 +367,7 @@ export function PlanSetupScreen() {
     setAnswers(r.answers);
     setSheet(null);
     setOpenDay(-1);
-    setPage('plan');
+    setPage('onepage');
   }
 
   const openFromPlan = (p: Page): void => {
@@ -373,21 +396,45 @@ export function PlanSetupScreen() {
     const prev = flow[at - 1];
     if (prev !== undefined) setPage(prev);
   };
-  // (S2) The one page has no step counter and no back control (spec §1.1): only `Close`. `Check your lifts` before
-  // it is still the first step, so it has none either.
+  // (S2, S3) The one page has no step counter and no back control (spec §1.1): only `Close`. `Check your lifts`
+  // before it is still the first step, so it has none either.
   const canBack = page === 'onepage' ? false : fromChange || fromPlan !== null || (page === 'plan' ? (s.running === null || s.opensOn === 'start') && (draft === null || flow.length > 0) : flow.indexOf(page) > 0);
+  /**
+   * (S3, plan-builder-onepage.md §3.1 Discard?) `Close` on a running plan whose answers differ from the plan:
+   * `Discard changes?` (Discard destructive / Keep editing; `Alert.alert`, the app's existing discard-confirm
+   * pattern, e.g. TodayScreen's discard-workout alert). A new plan just closes (the draft is already saved).
+   */
+  const closePage = (): void => {
+    if (s.running !== null && stableStringify(answers) !== stableStringify(s.answers)) {
+      Alert.alert(ONEPAGE_COPY.discardTitle, undefined, [
+        { text: ONEPAGE_COPY.keepEditing, style: 'cancel' },
+        { text: ONEPAGE_COPY.discard, style: 'destructive', onPress: () => { navigation.goBack(); } },
+      ]);
+      return;
+    }
+    navigation.goBack();
+  };
   const topBar = (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingTop: insets.top, paddingHorizontal: theme.components.screenMargin, minHeight: 44 + insets.top, backgroundColor: theme.colors['bg.canvas'] }}>
       {canBack ? <TextButton label={fromPlan !== null ? C.yourPlan : C.back} onPress={stepBack} /> : <View />}
-      {fromPlan === null ? <TextButton label={C.close} tone="secondary" onPress={() => { navigation.goBack(); }} /> : <View />}
+      {fromPlan === null ? <TextButton label={C.close} tone="secondary" onPress={closePage} /> : <View />}
     </View>
   );
 
   const footer =
-    isNewPlan && page === 'check' ? (
+    page === 'check' ? (
       <PrimaryButton label={ONEPAGE_COPY.continue} busy={busy} onPress={() => { setPage('onepage'); }} />
     ) : page === 'onepage' ? (
-      <PrimaryButton label={ONEPAGE_COPY.apply} busy={busy} disabled={draft === null} onPress={() => void apply()} />
+      s.running !== null ? (
+        <PrimaryButton
+          label={stale ? ONEPAGE_COPY.refresh : busy ? ONEPAGE_COPY.applying : ONEPAGE_COPY.applyChanges}
+          busy={busy}
+          disabled={!stale && editView?.canApply !== true}
+          onPress={() => { if (stale) refresh(); else void applyChanges(); }}
+        />
+      ) : (
+        <PrimaryButton label={ONEPAGE_COPY.apply} busy={busy} disabled={draft === null} onPress={() => void apply()} />
+      )
     ) : fromChange && fromPlan === null && page === start ? (
       <PrimaryButton label={CHANGE_PLAN_COPY.reviewChanges} busy={busy} onPress={() => void build(answers, null)} />
     ) : page === 'plan' ? (
@@ -677,14 +724,27 @@ export function PlanSetupScreen() {
     );
   } else if (page === 'onepage' && plan !== null) {
     const week = builderWeekView(plan, answers, s.muscleInfoOf);
-    const rows = onePageDayRows(plan, s.nameOf);
     const needsLiftCheck = pbNeedsLiftCheck(s.lifts(answers));
     const offline = coachReach === 'offline';
     const aiOff = coachReach !== null && coachReach !== 'ok' && coachReach !== 'offline';
     const coachRowLabel = offline ? ONEPAGE_COPY.askCoachOffline : aiOff ? ONEPAGE_COPY.askCoachAiOff : ONEPAGE_COPY.askCoach;
+    // (S3) Running plan: the week strip and scope sit with the answers; each change line is placed under its day.
+    const viewed = run === null ? null : Math.max(run.week, viewWeek ?? run.week);
+    const blockView = run === null || editView === null ? null : editView.views[Math.max(0, (viewed ?? run.week) - 1)] ?? null;
+    const runningRows: readonly PbRunningDayRow[] | null = run !== null && editView !== null && blockView !== null ? onePageRunningDayRows(plan, blockView.days, s.nameOf, editView.items) : null;
+    const rows = runningRows ?? onePageDayRows(plan, s.nameOf);
+    const applyToValue = scopeKind === 'now' ? PB_EDIT_COPY.thisWeekOn : scopeKind === 'from' ? PB_EDIT_COPY.fromWeek(scopeWeek) : PB_EDIT_COPY.onlyWeek(scopeWeek);
+    const openApplyTo = (): void => {
+      const options = [PB_EDIT_COPY.thisWeekOn, PB_EDIT_COPY.fromWeek(scopeWeek), PB_EDIT_COPY.onlyWeek(scopeWeek), C.close];
+      ActionSheetIOS.showActionSheetWithOptions({ options, cancelButtonIndex: 3 }, (i) => {
+        if (i === 0) setScopeKind('now');
+        else if (i === 1) setScopeKind('from');
+        else if (i === 2) setScopeKind('only');
+      });
+    };
     body = (
       <>
-        {title(ONEPAGE_COPY.title)}
+        {title(run !== null ? ONEPAGE_COPY.editTitle : ONEPAGE_COPY.title)}
         {continueRow}
         {draftInfo !== null ? (
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: theme.space['2'] }}>
@@ -697,6 +757,7 @@ export function PlanSetupScreen() {
         ) : aiOff ? (
           <StatusLine icon="nosign" tone="warning" text={ONEPAGE_COPY.aiOff} />
         ) : null}
+        {stale ? <StatusLine icon="exclamationmark.triangle" tone="warning" text={ONEPAGE_COPY.stale} action={<TextButton label={ONEPAGE_COPY.refresh} onPress={refresh} />} /> : null}
         {plan.heldForPain.length > 0 ? <StatusLine icon="exclamationmark.triangle" tone="warning" text={`${C.heldForPain}: ${plan.heldForPain.map(s.nameOf).join(', ')}`} /> : null}
         <Group>
           <Row title={ONEPAGE_COPY.goal} subtitle={onePageGoalValue(answers)} onPress={() => { setSheet({ kind: 'onePage', which: 'goal' }); }} />
@@ -712,25 +773,62 @@ export function PlanSetupScreen() {
               onPress={() => { setSheet({ kind: 'onePage', which: 'lifts' }); }}
             />
           ) : null}
+          {run !== null ? <Row title={ONEPAGE_COPY.applyTo} subtitle={applyToValue} onPress={openApplyTo} /> : null}
         </Group>
+        {run !== null && blockView !== null ? (
+          <WeekStrip weeks={planWeekStrip(planTabChips(blockView.strip, viewed ?? run.week))} onSelect={(w) => { setViewWeek(w); }} />
+        ) : null}
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
           <AppText variant="sectionLabel" color="text.secondary">{ONEPAGE_COPY.yourWeek}</AppText>
-          <AppText variant="callout" color="text.secondary" numeric>{`${String(answers.sessions)} days · ~${String(plan.days.reduce((n, d) => n + d.minutes, 0))} min`}</AppText>
+          <AppText variant="callout" color="text.secondary" numeric>
+            {runningRows !== null
+              ? (editView?.items.length ?? 0) > 0
+                ? ONEPAGE_COPY.acceptedOf(editView?.accepted ?? 0, editView?.items.length ?? 0)
+                : ONEPAGE_COPY.noChanges
+              : `${String(answers.sessions)} days · ~${String(plan.days.reduce((n, d) => n + d.minutes, 0))} min`}
+          </AppText>
         </View>
         <View>
-          {rows.map((r, i) => (
-            <View key={r.index} style={{ minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: theme.space['3'], paddingVertical: theme.space['2'], borderTopWidth: i === 0 ? 0 : theme.dividerWidth, borderTopColor: theme.colors['border.divider'] }}>
-              <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 1.5, borderColor: theme.colors['text.tertiary'], alignItems: 'center', justifyContent: 'center' }}>
-                <AppText variant="label" color="text.secondary" numeric style={{ fontSize: 13, lineHeight: 16 }}>{String(r.n)}</AppText>
+          {rows.map((r, i) => {
+            const rr = runningRows !== null ? (r as PbRunningDayRow) : null;
+            return (
+              <View key={r.index} style={{ paddingVertical: theme.space['2'], borderTopWidth: i === 0 ? 0 : theme.dividerWidth, borderTopColor: theme.colors['border.divider'], opacity: rr !== null && rr.minutesText === '' && rr.mainLifts === '' ? 0.5 : 1 }}>
+                <View style={{ minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: theme.space['3'] }}>
+                  {rr?.done === true ? (
+                    <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: theme.colors['status.done.subtle'], alignItems: 'center', justifyContent: 'center' }}>
+                      <Icon name="checkmark" color="status.done" size={12} weight="bold" />
+                    </View>
+                  ) : (
+                    <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 1.5, borderColor: theme.colors['text.tertiary'], alignItems: 'center', justifyContent: 'center' }}>
+                      <AppText variant="label" color="text.secondary" numeric style={{ fontSize: 13, lineHeight: 16 }}>{String(r.n)}</AppText>
+                    </View>
+                  )}
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <AppText variant="body">{r.name}</AppText>
+                    {r.mainLifts !== '' ? <AppText variant="callout" color="text.secondary" numberOfLines={1}>{r.mainLifts}</AppText> : null}
+                  </View>
+                  <AppText variant="callout" color="text.secondary" numeric>{rr?.done === true ? rr.doneText ?? '' : r.minutesText}</AppText>
+                </View>
+                {rr?.changes.map((c) => (
+                  <ChangeLine
+                    key={c.id}
+                    text={c.text}
+                    accepted={c.accepted}
+                    nextWeek={c.nextWeek}
+                    onAccept={() => { setRejected((prev) => { const n = new Set(prev); n.delete(c.id); return n; }); }}
+                    onReject={() => { setRejected((prev) => { const n = new Set(prev); n.add(c.id); return n; }); }}
+                  />
+                ))}
               </View>
-              <View style={{ flex: 1, gap: 2 }}>
-                <AppText variant="body">{r.name}</AppText>
-                {r.mainLifts !== '' ? <AppText variant="callout" color="text.secondary" numberOfLines={1}>{r.mainLifts}</AppText> : null}
-              </View>
-              <AppText variant="callout" color="text.secondary" numeric>{r.minutesText}</AppText>
-            </View>
-          ))}
+            );
+          })}
         </View>
+        {runningRows !== null && (editView?.items.length ?? 0) > 0 ? (
+          <View style={{ flexDirection: 'row', gap: theme.space['4'] }}>
+            <TextButton label={PB_EDIT_COPY.acceptAll} onPress={() => { setRejected(new Set()); }} />
+            <TextButton label={PB_EDIT_COPY.rejectAll} tone="secondary" onPress={() => { setRejected(new Set(editView?.items.map((it) => it.id) ?? [])); }} />
+          </View>
+        ) : null}
         {week.line !== null ? (
           <AppText variant="callout" color="text.secondary" numeric style={{ minHeight: 44 }}>
             {week.line}
@@ -1233,6 +1331,7 @@ export function PlanSetupScreen() {
       sheetBody = (
         <>
           <AppText variant="headline">{ONEPAGE_COPY.prefs}</AppText>
+          {run !== null ? <NotPreferredInPlanLines answers={answers} /> : null}
           {prefQuestions(answers).map((g) => (
             <View key={g.group} style={{ gap: theme.space['3'] }}>
               <AppText variant="title2">{g.group}</AppText>
@@ -1433,6 +1532,45 @@ function Question({ label, onInfo, note, children }: { label: string; onInfo?: (
         ) : null}
       </View>
       {children}
+    </View>
+  );
+}
+
+/**
+ * (S3, plan-builder-onepage.md §0 item 1, §2, §4.4) A proposed change under its day: the change in 16 pt text, then
+ * a bare tick and a bare cross (44 x 44 hit area, 16 pt glyph, no fill, no border); the chosen one gets a small
+ * `bg.raised` disc. Never a labelled button. VoiceOver keeps the words (`Accept change: …` / `Reject change: …`).
+ */
+function ChangeLine({ text, accepted, nextWeek, onAccept, onReject }: { text: string; accepted: boolean; nextWeek: boolean; onAccept: () => void; onReject: () => void }) {
+  const theme = useTheme();
+  const label = nextWeek ? `${text} · ${ONEPAGE_COPY.nextWeek}` : text;
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 24 + theme.space['3'] }}>
+      <AppText variant="callout" numeric color={accepted ? 'text.primary' : 'text.tertiary'} style={{ flex: 1, ...(accepted ? {} : { textDecorationLine: 'line-through' }) }}>
+        {label}
+      </AppText>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Accept change: ${text}`}
+        accessibilityState={{ selected: accepted }}
+        onPress={onAccept}
+        style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
+      >
+        <View style={{ width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: accepted ? theme.colors['bg.raised'] : 'transparent' }}>
+          <Icon name="checkmark" size={16} color={accepted ? 'status.done' : 'text.tertiary'} />
+        </View>
+      </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Reject change: ${text}`}
+        accessibilityState={{ selected: !accepted }}
+        onPress={onReject}
+        style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
+      >
+        <View style={{ width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: !accepted ? theme.colors['bg.raised'] : 'transparent' }}>
+          <Icon name="xmark" size={16} color={!accepted ? 'status.danger' : 'text.tertiary'} />
+        </View>
+      </Pressable>
     </View>
   );
 }

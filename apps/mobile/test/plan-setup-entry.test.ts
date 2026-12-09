@@ -119,9 +119,9 @@ describe('Set up a plan always starts a new plan at the first step', () => {
     expect(session.lastDraft).toBeNull();
   });
 
-  it('the screen opens on the one page (new plan) or `pbFirstPage` (Edit plan); `Continue last draft` sits on the first page only', () => {
+  it('the screen opens on the one page, every entry (new plan or Edit plan); `Continue last draft` sits on the first page only', () => {
     const src = readFileSync(join(__dirname, '../src/screens/plan/PlanSetupScreen.tsx'), 'utf8');
-    expect(src).toContain(': pbFirstPage(s));');
+    expect(src).toContain("setPage(s.needsCheck && pbFirstPage(s) !== 'plan' ? 'check' : 'onepage');");
     expect(src).not.toMatch(/setPage\(s\.draft !== null/);
     expect(src).toContain('editPlanId !== undefined ? { editPlanId }');
     expect(src).toMatch(/page === flow\[0\] \|\| page === 'onepage'\) \? <TextButton label=\{C\.continueDraft\}/);

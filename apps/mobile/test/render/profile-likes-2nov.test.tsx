@@ -97,7 +97,7 @@ describe('Profile › Likes & dislikes', () => {
     await r.unmount();
   });
 
-  it('a dislike set on Profile shows on Plan setup › Any preferences as `Not preferred · Leg extension ×`', async () => {
+  it('a dislike set on Profile shows on Plan setup › Preferences as `Not preferred · Leg extension ×`', async () => {
     const launched = await h.launch();
     const s = launched.services;
     await setUp(s);
@@ -105,8 +105,9 @@ describe('Profile › Likes & dislikes', () => {
     const v = await s.exercisePrefs.view();
     if (v.kind !== 'ready') throw new Error('no plan');
     expect((await s.exercisePrefs.set({ exercise: catalogueExerciseId('machine-leg-extension'), preference: 'not_preferred', expectedVersion: v.version, opId: h.ids() })).ok).toBe(true);
-    const r = await renderScreen(h, launched, PlanSetupScreen, { name: 'PlanSetup', params: { editPlanId: v.planId } }, (t) => t.includes('Any preferences'));
-    await tap(r, (l) => l.startsWith('Any preferences'));
+    // (S3, plan-builder-onepage.md §2) The one-page screen's row is `Preferences` (was `Any preferences`).
+    const r = await renderScreen(h, launched, PlanSetupScreen, { name: 'PlanSetup', params: { editPlanId: v.planId } }, (t) => t.includes('Preferences'));
+    await tap(r, (l) => l.startsWith('Preferences'));
     await r.waitFor((t) => t.includes('Not preferred|Leg extension ×') && t.includes('Leg extension · In your plan: Legs A, Legs B'), 'the Not preferred chips');
     expectHealthy(r);
     await r.unmount();

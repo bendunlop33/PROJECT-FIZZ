@@ -17,6 +17,7 @@ import {
   undoPlanEdit,
   type PbBlockView,
   type PbBlockWeek,
+  type PbChangeItem,
   type PbEditBlock,
   type PbEditScope,
   buildPlanFromAnswers,
@@ -156,7 +157,9 @@ export interface PlanEditSession {
 
 /** The Changes card and the week strip for an edit. */
 export interface PlanEditView {
-  items: { id: string; text: string; accepted: boolean }[];
+  /** (S3, plan-builder-onepage.md §6) `dayIndex` / `kind` are additive: the one-page screen places each line under
+   * its day without parsing `text`. */
+  items: { id: string; text: string; accepted: boolean; dayIndex: number; kind: PbChangeItem['kind'] }[];
   accepted: number;
   /** `2 of 5`. */
   counted: string;
@@ -346,7 +349,7 @@ export function createPlanBuilderService(deps: PlanBuilderDeps) {
                 const views = weekViews({ plan: inUse, answers: a, block, weekDays: pv.weekDays, kitOf: slotKitOf, nameOf: exerciseName, startReps: next.startReps });
                 const answersChanged = stableStringify(a) !== stableStringify(fromAnswers);
                 return {
-                  items: pv.items.map((it) => ({ id: it.id, text: it.text, accepted: !rejected.has(it.id) })),
+                  items: pv.items.map((it) => ({ id: it.id, text: it.text, accepted: !rejected.has(it.id), dayIndex: it.dayIndex, kind: it.kind })),
                   accepted: pv.accepted,
                   counted: `${String(pv.accepted)} of ${String(pv.items.length)}`,
                   views,

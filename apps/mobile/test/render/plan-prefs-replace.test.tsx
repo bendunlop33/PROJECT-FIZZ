@@ -44,10 +44,10 @@ describe('Any preferences: In your plan … · Replace', () => {
       expect((await s.plans.editDayEveryWeek({ routineId: d.routineId, expectedVersion: t.version, opId: h.ids(), edit: { kind: 'add', rowId: h.ids(), fromExerciseId: null, toExerciseId: le, afterRowId: null } })).ok).toBe(true);
     }
 
-    const r = await renderScreen(h, launched, PlanSetupScreen, { name: 'PlanSetup', params: { editPlanId: built.planId } }, (t) => t.includes('Any preferences'));
-    // The row's label is its title and value (`Any preferences, 1 set`).
-    const row = r.all((n) => typeof n.props.onPress === 'function' && typeof n.props.accessibilityLabel === 'string' && n.props.accessibilityLabel.startsWith('Any preferences'))[0];
-    if (row === undefined) throw new Error('no Any preferences row');
+    const r = await renderScreen(h, launched, PlanSetupScreen, { name: 'PlanSetup', params: { editPlanId: built.planId } }, (t) => t.includes('Preferences'));
+    // (S3, plan-builder-onepage.md §2) The one-page screen's row is `Preferences` (was `Any preferences`).
+    const row = r.all((n) => typeof n.props.onPress === 'function' && typeof n.props.accessibilityLabel === 'string' && n.props.accessibilityLabel.startsWith('Preferences'))[0];
+    if (row === undefined) throw new Error('no Preferences row');
     const onPress = row.props.onPress as (e: unknown) => unknown;
     await act(async () => {
       await onPress({ nativeEvent: {} });
