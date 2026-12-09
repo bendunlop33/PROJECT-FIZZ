@@ -107,7 +107,7 @@ describe('plan-draft coach service', () => {
   });
 
   it('a successful draft sanitises the candidate and returns a claim-checked headline', async () => {
-    const model = new StepModel([() => call({ split: null, sessions: null, minutes: null, supersets: null, mainLifts: [{ slot: 0, key: 'barbell-overhead-press' }], prefs: null, likes: [], never: [], usedFactCodes: ['days'], reasons: [] })]);
+    const model = new StepModel([() => call({ split: null, sessions: null, minutes: null, supersets: null, mainLifts: [{ slot: 0, key: 'barbell-overhead-press' }], likes: [], never: [], usedFactCodes: ['days'], reasons: [] })]);
     const h = harness({ model });
     const r = await h.service.draft({ session: session(), answers: pbDefaultAnswers({}), words: '', opId: 'op1' });
     expect(r.kind).toBe('drafted');
@@ -117,7 +117,7 @@ describe('plan-draft coach service', () => {
   });
 
   it('drops a pain-flagged main-lift candidate the same way the hand-typed path would', async () => {
-    const model = new StepModel([() => call({ split: null, sessions: null, minutes: null, supersets: null, mainLifts: [{ slot: 0, key: 'barbell-overhead-press' }], prefs: null, likes: [], never: [], usedFactCodes: [], reasons: [] })]);
+    const model = new StepModel([() => call({ split: null, sessions: null, minutes: null, supersets: null, mainLifts: [{ slot: 0, key: 'barbell-overhead-press' }], likes: [], never: [], usedFactCodes: [], reasons: [] })]);
     const h = harness({ model });
     const r = await h.service.draft({ session: session({ painHeld: ['barbell-overhead-press'] }), answers: pbDefaultAnswers({}), words: '', opId: 'op1' });
     if (r.kind !== 'drafted') throw new Error('expected drafted');
@@ -144,7 +144,7 @@ describe('plan-draft coach service', () => {
   });
 
   it('writes a visible, undoable memory for a like Ben stated this turn, never for one the model only picked', async () => {
-    const model = new StepModel([() => call({ split: null, sessions: null, minutes: null, supersets: null, mainLifts: [], prefs: null, likes: ['barbell-overhead-press'], never: [], usedFactCodes: [], reasons: [] })]);
+    const model = new StepModel([() => call({ split: null, sessions: null, minutes: null, supersets: null, mainLifts: [], likes: ['barbell-overhead-press'], never: [], usedFactCodes: [], reasons: [] })]);
     const h = harness({ model });
     const r = await h.service.draft({ session: session(), answers: pbDefaultAnswers({}), words: 'build around overhead press, I love it', opId: 'op1' });
     if (r.kind !== 'drafted') throw new Error('expected drafted');
@@ -155,7 +155,7 @@ describe('plan-draft coach service', () => {
   });
 
   it('writes nothing when the model picked a like Ben never said in his own words', async () => {
-    const model = new StepModel([() => call({ split: null, sessions: null, minutes: null, supersets: null, mainLifts: [], prefs: null, likes: ['barbell-overhead-press'], never: [], usedFactCodes: [], reasons: [] })]);
+    const model = new StepModel([() => call({ split: null, sessions: null, minutes: null, supersets: null, mainLifts: [], likes: ['barbell-overhead-press'], never: [], usedFactCodes: [], reasons: [] })]);
     const h = harness({ model });
     const r = await h.service.draft({ session: session(), answers: pbDefaultAnswers({}), words: '', opId: 'op1' });
     if (r.kind !== 'drafted') throw new Error('expected drafted');
