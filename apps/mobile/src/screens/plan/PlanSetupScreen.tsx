@@ -136,6 +136,12 @@ export function PlanSetupScreen() {
   const [stale, setStale] = useState(false);
   // (S3) `Change plan › Days and time / Goal` pre-opens the matching sheet on first load only.
   const startSheetOpened = useRef(false);
+  // (S2 bugfix, found while verifying S4 rule 1 end to end) The answers a new plan's `draft` was last saved against.
+  // Sheets apply live into `answers` (spec §4 interaction 1), so by the time a sheet's `Done` runs, `answers` already
+  // equals the just-picked value: comparing `onePageDone`'s result to `answers` itself was always equal and the
+  // no-op guard skipped every save, leaving `draft` null and `Apply plan` permanently disabled. Compare to this
+  // snapshot of what was actually last written instead.
+  const savedAnswersRef = useRef<PlanBuilderAnswers | null>(null);
 
   /** Reads Ben's records for the builder. `keep`: the answers on screen stay (a gym was just added). */
   const load = (keep: PlanBuilderAnswers | null = null): void => {
@@ -149,6 +155,7 @@ export function PlanSetupScreen() {
         setSession(s);
         setDraft(s.draft);
         setLastDraft(s.lastDraft);
+        savedAnswersRef.current = s.draft !== null ? s.answers : null;
         if (keep !== null) {
           setAnswers(keep);
           return;
@@ -266,7 +273,7 @@ export function PlanSetupScreen() {
     // (S3) The plan in use: nothing is written until `Apply changes` (rule 2); the change lines under the week show
     // the difference, and this answers change is only a sheet state until Apply.
     if (s.running !== null) return;
-    if (JSON.stringify(ready) === JSON.stringify(answers)) return;
+    if (savedAnswersRef.current !== null && JSON.stringify(ready) === JSON.stringify(savedAnswersRef.current)) return;
     setBusy(true);
     const r = await services.planBuilder.save(s, ready, draft, deriveId(stableStringify(ready)));
     setBusy(false);
@@ -277,6 +284,7 @@ export function PlanSetupScreen() {
     }
     setDraft({ planId: r.planId, version: r.version, versionN: r.versionN });
     setLastDraft(null);
+    savedAnswersRef.current = ready;
     changed();
   }
 
@@ -314,10 +322,11 @@ export function PlanSetupScreen() {
     const r = await services.planBuilder.applyEdit(s, answers, rejected, scope, applyOp.current);
     setBusy(false);
     if (!r.ok) {
-      setToast({ text: r.message });
-      // (S3, plan-builder-onepage.md §3.1 Stale) Never applied to a newer state (rule 5): the banner + `Refresh`
-      // replace the toast; `Refresh` resets Accept / Reject to accepted and re-reads.
+      // (S3/S4, plan-builder-onepage.md §3.1 Stale) Never applied to a newer state (rule 5): the banner + `Refresh`
+      // replace the toast (not both: a toast and a banner with the same words would double up), and `Refresh`
+      // resets Accept / Reject to accepted and re-reads.
       if (r.reason === 'stale' || r.reason === 'changed_since') setStale(true);
+      else setToast({ text: r.message });
       return;
     }
     changed();
@@ -337,6 +346,7 @@ export function PlanSetupScreen() {
     if (lastDraft === null) return;
     setAnswers(lastDraft.answers);
     setDraft({ planId: lastDraft.planId, version: lastDraft.version, versionN: lastDraft.versionN });
+    savedAnswersRef.current = lastDraft.answers;
     setLastDraft(null);
     setOpenDay(-1);
     setPage('onepage');
@@ -348,7 +358,12 @@ export function PlanSetupScreen() {
    * screen, beside `✦ Ask coach` (§2 item 9 of plan-builder-onepage.md) — never recreated at the top. The underlying
    * draft mechanism (build 689) is unchanged: only where the row sits moved.
    */
-  const draftRowLabel = coachReach === null || coachReach === 'ok' ? C.coachDraft : `${C.coachDraft.replace(' ›', '')} · ${BUILDER_STATUS_WORD[coachReach]}`;
+  const draftRowLabel =
+    coachReach === 'offline'
+      ? `${C.coachDraft.replace(' ›', '')} · ${ONEPAGE_COPY.offline.split(' · ')[0]}`
+      : coachReach !== null && coachReach !== 'ok'
+        ? `${C.coachDraft.replace(' ›', '')} · ${ONEPAGE_COPY.aiOff.split(' · ')[0]}`
+        : C.coachDraft;
 
   /** `Draft plan`: one request, checked and sanitised; lands on Your plan exactly like a hand-built one (spec §4.5). */
   async function runCoachDraft(): Promise<void> {
