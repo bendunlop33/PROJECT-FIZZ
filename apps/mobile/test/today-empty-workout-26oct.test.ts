@@ -76,6 +76,20 @@ describe('Today: the screen draws it and starts it the one way', () => {
     expect(read('ui/buttons.tsx')).toContain("minHeight: theme.target.min.height, justifyContent: 'center', opacity: pressed ? TEXT_PRESSED_OPACITY : 1");
   });
 
+  it('(Ben, 9 Dec) side by side when both show: the plan button dominant (flex 2 of 1), the empty button lined up at the same height; a lone Empty workout stays full width', () => {
+    const dock = card.slice(card.indexOf('export function StartDock('));
+    const bothAt = dock.indexOf("plan !== 'hidden' ? (");
+    const rowAt = dock.indexOf("flexDirection: 'row'");
+    const flex2At = dock.indexOf('flex: 2');
+    const growAt = dock.indexOf('<SecondaryButton label={TODAY_PICK_COPY.startEmpty} disabled={busy} onPress={onEmpty} grow size="primary" />');
+    expect(bothAt).toBeGreaterThan(0);
+    expect(rowAt).toBeGreaterThan(bothAt);
+    expect(flex2At).toBeGreaterThan(rowAt);
+    expect(growAt).toBeGreaterThan(flex2At);
+    // The lone-button (no plan day to start) branch is still the plain full-width SecondaryButton.
+    expect(dock.slice(dock.indexOf('</View>', growAt))).toContain('<SecondaryButton label={TODAY_PICK_COPY.startEmpty} disabled={busy} onPress={onEmpty} />');
+  });
+
   it('Library › Workouts: on the top row (before the lists), hidden while a workout is open', () => {
     const lib = read('screens/routines/WorkoutsScreen.tsx');
     const emptyAt = lib.indexOf('label={LIBRARY_COPY_UI.emptyWorkout}');

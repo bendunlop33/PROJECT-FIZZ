@@ -13,6 +13,7 @@ import {
   muscleVolumeLines,
   planMuscleKey,
   planMusclesLine,
+  planMusclesLineParts,
   planMusclesView,
   plannedMuscleSets,
   PLAN_MUSCLES_COPY,
@@ -144,6 +145,10 @@ describe('ranges (rule 1 / V4, amended by Ben 1 Nov)', () => {
     expect(planMusclesLine(flags, 'muscle')).toBe('Muscles · Biceps low');
     expect(planMusclesLine([], 'muscle')).toBe('Muscles · all in range');
     expect(planMusclesLine(flags, null)).toBeNull();
+    // (Dec restyle) The same groups, structured for a coloured/iconed chip per component.
+    expect(planMusclesLineParts(flags, 'muscle')).toEqual({ low: ['Biceps'], high: [] });
+    expect(planMusclesLineParts([], 'muscle')).toEqual({ low: [], high: [] });
+    expect(planMusclesLineParts(flags, null)).toBeNull();
   });
 
   it('a plan with no pulling keeps Biceps at 6–10', () => {

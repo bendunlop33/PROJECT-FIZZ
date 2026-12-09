@@ -14,6 +14,7 @@ import {
   otherContextByLift,
   pbNewPlanDraft,
   planBlockLine,
+  planBlockLineParts,
   planMainLiftIds,
   thisBlockView,
   trainingBlocks,
@@ -258,6 +259,15 @@ describe('the views', () => {
   it('nothing up or stalled yet: no Library line', () => {
     expect(planBlockLine({ up: 0, stalled: 0 })).toBeNull();
     expect(planBlockLine(null)).toBeNull();
+  });
+
+  it('(Dec restyle) planBlockLineParts: the same counts, structured for a coloured/iconed chip per component', () => {
+    expect(planBlockLineParts({ up: 5, stalled: 1 })).toEqual({ up: 5, stalled: 1 });
+    expect(planBlockLineParts({ up: 0, stalled: 1 })).toEqual({ up: 0, stalled: 1 });
+    expect(planBlockLineParts({ up: 2, stalled: 0 })).toEqual({ up: 2, stalled: 0 });
+    // Nothing up or stalled yet, or no block at all: null, same as the string line (hidden until something is true).
+    expect(planBlockLineParts({ up: 0, stalled: 0 })).toBeNull();
+    expect(planBlockLineParts(null)).toBeNull();
   });
 });
 
