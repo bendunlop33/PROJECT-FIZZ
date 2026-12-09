@@ -1,8 +1,10 @@
+import type { PlanDayDraft } from '@fizz/schemas';
 import type { MuscleGroup } from '@fizz/schemas';
 
 import { MUSCLE_FLAG_CEILING, addMuscleSets, directMuscleGroup, directRange, muscleSetCredits, muscleStatus, overTarget, PLAN_MUSCLE_GROUPS, type MuscleCreditInfo, type MuscleRange, type MuscleSetTotals, type MuscleStatus, type VolumeGoal } from './muscle-sets';
 import { oneDecimal } from './activity';
 import { setsText } from './text';
+import { pbSlotSets } from '../plan-builder/edit';
 
 /**
  * (Ben, 1 Nov; docs/design/plan-muscles.md) Library › Plan › Muscles: what the plan trains each week, per muscle
@@ -56,6 +58,11 @@ export interface PlanMuscleWeek {
 }
 
 export type InfoOf = (exerciseId: string) => MuscleCreditInfo | null;
+
+/** A plan day draft's slots as `PlanMuscleRow`s (its own working sets, main flag and superset label), order kept. */
+export function slotRows(d: PlanDayDraft): PlanMuscleRow[] {
+  return [...d.plan.slots].sort((a, b) => a.order - b.order).map((s) => ({ key: s.slotKey, exerciseId: s.exerciseId, sets: pbSlotSets(s), main: s.main, order: s.order, superset: s.supersetGroup }));
+}
 
 /** Direct and assisted sets a week of the days not skipped. */
 export function plannedMuscleSets(days: readonly PlanMuscleDay[], infoOf: InfoOf): MuscleSetTotals {

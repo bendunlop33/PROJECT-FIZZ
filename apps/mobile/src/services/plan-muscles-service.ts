@@ -31,7 +31,6 @@ import {
   pbNotPreferred,
   pbRebalanceWeekDays,
   pbSkipsOf,
-  pbSlotSets,
   pbWeekDaysOf,
   pbWeekEditsOf,
   pbWeekVersionOf,
@@ -41,6 +40,7 @@ import {
   rebalanceDaysWith,
   rebalanceOpText,
   rebalancePlan,
+  slotRows,
   toMs,
   undoPlanEdit,
   volumeGoalOfFocus,
@@ -151,10 +151,6 @@ function routineRows(r: Routine): PlanMuscleRow[] {
   return [...r.exercises]
     .sort((a, b) => a.order - b.order)
     .map((e) => ({ key: e.id, exerciseId: e.exerciseId, sets: e.setTemplates.filter((t) => t.setType !== 'warmup').length, main: e.main === true, order: e.order, superset: e.supersetGroup }));
-}
-
-function slotRows(d: PlanDayDraft): PlanMuscleRow[] {
-  return [...d.plan.slots].sort((a, b) => a.order - b.order).map((s) => ({ key: s.slotKey, exerciseId: s.exerciseId, sets: pbSlotSets(s), main: s.main, order: s.order, superset: s.supersetGroup }));
 }
 
 /** A deload week's working sets (the builder's `pbAtWeek`): one fewer, never below 2 (main lifts: one back-off fewer). */

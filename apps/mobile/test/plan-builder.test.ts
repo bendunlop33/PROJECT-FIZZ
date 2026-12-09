@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { pbWithSessions } from '@fizz/domain';
 
-import { PB_COPY, checkRows, dayViews, goalsRowValue, prefsRowValue, volumeRows, weekRowValue } from '../src/plan-builder/plan-builder-view';
+import { PB_COPY, builderWeekView, checkRows, dayViews, goalsRowValue, prefsRowValue, weekRowValue } from '../src/plan-builder/plan-builder-view';
 import { createHarness, logWorkout, setUpGym, type Harness } from './harness';
 
 /**
@@ -47,7 +47,9 @@ describe('plan builder', () => {
     // Bench is Upper B's main lift at its 6-rep estimate with a D4 back-off, snapped to the gym's plates.
     const upperB = days[2];
     expect(upperB?.rows[0]).toMatchObject({ key: 'barbell-bench-press', main: true, scheme: '1 × 6 + 2 × 8 · 100 / 95 kg', kg: null });
-    expect(volumeRows(plan, a).map((v) => v.muscle)).toEqual(['Chest', 'Back', 'Shoulders', 'Quads', 'Hamstrings', 'Calves', 'Biceps', 'Triceps', 'Core']);
+    // The one muscle count (Ben, 1 Nov): the builder's line is Plan › Muscles' own count, not the half-credit table.
+    const week = builderWeekView(plan, a, session.muscleInfoOf);
+    expect(week.line).toMatch(/^Muscles · /);
 
     // Build writes an open plan; a retried tap with the same op finds it.
     const op = h.ids();

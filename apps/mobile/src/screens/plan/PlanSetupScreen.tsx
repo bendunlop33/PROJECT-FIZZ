@@ -1,6 +1,6 @@
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Pressable, View, useWindowDimensions, type DimensionValue } from 'react-native';
+import { Pressable, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { toMs, fmt, PB_EDIT_COPY, pbDaysReady, pbSetExercisePreference, pbToggleDay, pbTapSport, pbTogglePriority, pbToggleSportDay, pbWarmUpText, pbWithSessions,  PB_EXTRA_LIFTS, PB_PREF_DAYS, type PbEditScope, type PbExercise, type PlanKit } from '@fizz/domain';
@@ -29,6 +29,7 @@ import {
   PB_WEEKDAYS,
   PB_WEEKS,
   balanceRows,
+  builderWeekView,
   checkHeader,
   checkRows,
   dayViews,
@@ -44,7 +45,6 @@ import {
   rotatesLine,
   splitBoxes,
   targetChoices,
-  volumeRows,
   weekRowValue,
 } from '../../plan-builder/plan-builder-view';
 import type { PlanBuilderSession } from '../../services/plan-builder-service';
@@ -628,8 +628,7 @@ export function PlanSetupScreen() {
     );
   } else if (plan !== null) {
     const days = dayViews(plan, answers, s.nameOf);
-    const vol = volumeRows(plan, answers);
-    const maxSets = 24;
+    const week = builderWeekView(plan, answers, s.muscleInfoOf);
     body = (
       <>
         {title(fromChange ? CHANGE_PLAN_COPY.changes : C.plan)}
@@ -708,24 +707,15 @@ export function PlanSetupScreen() {
           })}
         </View>
         )}
-        <Question label={C.setsPerWeek}>
-          <Card>
-            {vol.map((v) => (
-              <View key={v.muscle} style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space['2'] }} accessibilityLabel={`${v.muscle} ${String(v.n)} sets, aim ${String(v.lo)} to ${String(v.hi)}`}>
-                <AppText variant="callout" style={{ width: 96, ...(v.priority ? { fontWeight: '600' } : {}) }}>{v.muscle}</AppText>
-                <View style={{ flex: 1, height: 8, borderRadius: 4, backgroundColor: theme.colors['bg.raised'] }}>
-                  <View style={{ position: 'absolute', left: pct(v.lo / maxSets), width: pct((v.hi - v.lo) / maxSets), top: 0, bottom: 0, backgroundColor: theme.colors['accent.subtle'] }} />
-                  <View style={{ position: 'absolute', left: 0, width: pct(Math.min(v.n, maxSets) / maxSets), top: 2, bottom: 2, borderRadius: 2, backgroundColor: theme.colors.accent }} />
-                </View>
-                <AppText variant="callout" numeric color={v.mark === '↓' ? 'status.warning' : 'text.primary'} style={{ width: 40, textAlign: 'right' }}>{`${String(v.n)}${v.mark === null ? '' : ` ${v.mark}`}`}</AppText>
-              </View>
-            ))}
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space['2'] }}>
-              <AppText variant="callout" color="text.secondary">{C.abs(plan.abs)}</AppText>
-              <TextButton label={C.change} onPress={() => { setSheet({ kind: 'abs' }); }} />
-            </View>
-          </Card>
-        </Question>
+        {week.line !== null ? (
+          <AppText variant="callout" color="text.secondary" numeric style={{ minHeight: 44 }}>
+            {week.line}
+          </AppText>
+        ) : null}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space['2'] }}>
+          <AppText variant="callout" color="text.secondary">{C.abs(plan.abs)}</AppText>
+          <TextButton label={C.change} onPress={() => { setSheet({ kind: 'abs' }); }} />
+        </View>
         <Group>
           <Row title={C.goalsRow} subtitle={goalsRowValue(answers)} onPress={() => { openFromPlan('goals'); }} />
           <Row title={C.weekRow} subtitle={weekRowValue(answers)} onPress={() => { openFromPlan('week'); }} />
@@ -987,9 +977,6 @@ function PlanSetupLoading({ placeholder, onClose }: { placeholder: boolean; onCl
     </View>
   );
 }
-
-/** A share as a percentage width. */
-const pct = (x: number): DimensionValue => `${String(Math.max(0, Math.min(1, x)) * 100)}%` as DimensionValue;
 
 /** A question: its label (ⓘ when it has an explanation), its options, a divider under it (Ben, 22 Oct). */
 function Question({ label, onInfo, note, children }: { label: string; onInfo?: () => void; note?: string | null; children: ReactNode }) {

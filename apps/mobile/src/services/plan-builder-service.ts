@@ -119,6 +119,8 @@ export interface PlanBuilderSession {
   nowMs: number;
   tz: string;
   nameOf: (key: string) => string;
+  /** (S1, plan-builder-onepage.md §6) The same muscle-credit info Plan › Muscles reads, keyed by the engine's own key. */
+  muscleInfoOf: (key: string) => Exercise | null;
   kitOf: (key: string) => PlanKit | 'bodyweight' | null;
   historyOf: (key: string) => PbHistory | null;
   painHeld: ReadonlySet<string>;
@@ -312,6 +314,7 @@ export function createPlanBuilderService(deps: PlanBuilderDeps) {
       nowMs,
       tz: at.tz,
       nameOf,
+      muscleInfoOf: factsOf,
       kitOf,
       historyOf,
       painHeld,

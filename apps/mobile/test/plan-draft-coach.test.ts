@@ -48,6 +48,7 @@ function session(opts: { painHeld?: readonly string[]; liftStatus?: PbLiftStart[
     nowMs: 0,
     tz: 'Europe/London',
     nameOf,
+    muscleInfoOf: () => null,
     kitOf: (k) => (k === 'no-such-key' ? null : KIT),
     historyOf: () => null,
     painHeld,

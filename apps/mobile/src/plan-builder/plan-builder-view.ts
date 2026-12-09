@@ -5,21 +5,28 @@ import {
   PB_PREF_QUESTIONS,
   PB_TAG_OF,
   PB_TARGETS,
+  dayChips,
   fmt,
-  pbChartMuscles,
+  muscleFlags,
   pbDayName,
   pbLoadText,
   pbMainWeekOneLine,
   pbStrengthBalance,
   pbSuggestedSplit,
   pbNextWeekStarts,
+  planMusclesLine,
+  plannedMuscleSets,
+  priorityGroupsOf,
+  volumeGoalOfFocus,
+  type MuscleGoalInput,
   type PbBalanceWord,
   type PbExercise,
   type PbLiftStart,
   type PbPlan,
   type PbPrefQuestion,
+  type PlanMuscleDay,
 } from '@fizz/domain';
-import type { PlanBuilderAnswers, PlanEffort, PlanFocus, PlanGroup, PlanSplit, PlanTarget, PlanWarmups, WeightUnit } from '@fizz/schemas';
+import type { Exercise, PlanBuilderAnswers, PlanEffort, PlanFocus, PlanGroup, PlanSplit, PlanTarget, PlanWarmups, WeightUnit } from '@fizz/schemas';
 
 /**
  * The plan builder's screens as values (plan-builder.md, D7; minimal copy, Ben 10 Oct). Formatting only: every
@@ -70,7 +77,6 @@ export const PB_COPY = {
   back: '‹ Back',
   close: 'Close',
   yourPlan: '‹ Your plan',
-  setsPerWeek: 'Sets per week',
   abs: (n: number) => `Abs: ${String(n)} sets a week`,
   change: 'Change',
   goalsRow: 'Goals',
@@ -247,23 +253,39 @@ export function dayViews(plan: PbPlan, _a: PlanBuilderAnswers, nameOf: (k: strin
   });
 }
 
-export interface PbVolumeRow {
-  muscle: string;
-  n: number;
-  lo: number;
-  hi: number;
-  mark: '↓' | '↑' | null;
-  priority: boolean;
+/** One built day's minutes and its muscle chips (`Back 7, Chest 6`), the same count as Plan › Muscles. */
+export interface PbWeekDayView {
+  index: number;
+  minutes: number;
+  /** `Back 7, Chest 6, Shoulders 4`; empty string with nothing credited. */
+  chipsText: string;
 }
 
-/** Sets per week against each muscle's band; ↓ below, ↑ above; nothing hidden. */
-export function volumeRows(plan: PbPlan, a: PlanBuilderAnswers): PbVolumeRow[] {
-  return pbChartMuscles(a).map((m) => {
-    const [lo, hi] = plan.ranges[m] ?? [0, 0];
-    const n = plan.weekly[m] ?? 0;
-    const priority = a.priorities.some((g) => (g === 'Legs' ? ['Quads', 'Hamstrings', 'Calves'] : g === 'Arms' ? ['Biceps', 'Triceps'] : [g]).includes(m)) || (a.specific as readonly string[]).includes(m);
-    return { muscle: m, n, lo, hi, mark: n < lo ? '↓' : n > hi ? '↑' : null, priority };
-  });
+/**
+ * (S1, plan-builder-onepage.md §3.5, §6, §8) The builder's muscle count, from the same engine `@fizz/domain` uses for
+ * Plan › Muscles (`plannedMuscleSets`, `muscleFlags`, `planMusclesLine`, `directRange`): never the half-credit
+ * `weekly` / `ranges` on `PbPlan` (`volumeRows`, now gone). `infoOf`: the built exercise's catalogue muscle info, by
+ * its engine key (`PlanBuilderSession.muscleInfoOf`).
+ */
+export interface PbWeekView {
+  days: PbWeekDayView[];
+  /** `Muscles · Biceps low`, `Muscles · all in range`; null with no goal. */
+  line: string | null;
+}
+
+export function builderWeekView(plan: PbPlan, a: PlanBuilderAnswers, infoOf: (key: string) => Exercise | null): PbWeekView {
+  const days: PlanMuscleDay[] = plan.days.map((d) => ({
+    dayIndex: d.index,
+    name: pbDayName(d),
+    minutes: d.minutes,
+    rows: d.exercises.map((e, i) => ({ key: e.key, exerciseId: e.key, sets: e.sets, main: e.role === 'main', order: i, superset: e.pair })),
+  }));
+  const goal: MuscleGoalInput = { goal: volumeGoalOfFocus(a.focus), priorities: priorityGroupsOf(a.priorities) };
+  const flags = muscleFlags(plannedMuscleSets(days, infoOf), goal);
+  return {
+    days: days.map((d) => ({ index: d.dayIndex, minutes: d.minutes ?? 0, chipsText: dayChips(d, infoOf).map((c) => c.text).join(', ') })),
+    line: planMusclesLine(flags, goal.goal),
+  };
 }
 
 export interface PbCheckRow {
