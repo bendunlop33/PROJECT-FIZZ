@@ -2,7 +2,7 @@ import { useNavigation } from '@react-navigation/native';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { weekdayDayMonth, type ActivityView, type DayListRow, type DayTile, type KindLegendItem, type LegendItem, type MonthWeekTotal, type ProgressHomeView, type TileMark, type TrainingPeriodView } from '@fizz/domain';
+import { weekdayDayMonth, type ActivityView, type DayListRow, type DayTile, type KindLegendItem, type LegendItem, type MonthWeekTotal, type ProgressHomeView, type TileMark } from '@fizz/domain';
 import type { Activity, ProgressGrouping } from '@fizz/schemas';
 
 import { ActivityKindIcon } from '../../activity/ActivityKindIcon';
@@ -11,7 +11,7 @@ import { consistencyCardView, type ConsistencyCardView } from '../../progress/co
 import { FrequencyHeader, FrequencyRow, FrequencySubRows, Segmented, useAx } from '../../progress/components';
 import { unreadableText } from '../../progress/copy';
 import { CompareSheet, TrainingHeadlines, type CompareOption } from '../../progress/TrainingHeadlines';
-import { barLook, markHex, tileLook } from '../../progress/training-view';
+import { markHex, tileLook } from '../../progress/training-view';
 import { RecapCard } from '../../reviews/RecapCard';
 import { useReloadOn } from '../../progress/use-reload-on';
 import type { PeriodChoice, ProgressTraining } from '../../services/progress-service';
@@ -160,11 +160,16 @@ export function TrainingTab({
               />
             </Group>
           ) : null}
-          {view.bars !== null ? <WeekBars bars={view.bars} /> : null}
           {view.headlines !== null ? (
             <TrainingHeadlines
-              headlines={compare === 'none' ? { sessions: { ...view.headlines.sessions, change: null }, time: { ...view.headlines.time, change: null } } : view.headlines}
-              compareLabel={view.headlines.sessions.change === null && view.headlines.time.change === null ? null : compare === 'none' ? 'None' : `${t.bar.previousLabel} ›`}
+              headlines={
+                compare === 'none'
+                  ? { ...view.headlines, sessions: { ...view.headlines.sessions, change: null }, time: { ...view.headlines.time, change: null }, sets: { ...view.headlines.sets, change: null } }
+                  : view.headlines
+              }
+              compareLabel={
+                view.headlines.sessions.change === null && view.headlines.time.change === null && view.headlines.sets.change === null ? null : compare === 'none' ? 'None' : `${t.bar.previousLabel} ›`
+              }
               onCompare={() => {
                 setCompareOpen(true);
               }}
@@ -404,40 +409,6 @@ function DayList({ date, rows, onSession, onActivity }: { date: string; rows: re
   );
 }
 
-/** 3M/6M/1Y: sessions a week, one bar each; weeks under the aim greyed, the aim drawn as a line. */
-function WeekBars({ bars }: { bars: NonNullable<TrainingPeriodView['bars']> }) {
-  const theme = useTheme();
-  const plot = 96;
-  return (
-    <View style={{ gap: theme.space['1'] }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
-        <AppText variant="sectionLabel" color="text.tertiary" accessibilityRole="header">
-          SESSIONS A WEEK
-        </AppText>
-        {bars.aim !== null ? (
-          <AppText variant="callout" color="text.secondary" numeric>
-            {bars.aim}
-          </AppText>
-        ) : null}
-      </View>
-      <View accessible accessibilityLabel={bars.words} style={{ height: plot, flexDirection: 'row', alignItems: 'flex-end', gap: bars.weeks.length > 30 ? 1 : 3 }}>
-        {bars.aimLine !== null ? <View style={{ position: 'absolute', left: 0, right: 0, bottom: bars.aimLine * plot, borderTopWidth: 1, borderStyle: 'dashed', borderColor: theme.colors['text.tertiary'] }} /> : null}
-        {bars.weeks.map((w) => {
-          const look = barLook(w, bars.max);
-          return <View key={w.monday} style={{ flex: 1, height: Math.max(2, look.height * plot), borderRadius: 2, backgroundColor: theme.colors[look.fill] }} />;
-        })}
-      </View>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <AppText variant="label" color="text.tertiary" numeric>
-          {bars.first}
-        </AppText>
-        <AppText variant="label" color="text.tertiary" numeric>
-          {bars.last}
-        </AppText>
-      </View>
-    </View>
-  );
-}
 
 /**
  * `Consistency` (plan tracker v1): counts and a mark per week, never colour alone; never "missed".

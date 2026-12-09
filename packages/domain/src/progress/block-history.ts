@@ -406,6 +406,20 @@ export function planBlockLine(v: Pick<ThisBlockView, 'up' | 'stalled'> | null): 
   return BLOCKS_COPY.libraryLine(v.up, v.stalled);
 }
 
+/**
+ * (Dec block-review colour language) The same counts as `planBlockLine`, structured for a coloured/iconed chip per
+ * component instead of one plain string. Null: nothing up or stalled yet (same "hidden until" rule).
+ */
+export interface PlanBlockLineParts {
+  up: number;
+  stalled: number;
+}
+
+export function planBlockLineParts(v: Pick<ThisBlockView, 'up' | 'stalled'> | null): PlanBlockLineParts | null {
+  if (v === null || (v.up === 0 && v.stalled === 0)) return null;
+  return { up: v.up, stalled: v.stalled };
+}
+
 // ---------------------------------------------------------------------------
 // One lift's block detail
 

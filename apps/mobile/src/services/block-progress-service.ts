@@ -6,6 +6,7 @@ import {
   liveRoutines,
   otherContextByLift,
   planBlockLine,
+  planBlockLineParts,
   planRoutines,
   thisBlockView,
   hasFinishedBlock as anyBlockFinished,
@@ -16,6 +17,7 @@ import {
   type CoachStatus,
   type LiftBlockDetailView,
   type MusclesOf,
+  type PlanBlockLineParts,
   type ProgressSession,
   type ThisBlockView,
   type TrainingBlock,
@@ -146,6 +148,14 @@ export function createBlockProgressService(deps: BlockProgressDeps) {
       if (r === null) return null;
       const b = blockOf(r.blocks, null);
       return b === null ? null : planBlockLine(thisBlockView(b, r.sessions, r.nameOf, r.p.timezone));
+    },
+
+    /** Same counts as `planLine`, structured for the coloured/iconed chip restyle. Null: nothing to say yet. */
+    async planLineParts(): Promise<PlanBlockLineParts | null> {
+      const r = await read();
+      if (r === null) return null;
+      const b = blockOf(r.blocks, null);
+      return b === null ? null : planBlockLineParts(thisBlockView(b, r.sessions, r.nameOf, r.p.timezone));
     },
 
     /** Every block kept, newest first, and one lift compared across them. Null: no profile. */

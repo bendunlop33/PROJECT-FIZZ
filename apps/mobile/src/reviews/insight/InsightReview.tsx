@@ -6,6 +6,7 @@ import type { Finding, FindingTone, InsightMuscle, MapMuscle, NumbersView, Revie
 import { useTheme } from '../../theme';
 import { AppText, BottomCard, Icon } from '../../ui';
 import { BodyMap, BodyMapLegend } from './BodyMap';
+import { TONE, SymbolGlyph } from './tone';
 
 /**
  * (Ben, 7 Dec; progress-visuals-7dec §3) The insight-first layout both reviews share: verdict, at most three findings
@@ -13,30 +14,12 @@ import { BodyMap, BodyMapLegend } from './BodyMap';
  * `ReviewInsightView` and computes nothing; the changes slot is the caller's (proposals with Apply / Skip / Undo).
  */
 
-const TONE: Readonly<Record<FindingTone, { bg: string; fg: string; icon: 'arrow.right' | 'arrow.down' | 'arrow.up' | 'star.fill' }>> = {
-  stalled: { bg: '#3A2E14', fg: '#E0A93B', icon: 'arrow.right' },
-  low: { bg: '#3A1F1D', fg: '#E8857E', icon: 'arrow.down' },
-  up: { bg: '#16301F', fg: '#6FCB93', icon: 'arrow.up' },
-  record: { bg: '#16301F', fg: '#6FCB93', icon: 'star.fill' },
-  over: { bg: '#2A2533', fg: '#A99BC9', icon: 'arrow.up' },
-};
-
 export function FindingIcon({ tone, size = 32 }: { tone: FindingTone; size?: number }) {
   const t = TONE[tone];
   return (
     <View accessible={false} importantForAccessibility="no-hide-descendants" style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: t.bg, alignItems: 'center', justifyContent: 'center' }}>
       <SymbolGlyph name={t.icon} colour={t.fg} size={Math.round(size * 0.6)} />
     </View>
-  );
-}
-
-function SymbolGlyph({ name, colour, size }: { name: string; colour: string; size: number }) {
-  // The shared Icon takes theme tokens; these tints are the spec's fixed status hexes, so the glyph is a text arrow.
-  const glyph = name === 'arrow.right' ? '→' : name === 'arrow.down' ? '↓' : name === 'arrow.up' ? '↑' : '★';
-  return (
-    <AppText variant="callout" accessible={false} style={{ color: colour, fontSize: size, lineHeight: size + 2, fontWeight: '700' }}>
-      {glyph}
-    </AppText>
   );
 }
 

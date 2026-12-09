@@ -19,7 +19,7 @@ const HEIGHT = 72;
 const X_AXIS_HEIGHT = 16;
 const TICK = 4;
 
-export function TrainingMiniChart({ points, format, words }: { points: readonly TrainingSeriesPoint[]; format: 'number' | 'duration'; words: string }) {
+export function TrainingMiniChart({ points, format, words, target = null }: { points: readonly TrainingSeriesPoint[]; format: 'number' | 'duration'; words: string; target?: number | null }) {
   const theme = useTheme();
   const canvas = loadTrendCanvas();
   const [width, setWidth] = useState(0);
@@ -27,7 +27,7 @@ export function TrainingMiniChart({ points, format, words }: { points: readonly 
   const from = points[0]?.date ?? '';
   const to = points[points.length - 1]?.date ?? from;
   // Axis room sits on the right; `axisWidth` (the geometry's left inset) stays 0, `inset` reserves the right edge.
-  const layout = trendLayout({ points: points.map((p) => ({ date: p.date, value: p.value, breakBefore: false })), from, to, width, height: HEIGHT, bars: false, format, axisWidth: 2, inset: 40 });
+  const layout = trendLayout({ points: points.map((p) => ({ date: p.date, value: p.value, breakBefore: false })), from, to, width, height: HEIGHT, bars: false, format, axisWidth: 2, inset: 40, target });
   return (
     <View
       accessible
@@ -50,6 +50,7 @@ export function TrainingMiniChart({ points, format, words }: { points: readonly 
             pointSize={5}
             pointSelectedSize={7}
             gridWidth={1}
+            targetColor={target === null ? null : theme.colors['text.secondary']}
             colors={{ line: theme.colors['status.done'], point: theme.colors['status.done'], selected: theme.colors['status.done'], grid: theme.colors['chart.grid'], bar: theme.colors['status.done'], surface: theme.colors['bg.canvas'] }}
           />
         ) : null}

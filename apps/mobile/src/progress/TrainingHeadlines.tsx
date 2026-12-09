@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import type { TrainingHeadlinesView, TrainingMetricHeadline } from '@fizz/domain';
@@ -5,16 +6,27 @@ import type { TrainingHeadlinesView, TrainingMetricHeadline } from '@fizz/domain
 import { useTheme, type ColorToken } from '../theme';
 import { AppText, Icon, TextButton } from '../ui';
 import { BottomCard } from '../ui/sheet';
+import { Segmented } from './components';
 import { TrainingMiniChart } from './training-headline-chart';
 
 /**
- * (7 Dec redesign, progress-visuals-7dec.md §5) The weekly-average headline for Sessions and Time, replacing the
- * flat Sessions/Time/A week tiles: a 28pt headline, a change line (arrow + number, never colour-only), then the
- * mini chart. Compare is a secondary action (a sheet, "Prior period" or "None"); Sets stays as a small total line
- * (its own chart is deferred). Decreases read in the same red as "low" elsewhere (`#E8857E`), not amber — a
- * deliberate deviation from the original "never red" draft noted to Ben.
+ * (7 Dec redesign, progress-visuals-7dec.md §5, "average headline, ONE chart, compare") Metric chips (Sessions |
+ * Time | Sets, default Sessions) switching a single shared chart, per spec — not three permanent charts: Ben found
+ * two side-by-side mini charts "messy, not distinguishable" (8 Dec), which was this component showing Sessions and
+ * Time as parallel cards instead of the spec'd single-chart switcher. One card now: chips, the selected metric's
+ * 28pt headline, its change line (arrow + number, never colour-only), then the one mini chart; the dashed
+ * plan/aim target line draws only under the Sessions chip (§5's "Chart." paragraph: "Sessions chart only"). Compare
+ * is a secondary action (a sheet, "Prior period" or "None"). Decreases read in the same red as "low" elsewhere
+ * (`#E8857E`), not amber — a deliberate deviation from the original "never red" draft noted to Ben.
  */
 const LOW_RED = '#E8857E';
+
+const METRIC_CHIPS = [
+  { key: 'sessions' as const, label: 'Sessions' },
+  { key: 'time' as const, label: 'Time' },
+  { key: 'sets' as const, label: 'Sets' },
+];
+type MetricKey = (typeof METRIC_CHIPS)[number]['key'];
 
 function ChangeLine({ change }: { change: TrainingMetricHeadline['change'] }) {
   const theme = useTheme();
@@ -31,28 +43,27 @@ function ChangeLine({ change }: { change: TrainingMetricHeadline['change'] }) {
   );
 }
 
-function MetricCard({ title, metric, format }: { title: string; metric: TrainingMetricHeadline; format: 'number' | 'duration' }) {
-  const theme = useTheme();
-  return (
-    <View style={{ gap: theme.space['1'] }}>
-      <AppText variant="sectionLabel" color="text.tertiary" accessibilityRole="header">
-        {title}
-      </AppText>
-      <AppText variant="title1" numeric accessibilityLabel={metric.words}>
-        {metric.headline}
-      </AppText>
-      <ChangeLine change={metric.change} />
-      <TrainingMiniChart points={metric.series} format={format} words={metric.words} />
-    </View>
-  );
-}
+const METRIC_FORMAT: Record<MetricKey, 'number' | 'duration'> = { sessions: 'number', time: 'duration', sets: 'number' };
 
 export function TrainingHeadlines({ headlines, compareLabel, onCompare }: { headlines: TrainingHeadlinesView; compareLabel: string | null; onCompare: () => void }) {
   const theme = useTheme();
+  const [metric, setMetric] = useState<MetricKey>('sessions');
+  const current: TrainingMetricHeadline = headlines[metric];
   return (
-    <View style={{ gap: theme.space['4'] }}>
-      <MetricCard title="SESSIONS" metric={headlines.sessions} format="number" />
-      <MetricCard title="TIME" metric={headlines.time} format="duration" />
+    <View style={{ gap: theme.space['3'] }}>
+      <Segmented options={METRIC_CHIPS} selected={metric} onSelect={setMetric} label="Metric" />
+      <View style={{ gap: theme.space['1'] }}>
+        <AppText variant="title1" numeric accessibilityLabel={current.words}>
+          {current.headline}
+        </AppText>
+        <ChangeLine change={current.change} />
+        <TrainingMiniChart points={current.series} format={METRIC_FORMAT[metric]} words={current.words} target={metric === 'sessions' ? (headlines.sessionsTarget?.value ?? null) : null} />
+        {metric === 'sessions' && headlines.sessionsTarget !== null ? (
+          <AppText variant="label" color="text.tertiary" numeric>
+            {headlines.sessionsTarget.label}
+          </AppText>
+        ) : null}
+      </View>
       {compareLabel !== null ? (
         <Pressable
           accessibilityRole="button"

@@ -159,6 +159,22 @@ export function planMusclesLine(flags: readonly MuscleFlag[], goal: VolumeGoal |
   return PLAN_MUSCLES_COPY.line(parts.join(' · '));
 }
 
+/**
+ * (Dec block-review colour language) The same groups as `planMusclesLine`, structured for a coloured/iconed chip per
+ * component. Null with no goal; `{ low: [], high: [] }` when all in range (the row still renders its plain text then).
+ */
+export interface PlanMusclesLineParts {
+  low: MuscleGroup[];
+  high: MuscleGroup[];
+}
+
+export function planMusclesLineParts(flags: readonly MuscleFlag[], goal: VolumeGoal | null): PlanMusclesLineParts | null {
+  if (goal === null) return null;
+  const low = PLAN_MUSCLE_GROUPS.filter((m) => flags.some((f) => f.group === m && f.status === 'below'));
+  const high = PLAN_MUSCLE_GROUPS.filter((m) => flags.some((f) => f.group === m && f.status === 'above'));
+  return { low, high };
+}
+
 const WHY_RANGE: Readonly<Record<MuscleRange['why'], string>> = {
   goal: 'your goal',
   covered: 'other lifts cover some',

@@ -11,3 +11,4 @@ export * from './set-shape';
 export * from './keyboard';
 export * from './row-text';
 export * from './deload-chip';
+export * from './highlight-chip';

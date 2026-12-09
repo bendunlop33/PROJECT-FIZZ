@@ -37,7 +37,7 @@ import { newUuid } from '../../device/runtime';
 import type { LibraryStackParams } from '../../navigation/types';
 import { useDataChanged, useScreenData, useServices } from '../../shell/context';
 import { useTheme } from '../../theme';
-import { AppText, Chip, Eyebrow, Icon, TextButton } from '../../ui';
+import { AppText, Chip, Eyebrow, HighlightChip, Icon, TextButton } from '../../ui';
 import { SwipeRow } from '../../ui/table-parts';
 import { activitySavedToast } from '../../activity/activity-toast';
 import { ActivitySheet } from '../activity/ActivitySheet';
@@ -721,49 +721,76 @@ function Choice({ label, selected, onPress }: { label: string; selected: boolean
 }
 
 
-/** (Ben, 31 Oct; block-progress §3) One line under the week circles, opening Progress's This block. Nothing until a lift is up or stalled. */
+/**
+ * (Ben, 31 Oct; block-progress §3) One line under the week circles, opening Progress's This block. Nothing until a
+ * lift is up or stalled. (Dec restyle) Each true part is its own coloured/iconed `HighlightChip`: up green, stalled
+ * the same amber `block-progress.md`'s legend uses for a stalled bar (reconciled with the newer Dec finding-row
+ * table, which uses the same amber for `stalled`, so there is no real clash to resolve).
+ */
 function BlockLiftsLine() {
   const theme = useTheme();
   const navigation = useNavigation();
-  const [data] = useScreenData((s) => s.blockProgress.planLine().catch(() => null));
-  const line = data.state === 'ready' ? data.value : null;
-  if (line === null) return null;
+  const [data] = useScreenData((s) => s.blockProgress.planLineParts().catch(() => null));
+  const parts = data.state === 'ready' ? data.value : null;
+  if (parts === null) return null;
+  const label = [parts.up > 0 ? `${String(parts.up)} up` : null, parts.stalled > 0 ? `${String(parts.stalled)} stalled` : null].filter((x): x is string => x !== null).join(' · ');
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={line}
+      accessibilityLabel={label}
       onPress={() => {
         navigation.navigate('Tabs', { screen: 'Progress', params: { screen: 'ProgressBlock', params: {} } });
       }}
       style={({ pressed }) => ({ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: theme.space['2'], opacity: pressed ? 0.7 : 1 })}
     >
-      <AppText variant="callout" color="text.secondary" numeric style={{ flex: 1 }}>
-        {line}
-      </AppText>
+      <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: theme.space['2'] }}>
+        {parts.up > 0 ? <HighlightChip tone="up" label={`${String(parts.up)} up`} /> : null}
+        {parts.stalled > 0 ? <HighlightChip tone="stalled" label={`${String(parts.stalled)} stalled`} /> : null}
+      </View>
       <Icon name="chevron.right" color="text.tertiary" size={14} />
     </Pressable>
   );
 }
 
-/** (Ben, 1 Nov) `Muscles · Biceps low ›`: the plan's typical week against its goal ranges; nothing with no goal. */
+/**
+ * (Ben, 1 Nov) `Muscles · Biceps low ›`: the plan's typical week against its goal ranges; nothing with no goal.
+ * (Dec restyle) A low group gets the same red `HighlightChip` treatment as a block-review low-muscle finding; a
+ * high group the `over` tone. All in range: the plain text stays (nothing to colour).
+ */
 export function PlanMusclesLine() {
   const theme = useTheme();
   const stack = useNavigation<NativeStackNavigationProp<LibraryStackParams, 'LibraryHome'>>();
-  const [data] = useScreenData((s) => s.planMuscles.line().catch(() => null));
-  const line = data.state === 'ready' ? data.value : null;
-  if (line === null) return null;
+  const [data] = useScreenData((s) => s.planMuscles.lineParts().catch(() => null));
+  const parts = data.state === 'ready' ? data.value : null;
+  if (parts === null) return null;
+  const allInRange = parts.low.length === 0 && parts.high.length === 0;
+  const label = ['Muscles', ...parts.low.map((g) => `${g} low`), ...parts.high.map((g) => `${g} high`), ...(allInRange ? ['all in range'] : [])].join(' · ');
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={line}
+      accessibilityLabel={label}
       onPress={() => {
         stack.navigate('LibraryPlanMuscles');
       }}
       style={({ pressed }) => ({ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: theme.space['2'], opacity: pressed ? 0.7 : 1 })}
     >
-      <AppText variant="callout" color="text.secondary" numeric style={{ flex: 1 }}>
-        {line}
-      </AppText>
+      {allInRange ? (
+        <AppText variant="callout" color="text.secondary" numeric style={{ flex: 1 }}>
+          {label}
+        </AppText>
+      ) : (
+        <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: theme.space['2'] }}>
+          <AppText variant="callout" color="text.secondary" numeric>
+            Muscles ·
+          </AppText>
+          {parts.low.map((g) => (
+            <HighlightChip key={g} tone="low" label={`${g} low`} />
+          ))}
+          {parts.high.map((g) => (
+            <HighlightChip key={g} tone="over" label={`${g} high`} />
+          ))}
+        </View>
+      )}
       <Icon name="chevron.right" color="text.tertiary" size={14} />
     </Pressable>
   );

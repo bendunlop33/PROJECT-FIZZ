@@ -251,14 +251,39 @@ function minutesByBucket(sessions: readonly CountedSession[], buckets: readonly 
 }
 
 /**
- * (7 Dec redesign) The weekly average for Sessions and Time, replacing the old flat tiles: a mean per full week in
- * `window` (the window's own span is the divisor, same basis as `SessionCounts.perWeek` — a close approximation of
- * "full weeks only", not an exact exclusion of the current partial week); Week span shows that week's total instead
- * (PG: "a daily average is meaningless"). The change line compares against the previous period at the same
- * per-week rate; null when not comparable or the metric has no timed data in either period.
+ * (7 Dec redesign) The weekly average for Sessions, Time and Sets, replacing the old flat tiles: a mean per full
+ * week in `window` (the window's own span is the divisor, same basis as `SessionCounts.perWeek` — a close
+ * approximation of "full weeks only", not an exact exclusion of the current partial week); Week span shows that
+ * week's total instead (PG: "a daily average is meaningless"). The change line compares against the previous
+ * period at the same per-week rate; null when not comparable, the metric has no timed data in either period, or
+ * (8 Dec bug) the current window is too early into a still-running period for the rate to mean anything.
+ *
+ * **Early-period gate.** `window.days` is already clamped to today for the period in progress (`periodBar`), so a
+ * Month 8 days in reports `window.days = 8` against a 30-ish-day `fullDays`. Dividing a handful of sessions by
+ * that short, volatile span inflates the rate (6 sessions ÷ 1.14 elapsed weeks reads as "5.3 a week", nothing like
+ * the settled full-period number it's compared against). The rule: a comparison needs the current window to have
+ * covered at least half of a full period's days — any less and the rate is dominated by noise (a single session
+ * shifts it by 50%+) rather than signal, so showing a delta the same way as a settled period would overstate it.
+ * At exactly half, both sides are about equally "a week or so" of data; that's the line, not an arbitrary day
+ * count. Finished (non-current) periods always have `window.days === fullDays`, so they're unaffected.
  */
-export function buildTrainingHeadlines(input: { counted: readonly CountedSession[]; window: ProgressWindow; spanIsWeek: boolean; comparable: boolean; previousLabel: string }): TrainingHeadlinesView {
+export function buildTrainingHeadlines(input: {
+  counted: readonly CountedSession[];
+  window: ProgressWindow;
+  spanIsWeek: boolean;
+  comparable: boolean;
+  previousLabel: string;
+  /** The period's full day count, undamped by today; defaults to `window.days` (no early-period gating). */
+  fullDays?: number;
+  /** Sessions with their exercises, for the Sets series/total (health sessions carry no sets). */
+  setsSessions?: readonly ProgressSession[];
+  /** Sessions chart only (§5): the dashed target line, `plan N` while a plan runs, else `aim N`. */
+  target?: { value: number; label: string } | null;
+}): TrainingHeadlinesView {
   const { window, spanIsWeek, comparable, previousLabel } = input;
+  const fullDays = input.fullDays ?? window.days;
+  // Early-period gate (see doc comment above): below half a full period's days elapsed, the rate is too noisy.
+  const earlyPeriod = window.days < fullDays / 2;
   const counts = countSessions(input.counted, window);
   const time = timeInGym(input.counted, window);
   const buckets: readonly { from: string; to: string; count: number }[] = counts.weeks ?? counts.months ?? [];
@@ -267,16 +292,19 @@ export function buildTrainingHeadlines(input: { counted: readonly CountedSession
   const timeSeries: TrainingSeriesPoint[] = buckets.map((b, i) => ({ date: b.from, value: Math.round((minutes[i] ?? 0) / 60_000) }));
 
   const weeksSpan = Math.max(1 / 7, window.days / 7);
-  const change = (curr: number, prev: number, fmt: (n: number) => string, pctBase: number): TrainingMetricHeadline['change'] => {
-    if (!comparable) return null;
+  const change = (curr: number, prev: number, fmt: (n: number) => string, pctBase: number, allowed: boolean): TrainingMetricHeadline['change'] => {
+    if (!allowed) return null;
     const d = curr - prev;
     const tone: 'up' | 'down' | 'flat' = d > 1e-9 ? 'up' : d < -1e-9 ? 'down' : 'flat';
     const pct = pctBase > 0 ? Math.round((d / pctBase) * 100) : null;
     return { text: `${fmt(d)}${pct === null || pct === 0 ? '' : ` (${pct > 0 ? '+' : ''}${String(pct)}%)`} vs ${previousLabel}`, tone };
   };
 
+  const sessionsComparable = comparable && !earlyPeriod;
   const sessionsHeadline = spanIsWeek ? `${countNoun(counts.count, 'session', 'sessions')} this week` : `${oneDecimal(counts.count / weeksSpan).toFixed(1)} sessions a week`;
-  const sessionsChange = spanIsWeek ? change(counts.count, counts.previousCount, signedCount, counts.previousCount) : change(counts.count / weeksSpan, counts.previousCount / weeksSpan, signedRate, counts.previousCount / weeksSpan);
+  const sessionsChange = spanIsWeek
+    ? change(counts.count, counts.previousCount, signedCount, counts.previousCount, sessionsComparable)
+    : change(counts.count / weeksSpan, counts.previousCount / weeksSpan, signedRate, counts.previousCount / weeksSpan, sessionsComparable);
   const sessions: TrainingMetricHeadline = {
     headline: sessionsHeadline,
     change: sessionsChange,
@@ -284,10 +312,10 @@ export function buildTrainingHeadlines(input: { counted: readonly CountedSession
     words: `${sessionsHeadline}${sessionsChange === null ? '' : `, ${sessionsChange.text.replace('−', 'minus ').replace('±0', 'same')}`}`,
   };
 
-  const timeComparable = comparable && time.timedCount > 0 && time.previousTimedCount > 0;
+  const timeComparable = comparable && !earlyPeriod && time.timedCount > 0 && time.previousTimedCount > 0;
   const minutesAWeek = time.totalMs / weeksSpan;
   const timeHeadline = time.timedCount === 0 ? '—' : spanIsWeek ? gymTimeText(time.totalMs) : `${gymTimeText(minutesAWeek)} a week`;
-  const timeChangeRaw = timeComparable ? change(spanIsWeek ? time.totalMs : minutesAWeek, spanIsWeek ? time.previousTotalMs : time.previousTotalMs / weeksSpan, signedTime, time.previousTotalMs) : null;
+  const timeChangeRaw = change(spanIsWeek ? time.totalMs : minutesAWeek, spanIsWeek ? time.previousTotalMs : time.previousTotalMs / weeksSpan, signedTime, time.previousTotalMs, timeComparable);
   const time_: TrainingMetricHeadline = {
     headline: timeHeadline,
     change: timeChangeRaw,
@@ -295,7 +323,28 @@ export function buildTrainingHeadlines(input: { counted: readonly CountedSession
     words: `Time ${timeHeadline === '—' ? 'not available' : timeHeadline}${timeChangeRaw === null ? '' : `, ${timeChangeRaw.text.replace('−', 'minus ').replace('±0', 'same')}`}`,
   };
 
-  return { sessions, time: time_ };
+  const setsSessions = input.setsSessions ?? [];
+  const setsOf = (range: DateRange) => {
+    let n = 0;
+    for (const s of setsSessions) if (inRange(s.date, range)) n += workingSets(s);
+    return n;
+  };
+  const setsCurrent = setsOf(window);
+  const setsPrevious = setsOf(window.previous);
+  const setsSeries: TrainingSeriesPoint[] = buckets.map((b) => ({ date: b.from, value: setsOf({ from: b.from, to: b.to }) }));
+  const setsComparable = comparable && !earlyPeriod;
+  const setsHeadline = spanIsWeek ? `${countNoun(setsCurrent, 'set', 'sets')} this week` : `${oneDecimal(setsCurrent / weeksSpan).toFixed(1)} sets a week`;
+  const setsChange = spanIsWeek
+    ? change(setsCurrent, setsPrevious, signedCount, setsPrevious, setsComparable)
+    : change(setsCurrent / weeksSpan, setsPrevious / weeksSpan, signedRate, setsPrevious / weeksSpan, setsComparable);
+  const sets: TrainingMetricHeadline = {
+    headline: setsHeadline,
+    change: setsChange,
+    series: setsSeries,
+    words: `${setsHeadline}${setsChange === null ? '' : `, ${setsChange.text.replace('−', 'minus ').replace('±0', 'same')}`}`,
+  };
+
+  return { sessions, time: time_, sets, sessionsTarget: input.target ?? null };
 }
 
 export function buildTrainingPeriodView(input: TrainingPeriodInput): TrainingPeriodView {
@@ -310,7 +359,13 @@ export function buildTrainingPeriodView(input: TrainingPeriodInput): TrainingPer
   const counts = countSessions(counted, window);
   const time = timeInGym(counted, window);
   const comparable = window.previous.to >= input.earliest;
-  const headlines = buildTrainingHeadlines({ counted, window, spanIsWeek: bar.span === 'week', comparable, previousLabel: bar.previousLabel });
+  const fullDays = daysBetween(bar.full.from, bar.full.to) + 1;
+  // (Design, 7 Dec) The plan's own sessions-a-week wins over Profile's aim while it runs; computed early, the
+  // headline chart's Sessions chip needs it for the dashed target line too.
+  const planSessionsAWeek = input.plan === null ? null : input.plan.days.filter((d) => d.routineIds.length > 0).length;
+  const planOrAim = planSessionsAWeek !== null && planSessionsAWeek > 0 ? planSessionsAWeek : (input.aim ?? null);
+  const sessionsTarget = planOrAim !== null && planOrAim > 0 ? { value: planOrAim, label: `${planSessionsAWeek !== null && planSessionsAWeek > 0 ? 'plan' : 'aim'} ${String(planOrAim)}` } : null;
+  const headlines = buildTrainingHeadlines({ counted, window, spanIsWeek: bar.span === 'week', comparable, previousLabel: bar.previousLabel, fullDays, setsSessions: input.sessions, target: sessionsTarget });
   let sets = 0;
   for (const s of inWindow) sets += workingSets(s);
   let prevSets = 0;
@@ -412,10 +467,6 @@ export function buildTrainingPeriodView(input: TrainingPeriodInput): TrainingPer
     open: null,
     inMonth: false,
   });
-
-  // (Design, 7 Dec) The plan's own sessions-a-week wins over Profile's aim while it runs.
-  const planSessionsAWeek = input.plan === null ? null : input.plan.days.filter((d) => d.routineIds.length > 0).length;
-  const planOrAim = planSessionsAWeek !== null && planSessionsAWeek > 0 ? planSessionsAWeek : (input.aim ?? null);
 
   let month: TrainingPeriodView['month'] = null;
   let week: TrainingPeriodView['week'] = null;

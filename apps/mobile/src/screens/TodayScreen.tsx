@@ -31,7 +31,7 @@ import { BannerList } from './BannerList';
 import { createAfterDismiss } from '../workout/after-dismiss';
 import { FinishSheet } from './workout/FinishSheet';
 import { DaySheetFlow } from './today/DaySheet';
-import { BehindChoiceSheet, BehindRow, BehindSheet, BlockDoneRow, DoneCard, HealthLine, OfferSheet, PlanActionSheet, PlanActionsList, RecentList, RestDayCard, SectionLabel, ShowOnTodaySheet, StartDock, TodayCard, TodayHeader, TodayPickSheet, TODAY_SPACING, WeekTiles } from './today/TodaySession';
+import { BehindChoiceSheet, BehindRow, BehindSheet, BlockDoneRow, BlockHighlightLine, DoneCard, HealthLine, OfferSheet, PlanActionSheet, PlanActionsList, RecentList, RestDayCard, SectionLabel, ShowOnTodaySheet, StartDock, TodayCard, TodayHeader, TodayPickSheet, TODAY_SPACING, WeekTiles } from './today/TodaySession';
 import { useDevicePrefs } from '../device/DevicePrefsContext';
 import type { PlanActionRow, PlanActionSheet as PlanActionSheetView } from '@fizz/domain';
 import { LogPastWorkoutSheet } from './workout/LogPastWorkoutSheet';
@@ -889,6 +889,26 @@ export function TodayScreen() {
   }, [services, planRunning, planBlockDone, dismissedPlanRows, dataVersion, session]);
   const blockDoneRow = planRows.find((r) => r.key === 'block_done') ?? null;
   const planListRows = planRows.filter((r) => r.key !== 'block_done');
+  // (Dec, item 3) A condensed version of Library's lifts-up/stalled highlights, next to `Block done`.
+  const [blockHighlight, setBlockHighlight] = useState<import('@fizz/domain').PlanBlockLineParts | null>(null);
+  useEffect(() => {
+    if (!planRunning) {
+      setBlockHighlight(null);
+      return undefined;
+    }
+    let live = true;
+    void services.blockProgress
+      .planLineParts()
+      .then((p) => {
+        if (live) setBlockHighlight(p);
+      })
+      .catch(() => {
+        if (live) setBlockHighlight(null);
+      });
+    return () => {
+      live = false;
+    };
+  }, [services, planRunning, dataVersion]);
   const openPlanRow = (row: PlanActionRow) => {
     if (row.sheet !== null) setPlanSheet({ row, sheet: row.sheet });
   };

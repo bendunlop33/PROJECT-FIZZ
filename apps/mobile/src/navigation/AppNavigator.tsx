@@ -281,8 +281,8 @@ function TabsNavigator() {
               tabBarActiveTintColor: theme.colors['text.primary'],
               tabBarInactiveTintColor: theme.colors['text.tertiary'],
               tabBarStyle: { backgroundColor: theme.colors['bg.canvas'], borderTopColor: theme.colors['border.divider'], borderTopWidth: theme.dividerWidth },
-              tabBarIconStyle: { display: 'none' },
-              tabBarIcon: () => null,
+              // The selected tab also changes shape (filled symbol), never colour alone.
+              tabBarIcon: ({ focused, color, size }) => <SymbolView name={TAB_ICONS[route.name][focused ? 1 : 0]} tintColor={color} size={size} accessible={false} />,
               tabBarItemStyle: { justifyContent: 'center' },
               tabBarLabel: ({ focused, color }) => (
                 <AppText variant="label" maxFontSizeMultiplier={1.4} style={{ color, fontSize: 11, lineHeight: 14, letterSpacing: 1, textTransform: 'uppercase', fontWeight: focused ? '600' : '400' }}>

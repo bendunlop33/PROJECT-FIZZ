@@ -18,6 +18,7 @@ import {
   planDayOf,
   planMuscleKey,
   planMusclesLine,
+  planMusclesLineParts,
   planMusclesView,
   planRoutines,
   plannedMuscleSets,
@@ -51,6 +52,7 @@ import {
   type PlanMuscleRow,
   type PlanMusclesView,
   type PlanMuscleWeek,
+  type PlanMusclesLineParts,
   type RebalanceOp,
   type VolumeGoal,
 } from '@fizz/domain';
@@ -404,6 +406,13 @@ export function createPlanMusclesService(deps: PlanMusclesDeps) {
       const r = await read();
       if (r === null) return null;
       return planMusclesLine(muscleFlags(plannedMuscleSets(r.typical, r.of), r.goal), r.goal.goal);
+    },
+
+    /** Same groups as `line`, structured for the coloured/iconed chip restyle. Null with no goal. */
+    async lineParts(): Promise<PlanMusclesLineParts | null> {
+      const r = await read();
+      if (r === null) return null;
+      return planMusclesLineParts(muscleFlags(plannedMuscleSets(r.typical, r.of), r.goal), r.goal.goal);
     },
 
     /** The coach's compact summary (YOUR DATA): the typical week's direct (assisted) sets per group against its range. */

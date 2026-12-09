@@ -7,7 +7,8 @@ import { PLAN_ACTIONS_COPY, TODAY_PICK_COPY, type PlanActionRow as PlanActionRow
 import type { TodayOptionChange, TodayOptions } from '../../builder/builder-service';
 import type { TodayCardView } from '../../services/today-session';
 import { useTheme } from '../../theme';
-import { AppText, BottomCard, DeloadChip, Group, Icon, PrimaryButton, SecondaryButton, TextButton } from '../../ui';
+import { AppText, BottomCard, DeloadChip, Group, HighlightChip, Icon, PrimaryButton, SecondaryButton, TextButton } from '../../ui';
+import type { PlanBlockLineParts } from '@fizz/domain';
 import { WorkoutList } from '../../ui/workout-list';
 import { AX_FONT_SCALE } from '../../workout/screen-rules';
 import { markStyle, TILE_LAYOUT, tileStyle } from '../../today/tile-style';
@@ -812,6 +813,23 @@ const PLAN_ROW_ICON: Readonly<Record<PlanActionRowView['key'], { name: Component
 /** `Block done`: its own line above Up next (Ben, 7 Dec), opening the block review. */
 export function BlockDoneRow({ row, onPress }: { row: PlanActionRowView; onPress: () => void }) {
   return <PlanActionLine row={row} onPress={onPress} onDismiss={null} />;
+}
+
+/**
+ * (Dec, item 3 restyle) A condensed version of Library's `5 lifts up · 1 stalled` highlights, next to `Block done`:
+ * the same `HighlightChip`s, opening Progress's This block. Nothing while neither is true (same invent-nothing
+ * rule as the Library row).
+ */
+export function BlockHighlightLine({ parts, onPress }: { parts: PlanBlockLineParts | null; onPress: () => void }) {
+  const theme = useTheme();
+  if (parts === null) return null;
+  const label = [parts.up > 0 ? `${String(parts.up)} up` : null, parts.stalled > 0 ? `${String(parts.stalled)} stalled` : null].filter((x): x is string => x !== null).join(' · ');
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => ({ minHeight: 28, flexDirection: 'row', alignItems: 'center', gap: theme.space['2'], opacity: pressed ? 0.7 : 1 })}>
+      {parts.up > 0 ? <HighlightChip tone="up" label={`${String(parts.up)} up`} /> : null}
+      {parts.stalled > 0 ? <HighlightChip tone="stalled" label={`${String(parts.stalled)} stalled`} /> : null}
+    </Pressable>
+  );
 }
 
 /** The rows below Up next: no cap, no `N more`. */
