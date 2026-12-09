@@ -174,6 +174,55 @@ export function weekRowValue(a: PlanBuilderAnswers): string {
   return [`${String(a.sessions)} days`, `${String(a.minutes)} min`, ...(a.supersets ? ['supersets'] : []), ...(w === 'short' ? ['short warm-ups'] : w === 'none' ? ['no warm-ups'] : [])].join(' · ');
 }
 
+/**
+ * (S2, plan-builder-onepage.md §2, §6) The one-page new-plan screen's own copy and row values: the five rows'
+ * titles are singular (`Goal`, `Days`, `Length`, `Block`), separate from the old wizard's `Goals row` / `Week row`
+ * which still carry everything (minutes, weeks, warm-ups) for the running-plan `Edit plan` pages this slice doesn't
+ * touch.
+ */
+export const ONEPAGE_COPY = {
+  title: 'Plan',
+  goal: 'Goal',
+  days: 'Days',
+  length: 'Length',
+  block: 'Block',
+  prefs: 'Preferences',
+  lifts: 'Lifts',
+  liftsToCheck: (n: number) => `${String(n)} to check`,
+  continue: 'Continue',
+  yourWeek: 'YOUR WEEK',
+  askCoach: 'Ask coach',
+  askCoachOffline: 'Ask coach · Offline',
+  askCoachAiOff: 'Ask coach · AI off',
+  offline: 'Offline · Not reviewed',
+  aiOff: 'AI off · Not reviewed',
+  apply: 'Apply plan',
+} as const;
+
+/** `Standard · Balanced · ★ Back`. */
+export function onePageGoalValue(a: PlanBuilderAnswers): string {
+  return [effortWord(a.effort), focusWord(a.focus), ...(a.priorities.length > 0 ? [`★ ${a.priorities.join(', ')}`] : [])].join(' · ');
+}
+
+/** `4 days · Upper / Lower · any days` (Set days: `Mon Tue Thu Sat`). */
+export function onePageDaysValue(a: PlanBuilderAnswers, profileSplit: 'ppl' | 'body' | null): string {
+  const key = a.split ?? pbSuggestedSplit(a.sessions, profileSplit);
+  const split = PB_SPLITS.find((s) => s.key === key)?.label ?? '';
+  const days = a.schedule === 'set' ? [...a.days].sort((x, y) => x - y).map((d) => PB_WEEKDAYS[d] ?? '').join(' ') : 'any days';
+  return [`${String(a.sessions)} days`, split, days].join(' · ');
+}
+
+/** `60 min · warm-ups full` (adds `· supersets` when on). */
+export function onePageLengthValue(a: PlanBuilderAnswers): string {
+  const w = a.warmups ?? 'full';
+  return [`${String(a.minutes)} min`, ...(a.supersets ? ['supersets'] : []), ...(w === 'short' ? ['short warm-ups'] : w === 'none' ? ['no warm-ups'] : [])].join(' · ');
+}
+
+/** `6 weeks`. (Deload detail is a running-plan block-strip concern, not shown on a new plan, rule 6: no invented data.) */
+export function onePageBlockValue(a: PlanBuilderAnswers): string {
+  return `${String(a.weeks)} weeks`;
+}
+
 /** `None`, `3 set`. */
 export function prefsRowValue(a: PlanBuilderAnswers): string {
   const n = Object.values(a.prefs).filter((x) => x !== 'either').length + a.likes.length + a.never.length;
@@ -286,6 +335,31 @@ export function builderWeekView(plan: PbPlan, a: PlanBuilderAnswers, infoOf: (ke
     days: days.map((d) => ({ index: d.dayIndex, minutes: d.minutes ?? 0, chipsText: dayChips(d, infoOf).map((c) => c.text).join(', ') })),
     line: planMusclesLine(flags, goal.goal),
   };
+}
+
+export interface PbOnePageDayRow {
+  index: number;
+  /** Session number shown in the leading column, 1-based. */
+  n: number;
+  name: string;
+  /** `Bench press, Row`: the day's first exercises (main lift(s) first), joined; empty with no exercises. */
+  mainLifts: string;
+  /** `~55 min`. */
+  minutesText: string;
+}
+
+/**
+ * (S2, plan-builder-onepage.md §0.0 Revision 2, §2) The one-page builder's flat day list: a session number, name,
+ * main lifts, `~min`. No bars, counts or muscle names on a day (those moved to the one muscle line, S1).
+ */
+export function onePageDayRows(plan: PbPlan, nameOf: (k: string) => string): PbOnePageDayRow[] {
+  return plan.days.map((d) => ({
+    index: d.index,
+    n: d.index + 1,
+    name: pbDayName(d),
+    mainLifts: d.exercises.slice(0, 2).map((e) => nameOf(e.key)).join(', '),
+    minutesText: `~${String(d.minutes)} min`,
+  }));
 }
 
 export interface PbCheckRow {

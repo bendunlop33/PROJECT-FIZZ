@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Pressable, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { toMs, fmt, PB_EDIT_COPY, pbDaysReady, pbSetExercisePreference, pbToggleDay, pbTapSport, pbTogglePriority, pbToggleSportDay, pbWarmUpText, pbWithSessions,  PB_EXTRA_LIFTS, PB_PREF_DAYS, type PbEditScope, type PbExercise, type PlanKit } from '@fizz/domain';
+import { toMs, fmt, deriveId, stableStringify, PB_EDIT_COPY, pbDaysReady, pbNeedsLiftCheck, pbSetExercisePreference, pbToggleDay, pbTapSport, pbTogglePriority, pbToggleSportDay, pbWarmUpText, pbWithSessions,  PB_EXTRA_LIFTS, PB_PREF_DAYS, type PbEditScope, type PbExercise, type PlanKit } from '@fizz/domain';
 import type { PlanBuilderAnswers, PlanPrefAnswer, PlanTarget } from '@fizz/schemas';
 
 import { BUILDER_STATUS_WORD, type BuilderCoachReach } from '@fizz/coach';
@@ -38,6 +38,12 @@ import {
   goalsRowValue,
   likeGroups,
   liftFromLine,
+  ONEPAGE_COPY,
+  onePageBlockValue,
+  onePageDayRows,
+  onePageDaysValue,
+  onePageGoalValue,
+  onePageLengthValue,
   otherOf,
   pbFirstPage,
   prefQuestions,
@@ -53,7 +59,9 @@ import { useTheme } from '../../theme';
 import { AppText, BottomCard, Card, Chip, Group, PrimaryButton, Row, Screen, SecondaryButton, StatusLine, TextButton, Toast } from '../../ui';
 import { chipGrid, tableValueWidths } from '../../ui/chip-fit';
 
-type Page = 'check' | 'goals' | 'week' | 'plan' | 'prefs';
+type Page = 'check' | 'goals' | 'week' | 'plan' | 'prefs' | 'onepage';
+/** (S2, plan-builder-onepage.md §2.1) The one-page new-plan screen's five answer sheets, plus `Lifts` when needed. */
+type OnePageSheet = 'goal' | 'days' | 'length' | 'block' | 'prefs' | 'lifts';
 type Sheet =
   | { kind: 'info'; title: string; lines: readonly (readonly [string, string])[] | string }
   | { kind: 'lift'; key: string; value: number; reps: number }
@@ -66,6 +74,7 @@ type Sheet =
   | { kind: 'exercise'; day: number; key: string }
   | { kind: 'coachDraft' }
   | { kind: 'coachDraftWhy'; reasons: readonly { section: 'split' | 'mainLifts' | 'setScheme'; line: string }[] }
+  | { kind: 'onePage'; which: OnePageSheet }
   | null;
 type Draft = PlanBuilderSession['draft'];
 
@@ -89,6 +98,10 @@ export function PlanSetupScreen() {
   // (Redesign 27 Oct, D4) Change plan's `Days and time` / `Goal`: open on that page, then `Review changes` (the Changes
   // review on Your plan), and Apply lands back on Library › Plan with `Plan updated · Undo`.
   const start = editPlanId === undefined ? undefined : params?.start;
+  // (S2, plan-builder-onepage.md) A new plan (`Set up a plan`, `Start next block`): the one-page screen replaces the
+  // Gym goals / Your week / Your plan wizard. Only `Edit plan` (`editPlanId`) still opens the old running-plan pages;
+  // S3 moves that path onto this same page.
+  const isNewPlan = editPlanId === undefined;
   const insets = useSafeAreaInsets();
   const [session, setSession] = useState<PlanBuilderSession | null | 'error'>(null);
   const [answers, setAnswers] = useState<PlanBuilderAnswers | null>(null);
@@ -109,6 +122,8 @@ export function PlanSetupScreen() {
   const [toast, setToast] = useState<{ text: string; undo?: () => void } | null>(null);
   const [busy, setBusy] = useState(false);
   const [priYes, setPriYes] = useState<boolean | null>(null);
+  // (S2) Preferences sheet: which question's "Other" muscle-exercise chips are open (inline, no nested sheet).
+  const [openOtherQ, setOpenOtherQ] = useState<string | null>(null);
   const [lenOpen, setLenOpen] = useState(false);
   const buildOp = useRef(newUuid());
   const applyOp = useRef(newUuid());
@@ -134,7 +149,7 @@ export function PlanSetupScreen() {
           return;
         }
         setAnswers(s.answers);
-        setPage(start !== undefined && s.running !== null ? start : pbFirstPage(s));
+        setPage(start !== undefined && s.running !== null ? start : isNewPlan ? (s.needsCheck ? 'check' : 'onepage') : pbFirstPage(s));
       })
       .catch(() => {
         setSession('error');
@@ -156,7 +171,7 @@ export function PlanSetupScreen() {
   }, [toast, theme.timing.undoToast]);
 
   const s = session !== null && session !== 'error' ? session : null;
-  const plan = useMemo(() => (s === null || answers === null || page !== 'plan' ? null : s.build(answers)), [s, answers, page]);
+  const plan = useMemo(() => (s === null || answers === null || (page !== 'plan' && page !== 'onepage') ? null : s.build(answers)), [s, answers, page]);
   const run = s?.running ?? null;
   const scopeWeek = run === null ? 1 : Math.max(run.week, viewWeek ?? run.week);
   const scope: PbEditScope = scopeKind === 'now' || run === null ? { kind: 'from', week: run?.week ?? 1 } : { kind: scopeKind, week: scopeWeek };
@@ -173,7 +188,7 @@ export function PlanSetupScreen() {
   if (s === null || answers === null) return <PlanSetupLoading placeholder={placeholder} onClose={() => { navigation.goBack(); }} />;
 
   const set = (next: PlanBuilderAnswers): void => { setAnswers(next); };
-  const flow: Page[] = [...(s.needsCheck ? (['check'] as const) : []), 'goals', 'week'];
+  const flow: Page[] = isNewPlan ? [...(s.needsCheck ? (['check'] as const) : []), 'onepage'] : [...(s.needsCheck ? (['check'] as const) : []), 'goals', 'week'];
   const kitOf = (k: string): PlanKit | null => {
     const kit = s.kitOf(k);
     return kit === null || kit === 'bodyweight' ? null : kit;
@@ -216,6 +231,36 @@ export function PlanSetupScreen() {
     if (undoText !== null && before !== null && JSON.stringify(before) !== JSON.stringify(ready)) {
       setToast({ text: undoText, undo: () => { setToast(null); void rebuildTo(before, { planId: r.planId, version: r.version, versionN: r.versionN }); } });
     }
+  }
+
+  /**
+   * (S2, plan-builder-onepage.md §4 interaction 7) A one-page sheet's `Done`: the op ID is derived from the answers
+   * (`deriveId(stableStringify(answers))`), not random, so a force-close keeps the page via `lastDraft` and a retried
+   * `Done` on the same answers is idempotent rather than writing a new version each time. Nothing is written for a
+   * sheet closed without changing anything from the last saved answers.
+   */
+  async function onePageDone(next: PlanBuilderAnswers): Promise<void> {
+    if (s === null) return;
+    setSheet(null);
+    if (!pbDaysReady(next)) {
+      setAnswers(next);
+      setToast({ text: C.pickDays(next.sessions) });
+      return;
+    }
+    const ready = next.schedule === 'any' && next.days.length !== next.sessions ? { ...next, days: [...(PB_PREF_DAYS[next.sessions] ?? [])] } : next;
+    setAnswers(ready);
+    if (JSON.stringify(ready) === JSON.stringify(answers)) return;
+    setBusy(true);
+    const r = await services.planBuilder.save(s, ready, draft, deriveId(stableStringify(ready)));
+    setBusy(false);
+    if (!r.ok) {
+      setToast({ text: r.reason === 'empty' ? C.empty : r.reason === 'stale' ? C.stale : C.failed });
+      if (r.reason === 'stale') load();
+      return;
+    }
+    setDraft({ planId: r.planId, version: r.version, versionN: r.versionN });
+    setLastDraft(null);
+    changed();
   }
 
   /** Undo of a change on Your plan: the answers before it, as a new version (rule 5). */
@@ -273,14 +318,14 @@ export function PlanSetupScreen() {
     setOpenDay(-1);
     setPage('plan');
   };
-  const continueRow = lastDraft !== null && draft === null && fromPlan === null && page === flow[0] ? <TextButton label={C.continueDraft} tone="secondary" onPress={continueLast} /> : null;
+  const continueRow = lastDraft !== null && draft === null && fromPlan === null && (page === flow[0] || page === 'onepage') ? <TextButton label={C.continueDraft} tone="secondary" onPress={continueLast} /> : null;
 
   /**
-   * "Let the coach draft this ›" (spec §1, §2): a row, always present, never blocking manual Set up (rule 1). Edit
-   * plan (`editPlanId`) and `fromPlan` sub-pages don't get it (spec §1, "does not get this row").
+   * (Ben, 9 Dec) "Let the coach draft this ›" moved from the top of the flow to a row at the end of the one-page
+   * screen, beside `✦ Ask coach` (§2 item 9 of plan-builder-onepage.md) — never recreated at the top. The underlying
+   * draft mechanism (build 689) is unchanged: only where the row sits moved.
    */
   const draftRowLabel = coachReach === null || coachReach === 'ok' ? C.coachDraft : `${C.coachDraft.replace(' ›', '')} · ${BUILDER_STATUS_WORD[coachReach]}`;
-  const draftRow = editPlanId === undefined && fromPlan === null && page === flow[0] ? <TextButton label={draftRowLabel} tone="secondary" onPress={() => { setDraftPhase('idle'); setSheet({ kind: 'coachDraft' }); }} /> : null;
 
   /** `Draft plan`: one request, checked and sanitised; lands on Your plan exactly like a hand-built one (spec §4.5). */
   async function runCoachDraft(): Promise<void> {
@@ -328,7 +373,9 @@ export function PlanSetupScreen() {
     const prev = flow[at - 1];
     if (prev !== undefined) setPage(prev);
   };
-  const canBack = fromChange || fromPlan !== null || (page === 'plan' ? (s.running === null || s.opensOn === 'start') && (draft === null || flow.length > 0) : flow.indexOf(page) > 0);
+  // (S2) The one page has no step counter and no back control (spec §1.1): only `Close`. `Check your lifts` before
+  // it is still the first step, so it has none either.
+  const canBack = page === 'onepage' ? false : fromChange || fromPlan !== null || (page === 'plan' ? (s.running === null || s.opensOn === 'start') && (draft === null || flow.length > 0) : flow.indexOf(page) > 0);
   const topBar = (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingTop: insets.top, paddingHorizontal: theme.components.screenMargin, minHeight: 44 + insets.top, backgroundColor: theme.colors['bg.canvas'] }}>
       {canBack ? <TextButton label={fromPlan !== null ? C.yourPlan : C.back} onPress={stepBack} /> : <View />}
@@ -337,7 +384,11 @@ export function PlanSetupScreen() {
   );
 
   const footer =
-    fromChange && fromPlan === null && page === start ? (
+    isNewPlan && page === 'check' ? (
+      <PrimaryButton label={ONEPAGE_COPY.continue} busy={busy} onPress={() => { setPage('onepage'); }} />
+    ) : page === 'onepage' ? (
+      <PrimaryButton label={ONEPAGE_COPY.apply} busy={busy} disabled={draft === null} onPress={() => void apply()} />
+    ) : fromChange && fromPlan === null && page === start ? (
       <PrimaryButton label={CHANGE_PLAN_COPY.reviewChanges} busy={busy} onPress={() => void build(answers, null)} />
     ) : page === 'plan' ? (
       s.running !== null ? (
@@ -383,7 +434,6 @@ export function PlanSetupScreen() {
       <>
         {title(C.goals)}
         {continueRow}
-        {draftRow}
         <Question label={C.length}>
           <Boxes items={PB_WEEKS.map((w) => ({ key: String(w), label: `${String(w)} weeks`, rec: w === 6, selected: answers.weeks === w }))} onPick={(k) => { set({ ...answers, weeks: Number(k) as PlanBuilderAnswers['weeks'] }); }} />
         </Question>
@@ -455,7 +505,6 @@ export function PlanSetupScreen() {
       <>
         {title(C.check)}
         {continueRow}
-        {draftRow}
         <Card>
           <FitTable cells={[checkHeader(headUnit), ...rows.map((r) => [r.name, r.six, r.oneRm])]}>
             {(widths) => (
@@ -624,6 +673,75 @@ export function PlanSetupScreen() {
             <Chip size="min" label={C.add} selected={false} onPress={() => { setSheet({ kind: 'never' }); }} />
           </View>
         </Question>
+      </>
+    );
+  } else if (page === 'onepage' && plan !== null) {
+    const week = builderWeekView(plan, answers, s.muscleInfoOf);
+    const rows = onePageDayRows(plan, s.nameOf);
+    const needsLiftCheck = pbNeedsLiftCheck(s.lifts(answers));
+    const offline = coachReach === 'offline';
+    const aiOff = coachReach !== null && coachReach !== 'ok' && coachReach !== 'offline';
+    const coachRowLabel = offline ? ONEPAGE_COPY.askCoachOffline : aiOff ? ONEPAGE_COPY.askCoachAiOff : ONEPAGE_COPY.askCoach;
+    body = (
+      <>
+        {title(ONEPAGE_COPY.title)}
+        {continueRow}
+        {draftInfo !== null ? (
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: theme.space['2'] }}>
+            <AppText variant="callout" color="text.secondary" style={{ flex: 1 }}>{draftInfo.headline}</AppText>
+            <TextButton label={C.why} onPress={() => { setSheet({ kind: 'coachDraftWhy', reasons: draftInfo.reasons }); }} />
+          </View>
+        ) : null}
+        {offline ? (
+          <StatusLine icon="wifi.slash" tone="warning" text={ONEPAGE_COPY.offline} />
+        ) : aiOff ? (
+          <StatusLine icon="nosign" tone="warning" text={ONEPAGE_COPY.aiOff} />
+        ) : null}
+        {plan.heldForPain.length > 0 ? <StatusLine icon="exclamationmark.triangle" tone="warning" text={`${C.heldForPain}: ${plan.heldForPain.map(s.nameOf).join(', ')}`} /> : null}
+        <Group>
+          <Row title={ONEPAGE_COPY.goal} subtitle={onePageGoalValue(answers)} onPress={() => { setSheet({ kind: 'onePage', which: 'goal' }); }} />
+          <Row title={ONEPAGE_COPY.days} subtitle={onePageDaysValue(answers, s.profileSplit)} onPress={() => { setSheet({ kind: 'onePage', which: 'days' }); }} />
+          <Row title={ONEPAGE_COPY.length} subtitle={onePageLengthValue(answers)} onPress={() => { setSheet({ kind: 'onePage', which: 'length' }); }} />
+          <Row title={ONEPAGE_COPY.block} subtitle={onePageBlockValue(answers)} onPress={() => { setSheet({ kind: 'onePage', which: 'block' }); }} />
+          <Row title={ONEPAGE_COPY.prefs} subtitle={prefsRowValue(answers)} onPress={() => { setSheet({ kind: 'onePage', which: 'prefs' }); }} />
+          {needsLiftCheck ? (
+            <Row
+              title={ONEPAGE_COPY.lifts}
+              subtitle={ONEPAGE_COPY.liftsToCheck(s.lifts(answers).filter((l) => l.open).length)}
+              icon="exclamationmark.triangle"
+              onPress={() => { setSheet({ kind: 'onePage', which: 'lifts' }); }}
+            />
+          ) : null}
+        </Group>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
+          <AppText variant="sectionLabel" color="text.secondary">{ONEPAGE_COPY.yourWeek}</AppText>
+          <AppText variant="callout" color="text.secondary" numeric>{`${String(answers.sessions)} days · ~${String(plan.days.reduce((n, d) => n + d.minutes, 0))} min`}</AppText>
+        </View>
+        <View>
+          {rows.map((r, i) => (
+            <View key={r.index} style={{ minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: theme.space['3'], paddingVertical: theme.space['2'], borderTopWidth: i === 0 ? 0 : theme.dividerWidth, borderTopColor: theme.colors['border.divider'] }}>
+              <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 1.5, borderColor: theme.colors['text.tertiary'], alignItems: 'center', justifyContent: 'center' }}>
+                <AppText variant="label" color="text.secondary" numeric style={{ fontSize: 13, lineHeight: 16 }}>{String(r.n)}</AppText>
+              </View>
+              <View style={{ flex: 1, gap: 2 }}>
+                <AppText variant="body">{r.name}</AppText>
+                {r.mainLifts !== '' ? <AppText variant="callout" color="text.secondary" numberOfLines={1}>{r.mainLifts}</AppText> : null}
+              </View>
+              <AppText variant="callout" color="text.secondary" numeric>{r.minutesText}</AppText>
+            </View>
+          ))}
+        </View>
+        {week.line !== null ? (
+          <AppText variant="callout" color="text.secondary" numeric style={{ minHeight: 44 }}>
+            {week.line}
+          </AppText>
+        ) : null}
+        <Group>
+          <Row title={coachRowLabel} icon="sparkles" disabled={offline || aiOff} onPress={() => { navigation.navigate('Coach', { entry: { kind: 'today' }, focus: true, draft: '' }); }} />
+        </Group>
+        <Group>
+          <Row title={draftRowLabel} icon="sparkles" disabled={offline || aiOff} onPress={() => { setDraftPhase('idle'); setSheet({ kind: 'coachDraft' }); }} />
+        </Group>
       </>
     );
   } else if (plan !== null) {
@@ -936,6 +1054,324 @@ export function PlanSetupScreen() {
         )}
       </>
     );
+  } else if (sheet?.kind === 'onePage') {
+    const which = sheet.which;
+    sheetFooter = <PrimaryButton label={C.done} busy={busy} onPress={() => void onePageDone(answers)} />;
+    if (which === 'goal') {
+      sheetBody = (
+        <>
+          <AppText variant="headline">{ONEPAGE_COPY.goal}</AppText>
+          <Question label={C.effort} onInfo={() => { setSheet({ kind: 'info', title: C.effort, lines: PB_INFO.effort }); }}>
+            <Boxes items={PB_EFFORTS.map((e) => ({ key: e.key, label: e.label, rec: e.key === 'standard', selected: answers.effort === e.key }))} onPick={(k) => { set({ ...answers, effort: k as PlanBuilderAnswers['effort'] }); }} />
+          </Question>
+          <Question label={C.focus} onInfo={() => { setSheet({ kind: 'info', title: C.focus, lines: PB_INFO.focus }); }}>
+            <Boxes items={PB_FOCUSES.map((f) => ({ key: f.key, label: f.label, rec: f.key === 'balanced', selected: answers.focus === f.key }))} onPick={(k) => { set({ ...answers, focus: k as PlanBuilderAnswers['focus'] }); }} />
+          </Question>
+          <Question label={C.priorities} onInfo={() => { setSheet({ kind: 'info', title: C.priorities, lines: PB_INFO.priority }); }}>
+            <Boxes
+              items={[
+                { key: 'no', label: 'No', selected: !yes },
+                { key: 'yes', label: 'Yes', selected: yes },
+              ]}
+              onPick={(k) => {
+                setPriYes(k === 'yes');
+                if (k === 'no') set({ ...answers, priorities: [], specific: [] });
+              }}
+            />
+            {yes ? (
+              <>
+                <Boxes
+                  columns={3}
+                  items={PB_GROUP_LIST.map((g) => ({ key: g, label: g, selected: answers.priorities.includes(g) }))}
+                  onPick={(k) => {
+                    const next = pbTogglePriority(answers, k as PlanBuilderAnswers['priorities'][number]);
+                    if (next === null) setToast({ text: C.upTo2 });
+                    else set(next);
+                  }}
+                />
+                <AppText variant="callout" color="text.secondary">{C.specific}</AppText>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space['2'] }}>
+                  {targetChoices((k) => s.kitOf(k) !== null).map((t) => (
+                    <Chip
+                      key={t}
+                      size="min"
+                      label={t}
+                      selected={answers.specific.includes(t)}
+                      onPress={() => {
+                        if (answers.specific.includes(t)) set({ ...answers, specific: answers.specific.filter((x) => x !== t) });
+                        else if (answers.specific.length >= 4) setToast({ text: C.upTo4 });
+                        else set({ ...answers, specific: [...answers.specific, t] });
+                      }}
+                    />
+                  ))}
+                </View>
+              </>
+            ) : null}
+          </Question>
+          {plan !== null ? (
+            <Question label={C.abs(plan.abs)}>
+              <Boxes items={PB_ABS_OPTIONS.map((n) => ({ key: String(n), label: String(n), selected: plan.abs === n }))} onPick={(k) => { set({ ...answers, abs: Number(k) as PlanBuilderAnswers['abs'] }); }} />
+            </Question>
+          ) : null}
+        </>
+      );
+    } else if (which === 'days') {
+      sheetBody = (
+        <>
+          <AppText variant="headline">{ONEPAGE_COPY.days}</AppText>
+          <Question label={C.sessions}>
+            <Boxes items={[2, 3, 4, 5, 6, 7].map((n) => ({ key: String(n), label: String(n), selected: answers.sessions === n }))} onPick={(k) => { set(pbWithSessions(answers, Number(k))); }} />
+          </Question>
+          <Question label={C.days}>
+            <Boxes
+              columns={2}
+              items={[
+                { key: 'any', label: C.anyDays, selected: answers.schedule === 'any' },
+                { key: 'set', label: C.setDays, selected: answers.schedule === 'set' },
+              ]}
+              onPick={(k) => { set({ ...answers, schedule: k as PlanBuilderAnswers['schedule'] }); }}
+            />
+            {answers.schedule === 'set' ? <DayRow on={(d) => answers.days.includes(d)} onTap={(d) => { set(pbToggleDay(answers, d)); }} /> : null}
+          </Question>
+          <Question label={C.split} note={rotatesLine(answers, s.profileSplit)}>
+            <Boxes columns={2} items={splitBoxes(answers, s.profileSplit).map((b) => ({ key: b.key, label: b.label, selected: b.selected }))} onPick={(k) => { set({ ...answers, split: k as PlanBuilderAnswers['split'] }); }} />
+          </Question>
+          <Question label={C.other}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space['2'] }}>
+              {PB_SPORT_CHIPS.map((sp) => {
+                const o = answers.other.find((x) => x.sport === sp);
+                return <Chip key={sp} size="min" label={`${o?.star === true ? '★ ' : ''}${sp}`} selected={o !== undefined} onPress={() => { set(pbTapSport(answers, sp)); }} />;
+              })}
+            </View>
+            {answers.other.map((o) => (
+              <View key={o.sport} style={{ gap: theme.space['1'] }}>
+                <AppText variant="callout" color="text.secondary">
+                  {o.sport === 'Running' && o.longRunDay != null ? `Runs · long run ${PB_WEEKDAYS[o.longRunDay] ?? ''}` : o.sport}
+                </AppText>
+                <DayRow on={(d) => o.days.includes(d)} onTap={(d) => { set(pbToggleSportDay(answers, o.sport, d)); }} />
+                {o.sport === 'Running' && o.days.length > 1 ? (
+                  <TextButton
+                    label="Change long run"
+                    tone="secondary"
+                    onPress={() => {
+                      const i = o.days.indexOf(o.longRunDay ?? -1);
+                      const longRunDay = o.days[(i + 1) % o.days.length] ?? null;
+                      set({ ...answers, other: answers.other.map((x) => (x.sport === 'Running' ? { ...x, longRunDay } : x)) });
+                    }}
+                  />
+                ) : null}
+              </View>
+            ))}
+          </Question>
+        </>
+      );
+    } else if (which === 'length') {
+      const lenOther = !(PB_LENGTHS as readonly number[]).includes(answers.minutes);
+      sheetBody = (
+        <>
+          <AppText variant="headline">{ONEPAGE_COPY.length}</AppText>
+          <Question label={C.minutes}>
+            <Boxes
+              columns={4}
+              items={[...PB_LENGTHS.map((n) => ({ key: String(n), label: String(n), selected: answers.minutes === n })), { key: 'other', label: lenOther ? String(answers.minutes) : C.otherPick, selected: lenOther }]}
+              onPick={(k) => {
+                setLenOpen(k === 'other');
+                if (k !== 'other') set({ ...answers, minutes: Number(k) });
+              }}
+            />
+            {lenOther || lenOpen ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space['3'] }}>
+                <Chip size="min" label="−" accessibilityLabel="Shorter" selected={false} onPress={() => { set({ ...answers, minutes: Math.max(15, answers.minutes - 5) }); }} />
+                <AppText variant="headline" numeric>{`${String(answers.minutes)} min`}</AppText>
+                <Chip size="min" label="＋" accessibilityLabel="Longer" selected={false} onPress={() => { set({ ...answers, minutes: Math.min(180, answers.minutes + 5) }); }} />
+              </View>
+            ) : null}
+          </Question>
+          <Question label={C.supersets} onInfo={() => { setSheet({ kind: 'info', title: C.supersets, lines: PB_INFO.supersets }); }}>
+            <Boxes columns={2} items={[{ key: 'no', label: 'No', selected: !answers.supersets }, { key: 'yes', label: 'Yes', selected: answers.supersets }]} onPick={(k) => { set({ ...answers, supersets: k === 'yes' }); }} />
+          </Question>
+          <Question label={C.warmups}>
+            <Boxes columns={3} items={PB_WARMUPS.map((w) => ({ key: w.key, label: w.label, selected: (answers.warmups ?? 'full') === w.key }))} onPick={(k) => { const w = PB_WARMUPS.find((x) => x.key === k); if (w !== undefined) set({ ...answers, warmups: w.key }); }} />
+          </Question>
+          <Question label={C.gym}>
+            {s.gym === null ? (
+              <StatusLine icon="info.circle" tone="info" text={C.noGym} action={<TextButton label={C.useTypicalGym} onPress={() => void services.setup.useTypicalGym().then(() => { changed(); load(answers); })} />} />
+            ) : (
+              <AppText variant="body">{s.gym.name}</AppText>
+            )}
+          </Question>
+        </>
+      );
+    } else if (which === 'block') {
+      const expect = s.expect(answers);
+      const expectView = expectTable(expect, answers.weeks, s.nameOf, unitOf, s.unit);
+      sheetBody = (
+        <>
+          <AppText variant="headline">{ONEPAGE_COPY.block}</AppText>
+          <Question label={C.length}>
+            <Boxes items={PB_WEEKS.map((w) => ({ key: String(w), label: `${String(w)} weeks`, rec: w === 6, selected: answers.weeks === w }))} onPick={(k) => { set({ ...answers, weeks: Number(k) as PlanBuilderAnswers['weeks'] }); }} />
+          </Question>
+          {expect.rows.length > 0 ? (
+            <Question label={C.expect(answers.weeks)}>
+              <Card>
+                <FitTable cells={[expectView.head, ...expectView.rows.map((r) => r.cells)]}>
+                  {(widths) => (
+                    <>
+                      <TableRow cells={expectView.head} widths={widths} head />
+                      {expectView.rows.map((r) => (
+                        <TableRow key={r.key} cells={r.cells} widths={widths} />
+                      ))}
+                    </>
+                  )}
+                </FitTable>
+              </Card>
+            </Question>
+          ) : null}
+        </>
+      );
+    } else if (which === 'prefs') {
+      sheetBody = (
+        <>
+          <AppText variant="headline">{ONEPAGE_COPY.prefs}</AppText>
+          {prefQuestions(answers).map((g) => (
+            <View key={g.group} style={{ gap: theme.space['3'] }}>
+              <AppText variant="title2">{g.group}</AppText>
+              {g.questions.map((q) => {
+                const a = answers.prefs[q.id];
+                const sug = s.prefSuggestion(q.id);
+                const other = otherOf(answers, q.id);
+                const pick = (v: PlanPrefAnswer): void => { set({ ...answers, prefs: { ...answers.prefs, [q.id]: v } }); };
+                return (
+                  <View key={q.id} style={{ gap: theme.space['2'] }}>
+                    <Question label={q.label}>
+                      <Boxes
+                        columns={2}
+                        items={[
+                          { key: '0', label: q.labels[0], rec: sug === 0 && a === undefined, selected: a === 0 },
+                          { key: '1', label: q.labels[1], rec: sug === 1 && a === undefined, selected: a === 1 },
+                          { key: 'other', label: other === null ? C.otherPick : s.nameOf(other), selected: other !== null },
+                          { key: 'either', label: C.noPreference, selected: a === 'either' },
+                        ]}
+                        onPick={(k) => { if (k === 'other') setOpenOtherQ(q.id); else { setOpenOtherQ(null); pick(k === 'either' ? 'either' : k === '0' ? 0 : 1); } }}
+                      />
+                    </Question>
+                    {other !== null || openOtherQ === q.id ? (
+                      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space['2'] }}>
+                        {q.other.filter((k) => s.kitOf(k) !== null).map((k) => (
+                          <Chip key={k} size="min" label={s.nameOf(k)} selected={other === k} onPress={() => { setOpenOtherQ(null); set({ ...answers, prefs: { ...answers.prefs, [q.id]: { other: k } } }); }} />
+                        ))}
+                      </View>
+                    ) : null}
+                  </View>
+                );
+              })}
+            </View>
+          ))}
+          <Question label={C.likes}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space['2'] }}>
+              {answers.likes.map((k) => (
+                <Chip key={k} size="min" label={`${s.nameOf(k)} ×`} selected onPress={() => { set({ ...answers, likes: answers.likes.filter((x) => x !== k) }); }} />
+              ))}
+            </View>
+            {likeGroups((k) => s.kitOf(k) !== null).map((g) => (
+              <View key={g.muscle} style={{ gap: theme.space['1'] }}>
+                <AppText variant="sectionLabel" color="text.secondary">{g.muscle}</AppText>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space['2'] }}>
+                  {g.keys.map((k) => (
+                    <Chip
+                      key={k}
+                      size="min"
+                      label={s.nameOf(k)}
+                      selected={answers.likes.includes(k)}
+                      onPress={() => {
+                        if (answers.likes.includes(k)) { set({ ...answers, likes: answers.likes.filter((x) => x !== k) }); return; }
+                        const r = pbSetExercisePreference(answers, k, 'preferred');
+                        if (r.kind === 'ok') set({ ...answers, ...r.parts });
+                      }}
+                    />
+                  ))}
+                </View>
+              </View>
+            ))}
+          </Question>
+          <Question label={C.notPreferred}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space['2'] }}>
+              {answers.never.map((k) => (
+                <Chip key={k} size="min" label={`${s.nameOf(k)} ×`} selected onPress={() => { set({ ...answers, never: answers.never.filter((x) => x !== k) }); }} />
+              ))}
+            </View>
+            {likeGroups((k) => s.kitOf(k) !== null).map((g) => (
+              <View key={g.muscle} style={{ gap: theme.space['1'] }}>
+                <AppText variant="sectionLabel" color="text.secondary">{g.muscle}</AppText>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space['2'] }}>
+                  {g.keys.map((k) => (
+                    <Chip
+                      key={k}
+                      size="min"
+                      label={s.nameOf(k)}
+                      selected={answers.never.includes(k)}
+                      onPress={() => {
+                        if (answers.never.includes(k)) { set({ ...answers, never: answers.never.filter((x) => x !== k) }); return; }
+                        const r = pbSetExercisePreference(answers, k, 'not_preferred');
+                        if (r.kind === 'ok') set({ ...answers, ...r.parts });
+                      }}
+                    />
+                  ))}
+                </View>
+              </View>
+            ))}
+          </Question>
+        </>
+      );
+    } else {
+      // which === 'lifts'
+      const lifts = s.lifts(answers);
+      const headUnit = pbTableUnit(lifts.map((l) => unitOf(l.key)), s.unit);
+      const liftRows = checkRows(lifts, s.nameOf, perHand, unitOf, headUnit);
+      const bal = balanceRows(lifts, s.nameOf);
+      const left = PB_EXTRA_LIFTS.filter((k) => !answers.extraLifts.includes(k) && kitOf(k) !== null);
+      sheetBody = (
+        <>
+          <AppText variant="headline">{ONEPAGE_COPY.lifts}</AppText>
+          <Card>
+            <FitTable cells={[checkHeader(headUnit), ...liftRows.map((r) => [r.name, r.six, r.oneRm])]}>
+              {(widths) => (
+                <>
+                  <TableRow cells={checkHeader(headUnit)} widths={widths} head />
+                  {liftRows.map((r) => (
+                    <Pressable
+                      key={r.key}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${r.name}, ${r.six}${r.est ? `, ${C.est}` : ''}`}
+                      onPress={() => {
+                        const l = lifts.find((x) => x.key === r.key);
+                        const from = l?.from;
+                        const value = from?.kind === 'similar' || from == null ? (l?.six ?? kitOf(r.key)?.loads[0] ?? 20) : from.value;
+                        const reps = from?.kind === 'similar' || from == null ? 6 : from.reps;
+                        setSheet({ kind: 'lift', key: r.key, value, reps });
+                      }}
+                    >
+                      <TableRow cells={[r.name, r.six, r.oneRm]} widths={widths} dim={r.est} dot={r.open} />
+                    </Pressable>
+                  ))}
+                </>
+              )}
+            </FitTable>
+            {left.length > 0 ? <TextButton label={C.addLift} onPress={() => { setSheet({ kind: 'addLift' }); }} /> : null}
+          </Card>
+          {bal.length > 0 ? (
+            <Question label={C.balance} onInfo={() => { setSheet({ kind: 'info', title: C.balance, lines: PB_INFO.balance }); }}>
+              <Card>
+                {bal.map((b) => (
+                  <TableRow key={b.key} cells={[b.name, '', b.word]} warn={b.warn} />
+                ))}
+              </Card>
+            </Question>
+          ) : null}
+        </>
+      );
+      sheetFooter = <TextButton label={C.done} onPress={() => { setSheet(null); }} />;
+    }
   }
 
   return (

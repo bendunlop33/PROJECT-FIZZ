@@ -7,9 +7,11 @@ import { renderScreen } from './render-screen';
 import { benWithHistory } from './seed';
 
 /**
- * (Ben, build 689) `Start next block ›` (Block review's `fromPlanId` entry into Plan setup) didn't show
- * "Let the coach draft this ›" with ChatGPT-plan connected, though a plain `Set up a plan` did. Reproduces the
- * exact `fromPlanId` route param path with a connected coach model and a real finished/applied plan.
+ * (Ben, build 689; moved 9 Dec, S2) `Start next block ›` (Block review's `fromPlanId` entry into Plan setup) didn't
+ * show "Let the coach draft this ›" with ChatGPT-plan connected, though a plain `Set up a plan` did. (9 Dec) The row
+ * no longer sits at the top of the flow (Ben: he expects it only after the Set-up questions): it is now a row at the
+ * end of the one-page new-plan screen. Reproduces the exact `fromPlanId` route param path with a connected coach
+ * model and a real finished/applied plan, checking the row shows there and nowhere at the top.
  */
 
 let h: Harness;
@@ -35,9 +37,17 @@ describe('Plan setup: Let the coach draft this (Start next block)', () => {
     const applied = await ben.s.planBuilder.apply({ planId: built.planId, versionN: built.versionN, expectedVersion: built.version, opId: h.ids() });
     if (!applied.ok) throw new Error('plan not applied');
 
-    const r = await renderScreen(h, ben.launched, PlanSetupScreen, { name: 'PlanSetup', params: { fromPlanId: built.planId } }, (t) => t.includes('Gym goals') || t.includes('Check your lifts'));
+    const r = await renderScreen(h, ben.launched, PlanSetupScreen, { name: 'PlanSetup', params: { fromPlanId: built.planId } }, (t) => t.includes('Plan') || t.includes('Check your lifts'));
     await r.layout();
+    if (r.text().includes('Check your lifts')) {
+      await r.press('Continue');
+      await r.waitFor((t) => t.includes('Plan'), 'the one page');
+      await r.layout();
+    }
 
     expect(r.text()).toContain('Let the coach draft this ›');
+    // (9 Dec) Not at the top any more: it sits after the five answer rows, not before them.
+    const textOrder = r.text();
+    expect(textOrder.indexOf('Preferences')).toBeLessThan(textOrder.indexOf('Let the coach draft this ›'));
   });
 });

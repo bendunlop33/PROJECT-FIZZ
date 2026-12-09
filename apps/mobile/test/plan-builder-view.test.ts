@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 
 import { pbDefaultAnswers, pbWithSessions } from '@fizz/domain';
 
-import { goalsRowValue, likeGroups, prefQuestions, prefsRowValue, rotatesLine, splitBoxes, targetChoices, weekRowValue } from '../src/plan-builder/plan-builder-view';
+import type { PbPlan } from '@fizz/domain';
+
+import { goalsRowValue, likeGroups, onePageBlockValue, onePageDayRows, onePageDaysValue, onePageGoalValue, onePageLengthValue, prefQuestions, prefsRowValue, rotatesLine, splitBoxes, targetChoices, weekRowValue } from '../src/plan-builder/plan-builder-view';
 
 /** The plan builder's screen values (minimal copy; numbers from the engine). */
 
@@ -45,5 +47,28 @@ describe('plan builder view', () => {
     const g = likeGroups((k) => !k.startsWith('barbell-'));
     expect(g.flatMap((x) => x.keys).some((k) => k.startsWith('barbell-'))).toBe(false);
     expect(g.find((x) => x.muscle === 'Forearms')).toBeUndefined();
+  });
+
+  it('(S2) one-page row values are separate from the old wizard rows: no weeks on Goal, no minutes on Days', () => {
+    expect(onePageGoalValue({ ...a, priorities: ['Back'] })).toBe('Standard · Balanced · ★ Back');
+    expect(onePageDaysValue(a, null)).toBe('4 days · Upper / Lower · any days');
+    expect(onePageDaysValue({ ...a, schedule: 'set', days: [2, 0, 4] }, null)).toBe('4 days · Upper / Lower · Mon Wed Fri');
+    expect(onePageLengthValue({ ...a, supersets: true, minutes: 45 })).toBe('45 min · supersets');
+    expect(onePageBlockValue({ ...a, weeks: 8 })).toBe('8 weeks');
+  });
+
+  it('(S2) one-page day rows: session number, name, up to two main lifts, `~min`, no counts or bars', () => {
+    const plan = {
+      days: [
+        { index: 0, weekday: null, focus: 'Upper', variant: 'A', moved: false, minutes: 55, warmupS: 0, cap: 10, exercises: [{ key: 'bench', role: 'main' }, { key: 'row', role: 'accessory' }, { key: 'curl', role: 'accessory' }] },
+        { index: 1, weekday: null, focus: 'Lower', variant: 'A', moved: false, minutes: 60, warmupS: 0, cap: 10, exercises: [] },
+      ],
+    } as unknown as PbPlan;
+    const name = (k: string) => ({ bench: 'Bench press', row: 'Row' })[k] ?? k;
+    const rows = onePageDayRows(plan, name);
+    expect(rows).toEqual([
+      { index: 0, n: 1, name: 'Upper A', mainLifts: 'Bench press, Row', minutesText: '~55 min' },
+      { index: 1, n: 2, name: 'Lower A', mainLifts: '', minutesText: '~60 min' },
+    ]);
   });
 });
