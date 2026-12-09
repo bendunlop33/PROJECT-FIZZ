@@ -4,6 +4,8 @@
 
 Status: **Draft for Ben, 22 Oct 2026.** Prototype: [prototypes/plan-builder.html](prototypes/plan-builder.html) (example data only). Builds on [workout-builder-v3.md](workout-builder-v3.md) (chain Goal → Plan → Workout, §4 data), approved [training-blocks.md](training-blocks.md), [goal-adaptive.md](../training-guides/goal-adaptive.md) (GA1–GA19), [volume-by-frequency.md](../training-guides/volume-by-frequency.md), research [plans-and-plan-progress.md](../research/plans-and-plan-progress.md), and the pending [history-targets.md](../training-guides/history-targets.md).
 
+> **Superseded (7 Dec 2026, shipped S1–S5): [plan-builder-onepage.md](plan-builder-onepage.md).** The D7 three-page flow this file describes (Check your lifts → Gym goals → Your week → Your plan, `Build plan` on every page, the `Goals ›` / `Week ›` / `Any preferences ›` rows) is built, out-of-date, and removed from the app (`PlanSetupScreen.tsx`); see the new spec's §1.1 for exactly which D7 decisions it replaces and which stay. Everything below describes that removed flow; kept for history, not current behaviour. What stays, unchanged: the engine (D4 back-offs, D5 rear delts under Back, D6 stale-lift rule, D1/D3, the "Editing a running plan" write path, scope and Undo semantics) — only the screens changed.
+
 > Ben: "Is there an option atm to build a plan and interact with the building of it?" · "the plan should be built around goals etc" · "where's the plan builder?" (22 Oct)
 
 > **Revision (Ben, 22–23 Oct): D7 reversals, D4, D6, D1/D3, D5.** These win where older notes below differ. Prototype: `prototypes/plan-builder.html`.

@@ -49,7 +49,6 @@ describe('Change plan (D4)', () => {
     const t = { key: 'k', planId: 'p1', version: 4, edit: true as const };
     expect(libraryAfterPlanChange(t)).toEqual({ type: 'POP_TO', payload: { name: 'Tabs', params: { screen: 'Library', params: { screen: 'LibraryHome', params: { segment: 'plan', plan: 'k', planApplied: t }, pop: true } } } });
     const setup = code(read('screens/plan/PlanSetupScreen.tsx'));
-    expect(setup).toContain('label={CHANGE_PLAN_COPY.reviewChanges}');
     expect(setup).toContain('start !== undefined ? libraryAfterPlanChange(applied) : todayAfterPlanApplied(applied)');
     const tab = code(read('screens/library/PlanTab.tsx'));
     expect(tab).toContain('services.planBuilder.undoEdit({ planId: planApplied.planId, expectedVersion: planApplied.version, opId: undoOp })');
