@@ -72,9 +72,17 @@ export function earlierWorkFact(ew: TargetEarlierWork): string {
   return `${before} · ${p} · ${ref} · ${sf3}${ew.staleLower === true ? ' · stale ref, lower load' : ''}`.replaceAll(NBSP, ' ');
 }
 
-/** The SF note of an exercise's next target: its first pending non-warm-up set's, when SF worked it out. */
+/**
+ * The SF note of an exercise's next target: its first non-warm-up set's, when SF worked it out. Read from the first
+ * set still there (not deleted), whether it is still pending or already completed, so the fact Ben can ask the coach
+ * about (rule 3, 6: a target is "recorded with its reason") doesn't disappear the moment he finishes the exercise —
+ * `planned.provenance` is never cleared on completion (rule 2: a completed set's record is never silently changed).
+ * Review live-fatigue-why-10dec ("why did we do 30kg not 32.5?", asked after the sets were already logged): the SF
+ * fact used to read only a `pending` set, so it vanished as soon as Ben completed the exercise, leaving the coach
+ * with no stored reason for a load SF3 had legitimately cushioned.
+ */
 export function pendingEarlierWork(sets: readonly Pick<WorkoutSet, 'status' | 'setType' | 'planned'>[]): TargetEarlierWork | null {
-  const next = sets.find((s) => s.status === 'pending' && s.setType !== 'warmup');
+  const next = sets.find((s) => s.status !== 'deleted' && s.setType !== 'warmup');
   const p: TargetProvenance | undefined = next?.planned.provenance;
   return p?.source === 'rule' && p.earlierWork !== undefined ? p.earlierWork : null;
 }

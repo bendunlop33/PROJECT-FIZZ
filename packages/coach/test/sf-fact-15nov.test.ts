@@ -40,12 +40,25 @@ describe('coach context: the SF fact on the exercise’s target (SF7b)', () => {
     expect(bench?.earlierToday?.length).toBeLessThan(160);
   });
 
-  it('no fact on rows whose targets SF didn’t read, nor once its sets are done', async () => {
+  it('no fact on rows whose targets SF didn’t read', async () => {
     const { s, benchRowId } = await fixture();
     const others = workoutView(s, 'Main').exercises.filter((e) => e.sessionExerciseId !== benchRowId);
     expect(others.every((e) => e.earlierToday === undefined)).toBe(true);
+  });
+
+  /**
+   * Review live-fatigue-why-10dec (Ben, 10 Dec: "why did we do 30kg not 32.5?", asked once the sets were already
+   * logged — "not that it matters now"). The fact used to vanish once the row's sets were completed (it read only a
+   * `pending` set), so the coach had no stored reason for a load SF3 had legitimately cushioned and wrongly told Ben
+   * none was recorded. The fact — and so the answer the coach can give when asked (rule 3, 6) — now survives Apply,
+   * Finish and a later question about a done exercise, since nothing here reruns SF or changes the completed set.
+   */
+  it('the fact survives once the row’s sets are done, so the coach can still answer when asked', async () => {
+    const { s, benchRowId } = await fixture();
     const done = { ...s, sets: s.sets.map((x) => (x.sessionExerciseId === benchRowId ? { ...x, status: 'completed' as const } : x)) };
-    expect(workoutView(done, 'Main').exercises.find((e) => e.sessionExerciseId === benchRowId)?.earlierToday).toBeUndefined();
+    expect(workoutView(done, 'Main').exercises.find((e) => e.sessionExerciseId === benchRowId)?.earlierToday).toBe(
+      'before: dumbbell shoulder press 3 (shoulders direct; chest, triceps secondary) · P 1.5 chest · ref 2026-11-08 P 1.5, like for like · no cushion',
+    );
   });
 
   it('a coach target never carries the rule’s SF fact', async () => {
