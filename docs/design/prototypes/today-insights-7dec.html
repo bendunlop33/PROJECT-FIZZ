@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Today with week insights (mockup, 7 Dec)</title>
+<style>
+/* Today / insights mockup. Tokens = Direction D (apps/mobile/src/theme/tokens.ts), dark default, light via [data-theme=light].
+   Example data only. Controls above the phone are not part of the app. */
+:root{--canvas:#0D0C0B;--surface:#181615;--raised:#23201E;--divider:#302C29;--control:#75706A;--t1:#F3EEE8;--t2:#B5ADA5;--t3:#948C84;--accent:#EDE5DA;--onaccent:#0D0C0B;--accsub:#2B2724;--done:#5CC98A;--donesub:#15301F;--warn:#F2B84B;--warnsub:#3A2C10;--page:#060505;--scrim:rgba(0,0,0,.55);color-scheme:dark;--font:-apple-system,"SF Pro Text",system-ui,"Segoe UI",Roboto,sans-serif}
+[data-theme=light]{--canvas:#F6F3EF;--surface:#FFFFFF;--raised:#EEE9E3;--divider:#DDD6CE;--control:#857D75;--t1:#15120F;--t2:#57504A;--t3:#6B645D;--accent:#1A1714;--onaccent:#FFFFFF;--accsub:#ECE5DC;--done:#1E7F45;--donesub:#E4F3EA;--warn:#8A5A00;--warnsub:#FBF0D9;--page:#E4DFD8;--scrim:rgba(21,18,15,.3);color-scheme:light}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--page);color:var(--t1);font:16px/1.4 var(--font);padding:16px 12px 40px}
+.ctl{max-width:760px;margin:0 auto 14px;display:flex;flex-wrap:wrap;gap:8px 18px;justify-content:center;font-size:14px;color:var(--t2)}
+.ctl div{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.ctl b{font-weight:600;color:var(--t1)}
+.ctl button{font:inherit;font-size:14px;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--control);background:transparent;color:var(--t1);cursor:pointer}
+.ctl button[aria-pressed=true]{background:var(--accent);color:var(--onaccent);border-color:var(--accent)}
+button{font-family:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.phone{position:relative;width:390px;max-width:100%;height:844px;margin:0 auto;background:var(--canvas);border:1px solid var(--divider);border-radius:44px;overflow:hidden;display:flex;flex-direction:column}
+.status{display:flex;justify-content:space-between;padding:14px 28px 4px;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+.scroll{flex:1;overflow-y:auto;padding:6px 20px 18px;display:flex;flex-direction:column;gap:14px}
+.num{font-variant-numeric:tabular-nums}
+.cap{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--t3);font-weight:600}
+.hd{display:flex;justify-content:space-between;align-items:flex-end;gap:8px}
+h1{font-size:30px;line-height:36px;font-weight:600;letter-spacing:-.4px;margin:0}
+.chips{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.pill{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--control);font-size:16px;color:var(--t2);background:transparent}
+.pill.warn{border-color:var(--warn);color:var(--warn);background:var(--warnsub)}
+.pill.dash{border-style:dashed}
+.card{background:var(--surface);border-radius:20px;padding:16px}
+/* hero */
+.hero{display:grid;grid-template-columns:116px 1fr;gap:16px;align-items:center}
+.arc{width:116px;height:116px;position:relative}
+.arc svg{width:116px;height:116px}
+.arc .mid{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.arc .mid b{font-size:24px;line-height:26px;font-weight:600;font-variant-numeric:tabular-nums}
+.arc .mid span{font-size:14px;color:var(--t2)}
+.wk{font-size:22px;line-height:28px;font-weight:600;margin:0 0 8px}
+.col{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.block{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;margin-top:14px}
+.block i{height:8px;border-radius:4px;background:var(--raised);border:1px solid var(--control)}
+.block i.d{background:var(--done);border-color:var(--done)}
+.block i.n{background:var(--accent);border-color:var(--accent)}
+.block i.l{border-style:dashed}
+/* week tiles */
+.tiles{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.tile{min-height:78px;border-radius:14px;background:var(--surface);border:1.5px solid transparent;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:6px 0 6px;cursor:pointer}
+.tile .l{font-size:13px;color:var(--t2);letter-spacing:.06em}
+.tile .n{font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
+.tile.today{border-color:var(--accent)}
+.tile.done{background:var(--donesub)}.tile.done .m{color:var(--done)}
+.tile.miss{border:1.5px dashed var(--warn);background:var(--warnsub)}.tile.miss .m{color:var(--warn)}
+.tile .m{height:20px;display:grid;place-items:center;color:var(--t3);font-size:13px;font-weight:600}
+.tile.miss .m{font-size:13px}
+/* next */
+.next h2{font-size:30px;line-height:36px;font-weight:600;letter-spacing:-.4px;margin:2px 0}
+.meta{color:var(--t2);margin:0}
+.start{display:flex;align-items:center;justify-content:center;width:100%;height:60px;margin-top:14px;border:0;border-radius:999px;background:var(--accent);color:var(--onaccent);font-size:18px;font-weight:600;cursor:pointer}
+.rec{display:flex;align-items:center;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--divider)}
+.rec p{margin:0;flex:1;min-width:0}
+.link{min-height:44px;min-width:44px;padding:0 10px;background:none;border:0;color:var(--t1);text-decoration:underline;text-underline-offset:3px;font-size:16px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.tag{font-size:13px;border:1px solid var(--control);border-radius:6px;padding:1px 6px;color:var(--t2);white-space:nowrap}
+/* muscles */
+.mh{display:flex;justify-content:space-between;align-items:center;margin:-6px -8px 0 0}
+.strip{display:grid;grid-template-columns:repeat(10,1fr);gap:0;margin-top:4px;width:100%;background:none;border:0;padding:0;text-align:center;cursor:pointer}
+.mc{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;color:var(--t2);font-variant-numeric:tabular-nums}
+.mc .v{color:var(--t1);font-weight:600;height:18px}
+.plot{display:block;position:relative;width:100%;height:84px}.plot>span{display:block}.mc .v,.mc .fl{display:block}
+.plot .band{position:absolute;left:3px;right:3px;background:var(--raised);border-top:1px dashed var(--control);border-bottom:1px dashed var(--control)}
+.plot .bar{position:absolute;left:50%;width:16px;margin-left:-8px;bottom:0;background:var(--t2);border-radius:3px 3px 0 0}
+.plot .pl{position:absolute;left:50%;width:16px;margin-left:-8px;bottom:0;border:1.5px dashed var(--t2);border-bottom:0;border-radius:3px 3px 0 0}
+.mc .fl{height:20px;color:var(--warn);display:grid;place-items:center}
+.mc .fl svg{width:16px;height:16px}
+.mc.low .v{color:var(--warn)}
+.legend{font-size:13px;color:var(--t2);margin:8px 0 0;line-height:1.4}
+.mlist{margin-top:10px;display:grid;gap:0}
+.mlist div{display:grid;grid-template-columns:1fr auto auto;gap:12px;padding:8px 0;border-top:1px solid var(--divider);font-variant-numeric:tabular-nums}
+.mlist span{color:var(--t2)}
+.mlist .low{color:var(--warn);display:inline-flex;gap:4px;align-items:center}
+.health{display:flex;gap:10px;align-items:center;color:var(--t2);padding:0 4px}
+.health b{color:var(--t1);font-weight:500}
+/* tab bar */
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);background:var(--surface);border-top:1px solid var(--divider);padding:6px 8px 26px}
+.tabs button{background:none;border:0;min-height:50px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:var(--t2);cursor:pointer}
+.tabs button[aria-current=page]{color:var(--t1);font-weight:600}
+/* sheet */
+.scrim{position:absolute;inset:0;background:var(--scrim);display:flex;align-items:flex-end;z-index:5}
+.sheet{width:100%;background:var(--surface);border-radius:20px 20px 0 0;padding:10px 20px 34px;display:flex;flex-direction:column;gap:10px}
+.grab{width:40px;height:5px;border-radius:3px;background:var(--control);margin:0 auto 4px}
+.sheet h3{margin:0;font-size:22px;line-height:28px;font-weight:600}
+.sheet ul{margin:0;padding:0;list-style:none}
+.sheet li{padding:10px 0;border-top:1px solid var(--divider)}
+.sheet .btn{height:52px;border-radius:999px;border:1.5px solid var(--control);background:transparent;font-size:17px;font-weight:600;cursor:pointer}
+.empty{border:1.5px dashed var(--control);background:transparent}
+.empty .start{background:transparent;color:var(--t1);border:1.5px solid var(--control)}
+@media (prefers-reduced-motion:no-preference){.tile,.start{transition:background-color .15s}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></symbol>
+<symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17.4v.1"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
+<symbol id="i-off" viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0M5.5 12.5a10 10 0 0 1 13 0M9 16a5 5 0 0 1 6 0M3 3l18 18"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.1"/></symbol>
+<symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7-4.6-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.4-7 10-7 10z"/></symbol>
+<symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+<symbol id="t-today" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></symbol>
+<symbol id="t-lib" viewBox="0 0 24 24"><path d="M4 9v6M7 7v10M17 7v10M20 9v6M7 12h10"/></symbol>
+<symbol id="t-prog" viewBox="0 0 24 24"><path d="M5 19V11M11 19V5M17 19v-6M3 19h18"/></symbol>
+<symbol id="t-prof" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></symbol>
+</defs></svg>
+
+<div class="ctl" role="group" aria-label="Mockup controls (not part of the app)">
+  <div><b>Week</b>
+    <button data-st="normal" aria-pressed="true">Normal</button><button data-st="deload" aria-pressed="false">Deload</button><button data-st="behind" aria-pressed="false">Behind</button><button data-st="noplan" aria-pressed="false">No plan</button></div>
+  <div><b>Status</b>
+    <button data-fl="offline" aria-pressed="false">Offline</button><button data-fl="aioff" aria-pressed="false">AI off</button><button data-fl="health" aria-pressed="false">Apple Health</button></div>
+  <div><b>Theme</b><button id="theme" aria-pressed="false">Light</button></div>
+</div>
+
+<main class="phone" aria-label="Today screen mockup">
+  <div class="status"><span class="num" id="clock">9:41</span><span aria-hidden="true">5G ▮</span></div>
+  <div class="scroll" id="scroll">
+    <header class="hd">
+      <div><div class="cap" id="date">Thu 10 Dec</div><h1>Today</h1></div>
+      <div class="chips">
+        <span class="pill" data-s="offline"><svg class="i"><use href="#i-off"/></svg>Offline</span>
+        <span class="pill" data-s="aioff" data-n="offline">AI off</span>
+      </div>
+    </header>
+
+    <!-- 1. Week hero -->
+    <section class="card hero" id="hero" aria-label="This week">
+      <div class="arc" id="arc"></div>
+      <div class="col" id="herotxt"></div>
+    </section>
+    <section class="card empty" id="nohero" hidden>
+      <div class="cap">Plan</div>
+      <h2 style="margin:4px 0 0;font-size:22px;line-height:28px">No plan</h2>
+      <button class="start" style="height:52px">Set up a plan</button>
+    </section>
+
+    <!-- week tiles -->
+    <div class="tiles" id="tiles" role="list" aria-label="Days this week"></div>
+
+    <!-- 2. Up next -->
+    <section class="card next" id="next"></section>
+
+    <!-- 3. Muscles -->
+    <section class="card" aria-label="Muscles this week">
+      <div class="mh"><div class="cap" id="mtitle">Muscles · this week</div>
+        <button class="link" id="legendbtn" aria-expanded="false" aria-label="Key"><svg class="i"><use href="#i-info"/></svg></button></div>
+      <button class="strip" id="strip" aria-expanded="false" aria-label="Muscles this week. Tap for the list."></button>
+      <p class="legend" id="legend" hidden>Solid: sets done. Dashed: still planned. Shaded: weekly range. 3d: days since trained.</p>
+      <div class="mlist" id="mlist" hidden></div>
+    </section>
+
+    <!-- 4. Apple Health: raw values, only when present; nothing replaces it when absent -->
+    <div class="health" data-s="health"><svg class="i"><use href="#i-heart"/></svg><span>Apple Health · <b>Sleep avg 7 h 05</b> · <b>RHR 56 → 58</b></span></div>
+  </div>
+  <nav class="tabs" aria-label="Tabs">
+    <button aria-current="page"><svg class="i"><use href="#t-today"/></svg>Today</button>
+    <button><svg class="i"><use href="#t-lib"/></svg>Library</button>
+    <button><svg class="i"><use href="#t-prog"/></svg>Progress</button>
+    <button><svg class="i"><use href="#t-prof"/></svg>Profile</button>
+  </nav>
+
+  <div class="scrim" id="why" hidden role="dialog" aria-modal="true" aria-label="Why these loads">
+    <div class="sheet">
+      <div class="grab"></div>
+      <h3>Why?</h3>
+      <ul id="whylist"></ul>
+      <button class="btn" id="whyclose">Close</button>
+    </div>
+  </div>
+</main>
+
+<script>
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const ico=(n,c='')=>`<svg class="i ${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const flags=new Set(['normal']);
+/* Example data. Real sources are listed in docs/design/insights-and-plan-visuals.md */
+const M=[['Chest','Chs'],['Back','Bck'],['Shoulders','Sho'],['Quads','Qua'],['Hamstrings','Ham'],['Glutes','Glu'],['Triceps','Tri'],['Biceps','Bic'],['Calves','Cal'],['Core','Cor']];
+const RANGE=[6,10];
+const STATES={
+ normal:{date:'Thu 10 Dec',week:5,of:6,deload:false,behind:0,planned:4,done:2,
+  days:[['M',7,'done','Upper A'],['T',8,'done','Lower A'],['W',9,'rest'],['T',10,'today','Upper B'],['F',11,'plan','Lower B'],['S',12,'rest'],['S',13,'rest']],
+  next:{name:'Upper B',min:52,ex:6,lift:'Overhead press',target:'52.5 kg',last:'50 kg × 6'},
+  done_:[6,6,3,5,4,3,3,2,2,3],plan:[8,10,6,10,8,6,7,4,6,6],since:[3,3,3,2,2,2,3,3,2,2],range:true,flag:true},
+ deload:{date:'Thu 17 Dec',week:6,of:6,deload:true,behind:0,planned:4,done:2,
+  days:[['M',14,'done','Upper A'],['T',15,'done','Lower A'],['W',16,'rest'],['T',17,'today','Upper B'],['F',18,'plan','Lower B'],['S',19,'rest'],['S',20,'rest']],
+  next:{name:'Upper B',min:40,ex:6,lift:'Overhead press',target:'47.5 kg',last:'52.5 kg × 6'},
+  done_:[4,4,2,3,3,2,2,1,2,2],plan:[6,7,4,7,6,4,5,3,4,4],since:[3,3,3,2,2,2,3,3,2,2],range:true,flag:false},
+ behind:{date:'Thu 10 Dec',week:5,of:6,deload:false,behind:1,planned:4,done:1,
+  days:[['M',7,'done','Upper A'],['T',8,'miss','Lower A'],['W',9,'rest'],['T',10,'today','Upper B'],['F',11,'plan','Lower B'],['S',12,'rest'],['S',13,'rest']],
+  next:{name:'Upper B',min:52,ex:6,lift:'Overhead press',target:'52.5 kg',last:'50 kg × 6'},
+  done_:[4,4,3,0,0,0,2,2,0,0],plan:[8,10,6,10,8,6,7,4,6,6],since:[3,3,3,10,10,10,3,3,10,10],range:true,flag:true},
+ noplan:{date:'Thu 10 Dec',week:0,of:0,deload:false,behind:0,planned:0,done:1,
+  days:[['M',7,'done','Upper'],['T',8,'rest'],['W',9,'rest'],['T',10,'today',''],['F',11,'rest'],['S',12,'rest'],['S',13,'rest']],
+  next:{name:'Lower',min:50,ex:6,lift:'Squat',target:'100 kg',last:'97.5 kg × 5'},
+  done_:[4,4,3,0,0,0,2,2,0,0],plan:null,since:[3,3,3,10,10,10,3,3,10,10],range:false,flag:false}
+};
+let cur='normal';
+const half=n=>Number.isInteger(n)?String(n):Math.floor(n)+'½';
+
+function arc(s){
+  // One segment per planned session on a 280 degree arc open at the bottom. Static, never animated.
+  // Pattern differs by state, not only colour: done = thick solid, up next = thick, planned = thin, behind = thin dashed.
+  const n=s.planned,R=48,P=(a)=>{const r=a*Math.PI/180;return [58+R*Math.sin(r),58-R*Math.cos(r)].map(v=>v.toFixed(1)).join(' ')};
+  if(!n)return `<svg viewBox="0 0 116 116" aria-hidden="true"><circle cx="58" cy="58" r="${R}" fill="none" style="stroke:var(--control)" stroke-width="3" stroke-dasharray="2 8" stroke-linecap="round"/></svg><div class="mid"><b>–</b><span>sessions</span></div>`;
+  const total=280,gapD=8,segD=(total-gapD*(n-1))/n;let out='';
+  const kinds=s.days.filter(d=>d[2]!=='rest').map(d=>d[2]);
+  kinds.slice(0,n).forEach((k,i)=>{
+    const a0=220+i*(segD+gapD),a1=a0+segD;
+    const attr=k==='done'?'style="stroke:var(--done)" stroke-width="9"':k==='today'?'style="stroke:var(--accent)" stroke-width="9"':k==='miss'?'style="stroke:var(--warn)" stroke-width="5" stroke-dasharray="3 5"':'style="stroke:var(--t3)" stroke-width="3"';
+    out+=`<path d="M${P(a0)} A${R} ${R} 0 ${segD>180?1:0} 1 ${P(a1)}" fill="none" stroke-linecap="round" ${attr}/>`;
+  });
+  return `<svg viewBox="0 0 116 116" role="img" aria-label="${s.done} of ${n} sessions done">${out}</svg><div class="mid"><b>${s.done} of ${n}</b><span>sessions</span></div>`;
+}
+function render(){
+  const s=STATES[cur];
+  $('#date').textContent=s.date;
+  const np=cur==='noplan';
+  $('#hero').hidden=np;$('#nohero').hidden=!np;
+  if(!np){
+    $('#arc').innerHTML=arc(s);
+    let t=`<h2 class="wk num">${s.deload?'Deload':'Week '+s.week+' of '+s.of}</h2>`;
+    if(s.deload)t=`<h2 class="wk num">Week ${s.week} of ${s.of}</h2><span class="pill dash">${ico('down')}Deload</span><span class="meta">Lighter, fewer sets</span>`;
+    else t+=`<span class="meta num">${s.of-s.week} ${s.of-s.week===1?'week':'weeks'} left</span>`;
+    if(s.behind)t+=`<span class="pill warn">${ico('warn')}${s.behind} day behind</span>`;
+    t+=`<div class="block" style="width:100%" aria-hidden="true">${Array.from({length:s.of},(_,i)=>{const w=i+1;return `<i class="${w<s.week?'d':w===s.week?'n':''} ${w===s.of?'l':''}"></i>`}).join('')}</div>`;
+    $('#herotxt').innerHTML=t;
+  }
+  // tiles
+  $('#tiles').innerHTML=s.days.map(d=>{
+    const [l,n,st,name]=d;const wd=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'][s.days.indexOf(d)];const lab={done:'done',today:'today, up next',plan:'planned',miss:'missed, behind',rest:'rest'}[st];
+    const mark=st==='done'?ico('check'):st==='miss'?ico('warn'):st==='plan'||st==='today'?'<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6" fill="none" stroke="currentColor" stroke-width="2" '+(st==='plan'?'stroke-dasharray="3 3"':'')+'/></svg>':'–';
+    return `<button class="tile ${st==='rest'?'':st} ${st==='today'?'today':''}" role="listitem" aria-label="${wd} ${n} Dec${name?', '+name:''}, ${lab}"><span class="l">${l}</span><span class="n">${n}</span><span class="m">${mark}</span></button>`;
+  }).join('');
+  // next + rec
+  const x=s.next,why=cur==='deload'?'Deload: lighter, one set fewer':'';
+  const recText=s.behind?`${s.behind} day behind`:`${x.lift} <b class="num">${x.target}</b>`;
+  const review=flags.has('offline')?'Not reviewed · Offline':flags.has('aioff')?'Not reviewed':'';
+  $('#next').innerHTML=`<div class="cap">${np?'Up next · Profile split':'Up next'}</div>
+    <h2>${x.name}</h2><p class="meta num">~${x.min} min · ${x.ex} exercises</p>
+    <button class="start">Start</button>
+    <div class="rec"><p>${s.behind?`1 day behind · <button class="link" style="min-height:32px;padding:0">Adjust today?</button>`:`${x.lift} <b class="num">${x.target}</b> <span class="meta">target</span>${cur==='deload'?' · lighter week':''}`}</p>
+    <button class="link" id="whybtn">Why?</button></div>
+    ${review?`<div><span class="tag">${review}</span></div>`:''}`;
+  $('#whybtn').onclick=openWhy;
+  // muscles
+  $('#mtitle').textContent=cur==='deload'?'Muscles · deload week':'Muscles · this week';
+  const sc=7;
+  $('#strip').innerHTML=M.map((m,i)=>{
+    const d=s.done_[i],p=s.plan?s.plan[i]:d,low=s.flag&&s.range&&p<RANGE[0];
+    return `<span class="mc ${low?'low':''}"><span class="v">${half(d)}</span>
+      <span class="plot" aria-hidden="true">${s.range?`<span class="band" style="bottom:${RANGE[0]*sc}px;height:${(RANGE[1]-RANGE[0])*sc}px"></span>`:''}
+      ${p>d?`<span class="pl" style="height:${p*sc}px"></span>`:''}<span class="bar" style="height:${Math.max(d*sc,d?2:0)}px"></span></span>
+      <span class="fl">${low?ico('down'):''}</span><span title="${m[0]}">${m[1]}</span><span>${s.since[i]}d</span></span>`;
+  }).join('');
+  $('#mlist').innerHTML=M.map((m,i)=>{
+    const d=s.done_[i],p=s.plan?s.plan[i]:null,low=s.flag&&s.range&&p<RANGE[0];
+    return `<div><b style="font-weight:500">${m[0]}</b><span>${half(d)}${p!==null?' of '+p:''}${s.range?' · '+RANGE[0]+'–'+RANGE[1]:''}${low?'':''}</span><span>${low?`<span class="low">${ico('down')}Low</span> `:''}${s.since[i]}d</span></div>`;
+  }).join('')+(s.range?'':`<div><span>No range set</span><span></span><span></span></div>`);
+  $('#strip').setAttribute('aria-label','Muscles this week: '+M.map((m,i)=>`${m[0]} ${half(s.done_[i])} sets, ${s.since[i]} days ago`).join('; ')+'. Tap for the list.');
+  // sheet text
+  const lines=[ np?`${x.name}: up next · longest since trained`:s.behind?`Plan: ${x.name} is next · 1 day behind`:`Plan: ${x.name} is next`,
+    `Last ${x.name}, Mon 30 Nov: ${x.lift} ${x.last} at RIR 2 → ${x.target}`+(cur==='deload'?' (target, deload)':' (target)'),
+    np?'Goal not set: no range':'Strength and muscle · '+x.ex+' exercises · ~'+x.min+' min',
+    review||'Reviewed'];
+  $('#whylist').innerHTML=lines.map(l=>`<li>${l}</li>`).join('');
+  $$('[data-s]').forEach(e=>{const ok=e.dataset.s.split(' ').some(k=>flags.has(k));const no=(e.dataset.n||'').split(' ').some(k=>k&&flags.has(k));e.hidden=!ok||no});
+}
+function openWhy(){const w=$('#why');w.hidden=false;$('#whyclose').focus()}
+$('#whyclose').onclick=()=>{$('#why').hidden=true;$('#whybtn').focus()};
+$('#why').onclick=e=>{if(e.target.id==='why')$('#why').hidden=true};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#why').hidden=true});
+$('#strip').onclick=()=>{const l=$('#mlist'),b=$('#strip');l.hidden=!l.hidden;b.setAttribute('aria-expanded',String(!l.hidden))};
+$('#legendbtn').onclick=()=>{const l=$('#legend'),b=$('#legendbtn');l.hidden=!l.hidden;b.setAttribute('aria-expanded',String(!l.hidden))};
+$$('[data-st]').forEach(b=>b.onclick=()=>{cur=b.dataset.st;flags.delete('normal');['normal','deload','behind','noplan'].forEach(k=>flags.delete(k));flags.add(cur);$$('[data-st]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));render()});
+$$('[data-fl]').forEach(b=>b.onclick=()=>{const k=b.dataset.fl;flags.has(k)?flags.delete(k):flags.add(k);b.setAttribute('aria-pressed',String(flags.has(k)));render()});
+$('#theme').onclick=e=>{const r=document.documentElement,l=r.dataset.theme!=='light';r.dataset.theme=l?'light':'dark';e.target.textContent=l?'Dark':'Light';e.target.setAttribute('aria-pressed',String(l))};
+if(matchMedia('(prefers-color-scheme: light)').matches)$('#theme').click();
+render();
+</script>
+</body>
+</html>
