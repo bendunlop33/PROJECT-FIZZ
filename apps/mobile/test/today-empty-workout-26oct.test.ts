@@ -69,7 +69,7 @@ describe('Today: the screen draws it and starts it the one way', () => {
   it('(redesign v3 §A6) the dock: Start Plan Workout (primary) over Start Empty Workout (secondary), disabled while starting; no small link on the card', () => {
     const body = card.slice(card.indexOf('export function StartDock('));
     const startAt = body.indexOf('<PrimaryButton label={planLabel}');
-    const emptyAt = body.indexOf('<SecondaryButton label={TODAY_PICK_COPY.startEmpty}');
+    const emptyAt = body.indexOf('<SecondaryButton label={TODAY_PICK_COPY.startEmptyShort}');
     expect(startAt).toBeGreaterThan(0);
     expect(emptyAt).toBeGreaterThan(startAt);
     expect(card).not.toContain('TODAY_V2_COPY.emptyWorkout');
@@ -81,7 +81,7 @@ describe('Today: the screen draws it and starts it the one way', () => {
     const bothAt = dock.indexOf("plan !== 'hidden' ? (");
     const rowAt = dock.indexOf("flexDirection: 'row'");
     const flex2At = dock.indexOf('flex: 2');
-    const growAt = dock.indexOf('<SecondaryButton label={TODAY_PICK_COPY.startEmpty} disabled={busy} onPress={onEmpty} grow size="primary" />');
+    const growAt = dock.indexOf('<SecondaryButton label={TODAY_PICK_COPY.startEmptyShort} accessibilityLabel={TODAY_PICK_COPY.startEmpty} disabled={busy} onPress={onEmpty} grow size="primary" />');
     expect(bothAt).toBeGreaterThan(0);
     expect(rowAt).toBeGreaterThan(bothAt);
     expect(flex2At).toBeGreaterThan(rowAt);

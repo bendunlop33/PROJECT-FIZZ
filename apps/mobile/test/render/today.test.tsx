@@ -30,7 +30,20 @@ describe('Today', () => {
     expect(r.text()).toContain(`Start ${day}`);
     // (Ben, 7 Dec) No AI connected in this harness: the header says so in one word, and Start is there regardless.
     expect(r.text()).toContain('AI off');
-    expect(r.text()).toContain('Start Empty Workout');
+    // (Ben, 9 Dec) Side by side with Start <day>, the empty-workout button carries the shorter label so it never
+    // wraps in its narrower column; its accessibility name keeps the fuller "Start Empty Workout".
+    expect(r.text()).toContain('Empty workout');
+    expect(r.text()).not.toContain('Start Empty Workout');
+    const buttons = r.all((n) => n.props.accessibilityRole === 'button' && (n.props.accessibilityLabel === `Start ${day}` || n.props.accessibilityLabel === 'Start Empty Workout'));
+    expect(buttons).toHaveLength(2);
+    const styles = buttons.map((n) => n.props.style as { minHeight?: number; borderRadius?: number });
+    // Same button family side by side: identical height and corner radius, only their widths (flex) differ.
+    expect(styles[0]?.minHeight).toBeTypeOf('number');
+    expect(styles[0]?.minHeight).toBe(styles[1]?.minHeight);
+    expect(styles[0]?.borderRadius).toBe(styles[1]?.borderRadius);
+    // The empty-workout label stays on one line at a normal device width (no wrap, no font-shrink workaround).
+    const emptyLabel = r.all((n) => n.props.children === 'Empty workout')[0];
+    expect(emptyLabel?.props.numberOfLines).toBe(1);
     expectHealthy(r);
     await r.unmount();
   });

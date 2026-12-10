@@ -679,7 +679,9 @@ export function RecentList({ rows }: { rows: readonly { key: string; mark: WeekT
 /**
  * (Ben, 9 Dec) Side by side when both start options show, so neither reads as a huge stacked bar; the plan button
  * stays the dominant one (`flex: 2` vs `1`, SecondaryButton's own `size="primary"` so the two line up at the same
- * height). A lone `Start empty workout` (no plan day to start) stays full width, as before.
+ * height and shape). Its narrower column uses the shorter `Empty workout` label so it never wraps (VoiceOver still
+ * reads the fuller `Start Empty Workout`). A lone `Start Empty Workout` (no plan day to start) stays full width, as
+ * before, with its full label.
  */
 export function StartDock({ plan, planLabel = TODAY_PICK_COPY.startPlan, onPlan, onEmpty, busy, bottom }: { plan: 'enabled' | 'disabled' | 'hidden'; /** (Ben, 7 Dec) `Start Upper B`. */ planLabel?: string; onPlan: () => void; onEmpty: () => void; busy: boolean; bottom: number }) {
   const theme = useTheme();
@@ -690,7 +692,7 @@ export function StartDock({ plan, planLabel = TODAY_PICK_COPY.startPlan, onPlan,
           <View style={{ flex: 2 }}>
             <PrimaryButton label={planLabel} busy={busy} disabled={plan === 'disabled'} onPress={onPlan} />
           </View>
-          <SecondaryButton label={TODAY_PICK_COPY.startEmpty} disabled={busy} onPress={onEmpty} grow size="primary" />
+          <SecondaryButton label={TODAY_PICK_COPY.startEmptyShort} accessibilityLabel={TODAY_PICK_COPY.startEmpty} disabled={busy} onPress={onEmpty} grow size="primary" />
         </View>
       ) : (
         <SecondaryButton label={TODAY_PICK_COPY.startEmpty} disabled={busy} onPress={onEmpty} />

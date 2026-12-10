@@ -228,6 +228,8 @@ export const TODAY_PICK_COPY = {
   summary: 'Summary ›',
   startPlan: 'Start Plan Workout',
   startEmpty: 'Start Empty Workout',
+  /** The dock's narrower, right-hand column, beside `Start Plan Workout` (Ben, 9 Dec): same meaning, fits without wrapping. */
+  startEmptyShort: 'Empty workout',
   thisWeek: 'This week',
   /** `Plan week 3 of 6`, `Plan week 6 of 6 · Deload`. */
   planWeek: (text: string) => `Plan ${text.charAt(0).toLowerCase()}${text.slice(1)}`,
