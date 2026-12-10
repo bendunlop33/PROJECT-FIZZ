@@ -96,7 +96,9 @@ describe('plan-draft coach service', () => {
   it('is not_connected when there is no model wired at all', async () => {
     const h = harness({ model: null });
     expect(await h.service.status()).toBe('ok');
-    expect((await h.service.draft({ session: session(), answers: pbDefaultAnswers({}), words: '', opId: 'op1' })).status).toBe('not_connected');
+    const r = await h.service.draft({ session: session(), answers: pbDefaultAnswers({}), words: '', opId: 'op1' });
+    if (r.kind !== 'failed') throw new Error('expected failed');
+    expect(r.status).toBe('not_connected');
   });
 
   it('facts() lists a stalled main lift and the sessions/minutes facts before Ben taps Draft plan', () => {
@@ -161,5 +163,46 @@ describe('plan-draft coach service', () => {
     if (r.kind !== 'drafted') throw new Error('expected drafted');
     expect(r.likeWrites).toEqual([]);
     expect(h.written).toHaveLength(0);
+  });
+
+  it('a successful draft returns the raw model args, for a follow-up round to carry forward (§5a)', async () => {
+    const model = new StepModel([() => call({ split: null, sessions: null, minutes: null, supersets: null, mainLifts: [], likes: [], never: [], usedFactCodes: ['days'], reasons: [] })]);
+    const h = harness({ model });
+    const r = await h.service.draft({ session: session(), answers: pbDefaultAnswers({}), words: '', opId: 'op1' });
+    if (r.kind !== 'drafted') throw new Error('expected drafted');
+    expect(r.rawArgs.usedFactCodes).toEqual(['days']);
+  });
+
+  it('"Ask for changes": the follow-up request carries the previous candidate forward in the model call', async () => {
+    const model = new StepModel([() => call({ split: null, sessions: 3, minutes: null, supersets: null, mainLifts: [], likes: [], never: [], usedFactCodes: [], reasons: [] })]);
+    const h = harness({ model });
+    const previous = { split: null, sessions: null, minutes: null, supersets: null, mainLifts: [], likes: [], never: [], usedFactCodes: ['days'], reasons: [] };
+    await h.service.draft({ session: session(), answers: pbDefaultAnswers({}), words: 'fewer days', opId: 'op2', previous });
+    const req = model.requests[0];
+    const data = req?.input.find((i) => i.type === 'message' && i.role === 'developer');
+    expect(data?.type === 'message' && data.content).toContain('previousDraft');
+  });
+
+  it('a follow-up answer that changes nothing and gives no reason is unactionable, never a model-generated question', async () => {
+    const model = new StepModel([() => call({ split: null, sessions: null, minutes: null, supersets: null, mainLifts: [], likes: [], never: [], usedFactCodes: [], reasons: [] })]);
+    const h = harness({ model });
+    const previous = { split: null, sessions: null, minutes: null, supersets: null, mainLifts: [], likes: [], never: [], usedFactCodes: [], reasons: [] };
+    const r = await h.service.draft({ session: session(), answers: pbDefaultAnswers({}), words: 'make it better', opId: 'op2', previous });
+    expect(r).toEqual({ kind: 'unactionable' });
+  });
+
+  it('the first call of a round (no `previous`) is never unactionable even with an empty answer', async () => {
+    const model = new StepModel([() => call({ split: null, sessions: null, minutes: null, supersets: null, mainLifts: [], likes: [], never: [], usedFactCodes: [], reasons: [] })]);
+    const h = harness({ model });
+    const r = await h.service.draft({ session: session(), answers: pbDefaultAnswers({}), words: '', opId: 'op1' });
+    expect(r.kind).toBe('drafted');
+  });
+
+  it('a failed follow-up call reports `failed`, so the screen can keep the last good draft', async () => {
+    const model = new StepModel([() => [{ type: 'error', error: 'usage_limit' }]]);
+    const h = harness({ model });
+    const previous = { split: null, sessions: null, minutes: null, supersets: null, mainLifts: [], likes: [], never: [], usedFactCodes: [], reasons: [] };
+    const r = await h.service.draft({ session: session(), answers: pbDefaultAnswers({}), words: 'fewer leg days', opId: 'op2', previous });
+    expect(r).toEqual({ kind: 'failed', status: 'failed' });
   });
 });

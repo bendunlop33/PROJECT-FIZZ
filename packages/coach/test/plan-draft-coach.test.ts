@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { pbDefaultAnswers, type PlanDraftGymCheck } from '@fizz/domain';
 import type { PlanDraftArgs } from '@fizz/schemas';
-import { buildPlanDraftRequest, checkPlanDraft, planDraftContextText, type PlanDraftFacts } from '../src/index';
+import { buildPlanDraftRequest, checkPlanDraft, planDraftArgsUnactionable, planDraftContextText, type PlanDraftFacts } from '../src/index';
 
 /**
  * The plan-draft request/response glue (ai-plan-builder-7dec §2, §3, §6a): the request carries YOUR DATA facts and
@@ -67,6 +67,32 @@ describe('buildPlanDraftRequest', () => {
     const req = buildPlanDraftRequest(facts({ benWords: '' }), 'gpt-main');
     const user = req.input.find((i) => i.type === 'message' && i.role === 'user');
     expect(user?.type === 'message' && user.content).toBe('Draft my plan.');
+  });
+
+  it('(§5a) carries the previous round\'s raw answer forward as `previousDraft` when given one', () => {
+    const previous = baseArgs({ sessions: 4, usedFactCodes: ['days'] });
+    const withPrevious = buildPlanDraftRequest(facts({ previous }), 'gpt-main');
+    const data = withPrevious.input.find((i) => i.type === 'message' && i.role === 'developer');
+    expect(data?.type === 'message' && data.content).toContain('previousDraft');
+    const withoutPrevious = buildPlanDraftRequest(facts(), 'gpt-main');
+    const data2 = withoutPrevious.input.find((i) => i.type === 'message' && i.role === 'developer');
+    expect(data2?.type === 'message' && data2.content).not.toContain('previousDraft');
+  });
+});
+
+describe('planDraftArgsUnactionable', () => {
+  it('is true when every field is null/empty and no reasons are given (spec §5a point 4)', () => {
+    expect(planDraftArgsUnactionable(baseArgs())).toBe(true);
+  });
+
+  it('is false when any field actually changed', () => {
+    expect(planDraftArgsUnactionable(baseArgs({ sessions: 3 }))).toBe(false);
+    expect(planDraftArgsUnactionable(baseArgs({ mainLifts: [{ slot: 0, key: 'barbell-overhead-press' }] }))).toBe(false);
+    expect(planDraftArgsUnactionable(baseArgs({ likes: ['barbell-overhead-press'] }))).toBe(false);
+  });
+
+  it('is false when a reason was given even with no field changes (the model explained something)', () => {
+    expect(planDraftArgsUnactionable(baseArgs({ reasons: [{ section: 'split', line: 'Kept as is' }] }))).toBe(false);
   });
 });
 

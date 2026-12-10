@@ -6,8 +6,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { toMs, fmt, deriveId, stableStringify, PB_EDIT_COPY, pbDaysReady, pbNeedsLiftCheck, pbSetExercisePreference, pbToggleDay, pbTapSport, pbTogglePriority, pbToggleSportDay, pbWithSessions, planTabChips, planWeekStrip, PB_EXTRA_LIFTS, PB_PREF_DAYS, type PbEditScope, type PlanKit } from '@fizz/domain';
 import type { PlanBuilderAnswers, PlanPrefAnswer, PlanTarget } from '@fizz/schemas';
 
-import { BUILDER_STATUS_WORD, type BuilderCoachReach } from '@fizz/coach';
-import type { PlanDraftFact } from '@fizz/domain';
+import { BUILDER_STATUS_WORD, type BuilderCoachReach, type PlanDraftArgs } from '@fizz/coach';
+import { planDraftChangeLines, type PlanDraftFact } from '@fizz/domain';
 import { newUuid } from '../../device/runtime';
 import { formatShortDate } from '../../format/dates';
 import { libraryAfterPlanChange, todayAfterPlanApplied } from '../../navigation/actions';
@@ -30,7 +30,9 @@ import {
   builderWeekView,
   checkHeader,
   checkRows,
+  dayViews,
   expectTable,
+  pbDaySheetSubtitle,
   pbTableUnit,
   likeGroups,
   liftFromLine,
@@ -53,7 +55,7 @@ import {
 import type { PlanBuilderSession } from '../../services/plan-builder-service';
 import { useDataChanged, useServices } from '../../shell/context';
 import { useTheme } from '../../theme';
-import { AppText, BottomCard, Card, Chip, Group, Icon, PrimaryButton, Row, Screen, SecondaryButton, StatusLine, TextButton, Toast } from '../../ui';
+import { AppText, BottomCard, Card, Chip, Group, Icon, PrimaryButton, Row, Screen, SecondaryButton, StatusLine, TextButton, TextField, Toast } from '../../ui';
 import { chipGrid, tableValueWidths } from '../../ui/chip-fit';
 
 type Page = 'check' | 'onepage';
@@ -68,6 +70,8 @@ type Sheet =
   | { kind: 'coachDraft' }
   | { kind: 'coachDraftWhy'; reasons: readonly { section: 'split' | 'mainLifts' | 'setScheme'; line: string }[] }
   | { kind: 'onePage'; which: OnePageSheet }
+  /** (fix, 9 Dec: day row tap, plan-builder-onepage.md §4 interaction 2) The flat day list's own day sheet. */
+  | { kind: 'day'; index: number }
   | null;
 type Draft = PlanBuilderSession['draft'];
 /** `This week onwards` · `From week N` · `Only week N` (N: the week viewed on the strip, never before this week). */
@@ -108,6 +112,14 @@ export function PlanSetupScreen() {
   const [draftPhase, setDraftPhase] = useState<'idle' | 'busy' | 'failed'>('idle');
   const [draftWords, setDraftWords] = useState('');
   const [draftInfo, setDraftInfo] = useState<{ headline: string; reasons: readonly { section: 'split' | 'mainLifts' | 'setScheme'; line: string }[] } | null>(null);
+  /**
+   * (ai-plan-builder-7dec §5a, 9 Dec) The conversational round: the last good draft shown in the sheet itself
+   * (null before the first `Draft plan`), the answers it's compared against for the change-list preview, its raw
+   * model answer (carried into the next "Ask for changes" call), and a round-specific error that never discards it.
+   */
+  const [draftCandidate, setDraftCandidate] = useState<{ answers: PlanBuilderAnswers; headline: string; reasons: readonly { section: 'split' | 'mainLifts' | 'setScheme'; line: string }[]; rawArgs: PlanDraftArgs } | null>(null);
+  const [draftRoundError, setDraftRoundError] = useState<string | null>(null);
+  const preDraftAnswers = useRef<PlanBuilderAnswers | null>(null);
   const draftOp = useRef(newUuid());
   const [sheet, setSheet] = useState<Sheet>(null);
   const [toast, setToast] = useState<{ text: string; undo?: () => void } | null>(null);
@@ -193,6 +205,11 @@ export function PlanSetupScreen() {
     );
   }
   if (s === null || answers === null) return <PlanSetupLoading placeholder={placeholder} onClose={() => { navigation.goBack(); }} />;
+
+  // (fix, 9 Dec) Shared by the week list and the day sheet: the running-plan rows carry done/changes; a new plan's don't.
+  const viewedWeek = run === null ? null : Math.max(run.week, viewWeek ?? run.week);
+  const blockView = run === null || editView === null ? null : editView.views[Math.max(0, (viewedWeek ?? run.week) - 1)] ?? null;
+  const runningRows: readonly PbRunningDayRow[] | null = plan !== null && run !== null && editView !== null && blockView !== null ? onePageRunningDayRows(plan, blockView.days, s.nameOf, editView.items) : null;
 
   const set = (next: PlanBuilderAnswers): void => { setAnswers(next); };
   // (S3, S5) Every entry's flow is now Check your lifts (when needed) then the one page; the old wizard's `goals` /
@@ -301,21 +318,55 @@ export function PlanSetupScreen() {
         ? `${C.coachDraft.replace(' ›', '')} · ${ONEPAGE_COPY.aiOff.split(' · ')[0]}`
         : C.coachDraft;
 
-  /** `Draft plan`: one request, checked and sanitised; lands on Your plan exactly like a hand-built one (spec §4.5). */
+  /**
+   * (ai-plan-builder-7dec §5a, 9 Dec) `Draft plan`/`Ask for changes`: one request, checked and sanitised, stays in
+   * the sheet (headline/Why?/change list) until `Use this plan`. A follow-up round carries the previous round's raw
+   * answer forward so the model adjusts rather than restarts (spec §5a point 2); a round failure keeps the last
+   * good draft on screen (point 5); an unactionable follow-up shows the fixed refusal line, never model prose.
+   */
   async function runCoachDraft(): Promise<void> {
     if (s === null || answers === null) return;
+    const isFirstRound = draftCandidate === null;
+    if (isFirstRound) preDraftAnswers.current = answers;
     setDraftPhase('busy');
-    const r = await services.planDraftCoach.draft({ session: s, answers, words: draftWords, opId: draftOp.current });
+    setDraftRoundError(null);
+    const r = await services.planDraftCoach.draft({
+      session: s,
+      answers,
+      words: draftWords,
+      opId: draftOp.current,
+      ...(draftCandidate === null ? {} : { previous: draftCandidate.rawArgs }),
+    });
     if (r.kind === 'failed') {
-      setDraftPhase('failed');
-      setCoachReach(r.status === 'failed' ? coachReach : r.status);
+      if (isFirstRound) {
+        setDraftPhase('failed');
+        setCoachReach(r.status === 'failed' ? coachReach : r.status);
+      } else {
+        // (point 5) The "Ask for changes" call itself failed: keep showing the last good draft.
+        setDraftPhase('idle');
+        setDraftRoundError(C.coachDraftRoundFailed);
+      }
+      return;
+    }
+    if (r.kind === 'unactionable') {
+      setDraftPhase('idle');
+      setDraftRoundError(C.coachDraftUnactionable);
       return;
     }
     draftOp.current = newUuid();
     setDraftPhase('idle');
     setDraftWords('');
-    setDraftInfo({ headline: r.headline, reasons: r.reasons });
-    setAnswers(r.answers);
+    setDraftCandidate({ answers: r.answers, headline: r.headline, reasons: r.reasons, rawArgs: r.rawArgs });
+  }
+
+  /** `Use this plan`: the only exit to Your plan (point 3) — applies the candidate exactly as the old one-shot success path did. */
+  function useDraftedPlan(): void {
+    if (draftCandidate === null) return;
+    setDraftInfo({ headline: draftCandidate.headline, reasons: draftCandidate.reasons });
+    setAnswers(draftCandidate.answers);
+    setDraftCandidate(null);
+    setDraftRoundError(null);
+    preDraftAnswers.current = null;
     setSheet(null);
     setPage('onepage');
   }
@@ -428,9 +479,7 @@ export function PlanSetupScreen() {
     const aiOff = coachReach !== null && coachReach !== 'ok' && coachReach !== 'offline';
     const coachRowLabel = offline ? ONEPAGE_COPY.askCoachOffline : aiOff ? ONEPAGE_COPY.askCoachAiOff : ONEPAGE_COPY.askCoach;
     // (S3) Running plan: the week strip and scope sit with the answers; each change line is placed under its day.
-    const viewed = run === null ? null : Math.max(run.week, viewWeek ?? run.week);
-    const blockView = run === null || editView === null ? null : editView.views[Math.max(0, (viewed ?? run.week) - 1)] ?? null;
-    const runningRows: readonly PbRunningDayRow[] | null = run !== null && editView !== null && blockView !== null ? onePageRunningDayRows(plan, blockView.days, s.nameOf, editView.items) : null;
+    const viewed = viewedWeek;
     const rows = runningRows ?? onePageDayRows(plan, s.nameOf);
     const applyToValue = scopeKind === 'now' ? PB_EDIT_COPY.thisWeekOn : scopeKind === 'from' ? PB_EDIT_COPY.fromWeek(scopeWeek) : PB_EDIT_COPY.onlyWeek(scopeWeek);
     const openApplyTo = (): void => {
@@ -490,9 +539,16 @@ export function PlanSetupScreen() {
         <View>
           {rows.map((r, i) => {
             const rr = runningRows !== null ? (r as PbRunningDayRow) : null;
+            const hasDay = !(rr !== null && rr.minutesText === '' && rr.mainLifts === '');
             return (
-              <View key={r.index} style={{ paddingVertical: theme.space['2'], borderTopWidth: i === 0 ? 0 : theme.dividerWidth, borderTopColor: theme.colors['border.divider'], opacity: rr !== null && rr.minutesText === '' && rr.mainLifts === '' ? 0.5 : 1 }}>
-                <View style={{ minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: theme.space['3'] }}>
+              <View key={r.index} style={{ paddingVertical: theme.space['2'], borderTopWidth: i === 0 ? 0 : theme.dividerWidth, borderTopColor: theme.colors['border.divider'], opacity: hasDay ? 1 : 0.5 }}>
+                <Pressable
+                  accessibilityRole={hasDay ? 'button' : 'text'}
+                  accessibilityLabel={`Session ${String(r.n)}, ${r.name}, ${r.mainLifts}, ${rr?.done === true ? rr.doneText ?? '' : r.minutesText}`}
+                  disabled={!hasDay}
+                  onPress={() => { setSheet({ kind: 'day', index: r.index }); }}
+                  style={{ minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: theme.space['3'] }}
+                >
                   {rr?.done === true ? (
                     <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: theme.colors['status.done.subtle'], alignItems: 'center', justifyContent: 'center' }}>
                       <Icon name="checkmark" color="status.done" size={12} weight="bold" />
@@ -507,7 +563,8 @@ export function PlanSetupScreen() {
                     {r.mainLifts !== '' ? <AppText variant="callout" color="text.secondary" numberOfLines={1}>{r.mainLifts}</AppText> : null}
                   </View>
                   <AppText variant="callout" color="text.secondary" numeric>{rr?.done === true ? rr.doneText ?? '' : r.minutesText}</AppText>
-                </View>
+                  {hasDay ? <Icon name="chevron.right" size={14} color="text.tertiary" /> : null}
+                </Pressable>
                 {rr?.changes.map((c) => (
                   <ChangeLine
                     key={c.id}
@@ -537,7 +594,7 @@ export function PlanSetupScreen() {
           <Row title={coachRowLabel} icon="sparkles" disabled={offline || aiOff} onPress={() => { navigation.navigate('Coach', { entry: { kind: 'today' }, focus: true, draft: '' }); }} />
         </Group>
         <Group>
-          <Row title={draftRowLabel} icon="sparkles" disabled={offline || aiOff} onPress={() => { setDraftPhase('idle'); setSheet({ kind: 'coachDraft' }); }} />
+          <Row title={draftRowLabel} icon="sparkles" disabled={offline || aiOff} onPress={() => { setDraftPhase('idle'); setDraftCandidate(null); setDraftRoundError(null); setDraftWords(''); setSheet({ kind: 'coachDraft' }); }} />
         </Group>
       </>
     );
@@ -653,7 +710,8 @@ export function PlanSetupScreen() {
           </View>
         </>
       );
-  } else if (sheet?.kind === 'coachDraft') {
+  } else if (sheet?.kind === 'coachDraft' && draftCandidate === null) {
+    // (ai-plan-builder-7dec §5a) Before the first `Draft plan`: unchanged from build 689.
     const facts: readonly PlanDraftFact[] = services.planDraftCoach.facts(s, answers);
     sheetBody = (
       <>
@@ -689,6 +747,40 @@ export function PlanSetupScreen() {
       ) : (
         <SecondaryButton label={C.coachDraftContinue} onPress={() => { setSheet(null); }} />
       );
+  } else if (sheet?.kind === 'coachDraft' && draftCandidate !== null) {
+    // (ai-plan-builder-7dec §5a, 9 Dec) After a draft: stays in-sheet — headline, `Why?`, the change-list preview
+    // (tick/cross-free), a prompt, and the only two exits (`Use this plan` / `Ask for changes`).
+    const changeLines = preDraftAnswers.current === null ? [] : planDraftChangeLines(preDraftAnswers.current, draftCandidate.answers, s.nameOf);
+    sheetBody = (
+      <>
+        <AppText variant="headline">{C.coachDraftTitle}</AppText>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: theme.space['2'] }}>
+          <AppText variant="callout" color="text.secondary" style={{ flex: 1 }}>{draftCandidate.headline}</AppText>
+          <TextButton label={C.why} onPress={() => { setSheet({ kind: 'coachDraftWhy', reasons: draftCandidate.reasons }); }} />
+        </View>
+        {changeLines.length > 0 ? (
+          <View style={{ gap: theme.space['1'] }}>
+            {changeLines.map((line, i) => (
+              <ChangeLine key={`${String(i)}-${line}`} text={line} accepted nextWeek={false} />
+            ))}
+          </View>
+        ) : null}
+        <TextField
+          value={draftWords}
+          onChangeText={setDraftWords}
+          placeholder={C.coachDraftAskPlaceholder}
+          multiline
+          accessibilityLabel={C.coachDraftAsk}
+        />
+        {draftRoundError !== null ? <StatusLine icon="exclamationmark.triangle" tone="warning" text={draftRoundError} /> : null}
+      </>
+    );
+    sheetFooter = (
+      <View style={{ gap: theme.space['2'] }}>
+        <PrimaryButton label={C.coachDraftAsk} busy={draftPhase === 'busy'} disabled={draftWords.trim() === ''} onPress={() => void runCoachDraft()} />
+        <SecondaryButton label={C.coachDraftUsePlan} disabled={draftPhase === 'busy'} onPress={useDraftedPlan} />
+      </View>
+    );
   } else if (sheet?.kind === 'coachDraftWhy') {
     sheetBody = (
       <>
@@ -1021,6 +1113,47 @@ export function PlanSetupScreen() {
       );
       sheetFooter = <TextButton label={C.done} onPress={() => { setSheet(null); }} />;
     }
+  } else if (sheet?.kind === 'day' && plan !== null) {
+    // (fix, 9 Dec, plan-builder-onepage.md §4 interaction 2) The day sheet: exercises with sets × reps and loads,
+    // each load labelled `target` or `est.` (rule 6); main lift bold; a done day (running plan) is read-only.
+    const dayRow = runningRows?.find((rr) => rr.index === sheet.index) ?? null;
+    const done = dayRow?.done === true;
+    const dv = dayViews(plan, answers, s.nameOf).find((d) => d.index === sheet.index) ?? null;
+    sheetBody =
+      dv === null ? null : (
+        <>
+          <AppText variant="headline">{dv.title}</AppText>
+          {done ? <AppText variant="callout" color="text.secondary">{ONEPAGE_COPY.done}</AppText> : null}
+          <View>
+            {dv.rows.map((r, i) => (
+              <View key={r.key} style={{ minHeight: 44, justifyContent: 'center', paddingVertical: theme.space['2'], borderTopWidth: i === 0 ? 0 : theme.dividerWidth, borderTopColor: theme.colors['border.divider'] }}>
+                <AppText variant="body" style={r.main ? { fontWeight: '700' } : undefined}>{r.name}</AppText>
+                <AppText variant="callout" color="text.secondary" numeric>{pbDaySheetSubtitle(r)}</AppText>
+              </View>
+            ))}
+          </View>
+        </>
+      );
+    sheetFooter =
+      done || run === null ? (
+        <TextButton label={C.done} onPress={() => { setSheet(null); }} />
+      ) : (
+        <>
+          <TextButton
+            label={ONEPAGE_COPY.openInBuilder}
+            onPress={() => {
+              const planId = run.planId;
+              const dayIndex = sheet.index;
+              setSheet(null);
+              void services.plans.weekDay({ planId, dayIndex }).then((w) => {
+                if (w === null) return;
+                navigation.navigate('WorkoutEditor', { routineId: w.routineId, from: 'PlanDay', planDay: { planId, dayIndex, scope: 'week' } });
+              });
+            }}
+          />
+          <TextButton label={C.done} tone="secondary" onPress={() => { setSheet(null); }} />
+        </>
+      );
   }
 
   return (
@@ -1091,9 +1224,22 @@ function Question({ label, onInfo, note, children }: { label: string; onInfo?: (
  * a bare tick and a bare cross (44 x 44 hit area, 16 pt glyph, no fill, no border); the chosen one gets a small
  * `bg.raised` disc. Never a labelled button. VoiceOver keeps the words (`Accept change: …` / `Reject change: …`).
  */
-function ChangeLine({ text, accepted, nextWeek, onAccept, onReject }: { text: string; accepted: boolean; nextWeek: boolean; onAccept: () => void; onReject: () => void }) {
+/**
+ * `onAccept`/`onReject` absent (ai-plan-builder-7dec §5a point 1, the Coach-draft sheet's in-sheet preview): just
+ * the line of text, no accept/reject per line — the whole draft is one unit until `Use this plan`.
+ */
+function ChangeLine({ text, accepted, nextWeek, onAccept, onReject }: { text: string; accepted: boolean; nextWeek: boolean; onAccept?: () => void; onReject?: () => void }) {
   const theme = useTheme();
   const label = nextWeek ? `${text} · ${ONEPAGE_COPY.nextWeek}` : text;
+  if (onAccept === undefined || onReject === undefined) {
+    return (
+      <View style={{ paddingLeft: 24 + theme.space['3'] }}>
+        <AppText variant="callout" numeric color="text.primary">
+          {label}
+        </AppText>
+      </View>
+    );
+  }
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 24 + theme.space['3'] }}>
       <AppText variant="callout" numeric color={accepted ? 'text.primary' : 'text.tertiary'} style={{ flex: 1, ...(accepted ? {} : { textDecorationLine: 'line-through' }) }}>
@@ -1149,6 +1295,11 @@ function Boxes({ items, onPick, columns, gap: gapProp, tight = false }: { items:
   const per = grid.columns;
   const rows: (typeof items)[] = [];
   for (let i = 0; i < items.length; i += per) rows.push(items.slice(i, i + per));
+  // (9 Dec, Ben: "I thought we made these buttons smaller and designed more in keeping with the app") A row that
+  // fits on one line at its own content width (Profile's plain `ChipRow` look: content-sized 52pt pills, no
+  // stretching) stays that way. Only a row `chipGrid` had to split into several even columns to keep a label from
+  // wrapping mid-word (2 Nov) is stretched to those columns, and only then at the denser 44pt size.
+  const multiRow = rows.length > 1;
   return (
     <View
       style={{ gap }}
@@ -1159,9 +1310,9 @@ function Boxes({ items, onPick, columns, gap: gapProp, tight = false }: { items:
       {rows.map((r) => (
         <View key={r.map((x) => x.key).join('|')} style={{ flexDirection: 'row', alignItems: 'stretch', gap }}>
           {r.map((x) => (
-            <Chip key={x.key} grow tight={tight} oneLine={grid.oneLine} recommended={x.rec === true} size="min" label={x.label} selected={x.selected} onPress={() => { onPick(x.key); }} />
+            <Chip key={x.key} grow={multiRow} tight={tight} oneLine={grid.oneLine} recommended={x.rec === true} size={multiRow ? 'min' : 'workout'} label={x.label} selected={x.selected} onPress={() => { onPick(x.key); }} />
           ))}
-          {r.length < per ? Array.from({ length: per - r.length }, (_, i) => <View key={`pad${String(i)}`} style={{ flex: 1 }} />) : null}
+          {multiRow && r.length < per ? Array.from({ length: per - r.length }, (_, i) => <View key={`pad${String(i)}`} style={{ flex: 1 }} />) : null}
         </View>
       ))}
     </View>

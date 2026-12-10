@@ -9,6 +9,7 @@ import {
 } from '@fizz/domain';
 import type { PlanBuilderAnswers } from '@fizz/schemas';
 import { BUILDER_COACH_TOOL, BUILDER_COACH_TOOL_ARGS, type PlanDraftArgs } from '@fizz/schemas';
+export type { PlanDraftArgs };
 import { strictJsonSchema } from '../function-tools';
 import type { CoachModelPort, ModelErrorKind, ModelRequest } from '../model-port';
 import { DEFAULT_COACH_TIMING, runModelStep, type CoachTiming } from '../turn';
@@ -28,7 +29,7 @@ import { PLAN_DRAFT_INSTRUCTIONS } from '../build';
  */
 
 const PLAN_DRAFT_DESCRIPTION =
-  'Draft a new training plan for Ben by choosing answers to the existing plan questions: split (one of the given split keys, or null to keep his current one), sessions (days a week), minutes (session length), supersets, mainLifts (by slot index and a catalogue key from the given gym-usable list), and likes/never (catalogue keys, only when Ben explicitly said so in his own words this turn). usedFactCodes: the fact codes below that you actually used. reasons: up to one short, checkable line per section (split / mainLifts / setScheme) naming only numbers given to you.';
+  'Draft a new training plan for Ben by choosing answers to the existing plan questions: split (one of the given split keys, or null to keep his current one), sessions (days a week), minutes (session length), supersets, mainLifts (by slot index and a catalogue key from the given gym-usable list), and likes/never (catalogue keys, only when Ben explicitly said so in his own words this turn). usedFactCodes: the fact codes below that you actually used — on your very first answer too, never only when asked why; if a stall, pain hold or days/minutes fact shaped a choice, cite it now. reasons: up to one short, checkable line per section (split / mainLifts / setScheme) naming only numbers given to you.';
 
 /** One fact given to the model, as code built it from Your data (never the model's own words; rule 6). */
 export interface PlanDraftFacts {
@@ -46,6 +47,11 @@ export interface PlanDraftFacts {
   benWords: string;
   /** The answers as they stand before the draft (so the model sees what's already chosen). */
   current: Pick<PlanBuilderAnswers, 'split' | 'sessions' | 'minutes' | 'supersets' | 'likes' | 'never'>;
+  /**
+   * (ai-plan-builder-7dec §5a, 9 Dec) The conversational round: the previous call's raw answer, so a follow-up
+   * "Ask for changes" adjusts it rather than starting over. Absent on the first call of a round.
+   */
+  previous?: PlanDraftArgs;
 }
 
 function yourData(body: unknown): string {
@@ -60,6 +66,7 @@ export function planDraftContextText(input: PlanDraftFacts): string {
     splitOptions: input.splitOptions,
     prefQuestions: input.prefQuestions,
     current: input.current,
+    ...(input.previous === undefined ? {} : { previousDraft: input.previous }),
   });
 }
 
@@ -97,6 +104,24 @@ export async function requestPlanDraft(port: CoachModelPort, req: ModelRequest, 
   }
   const parsed = BUILDER_COACH_TOOL_ARGS.plan_draft.safeParse(raw);
   return parsed.success ? { ok: true, args: parsed.data } : { ok: false, error: 'invalid_args' };
+}
+
+/**
+ * (ai-plan-builder-7dec §5a point 4, 9 Dec) "Unactionable": the follow-up call's answer changes nothing it could
+ * change and gives no reason for anything — every nullable field left null, every list empty, no reasons. This is
+ * the only signal used; the model is never asked to generate its own clarifying question back (rule 1/6 discipline).
+ */
+export function planDraftArgsUnactionable(args: PlanDraftArgs): boolean {
+  return (
+    args.split === null &&
+    args.sessions === null &&
+    args.minutes === null &&
+    args.supersets === null &&
+    args.mainLifts.length === 0 &&
+    args.likes.length === 0 &&
+    args.never.length === 0 &&
+    args.reasons.length === 0
+  );
 }
 
 export interface CheckedPlanDraft {

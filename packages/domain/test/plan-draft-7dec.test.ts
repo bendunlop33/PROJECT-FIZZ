@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { planDraftCheckedReasons, planDraftFactLine, planDraftKeyAllowed, sanitisePlanDraftCandidate, type PlanDraftCandidate, type PlanDraftFact, type PlanDraftGymCheck } from '../src';
+import { planDraftChangeLines, planDraftCheckedReasons, planDraftFactLine, planDraftKeyAllowed, sanitisePlanDraftCandidate, type PlanDraftCandidate, type PlanDraftFact, type PlanDraftGymCheck } from '../src';
 import { answers, KIT_OF } from './plan-builder-fixture';
 
 /** docs/design/ai-plan-builder-7dec.md §4, §6, §6a — the AI draft's answers are sanitised the same way a hand-typed answer would be, never trusted past the schema's own bounds, equipment, or pain flags. */
@@ -169,5 +169,30 @@ describe('planDraftCheckedReasons (claim check on the Why? sheet lines)', () => 
       new Set([4]),
     );
     expect(out).toEqual([{ section: 'split', line: 'Fits your 4 sessions a week' }]);
+  });
+});
+
+describe('planDraftChangeLines (ai-plan-builder-7dec §5a, the conversational round\'s tick/cross-free preview)', () => {
+  const nameOf = (k: string) => (k === 'barbell-overhead-press' ? 'Overhead press' : k);
+
+  it('is empty when nothing changed', () => {
+    const base = answers();
+    expect(planDraftChangeLines(base, base, nameOf)).toEqual([]);
+  });
+
+  it('lines up sessions, minutes and supersets changes', () => {
+    const before = answers();
+    const after = { ...before, sessions: before.sessions + 1, minutes: before.minutes + 5, supersets: !before.supersets };
+    const out = planDraftChangeLines(before, after, nameOf);
+    expect(out).toContain(`Days: ${String(before.sessions)} → ${String(before.sessions + 1)}`);
+    expect(out).toContain(`Length: ${String(before.minutes)} → ${String(before.minutes + 5)} min`);
+  });
+
+  it('lines up an added extra lift, like and never by name', () => {
+    const before = answers();
+    const after = { ...before, extraLifts: [...before.extraLifts, 'barbell-overhead-press'], likes: [...before.likes, 'barbell-overhead-press'], never: [...before.never] };
+    const out = planDraftChangeLines(before, after, nameOf);
+    expect(out).toContain('Added: Overhead press');
+    expect(out).toContain('Likes: Overhead press');
   });
 });

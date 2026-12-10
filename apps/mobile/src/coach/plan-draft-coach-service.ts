@@ -19,9 +19,11 @@ import {
   BUILDER_STATUS_WORD,
   checkPlanDraft,
   newActionRecord,
+  planDraftArgsUnactionable,
   requestPlanDraft,
   type BuilderCoachReach,
   type CoachModelPort,
+  type PlanDraftArgs,
   type PlanDraftFacts,
 } from '@fizz/coach';
 import { deriveId, PB_CHECK_LIFTS, pbSuggestedSplit, type PbLiftStart, type PlanDraftFact } from '@fizz/domain';
@@ -41,7 +43,9 @@ export interface PlanDraftLikeWrite {
 }
 
 export type PlanDraftAsk =
-  | { kind: 'drafted'; answers: PlanBuilderAnswers; headline: string; reasons: readonly { section: 'split' | 'mainLifts' | 'setScheme'; line: string }[]; likeWrites: readonly PlanDraftLikeWrite[]; status: 'ok' }
+  | { kind: 'drafted'; answers: PlanBuilderAnswers; headline: string; reasons: readonly { section: 'split' | 'mainLifts' | 'setScheme'; line: string }[]; likeWrites: readonly PlanDraftLikeWrite[]; status: 'ok'; rawArgs: PlanDraftArgs }
+  /** (ai-plan-builder-7dec §5a point 4) A follow-up request that changed nothing and gave no reason — a fixed app refusal line, never model prose (rule 1/6). */
+  | { kind: 'unactionable' }
   | { kind: 'failed'; status: PlanDraftCallStatus };
 
 /** Where a memory write from a plan draft is saved (the owner's memory store; the same mechanic `createDayNotes` uses). */
@@ -88,7 +92,7 @@ function splitOptionsOf(s: PlanBuilderSession, answers: PlanBuilderAnswers): rea
   return [...new Set([pbSuggestedSplit(answers.sessions, s.profileSplit), 'ul', 'ppl', 'body', 'full'])];
 }
 
-function factsFor(s: PlanBuilderSession, answers: PlanBuilderAnswers, benWords: string): PlanDraftFacts {
+function factsFor(s: PlanBuilderSession, answers: PlanBuilderAnswers, benWords: string, previous?: PlanDraftArgs): PlanDraftFacts {
   return {
     facts: factsOf(s, answers),
     verifiedNumbers: verifiedNumbersOf(answers),
@@ -97,6 +101,7 @@ function factsFor(s: PlanBuilderSession, answers: PlanBuilderAnswers, benWords: 
     prefQuestions: [],
     benWords,
     current: { split: answers.split, sessions: answers.sessions, minutes: answers.minutes, supersets: answers.supersets, likes: answers.likes, never: answers.never },
+    ...(previous === undefined ? {} : { previous }),
   };
 }
 
@@ -117,22 +122,25 @@ export function createPlanDraftCoachService(deps: PlanDraftCoachDeps) {
      * `Draft plan`: one request, checked and sanitised before it is anything Ben could see. The screen still runs
      * `s.build(sanitised.answers)` and the normal `save`/`apply` path — this never writes a plan itself.
      */
-    async draft(req: { session: PlanBuilderSession; answers: PlanBuilderAnswers; words: string; opId: string; signal?: AbortSignal }): Promise<PlanDraftAsk> {
+    async draft(req: { session: PlanBuilderSession; answers: PlanBuilderAnswers; words: string; opId: string; previous?: PlanDraftArgs; signal?: AbortSignal }): Promise<PlanDraftAsk> {
       if (deps.model === undefined) return { kind: 'failed', status: 'not_connected' };
       const a = await deps.availability().catch((): CoachAvailability => ({ status: 'not_connected', model: null }));
       const reach = builderReachOf(a);
       if (reach !== 'ok' || a.model === null) return { kind: 'failed', status: reach };
-      const facts = factsFor(req.session, req.answers, req.words);
+      const facts = factsFor(req.session, req.answers, req.words, req.previous);
       const request = buildPlanDraftRequest(facts, a.model);
       const answer = await requestPlanDraft(deps.model(), request, req.signal === undefined ? {} : { signal: req.signal });
       if (!answer.ok) {
         const st: PlanDraftCallStatus = answer.error === 'network' ? 'offline' : answer.error === 'auth_expired' || answer.error === 'not_eligible' || answer.error === 'model_gone' || answer.error === 'unavailable' ? 'not_connected' : 'failed';
         return { kind: 'failed', status: st };
       }
+      // (ai-plan-builder-7dec §5a point 4) Only a follow-up round (a `previous` candidate was carried forward) can be
+      // "unactionable" — the very first draft of a round always does something with the facts it's given.
+      if (req.previous !== undefined && planDraftArgsUnactionable(answer.args)) return { kind: 'unactionable' };
       const checked = checkPlanDraft(answer.args, req.answers, { painHeld: req.session.painHeld, kitOf: req.session.kitOf }, facts, req.session.nameOf);
       const likeWrites: PlanDraftLikeWrite[] = checked.likeWrites.map((w) => ({ ...w, name: req.session.nameOf(w.key) }));
       if (likeWrites.length > 0) await writeLikes(deps, likeWrites, req.opId);
-      return { kind: 'drafted', answers: checked.sanitised.answers, headline: checked.headline, reasons: checked.reasons, likeWrites, status: 'ok' };
+      return { kind: 'drafted', answers: checked.sanitised.answers, headline: checked.headline, reasons: checked.reasons, likeWrites, status: 'ok', rawArgs: answer.args };
     },
   };
 }

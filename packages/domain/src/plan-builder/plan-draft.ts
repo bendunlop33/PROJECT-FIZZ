@@ -163,3 +163,34 @@ export function planDraftReasonVerified(line: string, verifiedNumbers: ReadonlyS
 export function planDraftCheckedReasons(reasons: readonly { section: 'split' | 'mainLifts' | 'setScheme'; line: string }[], verifiedNumbers: ReadonlySet<number>): { section: 'split' | 'mainLifts' | 'setScheme'; line: string }[] {
   return reasons.filter((r) => planDraftReasonVerified(r.line, verifiedNumbers));
 }
+
+// ---------------------------------------------------------------------------
+// The conversational round's preview (ai-plan-builder-7dec §5a, 9 Dec): a compact, tick/cross-free list of what the
+// draft changed vs Ben's own answers so far, reusing nothing of the running-plan Changes mechanic's accept/reject
+// (the whole draft is one unit until `Use this plan`/`Apply plan`) — just plain comparison lines.
+
+const SPLIT_WORD: Readonly<Record<string, string>> = { ul: 'Upper/Lower', ppl: 'Push/Pull/Legs', body: 'Body part', full: 'Full body' };
+
+function splitWord(s: string | null): string {
+  return s === null ? 'Coach picks' : SPLIT_WORD[s] ?? s;
+}
+
+/**
+ * Plain lines comparing `before` (Ben's answers when the sheet opened, or the previous round's draft) to `after`
+ * (the new candidate) — split, days, minutes, supersets, and any added like/never/main-lift keys. Pure, no icons, no
+ * accept/reject (spec §5a point 1: "tick/cross-free here").
+ */
+export function planDraftChangeLines(before: PlanBuilderAnswers, after: PlanBuilderAnswers, nameOf: (key: string) => string): string[] {
+  const lines: string[] = [];
+  if (before.split !== after.split) lines.push(`Split: ${splitWord(before.split)} → ${splitWord(after.split)}`);
+  if (before.sessions !== after.sessions) lines.push(`Days: ${String(before.sessions)} → ${String(after.sessions)}`);
+  if (before.minutes !== after.minutes) lines.push(`Length: ${String(before.minutes)} → ${String(after.minutes)} min`);
+  if (before.supersets !== after.supersets) lines.push(after.supersets ? 'Supersets: on' : 'Supersets: off');
+  const addedExtra = after.extraLifts.filter((k) => !before.extraLifts.includes(k));
+  for (const k of addedExtra) lines.push(`Added: ${nameOf(k)}`);
+  const addedLikes = after.likes.filter((k) => !before.likes.includes(k));
+  for (const k of addedLikes) lines.push(`Likes: ${nameOf(k)}`);
+  const addedNever = after.never.filter((k) => !before.never.includes(k));
+  for (const k of addedNever) lines.push(`Never: ${nameOf(k)}`);
+  return lines;
+}

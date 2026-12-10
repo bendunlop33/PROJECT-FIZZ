@@ -50,6 +50,12 @@ export const PB_COPY = {
   coachDraftFailed: "Couldn't reach the coach",
   coachDraftNeedsCheck: 'Uses recent/estimated numbers for lifts not yet checked.',
   coachDraftNoReasons: 'Nothing to show.',
+  // (ai-plan-builder-7dec §5a, 9 Dec) The conversational round: in-sheet prompt and the two exits.
+  coachDraftAsk: 'Ask for changes',
+  coachDraftAskPlaceholder: 'Ask for changes',
+  coachDraftUsePlan: 'Use this plan',
+  coachDraftRoundFailed: "Couldn't reach the coach for that change. Try again?",
+  coachDraftUnactionable: 'Can\'t tell what to change. Try something specific, like "fewer leg days" or "add more arms".',
   retry: 'Retry',
   prefs: 'Any preferences',
   length: 'Plan length',
@@ -212,6 +218,10 @@ export const ONEPAGE_COPY = {
   discardTitle: 'Discard changes?',
   discard: 'Discard',
   keepEditing: 'Keep editing',
+  /** (fix, 9 Dec) Day sheet: every load carries `target` or `est.` (rule 6); done days are read-only. */
+  target: 'target',
+  openInBuilder: 'Open in builder',
+  done: 'Done',
 } as const;
 
 /** `Standard · Balanced · ★ Back`. */
@@ -296,6 +306,17 @@ function rowOf(e: PbExercise, nameOf: (k: string) => string): PbRowView {
     kg: loaded ? null : withUnit(pbLoadText(e), e),
     est: e.estimate && e.load.kind === 'kg',
   };
+}
+
+/**
+ * (fix, 9 Dec, plan-builder-onepage.md §4 interaction 2) A day sheet row's load, labelled: a main lift's scheme
+ * already carries its weight (`1 × 6 + 2 × 8 · 102.5 / 95 kg`); others show `sets × reps` then the load. Every load
+ * that names a number (not `BW` or `—`) carries `est.` (rule 6, `row.est`) or, when it is not an estimate, `target`.
+ */
+export function pbDaySheetSubtitle(r: PbRowView): string {
+  const label = r.est ? PB_COPY.est : ONEPAGE_COPY.target;
+  if (r.kg === null) return /\d/.test(r.scheme) ? `${r.scheme} · ${label}` : r.scheme;
+  return /\d/.test(r.kg) ? `${r.scheme} · ${r.kg} · ${label}` : `${r.scheme} · ${r.kg}`;
 }
 
 /**

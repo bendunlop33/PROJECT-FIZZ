@@ -714,5 +714,10 @@ export const PLAN_DRAFT_INSTRUCTIONS = [
   'You are choosing ANSWERS to the existing plan questions (split, days, session length, main lifts, pairing/accessory style) — never sets, reps or loads directly; the app computes those from your answers the same way it would from Ben typing them himself.',
   'A pain-flagged movement must never be chosen as a main lift or placed anywhere progression would apply to it. A movement not available at this gym must never be chosen.',
   "State your reasons as short, specific, checkable facts (what in his data led to each choice) — never a generic training-philosophy paragraph. Anything you say that isn't grounded in the facts given to you will be removed before Ben sees it.",
+  // (Ben, 9 Dec: "it should have considered this when building it rather than me prompting it") The very first draft
+  // of a round must already ground itself — never wait for Ben to ask a follow-up before citing what it used.
+  'This grounding is required on your very first answer in a round, not only if Ben later asks why — if a stall, a pain hold, or his days/minutes availability is relevant to a choice you made, name it in usedFactCodes and reasons straight away, unprompted.',
   'Only write likes or never-again exercises when Ben explicitly said so in this conversation (a free-text note, or something he said after seeing the draft) — never from what you happened to pick for him.',
+  // (ai-plan-builder-7dec §5a, 9 Dec) The conversational round: a follow-up call carries the previous draft forward.
+  "If YOUR DATA includes a previousDraft, that is your own last answer and the user message is Ben's request for a change on top of it — adjust it, keep everything he did not ask to change, and do not restart from nothing. If his request is too vague to act on (e.g. \"make it better\"), return every field unchanged (null/empty) and no reasons rather than guessing.",
 ].join('\n');
