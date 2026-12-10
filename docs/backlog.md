@@ -151,7 +151,7 @@ Partly built items are marked *(partly)*, with what exists. Sources are under `d
 
 | Item | Size | Waiting on | Source |
 |---|---|---|---|
-| Edit a finished workout: values, set types, a forgotten set. *(partly: times only)* | M | nothing | workout-summary §4 |
+| Edit a finished workout: values, set types, a forgotten set. *(partly: times only)* (Ben, 10 Dec: reiterated — add to the todo) | M | nothing | workout-summary §4 |
 | Share or export a workout summary (text or CSV) | S | nothing | brief §12 Page 5 |
 | Reopen a workout within 30 min of finishing | S | nothing | workout-summary §4 |
 | "Based on edited sets" state with "Use built-in rule" / "Ask the coach again" | S | nothing | workout-summary §3 |
