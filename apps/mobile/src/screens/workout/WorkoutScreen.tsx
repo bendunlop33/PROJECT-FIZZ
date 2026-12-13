@@ -1787,6 +1787,34 @@ export function WorkoutScreen() {
   }
 
   /**
+   * (Ben, 9 Dec) A done set's REPS − / + (table row, no cell editor): nudges the logged rep count by one and
+   * commits it at once, the same versioned `correctSet` as `correctRir`, so there's nothing to open or dismiss.
+   */
+  async function quickStepReps(setId: string, delta: 1 | -1) {
+    const set = loaded.aggregate.sets.find((x) => x.id === setId);
+    if (set === undefined || set.status !== 'completed' || set.actual === null) return;
+    const current = set.actual.reps;
+    if (current === null) return;
+    const next = Math.max(0, current + delta);
+    if (next === current) return;
+    const opId = newUuid();
+    const stepName = setStepName(loaded.aggregate, setId) ?? 'Set';
+    const r = await services.workout.correctSet({ sessionId: session.id, setId, expectedSetVersion: set.version, patch: { reps: next }, opId });
+    changed();
+    if (!r.ok) {
+      showToast({ icon: 'info.circle', text: r.message });
+      void reload();
+      return;
+    }
+    if (!r.duplicate) toastUndoOp(UNDO_TOAST.correctedNamed(stepName), opId, session.id);
+    // F4: a corrected rep count runs the same offer check as a log.
+    void reload().then((d) => {
+      const id = correctedSetToCheck({ setId }, d?.aggregate);
+      if (d && id !== null) coach.afterLog(d.aggregate, id);
+    });
+  }
+
+  /**
    * (Ben, 7 Dec) A later row's edit, saved once on close: one versioned `edit_planned_set` with Undo, to that set only.
    * The set Log logs is not touched. A refusal (stale, work timer running) reloads and says so; Ben's typed value is
    * never dropped quietly.
@@ -3496,6 +3524,7 @@ export function WorkoutScreen() {
                 onAddExercise={shown === rounds.length - 1 ? () => { workoutEdits.openAdd(); } : null}
                 onCopyLast={(setId) => void copyRowLast(setId)}
                 onRir={enterRir}
+                onRepsStep={(setId, delta) => void quickStepReps(setId, delta)}
                 onDontCount={pickDontCount}
                 pbSetIds={pbSetIds}
                 onNote={(sessionExerciseId, exerciseName, note, pinnedOpen) => {

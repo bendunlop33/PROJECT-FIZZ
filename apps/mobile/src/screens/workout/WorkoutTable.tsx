@@ -119,6 +119,8 @@ export interface RoundPageProps {
   onCopyLast?: (setId: string) => void;
   /** (Ben, 26 Oct) A tap on a row's RIR cell (or its menu / VoiceOver action): enter reps in reserve for that set. */
   onRir?: (setId: string) => void;
+  /** (Ben, 9 Dec) A done set's REPS − / + (no cell editor, no keypad): nudges its logged rep count by one, committed at once like RIR. */
+  onRepsStep?: (setId: string, delta: 1 | -1) => void;
   /** (Ben, 2 Nov) A done set's `Don't count` (its VoiceOver action; the hold menu has it too). */
   onDontCount?: (setId: string) => void;
   /** (Ben, 26 Oct) Done sets that are a new best (Summary's `New best` definition): a small `PB` on the row. */
@@ -134,6 +136,7 @@ interface RowActions {
   del: (r: RoundRow) => void;
   copyLast: (setId: string) => void;
   rir: (setId: string) => void;
+  repsStep: (setId: string, delta: 1 | -1) => void;
   dontCount: (setId: string) => void;
   move: (setId: string, dir: 'up' | 'down') => void;
   menu: (setId: string) => void;
@@ -278,6 +281,9 @@ export function RoundPage(props: RoundPageProps) {
       },
       rir: (setId) => {
         latest.current.onRir?.(setId);
+      },
+      repsStep: (setId, delta) => {
+        latest.current.onRepsStep?.(setId, delta);
       },
       dontCount: (setId) => {
         latest.current.onDontCount?.(setId);
@@ -481,6 +487,7 @@ function ExerciseBlock({
                 pb={p.pbSetIds?.has(r.setId) === true}
                 canCopy={p.onCopyLast !== undefined && !r.done}
                 canRir={p.onRir !== undefined}
+                canRepsStep={p.onRepsStep !== undefined}
                 canDontCount={p.onDontCount !== undefined}
                 highlight={p.highlightSetId === r.setId}
                 reduceMotion={p.reduceMotion}
@@ -510,6 +517,7 @@ interface ShellProps {
   pb: boolean;
   canCopy: boolean;
   canRir: boolean;
+  canRepsStep: boolean;
   canDontCount: boolean;
   highlight: boolean;
   reduceMotion: boolean;
@@ -523,7 +531,7 @@ interface ShellProps {
  * Whether a set row needs drawing again (Ben, 26 Oct: smoother scrolling): only when what it shows changed
  * (its `renderKey`, columns, editor, marks). Callbacks are stable (`RowActions`), so a timer tick redraws none.
  */
-export function sameShell(a: Pick<ShellProps, 'r' | 'cols' | 'hasLoad' | 'blockRows' | 'draggable' | 'editing' | 'rowEditor' | 'pb' | 'canCopy' | 'canRir' | 'canDontCount' | 'highlight' | 'reduceMotion' | 'moves'>, b: typeof a): boolean {
+export function sameShell(a: Pick<ShellProps, 'r' | 'cols' | 'hasLoad' | 'blockRows' | 'draggable' | 'editing' | 'rowEditor' | 'pb' | 'canCopy' | 'canRir' | 'canRepsStep' | 'canDontCount' | 'highlight' | 'reduceMotion' | 'moves'>, b: typeof a): boolean {
   return (
     a.r.renderKey === b.r.renderKey &&
     a.cols === b.cols &&
@@ -536,6 +544,7 @@ export function sameShell(a: Pick<ShellProps, 'r' | 'cols' | 'hasLoad' | 'blockR
     a.pb === b.pb &&
     a.canCopy === b.canCopy &&
     a.canRir === b.canRir &&
+    a.canRepsStep === b.canRepsStep &&
     a.canDontCount === b.canDontCount &&
     a.highlight === b.highlight &&
     a.reduceMotion === b.reduceMotion &&
@@ -573,6 +582,7 @@ const SetRowShell = memo(function SetRowShell(s: ShellProps) {
               pb={s.pb}
               {...(s.canCopy ? { onCopyLast: () => { actions.copyLast(r.setId); } } : {})}
               {...(s.canRir && !r.warmup && !r.skipped && r.row.columns.valueLabel === 'REPS' ? { onRir: () => { actions.rir(r.setId); } } : {})}
+              {...(s.canRepsStep && r.done && !r.skipped && r.row.columns.valueLabel === 'REPS' ? { onRepsStep: (delta: 1 | -1) => { actions.repsStep(r.setId, delta); } } : {})}
               {...(s.canDontCount && r.done && !r.skipped ? { onDontCount: () => { actions.dontCount(r.setId); } } : {})}
               cellEditor={inCell ? (s.rowEditor?.node ?? null) : null}
               onDelete={() => {
@@ -870,6 +880,49 @@ function RirCell({ text, target, done, cols, stepName, onPress }: { text: string
   );
 }
 
+/**
+ * A done set's quick reps nudge (Ben, 9 Dec: "like the RIR button" — no cell
+ * editor, no keypad): `− 10 +`, each tap committed at once, as `correctRir`
+ * already commits RIR. Shown under the row so the fixed set-table columns
+ * (`setColumns`) stay untouched.
+ */
+function RepsStepRow({ text, stepName, cols, onStep }: { text: string; stepName: string; cols: SetColumns; onStep: (delta: 1 | -1) => void }) {
+  const theme = useTheme();
+  const n = Number.parseInt(plainSpaces(text), 10);
+  const current = Number.isFinite(n) ? n : null;
+  const step = (glyph: '−' | '+', delta: 1 | -1, enabled: boolean) => (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={delta === 1 ? `${stepName}, one more rep` : `${stepName}, one fewer rep`}
+      disabled={!enabled}
+      hitSlop={6}
+      onPress={() => {
+        haptic('step');
+        onStep(delta);
+      }}
+      style={({ pressed }) => ({
+        width: 32,
+        height: 32,
+        borderRadius: theme.radius.sm,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: pressed ? theme.colors['accent.subtle'] : theme.colors['bg.raised'],
+        opacity: enabled ? 1 : 0.4,
+      })}
+    >
+      <AppText variant="body" color="text.primary" numeric>
+        {glyph}
+      </AppText>
+    </Pressable>
+  );
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space['2'], paddingLeft: cols.set + cols.gap, paddingBottom: theme.space['1'] }}>
+      {step('−', -1, current !== null && current > 0)}
+      {step('+', 1, true)}
+    </View>
+  );
+}
+
 /** A row that just arrived with `＋ Set`: a brief highlight (none under Reduce Motion). */
 function Flash({ on, reduceMotion, children }: { on: boolean; reduceMotion: boolean; children: ReactNode }) {
   const theme = useTheme();
@@ -1005,6 +1058,7 @@ export function TableSetRow({
   pb = false,
   onCopyLast,
   onRir,
+  onRepsStep,
   onDontCount,
 }: {
   row: RoundRow;
@@ -1025,6 +1079,8 @@ export function TableSetRow({
   onCopyLast?: () => void;
   /** (Ben, 26 Oct) Enters reps in reserve for this set (rows with an RIR cell only). */
   onRir?: () => void;
+  /** (Ben, 9 Dec) Nudges this done set's logged reps by one, committed at once (no cell editor, no keypad). */
+  onRepsStep?: (delta: 1 | -1) => void;
   /** (Ben, 2 Nov) A done set's `Don't count` picker. */
   onDontCount?: () => void;
 }) {
@@ -1046,6 +1102,7 @@ export function TableSetRow({
     ...(row.columns.loadLabel !== null ? [{ name: 'load', label: 'Edit load here' }] : []),
     { name: 'value', label: `Edit ${valueName} here` },
     ...(onRir !== undefined ? [{ name: 'rir', label: 'Reps in reserve' }] : []),
+    ...(onRepsStep !== undefined ? [{ name: 'reps_down', label: 'One fewer rep' }, { name: 'reps_up', label: 'One more rep' }] : []),
     ...(onDontCount !== undefined ? [{ name: 'dont_count', label: DONT_COUNT_LABEL }] : []),
     ...(moves?.up === true ? [{ name: 'move_up', label: 'Move up' }] : []),
     ...(moves?.down === true ? [{ name: 'move_down', label: 'Move down' }] : []),
@@ -1055,6 +1112,8 @@ export function TableSetRow({
   const onAction = (a: string) => {
     if (a === 'copy_last') onCopyLast?.();
     else if (a === 'rir') onRir?.();
+    else if (a === 'reps_down') onRepsStep?.(-1);
+    else if (a === 'reps_up') onRepsStep?.(1);
     else if (a === 'delete') onDelete();
     else if (a === 'dont_count') onDontCount?.();
     else if (a === 'move_up' || a === 'move_down') onMoveSet?.(a === 'move_up' ? 'up' : 'down');
@@ -1189,6 +1248,9 @@ export function TableSetRow({
         {marker}
       </View>
       {cols.stackPrevious ? <PreviousCell last={row.last} cols={cols} stacked onPress={onCopyLast} /> : null}
+      {onRepsStep !== undefined ? (
+        <RepsStepRow text={row.cells.value} stepName={r.stepName} cols={cols} onStep={onRepsStep} />
+      ) : null}
       {second.length > 0 ? (
         <AppText variant="callout" color="text.secondary" style={{ paddingLeft: cols.set + cols.gap, paddingBottom: theme.space['1'], fontSize: 13 }}>
           {second.join(' · ')}

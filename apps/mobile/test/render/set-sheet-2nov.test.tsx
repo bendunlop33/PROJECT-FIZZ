@@ -184,6 +184,70 @@ describe('delete stays reachable in a live workout', () => {
   });
 });
 
+describe('Quick reps − / + on a done row, live (Ben, 9 Dec: "like the RIR button")', () => {
+  it('+ commits one versioned correction at once, with Undo (no cell editor, no keypad)', async () => {
+    const ben = await benWithHistory(h);
+    const { sessionId, done } = await liveBench(ben.s, ben.gymId);
+    const r = await renderScreen(h, ben.launched, WorkoutScreen, { name: 'Workout' }, (t) => t.includes('Bench press') && t.includes('＋ Set'));
+    const rows = r.all((x) => Array.isArray(x.props.accessibilityActions) && (x.props.accessibilityActions as { name: string }[]).some((a) => a.name === 'reps_up') && typeof x.props.onAccessibilityAction === 'function');
+    const row = rows.find((x) => String(x.props.accessibilityLabel).includes('Set 1'));
+    if (row === undefined) throw new Error(`no Set 1 row with reps_up: ${rows.map((x) => String(x.props.accessibilityLabel)).join(' / ')}`);
+
+    const before = (await aggregateOf(ben.s, sessionId)).sets.find((x) => x.id === done);
+    expect(before?.actual?.reps).toBe(8);
+    await act(async () => {
+      (row.props.onAccessibilityAction as (e: unknown) => void)({ nativeEvent: { actionName: 'reps_up' } });
+      await Promise.resolve();
+    });
+    await r.waitFor((t) => t.includes('Set 1 updated') && t.includes('Undo'), 'the reps-corrected toast with Undo');
+    const after = (await aggregateOf(ben.s, sessionId)).sets.find((x) => x.id === done);
+    expect(after?.actual?.reps).toBe(9);
+    expect(after?.version).toBe((before?.version ?? 0) + 1);
+    // Nothing else moved: it's the same one-field correction as RIR's.
+    expect(after?.actual?.load).toEqual(before?.actual?.load);
+
+    await r.press('Undo');
+    for (let i = 0; i < 50 && ((await aggregateOf(ben.s, sessionId)).sets.find((x) => x.id === done)?.actual?.reps ?? 9) !== 8; i += 1) {
+      await act(async () => {
+        await new Promise((res) => setTimeout(res, 10));
+      });
+    }
+    expect((await aggregateOf(ben.s, sessionId)).sets.find((x) => x.id === done)?.actual?.reps).toBe(8);
+    expect(r.errors).toEqual([]);
+    await r.unmount();
+  });
+
+  it('− at 0 reps is disabled and a no-op: no write, no toast', async () => {
+    const ben = await benWithHistory(h);
+    const { sessionId, done } = await liveBench(ben.s, ben.gymId);
+    const zeroed = await ben.s.workout.dispatch(sessionId, { type: 'correct_set', at: h.now(), opId: h.ids(), setId: done, expectedSetVersion: (await aggregateOf(ben.s, sessionId)).sets.find((x) => x.id === done)?.version ?? 0, patch: { reps: 0 } });
+    if (!zeroed.ok) throw new Error(zeroed.error.message);
+    const r = await renderScreen(h, ben.launched, WorkoutScreen, { name: 'Workout' }, (t) => t.includes('Bench press') && t.includes('＋ Set'));
+
+    // The visible − button reads disabled at 0 reps.
+    const minus = r.all((x) => typeof x.props.accessibilityLabel === 'string' && x.props.accessibilityLabel.endsWith('one fewer rep') && typeof x.props.onPress === 'function')[0];
+    if (minus === undefined) throw new Error('no − button');
+    expect(minus.props.disabled).toBe(true);
+
+    const rows = r.all((x) => Array.isArray(x.props.accessibilityActions) && (x.props.accessibilityActions as { name: string }[]).some((a) => a.name === 'reps_down') && typeof x.props.onAccessibilityAction === 'function');
+    const row = rows.find((x) => String(x.props.accessibilityLabel).includes('Set 1'));
+    if (row === undefined) throw new Error('no Set 1 row with reps_down');
+    const before = (await aggregateOf(ben.s, sessionId)).sets.find((x) => x.id === done);
+    expect(before?.actual?.reps).toBe(0);
+    await act(async () => {
+      (row.props.onAccessibilityAction as (e: unknown) => void)({ nativeEvent: { actionName: 'reps_down' } });
+      await Promise.resolve();
+    });
+    // Clamped at 0 (same reps as before): `quickStepReps` sends nothing, so no version bump and no toast.
+    const after = (await aggregateOf(ben.s, sessionId)).sets.find((x) => x.id === done);
+    expect(after?.actual?.reps).toBe(0);
+    expect(after?.version).toBe(before?.version);
+    expect(r.text()).not.toContain('updated|Undo');
+    expect(r.errors).toEqual([]);
+    await r.unmount();
+  });
+});
+
 describe('Don’t count on a done set, live (Ben, 2 Nov)', () => {
   it('the picker: the four reasons in order, the set ones ticked; a pick toggles one', () => {
     const m = dontCountMenu(['pain']);
