@@ -76,6 +76,21 @@ describe('Plan setup chips (2 Nov)', () => {
       expect(mark.length > 0, String(re)).toBe(/suggested/.test(String(c.props.accessibilityLabel)));
     }
 
+    // (9 Dec, Ben: "I thought we made these buttons smaller and designed more in keeping with the app") Effort fits
+    // on one line (Maintain/Standard/Push): content-sized, like Profile's plain chip rows, not stretched to fill
+    // the row. Main focus needs two rows (2 × 2): those chips are stretched to even columns so no label wraps
+    // mid-word, same as before.
+    const growOf = (re: RegExp): boolean | null => {
+      const c = labelled(re)[0];
+      const wrap = c?.parent ?? null;
+      const style = wrap?.props.style as unknown[] | undefined;
+      if (style === undefined) return null;
+      return style[0] !== null && style[0] !== undefined;
+    };
+    expect(growOf(/^Standard, suggested$/)).toBe(false);
+    expect(growOf(/^Strength$/)).toBe(true);
+    expect(growOf(/^Balanced, suggested$/)).toBe(true);
+
     // At phone width (393 pt) the three/four-chip groups wrap sensibly: Strength and Muscle share a row.
     const rowOf = (re: RegExp) => {
       const c = labelled(re)[0];
