@@ -8,6 +8,7 @@ import {
   exerciseTargetHistory,
   localDateOf,
   nextBlockOpen,
+  nextBlockRowReason,
   nextBlockText,
   pbAtWeek,
   pbExerciseOfSlot,
@@ -166,7 +167,12 @@ export function createBlockReviewService(deps: BlockReviewDeps) {
       if (rows.some((r) => r.exerciseId === id)) continue;
       const from = facts.lifts.find((l) => l.exerciseId === id)?.endLoad ?? null;
       const unit = main.load.kind === 'kg' ? main.load.unit : s.unit;
-      rows.push({ exerciseId: id, name: s.nameOf(main.key), from: from !== null && from.unit === unit ? from.value : null, to: main.main.top, unit });
+      const fromValue = from !== null && from.unit === unit ? from.value : null;
+      // (9 Dec) The reason `to` can read below `fromValue`: the finishing top set's own reps (the builder's own
+      // basis, `main.main.start.from`), or a stale/estimated start's step lighter (D6) — never a generic disclaimer.
+      const fromReps = main.main.start?.from?.reps ?? null;
+      const reason = nextBlockRowReason({ from: fromValue, to: main.main.top, fromReps, toReps: main.main.reps, light: main.main.light, estimate: main.main.estimate });
+      rows.push({ exerciseId: id, name: s.nameOf(main.key), from: fromValue, to: main.main.top, unit, ...(reason === null ? {} : { reason }) });
     }
     return rows.length === 0 ? null : { weeks: s.answers.weeks, rows };
   }

@@ -7,6 +7,7 @@ import {
   blockReviewFacts,
   buildPlanFromAnswers,
   nextBlockOpen,
+  nextBlockRowReason,
   nextBlockRowText,
   recentBlockSummaries,
   nextBlockText,
@@ -137,6 +138,21 @@ describe('next block text', () => {
     expect(nextBlockRowText({ name: 'Bench', from: 100, to: 100 })).toBe('Bench 100');
     expect(nextBlockRowText({ name: 'Row', from: null, to: 80 })).toBe('Row 80');
     expect(nextBlockText(6, [{ exerciseId: 'a', name: 'Bench', from: 107.5, to: 115, unit: 'kg' }, { exerciseId: 'b', name: 'Squat', from: 125, to: 135, unit: 'kg' }])).toBe('6 weeks · Bench 107.5 → 115 · Squat 125 → 135');
+  });
+  it('explains a decrease from a rep-short finish (9 Dec, Ben: "slightly unusual")', () => {
+    // Bench finished at 107.5 for 5 reps; the next block's top set reads for 6 reps, so the 6-rep-equivalent
+    // (Epley) estimate reads below 107.5 even though nothing is stale or estimated.
+    expect(nextBlockRowReason({ from: 107.5, to: 105, fromReps: 5, toReps: 6, light: false, estimate: false })).toBe('5 reps, not 6');
+    expect(nextBlockRowText({ name: 'Bench press', from: 107.5, to: 105, reason: '5 reps, not 6' })).toBe('Bench press 107.5 → 105 (5 reps, not 6)');
+  });
+  it('explains a decrease from a stale or estimated start, else says nothing invented', () => {
+    expect(nextBlockRowReason({ from: 107.5, to: 105, fromReps: null, toReps: 6, light: true, estimate: false })).toBe('no recent check, a step lighter');
+    expect(nextBlockRowReason({ from: 107.5, to: 105, fromReps: null, toReps: 6, light: true, estimate: true })).toBe('estimated, a step lighter');
+    // No known reason: null, never a made-up one.
+    expect(nextBlockRowReason({ from: 107.5, to: 105, fromReps: null, toReps: 6, light: false, estimate: false })).toBeNull();
+    // Not a decrease: no reason needed.
+    expect(nextBlockRowReason({ from: 100, to: 102.5, fromReps: 6, toReps: 6, light: false, estimate: false })).toBeNull();
+    expect(nextBlockRowReason({ from: null, to: 100, fromReps: null, toReps: 6, light: false, estimate: false })).toBeNull();
   });
   it('is open until applied or skipped; Undo opens it again', () => {
     expect(nextBlockOpen(undefined)).toBe(true);

@@ -244,12 +244,33 @@ export interface NextBlockRow {
   /** The next block's week-1 top set, from the builder's own rule. */
   to: number;
   unit: 'kg' | 'lb';
+  /**
+   * (9 Dec) Why `to` is below `from`, built only from facts the builder itself used (rule 1, 6): the finishing top
+   * set's own reps when it was short of the next block's top-set reps (the 6-rep estimate reads lower than the kg
+   * alone suggests), or a step lighter for a stale or estimated start. Null: `to` isn't below `from`, or no specific
+   * reason is known (never a generic disclaimer).
+   */
+  reason?: string | null;
 }
 
-/** `Bench 107.5 → 115` (`Bench 107.5` when it holds; no `from`: just the start). */
-export function nextBlockRowText(r: Pick<NextBlockRow, 'name' | 'from' | 'to'>): string {
+/** `Bench 107.5 → 115` (`Bench 107.5` when it holds; no `from`: just the start; a reason: `Bench 107.5 → 105 (5 reps, not 6)`). */
+export function nextBlockRowText(r: Pick<NextBlockRow, 'name' | 'from' | 'to' | 'reason'>): string {
   if (r.from === null || r.from === r.to) return `${r.name} ${formatNumber(r.to)}`;
-  return `${r.name} ${formatNumber(r.from)} → ${formatNumber(r.to)}`;
+  const reason = r.reason == null ? '' : ` (${r.reason})`;
+  return `${r.name} ${formatNumber(r.from)} → ${formatNumber(r.to)}${reason}`;
+}
+
+/**
+ * (9 Dec) The reason a main lift's next-block top set (`to`) comes out below where he finished (`from`): the
+ * finishing top set's own reps, when they fell short of the next block's top-set reps (the 6-rep-equivalent estimate,
+ * D6, reads lower than the kg lifted alone suggests); else a step lighter for a stale or estimated start (D6's own
+ * light step). Null when `to` isn't below `from`, or neither fact applies (never invented, rule 6).
+ */
+export function nextBlockRowReason(input: { from: number | null; to: number; fromReps: number | null; toReps: number; light: boolean; estimate: boolean }): string | null {
+  if (input.from === null || input.to >= input.from) return null;
+  if (input.fromReps !== null && input.fromReps < input.toReps) return `${String(input.fromReps)} reps, not ${String(input.toReps)}`;
+  if (input.light) return input.estimate ? 'estimated, a step lighter' : 'no recent check, a step lighter';
+  return null;
 }
 
 /** `6 weeks · Bench 107.5 → 115 · Squat 125 → 135`. */
