@@ -41,6 +41,20 @@ describe('Today', () => {
     expect(styles[0]?.minHeight).toBeTypeOf('number');
     expect(styles[0]?.minHeight).toBe(styles[1]?.minHeight);
     expect(styles[0]?.borderRadius).toBe(styles[1]?.borderRadius);
+    // (Ben, 14 Dec) Start <day> and Empty workout split the row evenly, not 2:1.
+    const flexIn = (style: unknown): number | undefined => {
+      if (Array.isArray(style)) return style.map(flexIn).find((f) => f !== undefined);
+      return (style as { flex?: number } | null | undefined)?.flex;
+    };
+    const flexOf = (n: (typeof buttons)[number]) => {
+      let p: typeof n.parent = n.parent;
+      while (p !== null && flexIn(p.props.style) === undefined) p = p.parent;
+      return p === null ? undefined : flexIn(p.props.style);
+    };
+    const [planButton, emptyButton] = buttons;
+    if (planButton === undefined || emptyButton === undefined) throw new Error('expected both buttons');
+    expect(flexOf(planButton)).toBe(1);
+    expect(flexOf(emptyButton)).toBe(1);
     // The empty-workout label stays on one line at a normal device width (no wrap, no font-shrink workaround).
     const emptyLabel = r.all((n) => n.props.children === 'Empty workout')[0];
     expect(emptyLabel?.props.numberOfLines).toBe(1);
