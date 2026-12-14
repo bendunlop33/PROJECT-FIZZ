@@ -11,13 +11,14 @@ import { loadBodyMapCanvas } from './load-body-map';
  * The body map (Skia, behind a guarded loader). If Skia can't load, a plain list of the same muscles with their sets and
  * words stands in: nothing is hidden and the screen stays up. The drawing is `BodyMapCanvas`.
  */
-export function BodyMap({ muscles, side, gender, onSelect }: { muscles: readonly MapMuscle[]; side: BodyMapSide; gender: 'male' | 'female' | undefined; onSelect: (group: MapMuscle['group']) => void }) {
+export function BodyMap({ muscles, side, gender, onSelect, size, interactive }: { muscles: readonly MapMuscle[]; side: BodyMapSide; gender: 'male' | 'female' | undefined; onSelect: (group: MapMuscle['group']) => void; size?: { width: number; height: number }; interactive?: boolean }) {
   const theme = useTheme();
   const canvas = loadBodyMapCanvas();
   if (canvas.ok) {
     const Canvas = canvas.value;
-    return <Canvas muscles={muscles} side={side} gender={gender} onSelect={onSelect} />;
+    return <Canvas muscles={muscles} side={side} gender={gender} onSelect={onSelect} {...(size === undefined ? {} : { size })} {...(interactive === undefined ? {} : { interactive })} />;
   }
+  if (interactive === false) return null;
   return (
     <View style={{ gap: 2 }}>
       {muscles.map((m) => (

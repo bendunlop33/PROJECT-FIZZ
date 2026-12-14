@@ -160,6 +160,8 @@ interface RowProps {
   secondLine?: string | null;
   icon?: SymbolName;
   iconColor?: ColorToken;
+  /** A custom leading element (e.g. the feed's body-map thumbnail) in place of `icon`; decorative, part of the row's own tap target. */
+  leading?: ReactNode;
   onPress?: () => void;
   disabled?: boolean;
   trailing?: ReactNode;
@@ -188,7 +190,7 @@ interface RowProps {
  * target (not inside it), with no chevron, so VoiceOver can reach it; `trailingAction` is also offered
  * as a VoiceOver action on the row. `below` holds action buttons under the text.
  */
-export function Row({ title, subtitle, secondLine, icon, iconColor = 'text.secondary', onPress, disabled = false, trailing, accessibilityHint, tag, actions, onAction, below, flush = false, subtitleLines, trailingAction }: RowProps) {
+export function Row({ title, subtitle, secondLine, icon, iconColor = 'text.secondary', leading, onPress, disabled = false, trailing, accessibilityHint, tag, actions, onAction, below, flush = false, subtitleLines, trailingAction }: RowProps) {
   const theme = useTheme();
   const padX = flush ? 0 : theme.space['4'];
   const split = onPress !== undefined && (trailing !== undefined && trailing !== null);
@@ -219,7 +221,7 @@ export function Row({ title, subtitle, secondLine, icon, iconColor = 'text.secon
   );
   const content = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space['3'], minHeight: 52, paddingVertical: theme.space['3'], paddingLeft: padX, paddingRight: split ? 0 : padX }}>
-      {icon ? <Icon name={icon} color={iconColor} /> : null}
+      {leading ?? (icon ? <Icon name={icon} color={iconColor} /> : null)}
       {text}
       {split ? null : trailing}
       {onPress && !disabled && !split ? <Icon name="chevron.right" color="text.tertiary" size={14} /> : null}

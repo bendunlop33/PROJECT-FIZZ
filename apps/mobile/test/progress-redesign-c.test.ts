@@ -52,6 +52,7 @@ describe('History becomes All workouts (C6), and one month’s list (C3)', () =>
     from: '2026-09-28',
     items: [item('2026-10-26', 'workout', 's2'), item('2026-10-12', 'activity', 'a1'), item('2026-09-30', 'workout', 's1')],
     workouts: { s1: { sessionId: 's1' } as RepeatCandidate, s2: { sessionId: 's2' } as RepeatCandidate },
+    thumbnails: {},
     unreadable: 0,
     olderFrom: '2026-09-21',
   };

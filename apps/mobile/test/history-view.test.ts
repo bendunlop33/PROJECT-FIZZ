@@ -21,7 +21,7 @@ const row = (id: string, date: string, over: Partial<RepeatCandidate> = {}): Rep
 
 function feed(over: Partial<HistoryFeed> = {}): HistoryFeed {
   const items = mergeFeed({ workouts: [w('s1', '2026-10-26'), w('s2', '2026-10-14')], activities: [a('a1', '2026-10-25')] });
-  return { today: TODAY, from: '2026-09-21', items, workouts: { s1: row('s1', '2026-10-26'), s2: row('s2', '2026-10-14') }, unreadable: 0, olderFrom: null, ...over };
+  return { today: TODAY, from: '2026-09-21', items, workouts: { s1: row('s1', '2026-10-26'), s2: row('s2', '2026-10-14') }, thumbnails: {}, unreadable: 0, olderFrom: null, ...over };
 }
 
 describe('History view', () => {

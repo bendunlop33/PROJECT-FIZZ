@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ActionSheetIOS, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { FEED_FILTERS, HISTORY_COPY, type FeedFilter, type FeedItem, type FeedWeek } from '@fizz/domain';
+import { FEED_FILTERS, HISTORY_COPY, type FeedFilter, type FeedItem, type FeedWeek, type WorkoutMapView } from '@fizz/domain';
 import type { Activity } from '@fizz/schemas';
 
 import { activitySavedToast, type ActivitySaved } from '../../activity/activity-toast';
@@ -20,6 +20,7 @@ import type { RepeatCandidate } from '../../services/workout-services';
 import { useDataChanged, useScreenData, useServices } from '../../shell/context';
 import { TIMING, useTheme } from '../../theme';
 import { AppText, DangerTextButton, Group, Icon, Row, Screen, SelectionToolbar, SelectRow, StatusLine, TextButton, Toast, ToastHost, toastBottom } from '../../ui';
+import { WorkoutThumbnail } from '../../history/WorkoutThumbnail';
 import { LIBRARY_COPY_UI } from '../../workout/library-view';
 import { useSaveToWorkouts } from '../routines/SaveWorkoutSheet';
 import { ActivitySheet } from '../activity/ActivitySheet';
@@ -150,12 +151,14 @@ export function HistoryScreen() {
       />
     ) : (
       // Design pass 6.7: the `⋯` is the row's trailing control (beside the tap target, no chevron); names on one line.
+      // (progress-visuals-7dec §7) The body-map thumbnail is part of the row's own tap target, decorative to VoiceOver.
       <Row
         key={item.key}
         title={historyRowTitle(item, c, tz)}
         subtitle={c.exerciseNames.join(', ')}
         subtitleLines={1}
         secondLine={historyWorkoutLine(item, c)}
+        {...(feed.thumbnails[item.sessionId] !== undefined ? { leading: <WorkoutThumbnail view={feed.thumbnails[item.sessionId] as WorkoutMapView} gender={feed.gender} /> } : {})}
         // (ADR 0035) A linked watch workout: one row, with a small mark naming its source.
         {...(item.linkedSource !== undefined ? { tag: { icon: 'heart.fill' as const, color: 'text.secondary' as const, text: item.linkedSource, accessibilityLabel: `linked to ${item.linkedSource} activity` } } : {})}
         actions={rowCustomActions('past')}

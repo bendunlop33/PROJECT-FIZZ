@@ -16,13 +16,15 @@ import {
   isRestorable,
   localDateOf,
   toMs,
+  workoutMapMuscles,
   type DeleteConfirmView,
   type DeleteItem,
   type DeletionError,
   type SessionRef,
+  type WorkoutMapView,
 } from '@fizz/domain';
 import type { DeletionOutcome, SqliteRepositories } from '@fizz/persistence';
-import type { SessionAggregate, UserProfile, ZonedTimestamp } from '@fizz/schemas';
+import type { Exercise, SessionAggregate, UserProfile, ZonedTimestamp } from '@fizz/schemas';
 
 import type { RepeatCandidate } from './workout-services';
 
@@ -55,6 +57,10 @@ export interface HistoryFeed {
   from: string;
   items: FeedItem[];
   workouts: Readonly<Record<string, RepeatCandidate>>;
+  /** (progress-visuals-7dec §7) Each listed workout's body-map thumbnail, keyed by session ID. */
+  thumbnails: Readonly<Record<string, WorkoutMapView>>;
+  /** Profile gender for the thumbnail figure (as the review map reads it); absent: male (no prompt). */
+  gender?: 'male' | 'female';
   unreadable: number;
   olderFrom: string | null;
 }
@@ -94,6 +100,8 @@ export interface HistoryServicesContext {
   /** `describe` for a page of workouts in one go (exercises and gyms read once). */
   describeMany: (ws: readonly HistoryWorkout[], gyms: Map<string, string>) => Promise<RepeatCandidate[]>;
   activeWorkout: () => Promise<SessionAggregate | null>;
+  /** The feed's workout thumbnails (progress-visuals-7dec §7): the bundled and custom catalogue, read once per page. */
+  catalogueExercises: () => readonly Exercise[];
 }
 
 export const DELETE_MESSAGES = {
@@ -212,7 +220,7 @@ export function createHistoryServices(ctx: HistoryServicesContext) {
       const tz = p?.timezone ?? now.tz;
       const today = localDateOf(nowMs, tz);
       const from = req.from ?? historyFirstFrom(today);
-      if (!p) return { today, from, items: [], workouts: {}, unreadable: 0, olderFrom: null };
+      if (!p) return { today, from, items: [], workouts: {}, thumbnails: {}, unreadable: 0, olderFrom: null };
       // A day either side of the range: a workout's date is in its own zone. Each is then placed by its own date.
       const fromUtc = toIso(localMidnightUtcMs(from, tz) - DAY_MS);
       const { sessions, unreadable } = await repos().sessions.listFinishedBetweenReadable(p.id, fromUtc, toIso(nowMs + DAY_MS));
@@ -227,6 +235,11 @@ export function createHistoryServices(ctx: HistoryServicesContext) {
       const rows = await ctx.describeMany(listed, new Map());
       const workouts: Record<string, RepeatCandidate> = {};
       for (const r of rows) workouts[r.sessionId] = r;
+      const catalogue = new Map(ctx.catalogueExercises().map((e) => [e.id, e] as const));
+      const infoOf = (exerciseId: string) => catalogue.get(exerciseId) ?? null;
+      const thumbnails: Record<string, WorkoutMapView> = {};
+      for (const w of listed) thumbnails[w.session.id] = workoutMapMuscles(w, infoOf);
+      const training = await repos().trainingProfiles.get(p.id).catch(() => null);
       const activities = await repos().activities.listBetween(p.id, from, addDays(today, 1));
       // (ADR 0035) A workout with a linked Health workout carries its source (the row's ♥ mark).
       const linked = await repos()
@@ -240,7 +253,7 @@ export function createHistoryServices(ctx: HistoryServicesContext) {
       const olderActivity = await repos().activities.latestDateBefore(p.id, from);
       const olderWorkout = olderWorkoutUtc === null ? null : localDateOf(toMs(olderWorkoutUtc), tz);
       const newestOlder = [olderInRange, olderWorkout, olderActivity].filter((d): d is string => d !== null).sort().at(-1) ?? null;
-      return { today, from, items, workouts, unreadable, olderFrom: historyOlderFrom(from, newestOlder === null ? null : newestOlder < from ? newestOlder : addDays(from, -1)) };
+      return { today, from, items, workouts, thumbnails, ...(training?.about.gender === undefined ? {} : { gender: training.about.gender }), unreadable, olderFrom: historyOlderFrom(from, newestOlder === null ? null : newestOlder < from ? newestOlder : addDays(from, -1)) };
     },
 
     /**

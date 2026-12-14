@@ -456,6 +456,7 @@ describe('screen decisions as view helpers (review r3 N3, N5, N6)', () => {
       describe: () => Promise.reject(new Error('unused')),
       describeMany: () => Promise.reject(new Error('unused')),
       activeWorkout: () => Promise.resolve(null),
+      catalogueExercises: () => [],
     });
     expect(await failing.recentlyDeletedCount()).toBeNull();
   });

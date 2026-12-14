@@ -34,13 +34,18 @@ interface Drawn {
   bounds: { x: number; y: number; width: number; height: number };
 }
 
-export function BodyMapCanvas({ muscles, side, gender, onSelect }: { muscles: readonly MapMuscle[]; side: BodyMapSide; gender: 'male' | 'female' | undefined; onSelect: (group: MapMuscle['group']) => void }) {
+/**
+ * `size`: thumbnails (the feed's 40 x 56 pt card icon, progress-visuals-7dec §7) draw the same figure smaller.
+ * `interactive`: false for a thumbnail, which is decorative to VoiceOver and part of its card's own tap target,
+ * not a tappable body map of its own.
+ */
+export function BodyMapCanvas({ muscles, side, gender, onSelect, size = MAP_SIZE, interactive = true }: { muscles: readonly MapMuscle[]; side: BodyMapSide; gender: 'male' | 'female' | undefined; onSelect: (group: MapMuscle['group']) => void; size?: { width: number; height: number }; interactive?: boolean }) {
   const theme = useTheme();
   const fig = bodyMapFigure(gender, side);
   const [minX, minY, maxX, maxY] = fig.bounds;
-  const scale = Math.min(MAP_SIZE.width / (maxX - minX), MAP_SIZE.height / (maxY - minY));
-  const offX = (MAP_SIZE.width - (maxX - minX) * scale) / 2 - minX * scale;
-  const offY = (MAP_SIZE.height - (maxY - minY) * scale) / 2 - minY * scale;
+  const scale = Math.min(size.width / (maxX - minX), size.height / (maxY - minY));
+  const offX = (size.width - (maxX - minX) * scale) / 2 - minX * scale;
+  const offY = (size.height - (maxY - minY) * scale) / 2 - minY * scale;
 
   const drawn = useMemo<Drawn[]>(() => {
     const out: Drawn[] = [];
@@ -72,6 +77,39 @@ export function BodyMapCanvas({ muscles, side, gender, onSelect }: { muscles: re
   };
 
   const ink = theme.colors['text.primary'];
+  const canvas = (
+    <Canvas style={{ width: size.width, height: size.height }} pointerEvents="none">
+      <Group transform={[{ translateX: offX }, { translateY: offY }, { scale }]}>
+        {/* 1. outline, 4 pt (strokes do not scale with the figure) */}
+        {drawn.map((d) => (
+          <Path key={`o:${d.key}`} path={d.path} style="stroke" strokeWidth={4 / scale} strokeJoin="round" color={ink} opacity={0.3} />
+        ))}
+        {/* 2. body: every path in skin grey, 2.5 pt, so the gaps close into one silhouette */}
+        {drawn.map((d) => (
+          <Path key={`b:${d.key}`} path={d.path} color={d.role === 'hair' ? HAIR : SKIN} />
+        ))}
+        {drawn.map((d) => (
+          <Path key={`bs:${d.key}`} path={d.path} style="stroke" strokeWidth={2.5 / scale} strokeJoin="round" color={d.role === 'hair' ? HAIR : SKIN} />
+        ))}
+        {/* 3. muscles: the step's radial gradient over the path's bounds, soft separation lines */}
+        {drawn
+          .filter((d) => d.role === 'muscle')
+          .map((d) => {
+            const c = FILL_COLOURS[stepOf(d.group)];
+            const b = d.bounds;
+            return (
+              <Group key={`m:${d.key}`}>
+                <Path path={d.path}>
+                  <RadialGradient c={vec(b.x + b.width * 0.45, b.y + b.height * 0.4)} r={Math.max(b.width, b.height) * 0.75} colors={[c.centre, c.base, c.edge]} positions={[0, 0.55, 1]} />
+                </Path>
+                <Path path={d.path} style="stroke" strokeWidth={0.6 / scale} strokeJoin="round" color={SEPARATION} />
+              </Group>
+            );
+          })}
+      </Group>
+    </Canvas>
+  );
+  if (!interactive) return canvas;
   return (
     <Pressable
       accessible
@@ -83,38 +121,9 @@ export function BodyMapCanvas({ muscles, side, gender, onSelect }: { muscles: re
         if (m !== undefined) onSelect(m.group);
       }}
       onPress={hit}
-      style={{ width: MAP_SIZE.width, height: MAP_SIZE.height, alignSelf: 'center' }}
+      style={{ width: size.width, height: size.height, alignSelf: 'center' }}
     >
-      <Canvas style={{ width: MAP_SIZE.width, height: MAP_SIZE.height }} pointerEvents="none">
-        <Group transform={[{ translateX: offX }, { translateY: offY }, { scale }]}>
-          {/* 1. outline, 4 pt (strokes do not scale with the figure) */}
-          {drawn.map((d) => (
-            <Path key={`o:${d.key}`} path={d.path} style="stroke" strokeWidth={4 / scale} strokeJoin="round" color={ink} opacity={0.3} />
-          ))}
-          {/* 2. body: every path in skin grey, 2.5 pt, so the gaps close into one silhouette */}
-          {drawn.map((d) => (
-            <Path key={`b:${d.key}`} path={d.path} color={d.role === 'hair' ? HAIR : SKIN} />
-          ))}
-          {drawn.map((d) => (
-            <Path key={`bs:${d.key}`} path={d.path} style="stroke" strokeWidth={2.5 / scale} strokeJoin="round" color={d.role === 'hair' ? HAIR : SKIN} />
-          ))}
-          {/* 3. muscles: the step's radial gradient over the path's bounds, soft separation lines */}
-          {drawn
-            .filter((d) => d.role === 'muscle')
-            .map((d) => {
-              const c = FILL_COLOURS[stepOf(d.group)];
-              const b = d.bounds;
-              return (
-                <Group key={`m:${d.key}`}>
-                  <Path path={d.path}>
-                    <RadialGradient c={vec(b.x + b.width * 0.45, b.y + b.height * 0.4)} r={Math.max(b.width, b.height) * 0.75} colors={[c.centre, c.base, c.edge]} positions={[0, 0.55, 1]} />
-                  </Path>
-                  <Path path={d.path} style="stroke" strokeWidth={0.6 / scale} strokeJoin="round" color={SEPARATION} />
-                </Group>
-              );
-            })}
-        </Group>
-      </Canvas>
+      {canvas}
     </Pressable>
   );
 }

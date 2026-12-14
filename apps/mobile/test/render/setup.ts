@@ -53,3 +53,8 @@ vi.mock('../../src/progress/load-charts', async () => {
   const { TrendCanvas } = await import('../../src/progress/TrendCanvas');
   return { loadTrendCanvas: () => ({ ok: true, value: TrendCanvas }) };
 });
+// The body map's canvas (reviews, block/weekly review, feed thumbnails) is required the same lazy, guarded way.
+vi.mock('../../src/reviews/insight/load-body-map', async () => {
+  const { BodyMapCanvas } = await import('../../src/reviews/insight/BodyMapCanvas');
+  return { loadBodyMapCanvas: () => ({ ok: true, value: BodyMapCanvas }) };
+});

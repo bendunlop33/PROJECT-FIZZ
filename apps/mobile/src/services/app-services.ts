@@ -1312,6 +1312,7 @@ export function createAppServices(deps: AppServicesDeps) {
     describe: (a, gyms) => loop.repeat.describe(a, gyms),
     describeMany: (ws, gyms) => loop.repeat.describeMany(ws, gyms),
     activeWorkout: () => sessions.active(),
+    catalogueExercises,
   });
 
   /** Export, Delete my data and Reset coaching knowledge, by data domain (rule 10). */
