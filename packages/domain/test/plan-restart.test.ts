@@ -44,7 +44,8 @@ describe('previousPlans', () => {
     const { plan: edited, superseded } = apply(draft(3, '2026-10-24T07:00:00.000Z'), 4, '2026-10-24T07:00:00.000Z', [first]);
     expect(edited.applied?.block).toBeDefined(); // sanity: this really is a block-continuing re-apply
     expect(superseded.map((x) => x.status)).toEqual(['superseded']);
-    const firstSuperseded = superseded[0]!;
+    const firstSuperseded = superseded[0];
+    if (firstSuperseded === undefined) throw new Error('no superseded plan');
 
     // The whole thing (now `edited`) finally ends 6 Dec.
     const finallyEnded = endPlan(edited, { expectedVersion: edited.version, opId: op(5), at: at('2026-12-06T07:00:00.000Z'), routines: new Map() });
@@ -57,8 +58,10 @@ describe('previousPlans', () => {
     // `restartedFrom` named it — only `endedWithBlock`'s dedup (added by the fix) hides it.
     expect(prev.map((p) => p.planId)).toEqual([finallyEnded.next.id]);
     expect(prev.map((p) => p.endedAtUtc)).toEqual(['2026-12-06T07:00:00.000Z']);
-    const line = previousPlanLine(prev[0]!, TZ);
-    expect(line.endsWith(`ended 6${' '}Dec`)).toBe(true);
+    const first0 = prev[0];
+    if (first0 === undefined) throw new Error('no previous plan');
+    const line = previousPlanLine(first0, TZ);
+    expect(line.endsWith('ended 6 Dec')).toBe(true);
   });
 
   it('a plan started again (`Start again`) still shows once, as its newest copy', () => {
