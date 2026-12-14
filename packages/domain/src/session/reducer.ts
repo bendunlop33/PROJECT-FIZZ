@@ -1347,6 +1347,52 @@ function handleAddSet(state: SessionAggregate, cmd: CommandOf<'add_set'>): Handl
   return { ok: true, state: bumpVersion({ ...state, exercises, sets: [...sets, added] }, activeSetId), events };
 }
 
+/**
+ * A set done but never logged ("forgotten set"), added straight to
+ * `completed` with the values Ben gives (rule 4: kept as typed, never
+ * invented). Only ever reaches a finished session (the live "+ Set" flow
+ * logs a pending set, then `log_set` completes it); never touches the rest
+ * timer, the active set, or any other set's values (rule 2).
+ */
+function handleAddLoggedSet(state: SessionAggregate, cmd: CommandOf<'add_logged_set'>): Handled {
+  // The live workout logs a forgotten set through "+ Set" then Log, like any other; this is for a finished one only.
+  if (state.session.status === 'active') return fail('session_finished', 'Use “+ Set” in the workout instead.');
+  const ex = state.exercises.find((e) => e.id === cmd.sessionExerciseId);
+  if (!ex) return fail('exercise_not_found', 'Exercise not found in this workout.');
+  if (state.sets.some((s) => s.id === cmd.newSetId)) return fail('invalid_values', 'That set ID is already used.');
+  const values = withoutEmptyDistance(cmd.values);
+  const invalid = validateValues(values, ex, state) ?? checkSide(null, ex);
+  if (invalid) return { ok: false, error: invalid };
+  const own = state.sets.filter((s) => s.sessionExerciseId === ex.id);
+  const index = own.length === 0 ? 0 : Math.max(...own.map((s) => s.index)) + 1;
+  const added: WorkoutSet = {
+    id: cmd.newSetId,
+    sessionId: state.session.id,
+    sessionExerciseId: ex.id,
+    index,
+    setType: cmd.setType ?? 'working',
+    status: 'completed',
+    side: ex.laterality === 'unilateral' ? 'both' : null,
+    pairedWithSetId: null,
+    planned: { load: values.load, reps: values.reps === null ? null : { min: values.reps, max: values.reps }, durationS: values.durationS, ...(values.distanceM === undefined ? {} : { distanceM: values.distanceM }), rpe: values.rpe, rir: values.rir, addedInWorkout: true },
+    rest: { seconds: 0, source: 'not_recorded', sourceLabel: 'Not recorded' },
+    actual: values,
+    draft: null,
+    completedAt: cmd.at,
+    completedByOpId: cmd.opId,
+    undoCount: 0,
+    flags: flagsFor(values, state, ex),
+    edited: false,
+    version: 1,
+  };
+  const audit = [
+    ...state.audit,
+    { id: `${cmd.opId}:logged`, sessionId: state.session.id, setId: added.id, opId: cmd.opId, kind: 'logged' as const, atUtc: cmd.at.utc, before: null, after: snapshot(added) },
+  ];
+  const events: SessionEvent[] = [{ type: 'SetAdded', setId: added.id, sessionExerciseId: ex.id }, { type: 'SetCommitted', setId: added.id, opId: cmd.opId }];
+  return { ok: true, state: bumpVersion({ ...state, sets: [...state.sets, added], audit }), events };
+}
+
 /** A target copied to a new set: without another set's coach or edit Undo record. */
 function withoutEditRecords(planned: WorkoutSet['planned']): WorkoutSet['planned'] {
   if (planned.edit === undefined && planned.coach === undefined) return planned;
@@ -2446,6 +2492,16 @@ function handleUndoOp(state: SessionAggregate, cmd: CommandOf<'undo_op'>, nowMs:
       const audit = [...state.audit, auditEntry(state, cmd, 'corrected', set, back, 'corrected')];
       return { ok: true, state: bumpVersion({ ...state, sets: replaceSet(state.sets, back), audit }), events: [{ type: 'SetCorrected', setId: set.id, setVersion: back.version }] };
     }
+    case 'add_logged_set': {
+      // `Set added` [Undo] on a forgotten set: the set it created, deleted as a tombstone (rule 5: refused once it changed since, a correction included).
+      const entry = state.audit.find((e) => e.opId === cmd.targetOpId && e.kind === 'logged');
+      const set = state.sets.find((s) => s.id === prior.createdIds?.[0]);
+      if (!set || set.status !== 'completed' || set.completedByOpId !== cmd.targetOpId || !entry || set.version !== entry.after?.version) return fail('stale_version', STALE_UNDO);
+      const deleted: WorkoutSet = { ...set, status: 'deleted', version: set.version + 1 };
+      const audit = [...state.audit, auditEntry(state, cmd, 'deleted', set, deleted, 'deleted')];
+      events.push({ type: 'SetDeleted', setId: set.id });
+      return { ok: true, state: bumpVersion({ ...state, sets: replaceSet(state.sets, deleted), audit }), events };
+    }
     case 'remove_exercise': {
       const ex = state.exercises.find((e) => e.removed?.opId === cmd.targetOpId);
       if (!ex) {
@@ -3003,7 +3059,7 @@ function splitRows(before: SessionAggregate, after: SessionAggregate): string[] 
 /** The processed-operation record of a command applied from `before` to `after`. */
 function processedRecord(command: SessionCommand & { opId: string }, before: SessionAggregate, after: SessionAggregate): ProcessedOperation {
   const createdIds =
-    command.type === 'add_set'
+    command.type === 'add_set' || command.type === 'add_logged_set'
       ? [command.newSetId]
       : command.type === 'add_exercise'
         ? [command.newSessionExerciseId]
@@ -3254,6 +3310,8 @@ function dispatch(state: SessionAggregate, command: SessionCommand, nowMs: numbe
       return handleUpdateTiming(state, command, nowMs);
     case 'add_set':
       return handleAddSet(state, command);
+    case 'add_logged_set':
+      return handleAddLoggedSet(state, command);
     case 'add_exercise':
       return handleAddExercise(state, command);
     case 'delete_set':
@@ -3359,7 +3417,8 @@ function isSuperseded(state: SessionAggregate, command: SessionCommand): boolean
       return state.audit
         .filter((e) => e.opId === command.opId && e.kind === 'skipped')
         .some((e) => state.sets.find((s) => s.id === e.setId)?.status !== 'skipped');
-    case 'add_set': {
+    case 'add_set':
+    case 'add_logged_set': {
       const created = state.processedOps[command.opId]?.createdIds ?? [];
       return created.some((id) => state.sets.find((s) => s.id === id)?.status === 'deleted');
     }
@@ -3513,10 +3572,18 @@ export function reduceSession(state: SessionAggregate, command: SessionCommand):
     if (command.type === 'tick') return { ok: true, state, events: [], duplicate: false, superseded: false };
     // A finished workout accepts only corrections and timing edits; a discarded one accepts nothing.
     // Notes, and Undo of a correction, are allowed after Finish too.
-    const undoesCorrection = command.type === 'undo_op' && state.processedOps[command.targetOpId]?.commandType === 'correct_set';
+    const undoneType = command.type === 'undo_op' ? state.processedOps[command.targetOpId]?.commandType : undefined;
+    const undoesCorrection = undoneType === 'correct_set' || undoneType === 'add_logged_set';
     const allowed =
       state.session.status === 'finished' &&
-      (command.type === 'correct_set' || command.type === 'update_session_timing' || command.type === 'rename_session' || command.type === 'confirm_session_duration' || command.type === 'set_feel' || command.type === 'set_note' || undoesCorrection);
+      (command.type === 'correct_set' ||
+        command.type === 'add_logged_set' ||
+        command.type === 'update_session_timing' ||
+        command.type === 'rename_session' ||
+        command.type === 'confirm_session_duration' ||
+        command.type === 'set_feel' ||
+        command.type === 'set_note' ||
+        undoesCorrection);
     if (!allowed) {
       const message =
         state.session.status === 'finished'

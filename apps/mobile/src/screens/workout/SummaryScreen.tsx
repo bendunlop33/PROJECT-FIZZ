@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ActionSheetIOS, Alert, Modal, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { checkRoutineName, startMoveWrite, SUMMARY_VS_LAST_SHOWN, summaryHighlights, summaryPlanLine, summaryStats, summaryTimeBounds, summaryTimeline, timingUndoCommand, toIso, toMs, type StartMove, type SummaryHighlight, type WorkoutSummary } from '@fizz/domain';
+import { checkRoutineName, startMoveWrite, summaryEditableSets, SUMMARY_VS_LAST_SHOWN, summaryHighlights, summaryPlanLine, summaryStats, summaryTimeBounds, summaryTimeline, timingUndoCommand, toIso, toMs, type StartMove, type SummaryHighlight, type WorkoutSummary } from '@fizz/domain';
 import type { SessionAggregate } from '@fizz/schemas';
 import { nextTargetTapOpId } from '@fizz/coach';
 import { readTextCoachState } from '@fizz/providers';
@@ -100,7 +100,9 @@ export function SummaryScreen() {
     const newBests = await s.reviews.sessionBests(sessionId).catch(() => []);
     // (Ben, 22 Nov; Summary v2) The plan line and the volume arrow's comparable workout. Local only.
     const extras = await s.workout.summaryExtras(sessionId).catch(() => ({ plan: null, previousVolumeKg: null }));
-    return { summary, backup, painFlags, savedAs, coachNote: turnNote ?? coach.note, nextTime, presence, planVsDone, planChange, keep, mainLift, newBests, extras };
+    // (Ben, 10 Dec; backlog #154) The full aggregate, only for "Edit sets": which sets a done exercise has to correct.
+    const aggregate = (await s.workout.load(sessionId).catch(() => null))?.aggregate ?? null;
+    return { summary, backup, painFlags, savedAs, coachNote: turnNote ?? coach.note, nextTime, presence, planVsDone, planChange, keep, mainLift, newBests, extras, aggregate };
   });
   // The one coach review after Finish (D21). It runs in the service, so leaving the Summary doesn't stop it;
   // its small changes are saved when it answers, until a workout starts from this one (CA10).
@@ -199,10 +201,40 @@ export function SummaryScreen() {
       </View>
     );
   }
-  const { summary: sum, backup, painFlags, savedAs, coachNote, nextTime, presence } = data.value;
+  const { summary: sum, backup, painFlags, savedAs, coachNote, nextTime, presence, aggregate } = data.value;
   const canDelete = summaryCanDelete(presence);
 
   const openSave = () => void saveSheet.open({ kind: 'session', sessionId }, sum.storedName ?? null);
+
+  /**
+   * (Ben, 10 Dec; backlog #154) `Edit` on a done exercise: its logged sets, each opening `EditSet` (the live
+   * workout's own correction sheet, rule 2); `Add a set` for one done but never logged, straight to `completed`
+   * with the last set's values, then straight into `EditSet` to put them right.
+   */
+  function openEditSets(e: { sessionExerciseId: string; name: string }) {
+    if (!aggregate) return;
+    const sets = summaryEditableSets(aggregate, e.sessionExerciseId);
+    const options = [...sets.map((x) => `${x.stepName} · ${x.text}`), 'Add a set', 'Cancel'];
+    ActionSheetIOS.showActionSheetWithOptions({ title: e.name, options, cancelButtonIndex: options.length - 1 }, (i) => {
+      const picked = sets[i];
+      if (picked) {
+        navigation.navigate('EditSet', { sessionId, setId: picked.setId });
+        return;
+      }
+      if (i !== options.length - 2) return;
+      const opId = newUuid();
+      const newSetId = newUuid();
+      void services.workout.addForgottenSet({ sessionId, sessionExerciseId: e.sessionExerciseId, opId, newSetId }).then((r) => {
+        changed();
+        if (!r.ok) {
+          setToast({ text: r.error.message });
+          reload();
+          return;
+        }
+        navigation.navigate('EditSet', { sessionId, setId: newSetId });
+      });
+    });
+  }
   /**
    * (Ben, 27 Oct; redesign §E2) `⋯`: Edit times, Save as workout (until saved), Rename, Link activity from Health,
    * Delete workout (delete-workouts §2.2; the tap is the confirmation, Undo comes as a toast where Ben lands).
@@ -474,7 +506,7 @@ export function SummaryScreen() {
           <View>
             <SectionHeader title="Exercises · done" />
             {doneRows.shown.map((e, i) => (
-              <View key={e.key} style={{ borderTopWidth: i === 0 ? 0 : theme.dividerWidth, borderColor: theme.colors['border.divider'], marginTop: i === 0 ? theme.space['1'] : 0 }}>
+              <View key={e.key} style={{ flexDirection: 'row', alignItems: 'center', borderTopWidth: i === 0 ? 0 : theme.dividerWidth, borderColor: theme.colors['border.divider'], marginTop: i === 0 ? theme.space['1'] : 0 }}>
                 {/* The exercise's history (progress.md §2.7, slice B): its series, with this workout's point selected. */}
                 <Pressable
                   accessibilityRole="button"
@@ -483,7 +515,7 @@ export function SummaryScreen() {
                   onPress={() => {
                     navigation.navigate('ExerciseProgress', { exerciseId: e.exerciseId, sessionId, sessionExerciseId: e.sessionExerciseId, name: e.name });
                   }}
-                  style={({ pressed }) => ({ minHeight: theme.target.min.height, flexDirection: 'row', alignItems: 'center', gap: theme.space['2'], opacity: pressed ? 0.6 : 1 })}
+                  style={({ pressed }) => ({ flex: 1, minHeight: theme.target.min.height, flexDirection: 'row', alignItems: 'center', gap: theme.space['2'], opacity: pressed ? 0.6 : 1 })}
                 >
                   {/* The name gives way first; the numbers keep their width (up to most of the row). */}
                   <AppText variant="body" numberOfLines={1} ellipsizeMode="tail" style={{ flex: 1, flexShrink: 1 }}>
@@ -500,6 +532,9 @@ export function SummaryScreen() {
                     </AppText>
                   ) : null}
                 </Pressable>
+                {aggregate ? (
+                  <CompactAction a={{ label: 'Edit', accessibilityLabel: `Edit ${e.name}’s sets`, tone: 'secondary', onPress: () => { openEditSets(e); } }} />
+                ) : null}
               </View>
             ))}
             {doneRows.more !== null ? (

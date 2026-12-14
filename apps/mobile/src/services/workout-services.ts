@@ -3844,6 +3844,32 @@ export function createWorkoutServices(ctx: WorkoutServicesContext) {
     },
 
     /**
+     * A set done but never logged, added to a finished workout from the
+     * Summary (backlog #154): copies the last completed set's values (any
+     * type, or a plain zero when the exercise has none yet), straight to
+     * `completed` via `add_logged_set` (rule 2: an explicit, versioned,
+     * audited write, never a silent one). The caller opens `EditSet` on the
+     * new set straight after, so Ben corrects the values at once, the same
+     * way as any other correction.
+     */
+    async addForgottenSet(req: { sessionId: string; sessionExerciseId: string; opId: string; newSetId: string }): Promise<CommandOutcome> {
+      const aggregate = await repos().sessions.get(req.sessionId);
+      if (!aggregate) return { ok: false, error: { code: 'not_found', message: 'Workout not found.' } };
+      const row = aggregate.exercises.find((e) => e.id === req.sessionExerciseId);
+      if (!row) return { ok: false, error: { code: 'exercise_not_found', message: 'Exercise not found in this workout.' } };
+      const last = aggregate.sets.filter((s) => s.sessionExerciseId === row.id && s.status === 'completed' && s.actual !== null).sort((a, b) => a.index - b.index).at(-1);
+      const values: SetValues = last?.actual ?? {
+        load: row.loadConvention === 'bodyweight' ? null : { value: 0, unit: row.unit, convention: row.loadConvention },
+        reps: 0,
+        durationS: null,
+        rpe: null,
+        rir: null,
+      };
+      const cmd: SessionCommand = { type: 'add_logged_set', at: ctx.now(), opId: req.opId, sessionExerciseId: req.sessionExerciseId, newSetId: req.newSetId, setType: last?.setType ?? 'working', values };
+      return ctx.afterCommand(await domain().dispatch(req.sessionId, cmd));
+    },
+
+    /**
      * Exercise picker: the exercise list with compatible equipment at this
      * workout's gym. `withCatalogue` adds the bundled catalogue's exercises
      * not saved yet (audit F4); the first read of the catalogue is slower, so

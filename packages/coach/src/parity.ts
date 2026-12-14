@@ -44,6 +44,7 @@ export const LIVE_MANUAL_ACTIONS: Readonly<Record<SessionCommandType, ParityEntr
   set_session_check_in: no('his own report; pain words go to set_pain_flag'),
   tick_all_planned: no('past logs only, never a live workout'),
   add_set: today('set_count', 'sets', 'set_details'),
+  add_logged_set: no('a Summary-only correction: a set Ben forgot to log, added to a finished workout, never a live one'),
   add_exercise: today('add'),
   delete_set: today('set_details'),
   skip_exercise: today('remove'),

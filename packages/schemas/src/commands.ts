@@ -264,6 +264,23 @@ export const AddSetCommandSchema = z.object({
     .optional(),
 });
 
+/**
+ * Add a set that was done but never logged ("forgotten set"), straight to
+ * `completed` with the values given (Ben's own, as typed — rule 4). Only
+ * ever reaches the reducer on a finished session (the live "+ Set" path logs
+ * a pending set instead); never touches the rest timer or the active set.
+ * `newSetId` is excluded from the fingerprint, like `add_set`.
+ */
+export const AddLoggedSetCommandSchema = z.object({
+  type: z.literal('add_logged_set'),
+  ...base,
+  opId: OperationIdSchema,
+  sessionExerciseId: IdSchema,
+  newSetId: IdSchema,
+  setType: SetTypeSchema.nullable(),
+  values: SetValuesSchema,
+});
+
 /** Catalogue values snapshotted into the session when an exercise is added mid-workout. */
 export const ExerciseSnapshotSchema = z.object({
   exerciseId: IdSchema,
@@ -961,6 +978,7 @@ export const SessionCommandSchema = z.discriminatedUnion('type', [
   SaveDraftCommandSchema,
   SetActiveSetCommandSchema,
   CorrectSetCommandSchema,
+  AddLoggedSetCommandSchema,
   UndoLogCommandSchema,
   AdjustRestCommandSchema,
   SkipRestCommandSchema,

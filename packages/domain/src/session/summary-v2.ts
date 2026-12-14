@@ -2,7 +2,7 @@ import type { HistorySession } from '../progression';
 import type { Load, LoadConvention, SessionAggregate, SessionExercise, WorkoutSet } from '@fizz/schemas';
 
 import { localDateOf } from '../calendar';
-import { formatNumber, NBSP } from '../display';
+import { formatNumber, NBSP, valuesText } from '../display';
 import { loadDirection } from '../equipment';
 import { isSetCountable } from '../exclusions';
 import { healthSourceText } from '../health';
@@ -10,7 +10,7 @@ import { isPlatesAddedKind } from '../plates-added';
 import { weekdayDayMonth } from '../progress/text';
 import { toMs } from '../time';
 import { convertMass } from '../units';
-import { lastComparableSession } from './active-view';
+import { lastComparableSession, setStepName } from './active-view';
 import { equipmentOfRow } from './equipment-snapshot';
 import type { SessionRecordItem } from './records';
 
@@ -410,4 +410,35 @@ export function vsLastTime(input: { aggregate: SessionAggregate; history: Readon
     });
   }
   return out;
+}
+
+// ---------------------------------------------------------------------------
+// Edit a finished workout's sets (backlog #154)
+
+export interface SummaryEditableSet {
+  setId: string;
+  /** `Set 1`, `Warm-up`. */
+  stepName: string;
+  /** `100 kg × 8`, as the table shows it. */
+  text: string;
+}
+
+/**
+ * One session exercise's completed sets, for Summary's "Edit sets" sheet
+ * (the same `setId` opens `EditSet`, which already does the correction: rule
+ * 2, no new mechanism). Skipped and deleted sets aren't shown — nothing to
+ * correct on either. In workout order, not index order.
+ */
+export function summaryEditableSets(aggregate: Pick<SessionAggregate, 'session' | 'exercises' | 'sets'>, sessionExerciseId: string): SummaryEditableSet[] {
+  const ex = aggregate.exercises.find((e) => e.id === sessionExerciseId);
+  if (!ex) return [];
+  const eq = equipmentOfRow(aggregate.session.equipmentSnapshot, ex);
+  return aggregate.sets
+    .filter((s) => s.sessionExerciseId === sessionExerciseId && s.status === 'completed' && s.actual !== null)
+    .sort((a, b) => a.index - b.index)
+    .map((s) => ({
+      setId: s.id,
+      stepName: setStepName(aggregate as SessionAggregate, s.id) ?? 'Set',
+      text: valuesText(s.actual ?? { load: null, reps: null, durationS: null, distanceM: null }, { convention: ex.loadConvention, measurement: ex.measurement, equipment: eq, side: s.side }),
+    }));
 }
