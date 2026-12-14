@@ -30,8 +30,8 @@ describe('Today', () => {
     expect(r.text()).toContain(`Start ${day}`);
     // (Ben, 7 Dec) No AI connected in this harness: the header says so in one word, and Start is there regardless.
     expect(r.text()).toContain('AI off');
-    // (Ben, 9 Dec) Side by side with Start <day>, the empty-workout button carries the shorter label so it never
-    // wraps in its narrower column; its accessibility name keeps the fuller "Start Empty Workout".
+    // (Ben, 9 Dec) Side by side with Start <day>, the empty-workout button carries the shorter label; its
+    // accessibility name keeps the fuller "Start Empty Workout".
     expect(r.text()).toContain('Empty workout');
     expect(r.text()).not.toContain('Start Empty Workout');
     const buttons = r.all((n) => n.props.accessibilityRole === 'button' && (n.props.accessibilityLabel === `Start ${day}` || n.props.accessibilityLabel === 'Start Empty Workout'));
@@ -55,9 +55,10 @@ describe('Today', () => {
     if (planButton === undefined || emptyButton === undefined) throw new Error('expected both buttons');
     expect(flexOf(planButton)).toBe(1);
     expect(flexOf(emptyButton)).toBe(1);
-    // The empty-workout label stays on one line at a normal device width (no wrap, no font-shrink workaround).
+    // (Ben, 14 Dec) The label wraps rather than truncates if it doesn't fit (no numberOfLines cap): with the even
+    // split it fits on one line at a normal device width, but a larger Dynamic Type size can still wrap it.
     const emptyLabel = r.all((n) => n.props.children === 'Empty workout')[0];
-    expect(emptyLabel?.props.numberOfLines).toBe(1);
+    expect(emptyLabel?.props.numberOfLines).toBeUndefined();
     expectHealthy(r);
     await r.unmount();
   });

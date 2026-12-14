@@ -110,7 +110,7 @@ export function SecondaryButton({
         })}
       >
         {icon ? <Icon name={icon} color="text.primary" size={16} /> : null}
-        <AppText variant="label" align="center" numberOfLines={1}>
+        <AppText variant="label" align="center">
           {label}
         </AppText>
       </Pressable>
@@ -141,7 +141,7 @@ export function SecondaryButton({
       })}
     >
       {icon ? <Icon name={icon} color={disabled ? 'text.secondary' : 'accent'} size={18} /> : null}
-      <AppText variant="headline" color={disabled ? 'text.secondary' : 'accent'} align="center" numberOfLines={1}>
+      <AppText variant="headline" color={disabled ? 'text.secondary' : 'accent'} align="center">
         {label}
       </AppText>
     </Pressable>
