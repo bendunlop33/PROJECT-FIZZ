@@ -40,7 +40,7 @@ async function seed(s: AppServices): Promise<{ gymId: string; workouts: Record<s
 }
 
 describe('Today › Recent and History (Ben, 26 Oct)', () => {
-  it('Recent: the last 14 days, workouts and done activities merged, newest first, at most 6', async () => {
+  it('Recent: the window’s workouts and done activities merged, newest first, no cap (Today’s Recent redesign)', async () => {
     const { services: s } = await h.launch();
     const { workouts } = await seed(s);
     at('2026-10-27T08:00:00.000Z');
@@ -49,8 +49,9 @@ describe('Today › Recent and History (Ben, 26 Oct)', () => {
     expect(await s.activities.add({ id: h.ids(), fields: { kind: 'ride', status: 'planned', date: '2026-10-22', durationS: 3600, distanceM: null, effort: null }, opId: 'ride-22' })).toMatchObject({ ok: true });
     const data = await s.todaySession.load();
     if (data === null) throw new Error('no data');
-    // 13 Oct to 27 Oct: the 26th, the run on the 25th, the 24th, the 19th; not the 12th (15 days back); no planned ones.
-    expect(data.recent.map((r) => `${r.kind}:${r.localDate}`)).toEqual(['workout:2026-10-26', 'activity:2026-10-25', 'workout:2026-10-24', 'workout:2026-10-19']);
+    // Every workout and done activity in the window (no cap now): the 26th, the run on the 25th, the 24th, the
+    // 19th, the 12th, the 5th; May's workout is well outside the window; no planned ones.
+    expect(data.recent.map((r) => `${r.kind}:${r.localDate}`)).toEqual(['workout:2026-10-26', 'activity:2026-10-25', 'workout:2026-10-24', 'workout:2026-10-19', 'workout:2026-10-12', 'workout:2026-10-05']);
     const first = data.recent[0];
     expect(first?.kind === 'workout' ? first.sessionId : null).toBe(workouts['2026-10-26']);
     expect(first?.value.replaceAll(' ', ' ')).toMatch(/^\d+ min · 2 sets$/);
@@ -72,7 +73,9 @@ describe('Today › Recent and History (Ben, 26 Oct)', () => {
     const { services: again } = await h.launch();
     const after = await again.history.feed();
     expect(after.items.map((i) => i.key)).toEqual(before.items.map((i) => i.key));
-    expect((await again.todaySession.load())?.recent.map((r) => r.key)).toEqual(before.items.filter((i) => i.localDate >= '2026-10-14').map((i) => i.key));
+    // (Today's Recent redesign) The window is now the same 42-day one Today's history pools already read, not the
+    // old separate 14-day one; May's workout is still well outside it.
+    expect((await again.todaySession.load())?.recent.map((r) => r.key)).toEqual(before.items.filter((i) => i.localDate >= '2026-09-16').map((i) => i.key));
   });
 
   it('History: this week and the five before it; each listed workout has its row; Show more skips the gap', async () => {
