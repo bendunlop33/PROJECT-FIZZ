@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { Alert, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { BEHIND_COPY, BEHIND_LONGER_COPY, DEFAULT_TODAY_HEALTH_SHOWS, deriveId, discardCommand, discardConfirmation, formatDuration, HISTORY_COPY, reasonsText, scoreText, sessionCheckInForSkip, TODAY_PICK_COPY, TODAY_V2_COPY, todayDayRows, todayRestDay, weekPickRows, toMs, type ResumeRow, type TodayHealthLine, type TodayControls, type TodayMain, type WeekTile } from '@fizz/domain';
+import { BEHIND_COPY, BEHIND_LONGER_COPY, DEFAULT_TODAY_HEALTH_SHOWS, deriveId, discardCommand, discardConfirmation, formatDuration, HISTORY_COPY, reasonsText, scoreText, sessionCheckInForSkip, TODAY_PICK_COPY, TODAY_V2_COPY, todayDayRows, todayRestDay, weekPickRows, toMs, type ResumeRow, type TodayHealthLine, type TodayControls, type TodayMain, type WeekTile, type WorkoutMapView } from '@fizz/domain';
 import type { Activity, SessionAggregate, SessionCheckIn } from '@fizz/schemas';
 import { activitySavedToast } from '../activity/activity-toast';
 import { ActivitySheet, type ActivitySaved } from './activity/ActivitySheet';
@@ -17,6 +17,7 @@ import { PB_COPY } from '../plan-builder/plan-builder-view';
 import type { TabParams } from '../navigation/types';
 import { DeleteToastView } from '../history/DeleteToastView';
 import { useDeleteToast } from '../history/useDeleteToast';
+import { WorkoutThumbnail } from '../history/WorkoutThumbnail';
 import { TODAY_SESSION_COPY, type TodaySelection, type TodaySessionData } from '../services/today-session';
 import { firstTime, useDataChanged, useDataVersion, useLaunchInfo, useScreenData, useServices } from '../shell/context';
 import { loadBanners } from '../shell/system-banners';
@@ -1409,6 +1410,9 @@ export function TodayScreen() {
                 title: r.title,
                 line: r.line,
                 accessibilityLabel: r.accessibilityLabel,
+                ...(session !== null && r.item.kind === 'workout' && session.recentThumbnails[r.item.sessionId] !== undefined
+                  ? { leading: <WorkoutThumbnail view={session.recentThumbnails[r.item.sessionId] as WorkoutMapView} gender={session.gender} /> }
+                  : {}),
                 onPress: () => {
                   const it = r.item;
                   if (it.kind === 'workout') navigation.navigate('Summary', { sessionId: it.sessionId, back: true });

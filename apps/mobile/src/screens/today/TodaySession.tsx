@@ -650,13 +650,13 @@ function RowMark({ mark }: { mark: WeekTileMark }) {
   return <View accessible={false} style={{ width: 9, height: 9, borderRadius: 4.5, ...markStyle(mark, theme) }} />;
 }
 
-export function RecentList({ rows }: { rows: readonly { key: string; mark: WeekTileMark; title: string; health: boolean; line: string; accessibilityLabel: string; onPress: () => void }[] }) {
+export function RecentList({ rows }: { rows: readonly { key: string; mark: WeekTileMark; title: string; health: boolean; line: string; accessibilityLabel: string; onPress: () => void; /** (progress-visuals-7dec §7) The row's own body-map thumbnail, decorative to VoiceOver; absent: no thumbnail (an activity, or a workout with none read yet). */ leading?: ReactNode }[] }) {
   const theme = useTheme();
   return (
     <Group>
       {rows.map((r) => (
         <Pressable key={r.key} accessibilityRole="button" accessibilityLabel={r.accessibilityLabel} onPress={r.onPress} style={({ pressed }) => ({ minHeight: 56, paddingHorizontal: theme.space['4'], paddingVertical: theme.space['2'], flexDirection: 'row', alignItems: 'center', gap: theme.space['3'], backgroundColor: pressed ? theme.colors['bg.raised'] : 'transparent' })}>
-          <RowMark mark={r.mark} />
+          {r.leading ?? <RowMark mark={r.mark} />}
           <View style={{ flex: 1, minWidth: 0 }}>
             <AppText variant="body" numberOfLines={1}>
               {r.title}

@@ -96,6 +96,8 @@ import {
   planDayBodyParts,
   planWeekFills,
   workoutGroupsOf,
+  workoutMapMuscles,
+  type WorkoutMapView,
   stableStringify,
   storedGroupsOf,
   substituteTargets,
@@ -195,6 +197,7 @@ import {
 
 import type { NudgeSession, PreSessionInput } from '@fizz/coach';
 import type { NudgeResult } from '../coach/builder-coach-service';
+import { TODAY_RECENT_MAX } from '../today/today-view';
 import { todayCoachWhy } from '../coach/builder-coach-view';
 import type { CoachStatus } from '../coach/coach-service';
 import type { WorkoutStartOutcome, WorkoutStartRequest } from './workout-services';
@@ -406,6 +409,10 @@ export interface TodaySessionData {
   behind: TodayBehind | null;
   /** (Ben, 26 Oct) Today's Recent: what Ben did in the last 14 days, workouts and activities, newest first, at most 6. */
   recent: FeedItem[];
+  /** (progress-visuals-7dec §7, threaded onto Recent) Body-map thumbnails for the recent workout items only, by session ID. */
+  recentThumbnails: Readonly<Record<string, WorkoutMapView>>;
+  /** Profile gender for the thumbnail figure (as the review map and History read it); absent: male (no prompt). */
+  gender?: 'male' | 'female';
   /** Done today (a second session can still be picked). */
   doneToday: boolean;
   /** (§6.1) The pre-session nudge's real signals (finished sessions, today's check-in, logged activities). */
@@ -1183,6 +1190,15 @@ export function createTodaySessionService(deps: TodaySessionDeps) {
       }),
       today,
     );
+    // (Recent's body-map thumbnail, threaded from Today's Recent request) Only the rows Recent actually shows (at
+    // most `TODAY_RECENT_MAX`, workouts only): the same per-workout computation History's feed uses (`workoutMapMuscles`),
+    // never the full history.
+    const recentThumbnails: Record<string, WorkoutMapView> = {};
+    for (const it of recent.slice(0, TODAY_RECENT_MAX)) {
+      if (it.kind !== 'workout') continue;
+      const a = newest.find((x) => x.session.id === it.sessionId);
+      if (a !== undefined) recentThumbnails[it.sessionId] = workoutMapMuscles(a, (id) => exercises.get(id) ?? null);
+    }
     const allWorkouts = newest.map((a) => ({ sessionId: a.session.id, localDate: localDateOf(toMs(a.session.startedAt.utc), tz), title: titleOf(a.session.routineName) }));
     const stripWorkouts = allWorkouts.filter((w) => w.localDate >= addDays(today, -3) && w.localDate <= today);
     // (Redesign v3) This calendar week, for the tiles and the day sheet.
@@ -1323,6 +1339,8 @@ export function createTodaySessionService(deps: TodaySessionDeps) {
       week,
       behind,
       recent,
+      recentThumbnails,
+      ...(training?.about.gender === undefined ? {} : { gender: training.about.gender }),
       weekEdits,
       dayRows: Object.fromEntries(
         planDays.flatMap((d) => {
