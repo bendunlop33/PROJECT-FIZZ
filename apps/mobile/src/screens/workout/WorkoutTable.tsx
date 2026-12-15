@@ -119,8 +119,19 @@ export interface RoundPageProps {
   onCopyLast?: (setId: string) => void;
   /** (Ben, 26 Oct) A tap on a row's RIR cell (or its menu / VoiceOver action): enter reps in reserve for that set. */
   onRir?: (setId: string) => void;
-  /** (Ben, 9 Dec) A done set's REPS − / + (no cell editor, no keypad): nudges its logged rep count by one, committed at once like RIR. */
+  /**
+   * (Ben, 9 Dec) The most recently logged set's REPS − / + (no cell editor, no keypad): nudges its
+   * logged rep count by one, committed at once like RIR. (Ben, 15 Dec) Shown only on that one set,
+   * alongside the matching LOAD − / + (`onLoadStep`), not on every done set.
+   */
   onRepsStep?: (setId: string, delta: 1 | -1) => void;
+  /**
+   * (Ben, 15 Dec) The most recently logged set's LOAD − / + alongside `onRepsStep`: the next
+   * equipment-achievable value (rule 4), committed at once, same row as the reps step.
+   */
+  onLoadStep?: (setId: string, delta: 1 | -1) => void;
+  /** Whether `onLoadStep`'s − / + are currently achievable for this set (its equipment's min/max). */
+  loadStepEnabled?: (setId: string) => { down: boolean; up: boolean };
   /** (Ben, 2 Nov) A done set's `Don't count` (its VoiceOver action; the hold menu has it too). */
   onDontCount?: (setId: string) => void;
   /** (Ben, 26 Oct) Done sets that are a new best (Summary's `New best` definition): a small `PB` on the row. */
@@ -137,6 +148,7 @@ interface RowActions {
   copyLast: (setId: string) => void;
   rir: (setId: string) => void;
   repsStep: (setId: string, delta: 1 | -1) => void;
+  loadStep: (setId: string, delta: 1 | -1) => void;
   dontCount: (setId: string) => void;
   move: (setId: string, dir: 'up' | 'down') => void;
   menu: (setId: string) => void;
@@ -284,6 +296,9 @@ export function RoundPage(props: RoundPageProps) {
       },
       repsStep: (setId, delta) => {
         latest.current.onRepsStep?.(setId, delta);
+      },
+      loadStep: (setId, delta) => {
+        latest.current.onLoadStep?.(setId, delta);
       },
       dontCount: (setId) => {
         latest.current.onDontCount?.(setId);
@@ -438,6 +453,9 @@ function ExerciseBlock({
   const onAddWarmup = p.onAddWarmup;
   const warmupRow = onAddWarmup !== undefined && p.canAddWarmup?.(ex.sessionExerciseId) === true ? <AddWarmupRow key="add-warmup" name={ex.name} onPress={() => { onAddWarmup(ex.sessionExerciseId); }} /> : null;
   const warmupAfter = warmupRow === null ? null : warmupAddAfter(ex.rows);
+  // (Ben, 15 Dec) The quick REPS/LOAD − / + sit only on this exercise's own most recently logged set
+  // (done sets keep their logged order, so the last one in the row list is the latest), not every done row.
+  const lastDoneSetId = [...ex.rows].reverse().find((r) => r.done && !r.skipped)?.setId ?? null;
   return (
     <View style={{ opacity: ex.dim ? 0.55 : 1 }}>
       <ExerciseHeader ex={ex} superset={superset} page={p} />
@@ -487,7 +505,8 @@ function ExerciseBlock({
                 pb={p.pbSetIds?.has(r.setId) === true}
                 canCopy={p.onCopyLast !== undefined && !r.done}
                 canRir={p.onRir !== undefined}
-                canRepsStep={p.onRepsStep !== undefined}
+                canRepsStep={p.onRepsStep !== undefined && r.setId === lastDoneSetId}
+                loadStep={p.onLoadStep !== undefined && r.setId === lastDoneSetId ? (p.loadStepEnabled?.(r.setId) ?? { down: true, up: true }) : null}
                 canDontCount={p.onDontCount !== undefined}
                 highlight={p.highlightSetId === r.setId}
                 reduceMotion={p.reduceMotion}
@@ -518,6 +537,8 @@ interface ShellProps {
   canCopy: boolean;
   canRir: boolean;
   canRepsStep: boolean;
+  /** `onLoadStep`'s current achievability for this row; null when this row isn't the latest done set, or there's no `onLoadStep`. */
+  loadStep: { down: boolean; up: boolean } | null;
   canDontCount: boolean;
   highlight: boolean;
   reduceMotion: boolean;
@@ -531,7 +552,7 @@ interface ShellProps {
  * Whether a set row needs drawing again (Ben, 26 Oct: smoother scrolling): only when what it shows changed
  * (its `renderKey`, columns, editor, marks). Callbacks are stable (`RowActions`), so a timer tick redraws none.
  */
-export function sameShell(a: Pick<ShellProps, 'r' | 'cols' | 'hasLoad' | 'blockRows' | 'draggable' | 'editing' | 'rowEditor' | 'pb' | 'canCopy' | 'canRir' | 'canRepsStep' | 'canDontCount' | 'highlight' | 'reduceMotion' | 'moves'>, b: typeof a): boolean {
+export function sameShell(a: Pick<ShellProps, 'r' | 'cols' | 'hasLoad' | 'blockRows' | 'draggable' | 'editing' | 'rowEditor' | 'pb' | 'canCopy' | 'canRir' | 'canRepsStep' | 'loadStep' | 'canDontCount' | 'highlight' | 'reduceMotion' | 'moves'>, b: typeof a): boolean {
   return (
     a.r.renderKey === b.r.renderKey &&
     a.cols === b.cols &&
@@ -545,6 +566,9 @@ export function sameShell(a: Pick<ShellProps, 'r' | 'cols' | 'hasLoad' | 'blockR
     a.canCopy === b.canCopy &&
     a.canRir === b.canRir &&
     a.canRepsStep === b.canRepsStep &&
+    a.loadStep?.down === b.loadStep?.down &&
+    a.loadStep?.up === b.loadStep?.up &&
+    (a.loadStep === null) === (b.loadStep === null) &&
     a.canDontCount === b.canDontCount &&
     a.highlight === b.highlight &&
     a.reduceMotion === b.reduceMotion &&
@@ -583,6 +607,7 @@ const SetRowShell = memo(function SetRowShell(s: ShellProps) {
               {...(s.canCopy ? { onCopyLast: () => { actions.copyLast(r.setId); } } : {})}
               {...(s.canRir && !r.warmup && !r.skipped && r.row.columns.valueLabel === 'REPS' ? { onRir: () => { actions.rir(r.setId); } } : {})}
               {...(s.canRepsStep && r.done && !r.skipped && r.row.columns.valueLabel === 'REPS' ? { onRepsStep: (delta: 1 | -1) => { actions.repsStep(r.setId, delta); } } : {})}
+              {...(s.loadStep !== null && r.done && !r.skipped && r.row.columns.loadLabel !== null ? { onLoadStep: (delta: 1 | -1) => { actions.loadStep(r.setId, delta); }, loadStepEnabled: s.loadStep } : {})}
               {...(s.canDontCount && r.done && !r.skipped ? { onDontCount: () => { actions.dontCount(r.setId); } } : {})}
               cellEditor={inCell ? (s.rowEditor?.node ?? null) : null}
               onDelete={() => {
@@ -886,19 +911,33 @@ function RirCell({ text, target, done, cols, stepName, onPress }: { text: string
  * already commits RIR. Shown under the row so the fixed set-table columns
  * (`setColumns`) stay untouched.
  */
-function RepsStepRow({ text, stepName, cols, onStep }: { text: string; stepName: string; cols: SetColumns; onStep: (delta: 1 | -1) => void }) {
+function RepsStepRow({
+  text,
+  stepName,
+  cols,
+  onStep,
+  load,
+}: {
+  text: string;
+  stepName: string;
+  cols: SetColumns;
+  /** Absent when this row's only quick-adjust is the load step (its value column isn't REPS). */
+  onStep?: (delta: 1 | -1) => void;
+  /** (Ben, 15 Dec) The matching LOAD − / + beside REPS, on the one most-recently-logged set. */
+  load?: { text: string; enabled: { down: boolean; up: boolean }; onStep: (delta: 1 | -1) => void };
+}) {
   const theme = useTheme();
   const n = Number.parseInt(plainSpaces(text), 10);
   const current = Number.isFinite(n) ? n : null;
-  const step = (glyph: '−' | '+', delta: 1 | -1, enabled: boolean) => (
+  const step = (glyph: '−' | '+', delta: 1 | -1, enabled: boolean, label: string, fire: (delta: 1 | -1) => void) => (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={delta === 1 ? `${stepName}, one more rep` : `${stepName}, one fewer rep`}
+      accessibilityLabel={label}
       disabled={!enabled}
       hitSlop={6}
       onPress={() => {
         haptic('step');
-        onStep(delta);
+        fire(delta);
       }}
       style={({ pressed }) => ({
         width: 32,
@@ -916,9 +955,19 @@ function RepsStepRow({ text, stepName, cols, onStep }: { text: string; stepName:
     </Pressable>
   );
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space['2'], paddingLeft: cols.set + cols.gap, paddingBottom: theme.space['1'] }}>
-      {step('−', -1, current !== null && current > 0)}
-      {step('+', 1, true)}
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space['3'], paddingLeft: cols.set + cols.gap, paddingBottom: theme.space['1'] }}>
+      {load !== undefined ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space['2'] }}>
+          {step('−', -1, load.enabled.down, `${stepName}, load down`, load.onStep)}
+          {step('+', 1, load.enabled.up, `${stepName}, load up`, load.onStep)}
+        </View>
+      ) : null}
+      {onStep !== undefined ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space['2'] }}>
+          {step('−', -1, current !== null && current > 0, `${stepName}, one fewer rep`, onStep)}
+          {step('+', 1, true, `${stepName}, one more rep`, onStep)}
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -1059,6 +1108,8 @@ export function TableSetRow({
   onCopyLast,
   onRir,
   onRepsStep,
+  onLoadStep,
+  loadStepEnabled,
   onDontCount,
 }: {
   row: RoundRow;
@@ -1081,6 +1132,10 @@ export function TableSetRow({
   onRir?: () => void;
   /** (Ben, 9 Dec) Nudges this done set's logged reps by one, committed at once (no cell editor, no keypad). */
   onRepsStep?: (delta: 1 | -1) => void;
+  /** (Ben, 15 Dec) Nudges this done set's logged load to the next equipment-achievable value, committed at once. */
+  onLoadStep?: (delta: 1 | -1) => void;
+  /** Whether `onLoadStep`'s − / + are each currently achievable (equipment min/max); both true when absent. */
+  loadStepEnabled?: { down: boolean; up: boolean };
   /** (Ben, 2 Nov) A done set's `Don't count` picker. */
   onDontCount?: () => void;
 }) {
@@ -1103,6 +1158,7 @@ export function TableSetRow({
     { name: 'value', label: `Edit ${valueName} here` },
     ...(onRir !== undefined ? [{ name: 'rir', label: 'Reps in reserve' }] : []),
     ...(onRepsStep !== undefined ? [{ name: 'reps_down', label: 'One fewer rep' }, { name: 'reps_up', label: 'One more rep' }] : []),
+    ...(onLoadStep !== undefined ? [{ name: 'load_down', label: 'Load down one step' }, { name: 'load_up', label: 'Load up one step' }] : []),
     ...(onDontCount !== undefined ? [{ name: 'dont_count', label: DONT_COUNT_LABEL }] : []),
     ...(moves?.up === true ? [{ name: 'move_up', label: 'Move up' }] : []),
     ...(moves?.down === true ? [{ name: 'move_down', label: 'Move down' }] : []),
@@ -1114,6 +1170,8 @@ export function TableSetRow({
     else if (a === 'rir') onRir?.();
     else if (a === 'reps_down') onRepsStep?.(-1);
     else if (a === 'reps_up') onRepsStep?.(1);
+    else if (a === 'load_down') onLoadStep?.(-1);
+    else if (a === 'load_up') onLoadStep?.(1);
     else if (a === 'delete') onDelete();
     else if (a === 'dont_count') onDontCount?.();
     else if (a === 'move_up' || a === 'move_down') onMoveSet?.(a === 'move_up' ? 'up' : 'down');
@@ -1248,8 +1306,14 @@ export function TableSetRow({
         {marker}
       </View>
       {cols.stackPrevious ? <PreviousCell last={row.last} cols={cols} stacked onPress={onCopyLast} /> : null}
-      {onRepsStep !== undefined ? (
-        <RepsStepRow text={row.cells.value} stepName={r.stepName} cols={cols} onStep={onRepsStep} />
+      {onRepsStep !== undefined || onLoadStep !== undefined ? (
+        <RepsStepRow
+          text={row.cells.value}
+          stepName={r.stepName}
+          cols={cols}
+          {...(onRepsStep !== undefined ? { onStep: onRepsStep } : {})}
+          {...(onLoadStep !== undefined ? { load: { text: row.cells.load ?? '—', enabled: loadStepEnabled ?? { down: true, up: true }, onStep: onLoadStep } } : {})}
+        />
       ) : null}
       {second.length > 0 ? (
         <AppText variant="callout" color="text.secondary" style={{ paddingLeft: cols.set + cols.gap, paddingBottom: theme.space['1'], fontSize: 13 }}>

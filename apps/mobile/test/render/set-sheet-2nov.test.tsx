@@ -248,6 +248,73 @@ describe('Quick reps − / + on a done row, live (Ben, 9 Dec: "like the RIR butt
   });
 });
 
+describe('Quick LOAD − / + alongside REPS, only on the exercise’s most recently logged set (Ben, 15 Dec)', () => {
+  it('both quick-adjusts show only on the latest done set; the load step matches the correction editor’s next achievable value, with Undo', async () => {
+    const ben = await benWithHistory(h);
+    const { sessionId, done, pending } = await liveBench(ben.s, ben.gymId);
+    const before1 = (await aggregateOf(ben.s, sessionId)).sets.find((x) => x.id === done);
+    if (!before1) throw new Error('no set');
+    // A second set logged on the same exercise: Set 2 is now the latest, so Set 1 loses its quick-adjust.
+    h.clockMs += 60_000;
+    const logged2 = await ben.s.workout.dispatch(sessionId, {
+      type: 'log_set',
+      at: h.now(),
+      opId: h.ids(),
+      setId: pending,
+      values: { load: before1.actual?.load ?? null, reps: 6, durationS: null, rpe: null, rir: null },
+      restTimerId: h.ids(),
+    });
+    if (!logged2.ok) throw new Error(logged2.error.message);
+
+    const r = await renderScreen(h, ben.launched, WorkoutScreen, { name: 'Workout' }, (t) => t.includes('Bench press') && t.includes('＋ Set'));
+
+    const withAction = (name: string) => r.all((x) => Array.isArray(x.props.accessibilityActions) && (x.props.accessibilityActions as { name: string }[]).some((a) => a.name === name) && typeof x.props.onAccessibilityAction === 'function');
+
+    // Only Set 2 (the latest) offers reps_up/down and load_up/down; Set 1 no longer does.
+    for (const name of ['reps_up', 'reps_down', 'load_up', 'load_down']) {
+      const rows = withAction(name);
+      expect(rows, name).toHaveLength(1);
+      expect(String(rows[0]?.props.accessibilityLabel), name).toContain('Set 2');
+    }
+
+    // The visible − / + buttons mirror the VoiceOver actions: one load pair, labelled for Set 2 only.
+    const loadButtons = r.all((x) => typeof x.props.accessibilityLabel === 'string' && (x.props.accessibilityLabel.endsWith('load up') || x.props.accessibilityLabel.endsWith('load down')) && typeof x.props.onPress === 'function');
+    expect(loadButtons).toHaveLength(2);
+    for (const b of loadButtons) expect(String(b.props.accessibilityLabel)).toContain('Set 2');
+
+    // The load step is the same next-achievable value the correction editor's load field would offer (rule 4).
+    const loaded = await ben.s.workout.load(sessionId);
+    if (loaded === null) throw new Error('no session');
+    const view = ben.s.workout.editView(loaded, pending, null, null, undefined, null);
+    const nextUp = view?.loadField?.up;
+    if (nextUp === undefined || !nextUp.enabled) throw new Error('no achievable load up for this gym’s barbell');
+
+    const loadRow = withAction('load_up')[0];
+    if (loadRow === undefined) throw new Error('no Set 2 row with load_up');
+    const beforeStep = (await aggregateOf(ben.s, sessionId)).sets.find((x) => x.id === pending);
+    await act(async () => {
+      (loadRow.props.onAccessibilityAction as (e: unknown) => void)({ nativeEvent: { actionName: 'load_up' } });
+      await Promise.resolve();
+    });
+    await r.waitFor((t) => t.includes('Set 2 updated') && t.includes('Undo'), 'the load-corrected toast with Undo');
+    const afterStep = (await aggregateOf(ben.s, sessionId)).sets.find((x) => x.id === pending);
+    expect(afterStep?.actual?.load?.value).toBe(nextUp.value);
+    // Reps untouched: it's the same one-field correction as the reps step's.
+    expect(afterStep?.actual?.reps).toEqual(beforeStep?.actual?.reps);
+    expect(afterStep?.version).toBe((beforeStep?.version ?? 0) + 1);
+
+    await r.press('Undo');
+    for (let i = 0; i < 50 && ((await aggregateOf(ben.s, sessionId)).sets.find((x) => x.id === pending)?.actual?.load?.value ?? nextUp.value) !== beforeStep?.actual?.load?.value; i += 1) {
+      await act(async () => {
+        await new Promise((res) => setTimeout(res, 10));
+      });
+    }
+    expect((await aggregateOf(ben.s, sessionId)).sets.find((x) => x.id === pending)?.actual?.load?.value).toBe(beforeStep?.actual?.load?.value);
+    expect(r.errors).toEqual([]);
+    await r.unmount();
+  });
+});
+
 describe('Don’t count on a done set, live (Ben, 2 Nov)', () => {
   it('the picker: the four reasons in order, the set ones ticked; a pick toggles one', () => {
     const m = dontCountMenu(['pain']);

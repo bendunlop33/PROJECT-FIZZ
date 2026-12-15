@@ -1815,6 +1815,42 @@ export function WorkoutScreen() {
   }
 
   /**
+   * (Ben, 15 Dec) The most recently logged set's LOAD − / + (table row, next to REPS): the same
+   * equipment-aware next-achievable value as the correction editor's load field
+   * (`buildSetEditView`'s `loadField.down`/`up`, rule 4 — never a naive ±1 nudge), committed at
+   * once like `quickStepReps`.
+   */
+  function loadStepTargets(setId: string): { down: boolean; up: boolean } {
+    const v = services.workout.editView(loaded, setId, null, null, undefined, null);
+    return { down: v?.loadField?.down.enabled ?? false, up: v?.loadField?.up.enabled ?? false };
+  }
+
+  async function quickStepLoad(setId: string, delta: 1 | -1) {
+    const set = loaded.aggregate.sets.find((x) => x.id === setId);
+    if (set === undefined || set.status !== 'completed' || set.actual === null) return;
+    const v = services.workout.editView(loaded, setId, null, null, undefined, null);
+    const target = delta === 1 ? v?.loadField?.up : v?.loadField?.down;
+    if (v === null || target === undefined || !target.enabled) return;
+    const opId = newUuid();
+    const stepName = setStepName(loaded.aggregate, setId) ?? 'Set';
+    const ex = loaded.aggregate.exercises.find((e) => e.id === set.sessionExerciseId);
+    if (ex === undefined) return;
+    const r = await services.workout.correctSet({ sessionId: session.id, setId, expectedSetVersion: set.version, patch: { load: { value: target.value, unit: ex.unit, convention: v.convention } }, opId });
+    changed();
+    if (!r.ok) {
+      showToast({ icon: 'info.circle', text: r.message });
+      void reload();
+      return;
+    }
+    if (!r.duplicate) toastUndoOp(UNDO_TOAST.correctedNamed(stepName), opId, session.id);
+    // F4: a corrected load runs the same offer check as a log.
+    void reload().then((d) => {
+      const id = correctedSetToCheck({ setId }, d?.aggregate);
+      if (d && id !== null) coach.afterLog(d.aggregate, id);
+    });
+  }
+
+  /**
    * (Ben, 7 Dec) A later row's edit, saved once on close: one versioned `edit_planned_set` with Undo, to that set only.
    * The set Log logs is not touched. A refusal (stale, work timer running) reloads and says so; Ben's typed value is
    * never dropped quietly.
@@ -3525,6 +3561,8 @@ export function WorkoutScreen() {
                 onCopyLast={(setId) => void copyRowLast(setId)}
                 onRir={enterRir}
                 onRepsStep={(setId, delta) => void quickStepReps(setId, delta)}
+                onLoadStep={(setId, delta) => void quickStepLoad(setId, delta)}
+                loadStepEnabled={loadStepTargets}
                 onDontCount={pickDontCount}
                 pbSetIds={pbSetIds}
                 onNote={(sessionExerciseId, exerciseName, note, pinnedOpen) => {
