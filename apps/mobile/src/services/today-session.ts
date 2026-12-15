@@ -7,6 +7,8 @@ import {
   feedReviewOf,
   mergeFeed,
   recentFeedSince,
+  nextRecentThumbnailBatch,
+  RECENT_THUMBNAIL_BATCH,
   type FeedRecordInput,
   type FeedReviewInput,
   type FeedItem,
@@ -709,6 +711,25 @@ export function createTodaySessionService(deps: TodaySessionDeps) {
   type RuleReads = { refs: ReturnType<typeof loadReferences>; sp: ReturnType<typeof substituteTargets>; acc: ReturnType<typeof substituteTargets> | null };
   let ruleCache = new Map<string, RuleReads>();
   let ruleCacheStore: Store | null = null;
+
+  /**
+   * (perf fix, Today's Recent thumbnails) `workoutMapMuscles` for a finished workout never changes (the session is
+   * immutable in history), so once computed for a session ID it's kept here for the life of the service, across
+   * `loadFresh` re-reads and scrolling back up — never recomputed, never invalidated by store changes (unlike
+   * `ruleCache` above, which depends on history that can grow). Bounded defensively; real workout counts are finite.
+   */
+  const thumbnailCache = new Map<string, WorkoutMapView>();
+  /** Each `loadFresh` result's own history read, kept only so `loadMoreRecentThumbnails` can compute later batches without a new backend read. */
+  const thumbnailSources = new WeakMap<TodaySessionData, { newest: HistoryWorkout[]; exercises: ReadonlyMap<string, Exercise> }>();
+  function thumbnailOf(a: HistoryWorkout, exercises: ReadonlyMap<string, Exercise>): WorkoutMapView {
+    let got = thumbnailCache.get(a.session.id);
+    if (got === undefined) {
+      got = workoutMapMuscles(a, (id) => exercises.get(id) ?? null);
+      if (thumbnailCache.size > 5000) thumbnailCache.clear();
+      thumbnailCache.set(a.session.id, got);
+    }
+    return got;
+  }
   function ruleReads(key: string, compute: () => RuleReads): RuleReads {
     const store = deps.store();
     if (ruleCacheStore !== store || ruleCache.size > 2000) {
@@ -1204,13 +1225,13 @@ export function createTodaySessionService(deps: TodaySessionDeps) {
       today,
       recentWindowDays,
     );
-    // (Recent's body-map thumbnail, threaded from Today's Recent request) Every workout row Recent can show (no cap
-    // now): the same per-workout computation History's feed uses (`workoutMapMuscles`), never the full history.
+    // (Recent's body-map thumbnail, threaded from Today's Recent request) Only the first page is computed eagerly
+    // here (Ben: show the last 5 with their thumbnails, load the rest as he scrolls) — the rest load on demand via
+    // `loadMoreRecentThumbnails`, off this same already-read history, never a fresh backend read.
     const recentThumbnails: Record<string, WorkoutMapView> = {};
-    for (const it of recent) {
-      if (it.kind !== 'workout') continue;
-      const a = newest.find((x) => x.session.id === it.sessionId);
-      if (a !== undefined) recentThumbnails[it.sessionId] = workoutMapMuscles(a, (id) => exercises.get(id) ?? null);
+    for (const sessionId of nextRecentThumbnailBatch(recent, new Set(), RECENT_THUMBNAIL_BATCH)) {
+      const a = newest.find((x) => x.session.id === sessionId);
+      if (a !== undefined) recentThumbnails[sessionId] = thumbnailOf(a, exercises);
     }
     const allWorkouts = newest.map((a) => ({ sessionId: a.session.id, localDate: localDateOf(toMs(a.session.startedAt.utc), tz), title: titleOf(a.session.routineName) }));
     const stripWorkouts = allWorkouts.filter((w) => w.localDate >= addDays(today, -3) && w.localDate <= today);
@@ -1326,7 +1347,7 @@ export function createTodaySessionService(deps: TodaySessionDeps) {
       const at = `${nextDay.key}|${nextMain ?? '-'}`;
       edited[at] ??= editedOf(upNextDraft);
     }
-    return {
+    const result: TodaySessionData = {
       status,
       ownerId: p.id,
       localDate: today,
@@ -1390,6 +1411,8 @@ export function createTodaySessionService(deps: TodaySessionDeps) {
         },
       },
     };
+    thumbnailSources.set(result, { newest, exercises });
+    return result;
   }
 
   function dayOf(data: TodaySessionData, key: string): TodayDay | null {
@@ -2118,6 +2141,23 @@ export function createTodaySessionService(deps: TodaySessionDeps) {
       const pd = active.planDay;
       const day = pd === null ? undefined : data.days.find((d) => d.planId === pd.planId && d.dayIndex === pd.dayIndex);
       return { tiles: weekTiles(data, day?.name ?? active.title), block: data.block };
+    },
+    /**
+     * (perf fix, Today's Recent "load more") The next batch of workout thumbnails past what `load()` already
+     * computed, off the same history `load()` already read — no backend read. Returns only the newly computed
+     * entries (merge them into `data.recentThumbnails`); an empty result means nothing left to load. Each session's
+     * thumbnail is computed at most once for the life of the service (`thumbnailCache`), so calling this again with
+     * an unchanged `computed` set, or scrolling back up, never recomputes.
+     */
+    loadMoreRecentThumbnails(data: TodaySessionData, computed: ReadonlySet<string>, batchSize: number = RECENT_THUMBNAIL_BATCH): Readonly<Record<string, WorkoutMapView>> {
+      const src = thumbnailSources.get(data);
+      if (src === undefined) return {};
+      const more: Record<string, WorkoutMapView> = {};
+      for (const sessionId of nextRecentThumbnailBatch(data.recent, computed, batchSize)) {
+        const a = src.newest.find((x) => x.session.id === sessionId);
+        if (a !== undefined) more[sessionId] = thumbnailOf(a, src.exercises);
+      }
+      return more;
     },
     /** The 7-day strip for the card's day (`chosen`). */
     strip(data: TodaySessionData, chosen: string | null): StripCell[] {

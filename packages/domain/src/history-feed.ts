@@ -391,6 +391,25 @@ export function recentFeedSince(items: readonly FeedItem[], today: string, days:
   return items.filter((i) => i.localDate >= from && i.localDate <= today);
 }
 
+/** Today's Recent default batch: thumbnails for the first page, and each `Load more`. */
+export const RECENT_THUMBNAIL_BATCH = 5;
+
+/**
+ * (perf fix, Today's Recent thumbnails) The next workout session IDs (newest-first order, as `recent` already is)
+ * that still need a thumbnail computed, up to `batchSize`: `recent`'s workout rows skipping any session ID already
+ * in `computed`. Pure, so the caller (today-session's cache) decides when to actually compute and cache each one;
+ * this only picks which ones are next, so eager, full-window thumbnail work never resumes on its own.
+ */
+export function nextRecentThumbnailBatch(recent: readonly FeedItem[], computed: ReadonlySet<string>, batchSize: number = RECENT_THUMBNAIL_BATCH): string[] {
+  const out: string[] = [];
+  for (const it of recent) {
+    if (it.kind !== 'workout' || computed.has(it.sessionId)) continue;
+    out.push(it.sessionId);
+    if (out.length >= batchSize) break;
+  }
+  return out;
+}
+
 const FILTER_KIND: Readonly<Record<Exclude<FeedFilter, 'all'>, FeedItem['kind']>> = { workouts: 'workout', activities: 'activity', records: 'record', reviews: 'review' };
 
 export function filterFeed(items: readonly FeedItem[], filter: FeedFilter): FeedItem[] {

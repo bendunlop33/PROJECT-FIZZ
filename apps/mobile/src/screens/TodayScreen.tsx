@@ -99,6 +99,20 @@ export function TodayScreen() {
   // at all while a workout is open (the card is hidden then).
   const workoutOpen = data.state === 'ready' && data.value.active !== null;
   const [session, reloadSession, sessionFailed] = useTodaySessionData(data.state === 'ready' && !workoutOpen);
+  // (perf fix, Today's Recent "load more") `load()` only computes the first page of thumbnails; scrolling near the
+  // bottom asks the service for the next batch off the same already-read history (no new read). Reset whenever a
+  // fresh `session` comes in (a new load's own cache; the service's own `thumbnailCache` still avoids recomputing).
+  const [extraThumbnails, setExtraThumbnails] = useState<Readonly<Record<string, WorkoutMapView>>>({});
+  useEffect(() => {
+    setExtraThumbnails({});
+  }, [session]);
+  const recentThumbnails = useMemo(() => (session === null ? {} : { ...session.recentThumbnails, ...extraThumbnails }), [session, extraThumbnails]);
+  const loadMoreRecentThumbnails = useCallback(() => {
+    if (session === null) return;
+    const computed = new Set(Object.keys(session.recentThumbnails).concat(Object.keys(extraThumbnails)));
+    const more = services.todaySession.loadMoreRecentThumbnails(session, computed);
+    if (Object.keys(more).length > 0) setExtraThumbnails((prev) => ({ ...prev, ...more }));
+  }, [session, extraThumbnails, services]);
   const reload = useCallback(() => {
     reloadScreen();
     reloadSession();
@@ -1289,6 +1303,12 @@ export function TodayScreen() {
         contentInsetAdjustmentBehavior="never"
         // Re-renders keep the scroll position (a control, the Health line): the ScrollView stays mounted (§2.0.2).
         contentContainerStyle={{ paddingHorizontal: theme.components.screenMargin, paddingTop: insets.top + theme.space['3'], paddingBottom: theme.space['6'], gap: theme.space['3'] }}
+        onScroll={({ nativeEvent }) => {
+          const { contentOffset, contentSize, layoutMeasurement } = nativeEvent;
+          // Near the bottom (one screen height's slack): compute the next page of Recent's thumbnails.
+          if (contentOffset.y + layoutMeasurement.height >= contentSize.height - layoutMeasurement.height) loadMoreRecentThumbnails();
+        }}
+        scrollEventThrottle={200}
       >
         <TodayHeader
           title={todayTitle(zoned.utc, zoned.tz)}
@@ -1430,8 +1450,8 @@ export function TodayScreen() {
                     title: e.title,
                     line: e.line,
                     accessibilityLabel: e.accessibilityLabel,
-                    ...(session !== null && it.kind === 'workout' && session.recentThumbnails[it.sessionId] !== undefined
-                      ? { leading: <WorkoutThumbnail view={session.recentThumbnails[it.sessionId] as WorkoutMapView} gender={session.gender} /> }
+                    ...(session !== null && it.kind === 'workout' && recentThumbnails[it.sessionId] !== undefined
+                      ? { leading: <WorkoutThumbnail view={recentThumbnails[it.sessionId] as WorkoutMapView} gender={session.gender} /> }
                       : {}),
                     prs: e.prs.map((pr) => ({
                       key: `${it.key}:${pr.exerciseId}`,

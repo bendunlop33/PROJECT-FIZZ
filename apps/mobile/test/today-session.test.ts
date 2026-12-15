@@ -1072,3 +1072,53 @@ describe('reps from history (Ben, 21 Oct): a plan day started from Today plans r
     expect(reps('Lat pulldown')[0]?.[0]).toBe('top');
   });
 });
+
+describe('(perf fix) Today’s Recent thumbnails: first page only, then load more, cached once computed', () => {
+  async function withSevenWorkouts() {
+    const { services: s } = await h.launch();
+    const gymId = await setUpGym(h, s);
+    const ids: string[] = [];
+    for (let i = 0; i < 7; i += 1) {
+      ids.push(await logWorkout(h, s, gymId, [{ exercise: 'Bench press', sets: [{ load: 100, reps: 7, rpe: 8 }] }]));
+      h.clockMs += DAY;
+    }
+    return { s, ids: ids.reverse() /* newest first, as `recent` orders them */ };
+  }
+
+  it('initial load computes thumbnails for only the last 5 workouts', async () => {
+    const { s, ids } = await withSevenWorkouts();
+    const data = await loaded(s);
+    const recentWorkoutIds = data.recent.filter((it) => it.kind === 'workout').map((it) => (it as { sessionId: string }).sessionId);
+    expect(recentWorkoutIds.slice(0, 5)).toEqual(ids.slice(0, 5));
+    expect(Object.keys(data.recentThumbnails).sort()).toEqual([...ids.slice(0, 5)].sort());
+  });
+
+  it('loading more computes the next batch without recomputing or dropping the first 5', async () => {
+    const { s, ids } = await withSevenWorkouts();
+    const data = await loaded(s);
+    const firstFive = { ...data.recentThumbnails };
+    expect(Object.keys(firstFive)).toHaveLength(5);
+    const computed = new Set(Object.keys(firstFive));
+    const more = s.todaySession.loadMoreRecentThumbnails(data, computed);
+    expect(Object.keys(more).sort()).toEqual(ids.slice(5).sort());
+    // The first 5 are untouched by the extra batch, and still the exact same cached objects (never recomputed).
+    for (const id of Object.keys(firstFive)) expect(data.recentThumbnails[id]).toBe(firstFive[id]);
+    // Asking again with everything already marked computed finds nothing left to load.
+    const nothingLeft = s.todaySession.loadMoreRecentThumbnails(data, new Set([...computed, ...Object.keys(more)]));
+    expect(Object.keys(nothingLeft)).toHaveLength(0);
+  });
+
+  it('a thumbnail already computed is served from cache on a later load (same object, not recomputed)', async () => {
+    const { s } = await withSevenWorkouts();
+    const data1 = await loaded(s);
+    const firstId = Object.keys(data1.recentThumbnails)[0];
+    if (firstId === undefined) throw new Error('no thumbnail');
+    const view1 = data1.recentThumbnails[firstId];
+    // Force a fresh `loadFresh` (a new TodaySessionData object) by logging an activity that changes Today's data version.
+    h.clockMs += DAY;
+    const data2 = await loaded(s);
+    expect(data2).not.toBe(data1);
+    const view2 = data2.recentThumbnails[firstId];
+    expect(view2).toBe(view1);
+  });
+});

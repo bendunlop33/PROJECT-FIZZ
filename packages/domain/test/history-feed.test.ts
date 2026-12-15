@@ -22,6 +22,7 @@ import {
   mondayOfDate,
   recentFeed,
   recentFeedSince,
+  nextRecentThumbnailBatch,
   weekHeader,
   weekTotalText,
   type FeedActivityInput,
@@ -167,6 +168,24 @@ describe("Today's Recent (no cap, grouped by day)", () => {
   it('recentFeedSince: nothing older than the window; nothing in the future', () => {
     const items = mergeFeed({ workouts: [workout(1, '2026-09-01'), workout(2, '2026-10-14'), workout(3, '2026-10-28')], activities: [] });
     expect(recentFeedSince(items, TODAY, 14).map((i) => i.key)).toEqual(['w:s2']);
+  });
+
+  it('nextRecentThumbnailBatch: the first 5 workout rows (newest first), skipping activities/reviews', () => {
+    const workouts = Array.from({ length: 7 }, (_, i) => workout(i, `2026-10-${String(27 - i * 2).padStart(2, '0')}`));
+    const items = mergeFeed({ workouts, activities: [] });
+    const first = nextRecentThumbnailBatch(items, new Set(), 5);
+    expect(first).toEqual(items.filter((i) => i.kind === 'workout').slice(0, 5).map((i) => (i as { sessionId: string }).sessionId));
+    expect(first).toHaveLength(5);
+  });
+
+  it('nextRecentThumbnailBatch: skips already-computed IDs and returns the remaining ones next', () => {
+    const workouts = Array.from({ length: 7 }, (_, i) => workout(i, `2026-10-${String(27 - i * 2).padStart(2, '0')}`));
+    const items = mergeFeed({ workouts, activities: [] });
+    const allWorkoutIds = items.filter((i) => i.kind === 'workout').map((i) => (i as { sessionId: string }).sessionId);
+    const computed = new Set(allWorkoutIds.slice(0, 5));
+    const next = nextRecentThumbnailBatch(items, computed, 5);
+    expect(next).toEqual(allWorkoutIds.slice(5));
+    expect(nextRecentThumbnailBatch(items, new Set(allWorkoutIds), 5)).toEqual([]);
   });
 
   it('groupFeedByDay: newest day first, each day its own header and items', () => {
