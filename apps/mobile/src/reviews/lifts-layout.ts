@@ -47,7 +47,7 @@ export interface LiftsChartLayout {
   xLabels: { x: number; text: string; anchor: 'start' | 'end' }[];
 }
 
-export const LIFTS_CHART = { height: 160, left: 30, top: 14, bottom: 22, gutterAll: 34, gutterOne: 12 } as const;
+export const LIFTS_CHART = { height: 196, left: 30, top: 14, bottom: 22, gutterAll: 34, gutterOne: 12 } as const;
 const WEEKS = 8;
 
 function fmt(n: number): string {

@@ -25,7 +25,7 @@ import { axisLabel, dateLabel, nearestPointIndex, trendLayout } from './trend-la
  * A single point (Week scope with one session so far) now centres in the plot instead of pinning to the left
  * edge, which is what read as jumbled text crowded against the axis.
  */
-const HEIGHT = 72;
+const HEIGHT = 112;
 const TICK = 4;
 
 export function TrainingMiniChart({ points, format, words, target = null }: { points: readonly TrainingSeriesPoint[]; format: 'number' | 'duration'; words: string; target?: number | null }) {

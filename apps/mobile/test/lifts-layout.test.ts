@@ -44,7 +44,7 @@ describe('Lifts chart layout', () => {
     const l = liftsChartLayout({ lifts: [bench, squat, raise], focus: null, weeks: WEEKS, width: 320 });
     expect(l.lines.map((x) => x.key)).toEqual(['bench', 'squat']);
     expect(l.ticks.map((t) => t.label)).toEqual(['80', '90', '100', '110', '120', '130']);
-    expect(l.plot).toEqual({ left: 30, right: 320 - LIFTS_CHART.gutterAll, top: 14, bottom: 138 });
+    expect(l.plot).toEqual({ left: 30, right: 320 - LIFTS_CHART.gutterAll, top: 14, bottom: LIFTS_CHART.height - LIFTS_CHART.bottom });
     expect(l.lines[0]?.points[0]?.x).toBe(30);
     expect(l.lines[0]?.points[7]?.x).toBe(286);
     expect(l.lines[0]?.gutter).toMatchObject({ label: '110', guideFromX: 286 });

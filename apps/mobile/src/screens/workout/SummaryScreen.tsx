@@ -557,9 +557,31 @@ export function SummaryScreen() {
             <View style={{ gap: theme.space['1'] }}>
               <SectionHeader title="Highlights" />
               <SummaryCard>
-                {shownHighlights.map((h, i) => (
-                  <TwoLineRow key={h.key} first={i === 0} name={h.name} meta={h.meta} spoken={h.spoken} lead={<HighlightRing kind={h.ring} />} value={<AppText variant="callout" numeric numberOfLines={1} style={{ fontWeight: h.ring === 'best' ? '600' : '400' }}>{h.value}</AppText>} />
-                ))}
+                {shownHighlights.map((h, i) => {
+                  // The highlight's key carries its exercise or session-exercise id (`best:<exerciseId>`,
+                  // `rec:<exerciseId>`, `short:<sessionExerciseId>`): look up the matching exercise to open its history.
+                  const id = h.key.slice(h.key.indexOf(':') + 1);
+                  const match = sum.exercises.find((e) => e.exerciseId === id || e.sessionExerciseId === id);
+                  return (
+                    <TwoLineRow
+                      key={h.key}
+                      first={i === 0}
+                      name={h.name}
+                      meta={h.meta}
+                      spoken={h.spoken}
+                      lead={<HighlightRing kind={h.ring} />}
+                      value={<AppText variant="callout" numeric numberOfLines={1} style={{ fontWeight: h.ring === 'best' ? '600' : '400' }}>{h.value}</AppText>}
+                      {...(match
+                        ? {
+                            hint: 'Opens this exercise’s history',
+                            onPress: () => {
+                              navigation.navigate('ExerciseProgress', { exerciseId: match.exerciseId, sessionId, sessionExerciseId: match.sessionExerciseId, name: h.name });
+                            },
+                          }
+                        : {})}
+                    />
+                  );
+                })}
                 {!moreHighlights && highlights.more.length > 0 ? <MoreLink label={`+${String(highlights.more.length)} more`} onPress={() => { setMoreHighlights(true); }} /> : null}
               </SummaryCard>
             </View>
