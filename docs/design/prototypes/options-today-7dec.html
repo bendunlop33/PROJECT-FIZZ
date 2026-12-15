@@ -1,0 +1,620 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Today: Current and options A, B, C (7 Dec)</title>
+<style>
+/* Options page. Tokens = Direction D (apps/mobile/src/theme/tokens.ts), dark default, light via [data-theme=light].
+   Example data only. Everything above the phone and below it is not part of the app. */
+:root{--canvas:#0D0C0B;--surface:#181615;--raised:#23201E;--divider:#302C29;--control:#75706A;--t1:#F3EEE8;--t2:#B5ADA5;--t3:#948C84;--accent:#EDE5DA;--onaccent:#0D0C0B;--accsub:#2B2724;--done:#5CC98A;--donesub:#15301F;--warn:#F2B84B;--warnsub:#3A2C10;--page:#060505;--scrim:rgba(0,0,0,.55);color-scheme:dark;--font:-apple-system,"SF Pro Text",system-ui,"Segoe UI",Roboto,sans-serif}
+[data-theme=light]{--canvas:#F6F3EF;--surface:#FFFFFF;--raised:#EEE9E3;--divider:#DDD6CE;--control:#857D75;--t1:#15120F;--t2:#57504A;--t3:#6B645D;--accent:#1A1714;--onaccent:#FFFFFF;--accsub:#ECE5DC;--done:#1E7F45;--donesub:#E4F3EA;--warn:#8A5A00;--warnsub:#FBF0D9;--page:#E4DFD8;--scrim:rgba(21,18,15,.3);color-scheme:light}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--page);color:var(--t1);font:16px/1.4 var(--font);padding:16px 12px 48px;overflow-x:hidden}
+@media(max-width:420px){body{padding:12px 4px 40px}}
+button{font-family:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.pt{max-width:760px;margin:0 auto 10px;font-size:18px;font-weight:600;text-align:center}
+.ctl{max-width:760px;margin:0 auto 10px;display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:center;color:var(--t2)}
+.ctl .g{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center}
+.ctl b{color:var(--t1);font-weight:600}
+.ctl button{min-height:44px;min-width:44px;padding:0 14px;border-radius:999px;border:1px solid var(--control);background:transparent;font-size:16px}
+.ctl button[aria-pressed=true]{background:var(--accent);color:var(--onaccent);border-color:var(--accent)}
+.one{max-width:390px;margin:0 auto 12px;text-align:center;font-weight:600}
+.stage{max-width:100%;overflow-x:auto;padding:2px}
+.phone{position:relative;width:390px;height:844px;margin:0 auto;flex:none;background:var(--canvas);border:1px solid var(--divider);border-radius:44px;overflow:hidden;display:flex;flex-direction:column}
+.status{display:flex;justify-content:space-between;padding:14px 28px 4px;font-size:16px;font-weight:600}
+.scroll{flex:1;min-height:0;overflow-y:auto;padding:6px 20px 16px;display:flex;flex-direction:column;gap:12px}
+.cap{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--t3);font-weight:600}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.tl{min-width:0}
+h1{font-size:28px;line-height:34px;font-weight:700;margin:0}
+.sub{color:var(--t2)}
+.hr{display:flex;gap:8px;align-items:center}
+.circ{width:44px;height:44px;border-radius:50%;border:0;background:var(--surface);display:grid;place-items:center;font-size:18px}
+.circ.dis{opacity:.45}
+.pill{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--control);color:var(--t2)}
+.pill.dash{border-style:dashed}
+.lab{display:flex;justify-content:space-between;align-items:center;min-height:20px;gap:8px}
+.lnk{background:none;border:0;min-height:44px;padding:0 6px;text-decoration:underline;text-underline-offset:3px;display:inline-flex;align-items:center;gap:4px;text-align:left}
+.lnk.s13{font-size:13px;color:var(--t2)}
+.tiles{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px}
+.tile{height:64px;border-radius:10px;background:var(--surface);border:1px solid transparent;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.tile .l{font-size:11px;color:var(--t3)}
+.tile .n{font-size:15px;font-weight:600}
+.tile.big{height:72px}.tile.big .l{font-size:16px}.tile.big .n{font-size:16px}
+.tile.done{background:var(--donesub)}
+.tile.planned{border-color:var(--control)}
+.tile.today{border:1.5px solid var(--accent)}
+.tile.miss{border:1.5px dashed var(--warn);background:var(--warnsub)}
+.tile .m{height:14px;display:flex;align-items:center;color:var(--warn)}
+.tile .m svg{width:14px;height:14px}
+.dot{display:block;width:7px;height:7px;border-radius:50%}
+.dot.f{background:var(--done)}.dot.r{border:1.5px solid var(--t2)}.dot.d{border:1.5px dashed var(--warn)}
+.card{background:var(--surface);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:8px}
+.ct{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.tt{background:none;border:0;padding:0;min-height:44px;display:flex;align-items:center;gap:4px;font-size:22px;line-height:28px;font-weight:600;text-align:left}
+.vr{display:flex;gap:8px;align-items:center;min-height:30px}
+.vr .k{width:96px;flex:none;color:var(--t2)}
+.vr .v{font-weight:600;min-width:0}
+button.vr{background:none;border:0;padding:0;text-align:left;width:100%}
+.c15{font-size:15px;line-height:20px}.c14{font-size:14px;line-height:18px}
+.row2{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.chip{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--control);background:transparent;display:inline-flex;align-items:center;gap:6px}
+.chip.sm{min-height:34px}
+.chip.on{background:var(--accent);color:var(--onaccent);border-color:var(--accent)}
+.tag{font-size:13px;letter-spacing:.1em;text-transform:uppercase;font-weight:600;border:1px solid var(--control);border-radius:6px;padding:1px 6px;color:var(--t2);white-space:nowrap}
+.tag.dash{border-style:dashed}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;border-radius:999px;font-weight:600;border:1.5px solid transparent;padding:0 12px;text-align:center}
+.pri{height:60px;background:var(--accent);color:var(--onaccent);font-size:18px}
+.sec{height:52px;background:transparent;border-color:var(--control);font-size:17px}
+.dock{padding:8px 20px;display:flex;flex-direction:column;gap:8px;background:var(--canvas)}
+.brow{display:flex;align-items:center;gap:4px;min-height:44px}
+.brow .bt{flex:1;min-height:44px;background:none;border:0;text-align:left;padding:0;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.x{width:44px;height:44px;background:none;border:0;display:grid;place-items:center;color:var(--t2)}
+.warnrow{display:flex;align-items:center;gap:8px;color:var(--warn)}
+.warnrow svg{width:18px;height:18px}
+.grp{background:var(--surface);border-radius:16px;overflow:hidden}
+.li{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 16px;width:100%;background:none;border:0;text-align:left}
+.li+.li,.li+.pan{border-top:1px solid var(--divider)}
+.li .tx{flex:1;min-width:0}
+.li .t{display:block}.li .s{display:block;color:var(--t2)}
+.li.sel{background:var(--accsub)}
+.mk{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;flex:none;border:1.5px solid var(--t3)}
+.mk.done{background:var(--donesub);border:0;color:var(--done)}
+.mk.next{border:2px solid var(--accent);color:var(--accent)}
+.mk.miss{border:1.5px dashed var(--warn);color:var(--warn)}
+.mk svg{width:14px;height:14px}
+.pan{padding:4px 16px 12px 52px;display:flex;flex-direction:column;gap:4px;background:var(--accsub)}
+.tbl{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:2px 12px;align-items:baseline}
+.tbl span{min-width:0}
+.tbl .h{color:var(--t3);font-size:13px;letter-spacing:.1em;text-transform:uppercase}
+.tbl .r{text-align:right}
+.ln{color:var(--t2)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.seg button{min-height:52px;border-radius:12px;border:1.5px solid var(--control);background:transparent;padding:4px 8px;text-align:center}
+.seg button[aria-pressed=true]{border-color:var(--accent);background:var(--accsub);box-shadow:inset 0 0 0 1px var(--accent)}
+.hero h2{font-size:30px;line-height:36px;font-weight:700;margin:0}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);background:var(--surface);padding:6px 8px 24px}
+.tabs button{background:none;border:0;min-height:50px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:var(--t2)}
+.tabs button[aria-current=page]{color:var(--t1);font-weight:600}
+.scrim{position:absolute;inset:0;background:var(--scrim);display:flex;align-items:flex-end;z-index:5}
+.sheet{width:100%;max-height:80%;overflow-y:auto;background:var(--surface);border-radius:16px 16px 0 0;padding:10px 20px 28px;display:flex;flex-direction:column;gap:8px}
+.grab{width:40px;height:5px;border-radius:3px;background:var(--control);margin:0 auto 4px}
+.sheet h3{margin:0;font-size:22px;line-height:28px;font-weight:600}
+.toast{position:absolute;left:16px;right:16px;bottom:96px;z-index:6;background:var(--raised);border-radius:14px;padding:4px 8px 4px 16px;display:flex;align-items:center;gap:8px;justify-content:space-between;min-height:52px}
+.toast button{min-height:44px;min-width:44px;background:none;border:0;font-weight:600;text-decoration:underline}
+.why{max-width:560px;margin:20px auto 0;padding:0 8px;overflow-wrap:anywhere}
+.why h2{font-size:22px;margin:0 0 4px}
+.why h3{font-size:16px;margin:16px 0 4px;letter-spacing:.04em;text-transform:uppercase;color:var(--t2)}
+.why p{margin:4px 0}
+.why ul{margin:4px 0;padding-left:20px}
+.why li{margin:6px 0}
+.why li span{display:block;color:var(--t2)}
+.why .meta{display:grid;grid-template-columns:1fr;gap:2px}
+@media(prefers-reduced-motion:no-preference){.tile,.btn,.chip{transition:background-color .15s}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></symbol>
+<symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17.4v.1"/></symbol>
+<symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+<symbol id="i-off" viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0M5.5 12.5a10 10 0 0 1 13 0M9 16a5 5 0 0 1 6 0M3 3l18 18"/></symbol>
+<symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-dn" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
+<symbol id="t-today" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></symbol>
+<symbol id="t-lib" viewBox="0 0 24 24"><path d="M4 9v6M7 7v10M17 7v10M20 9v6M7 12h10"/></symbol>
+<symbol id="t-prog" viewBox="0 0 24 24"><path d="M5 19V11M11 19V5M17 19v-6M3 19h18"/></symbol>
+<symbol id="t-prof" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></symbol>
+</defs></svg>
+
+<h1 class="pt" style="font-size:18px;line-height:24px">Today: Current, then options A, B, C</h1>
+<div class="ctl" role="group" aria-label="Compare (not part of the app)">
+  <div class="g" id="g-opt"><b>Compare</b>
+    <button data-opt="cur" aria-pressed="true">Current</button><button data-opt="a" aria-pressed="false">A</button><button data-opt="b" aria-pressed="false">B</button><button data-opt="c" aria-pressed="false">C</button></div>
+  <div class="g" id="g-st"><b>Week</b>
+    <button data-st="normal" aria-pressed="true">Normal</button><button data-st="deload" aria-pressed="false">Deload</button><button data-st="behind" aria-pressed="false">Behind</button><button data-st="noplan" aria-pressed="false">No plan</button></div>
+  <div class="g" id="g-fl"><b>Status</b>
+    <button data-fl="off" aria-pressed="false">Offline</button><button data-fl="ai" aria-pressed="false">AI off</button></div>
+  <div class="g"><b>Theme</b><button id="theme" aria-pressed="false">Light</button></div>
+</div>
+<p class="one" id="one" aria-live="polite"></p>
+<div class="stage"><main class="phone" id="phone" aria-label="Today screen mockup"></main></div>
+<section class="why" id="why" aria-live="polite"></section>
+
+<script>
+(function () {
+  'use strict';
+  var S = { opt: 'cur', st: 'normal', off: false, ai: false, sel: null, ex: false, why: false, sheet: null, toast: null, bsel: 'usual', bdis: false, offer: null, week: false };
+  var toastTimer = null;
+  var NAMES = { ua: 'Upper A', la: 'Lower A', ub: 'Upper B', lb: 'Lower B', np1: 'Push', np2: 'Pull', np3: 'Legs' };
+  var LIFT = { ua: ['Barbell bench press', 80, 5], la: ['Back squat', 120, 5], ub: ['Overhead press', 52.5, 6], lb: ['Romanian deadlift', 100, 6], np3: ['Back squat', 110, 5] };
+  var LISTS = {
+    ub: [['Overhead press', 3, '6', 52.5, ''], ['Incline DB press', 3, '8–10', 22.5, 'ea'], ['Lat pulldown', 3, '8–10', 60, ''], ['Cable lateral raise', 3, '12–15', 7.5, ''], ['Triceps pushdown', 2, '10–12', 25, '']],
+    lb: [['Romanian deadlift', 3, '6', 100, ''], ['Leg press', 3, '8–10', 160, ''], ['Leg curl', 3, '10–12', 45, ''], ['Standing calf raise', 3, '12–15', 70, ''], ['Cable crunch', 2, '10–12', 40, '']],
+    la: [['Back squat', 3, '5', 120, ''], ['Walking lunge', 3, '10', 20, 'ea'], ['Leg extension', 3, '10–12', 55, ''], ['Seated leg curl', 3, '10–12', 45, ''], ['Hanging leg raise', 2, '10', 0, '']],
+    ua: [['Barbell bench press', 3, '5', 80, '']]
+  };
+
+  function ic(n) { return '<svg class="i" aria-hidden="true"><use href="#i-' + n + '"/></svg>'; }
+  function kg(w, dl) { var x = dl ? Math.round(w * 0.9 / 2.5) * 2.5 : w; return String(x); }
+
+  function model() {
+    var st = S.st, dl = st === 'deload', np = st === 'noplan', bh = st === 'behind';
+    var base = dl ? 14 : 7;
+    var mins = dl ? { ua: 44, la: 42, ub: 45, lb: 42 } : { ua: 52, la: 48, ub: 55, lb: 50 };
+    var wk;
+    if (np) {
+      wk = [
+        { l: 'M', wd: 'Mon', n: 7, k: 'np1', s: 'done' }, { l: 'T', wd: 'Tue', n: 8, k: null, s: 'rest' },
+        { l: 'W', wd: 'Wed', n: 9, k: 'np2', s: 'done' }, { l: 'T', wd: 'Thu', n: 10, k: null, s: 'today' },
+        { l: 'F', wd: 'Fri', n: 11, k: null, s: 'rest' }, { l: 'S', wd: 'Sat', n: 12, k: null, s: 'rest' }, { l: 'S', wd: 'Sun', n: 13, k: null, s: 'rest' }];
+    } else {
+      wk = [
+        { l: 'M', wd: 'Mon', n: base, k: 'ua', s: 'done' },
+        { l: 'T', wd: 'Tue', n: base + 1, k: bh ? null : 'la', s: bh ? 'rest' : 'done' },
+        { l: 'W', wd: 'Wed', n: base + 2, k: null, s: 'rest' },
+        { l: 'T', wd: 'Thu', n: base + 3, k: bh ? 'la' : 'ub', s: 'today' },
+        { l: 'F', wd: 'Fri', n: base + 4, k: null, s: 'rest' },
+        { l: 'S', wd: 'Sat', n: base + 5, k: bh ? 'ub' : 'lb', s: 'planned' },
+        { l: 'S', wd: 'Sun', n: base + 6, k: bh ? 'lb' : null, s: bh ? 'missed' : 'rest' }];
+    }
+    var next = np ? 'np3' : (bh ? 'la' : 'ub');
+    var sel = S.sel || next;
+    var doneN = 0, i;
+    for (i = 0; i < wk.length; i++) { if (wk[i].s === 'done' && !np) doneN++; }
+    var open = []; // plan days still to do, in week order
+    for (i = 0; i < wk.length; i++) { if (wk[i].k && (wk[i].s === 'today' || wk[i].s === 'planned' || wk[i].s === 'missed')) open.push(wk[i].k); }
+    return {
+      st: st, dl: dl, np: np, bh: bh, wk: wk, base: base, mins: mins, next: next, sel: sel, doneN: doneN, open: open,
+      wkn: dl ? 6 : 5, day: 'Thursday', dnum: (base + 3) + ' December',
+      ends: dl ? 'ends Sun 20 Dec' : 'ends Sun 13 Dec'
+    };
+  }
+  function minOf(m, k) { var base = m.mins[k] || 50; return (S.bsel === 'longer' && k === m.sel && m.bh) ? 78 : base; }
+  function missedKey(m) { for (var i = 0; i < m.wk.length; i++) { if (m.wk[i].s === 'missed') return m.wk[i].k; } return null; }
+  function whenOf(m, k) { for (var i = 0; i < m.wk.length; i++) { if (m.wk[i].k === k) return m.wk[i]; } return null; }
+  function liftLine(m, k) { var L = LIFT[k]; if (!L) return ''; return L[0] + ' ' + kg(L[1], m.dl) + ' kg × ' + L[2]; }
+  function rowText(r, dl) { var sets = dl ? Math.max(2, r[1] - 1) : r[1]; return sets + ' × ' + r[2]; }
+  function rowKg(r, dl) { if (!r[3]) return 'BW'; return kg(r[3], dl) + (r[4] ? ' ea' : ''); }
+  function minTxt(m, k) { return '~' + minOf(m, k) + ' min'; }
+  function chips() {
+    if (S.off) return '<span class="pill">' + ic('off') + 'Offline</span>';
+    if (S.ai) return '<span class="pill">AI off</span>';
+    return '';
+  }
+  function coachOk() { return !S.off && !S.ai; }
+  function reviewTag() { if (S.off) return 'Not reviewed · Offline'; if (S.ai) return 'Not reviewed'; return ''; }
+
+  function hdr(m, withChips) {
+    var dis = coachOk() ? '' : ' dis';
+    var aria = coachOk() ? '' : ' aria-disabled="true"';
+    return '<header class="hd"><div class="tl"><h1>' + m.day + '</h1><div class="sub num">' + m.dnum + '</div></div><div class="hr">' + (withChips ? chips() : '') +
+      '<button class="circ' + dis + '"' + aria + ' aria-label="Coach" data-a="coach">✦</button><button class="circ' + dis + '"' + aria + ' aria-label="Talk to the coach" data-a="coach">' + ic('mic') + '</button></div></header>';
+  }
+
+  function tile(d, m, big, idx) {
+    var cls = 'tile' + (big ? ' big' : '') + ' ' + (d.s === 'done' ? 'done' : d.s === 'today' ? 'today' : d.s === 'planned' ? 'planned' : d.s === 'missed' ? 'miss' : '');
+    var mk = '';
+    if (d.s === 'done') mk = '<i class="dot f"></i>';
+    else if (d.s === 'missed') mk = big ? ic('warn') : '<i class="dot d"></i>';
+    else if (d.k) mk = '<i class="dot r"></i>';
+    var word = d.s === 'done' ? 'done' : d.s === 'today' ? 'today' : d.s === 'planned' ? 'planned' : d.s === 'missed' ? 'missed' : 'rest';
+    var nm = d.k ? ', ' + NAMES[d.k] : '';
+    return '<button class="' + cls + '" data-a="tile" data-i="' + idx + '" aria-label="' + d.wd + ' ' + d.n + nm + ', ' + word + '"><span class="l">' + d.l + '</span><span class="n num">' + d.n + '</span><span class="m">' + mk + '</span></button>';
+  }
+  function tiles(m, big) {
+    var h = '<div class="tiles">';
+    for (var i = 0; i < m.wk.length; i++) h += tile(m.wk[i], m, big, i);
+    return h + '</div>';
+  }
+
+  function exList(m, k, big) {
+    var L = LISTS[k] || [];
+    var h = '<div class="tbl' + (big ? '' : ' c14') + '"><span class="h">Exercise</span><span class="h r">Sets</span><span class="h r">Target ' + 'kg</span>';
+    for (var i = 0; i < L.length; i++) h += '<span>' + L[i][0] + '</span><span class="r num ln">' + rowText(L[i], m.dl) + '</span><span class="r num">' + rowKg(L[i], m.dl) + '</span>';
+    return h + '</div>';
+  }
+  var LASTD = { ub: ['Thu 3 Dec', 'Thu 10 Dec'], lb: ['Sat 5 Dec', 'Sat 12 Dec'], la: ['Tue 1 Dec', 'Tue 8 Dec'], ua: ['Mon 30 Nov', 'Mon 7 Dec'], np3: ['Fri 4 Dec', 'Fri 4 Dec'] };
+  function typeLast(m, type) {
+    if (m.dl) return type === 'Upper' ? 'Mon 14 Dec' : 'Tue 15 Dec';
+    if (m.bh) return type === 'Upper' ? 'Mon 7 Dec' : 'Sat 5 Dec';
+    return type === 'Upper' ? 'Mon 7 Dec' : 'Tue 8 Dec';
+  }
+  function offerOn(m) { return coachOk() && m.st === 'normal' && S.offer !== 'skip'; }
+  function whyLines(m, k) {
+    var ld = (LASTD[k] || ['', ''])[m.dl ? 1 : 0];
+    var a = ['Plan: week ' + m.wkn + ' of 6, ' + NAMES[k], 'Last ' + NAMES[k] + ', ' + ld + ': ' + (LIFT[k] ? LIFT[k][0] + ' ' + kg(LIFT[k][1] - 2.5, false) + ' kg × ' + LIFT[k][2] + ' → ' + kg(LIFT[k][1], m.dl) + ' kg (target)' : '')];
+    if (m.dl) a.push('Deload week: lighter, one fewer set');
+    var r = reviewTag();
+    if (r) a.push(r);
+    return a;
+  }
+  function whyBlock(m, k, small) {
+    var ls = whyLines(m, k), h = '<div class="' + (small ? 'c14 ' : '') + 'ln">';
+    for (var i = 0; i < ls.length; i++) h += '<div>· ' + ls[i] + '</div>';
+    return h + '</div>';
+  }
+
+  function behindChoice(m, dis) {
+    var sel = S.bsel;
+    return '<div class="seg" role="group" aria-label="Usual or longer"><button data-a="bsel" data-v="usual" aria-pressed="' + (sel === 'usual') + '"><b>Usual</b><br><span class="num ln">~' + (m.mins[m.next]) + ' min</span></button>' +
+      '<button data-a="bsel" data-v="longer" aria-pressed="' + (sel === 'longer') + '"><b>Longer</b><br><span class="num ln">~78 min · + 2 exercises</span></button></div>';
+  }
+
+  /* ---------- Current (faithful to TodayScreen.tsx, TodaySession.tsx) ---------- */
+  function viewCur(m) {
+    var s = hdr(m, false);
+    var dl = m.dl;
+    if (!m.np || true) {
+      s += '<div><div class="lab"><span class="cap">THIS WEEK</span>' + (m.np ? '' : '<button class="lnk s13" data-a="plan">Plan week ' + m.wkn + ' of 6' + (dl ? ' · Deload' : '') + ' ›</button>') + '</div>' + tiles(m, false) + '</div>';
+    }
+    var k = m.sel;
+    if (m.np) {
+      s += '<div class="row2"><span style="font-size:22px;line-height:28px;font-weight:600">No plan</span><button class="lnk" data-a="setup">Set up a plan ›</button></div>';
+      s += '<button class="card" style="flex-direction:row;align-items:center;border:0;text-align:left;min-height:52px" data-a="start"><span style="flex:1"><span class="cap" style="display:block">UP NEXT</span><span style="font-weight:600;font-size:17px">Legs</span></span><span class="chip on" style="pointer-events:none">Start</span></button>';
+    } else {
+      if (m.bh && !S.bdis) {
+        s += '<div class="brow"><button class="bt c14" data-a="behind"><span class="ln">1 day behind</span><span>· Adjust today?</span></button><button class="x" data-a="bdis" aria-label="Dismiss for today">' + ic('x') + '</button></div>';
+      }
+      s += '<div class="cap">' + (k === m.next ? 'UP NEXT' : 'TODAY') + '</div>';
+      s += '<div class="card"><div class="ct"><button class="tt" data-a="pick" aria-label="' + NAMES[k] + '. Change today’s workout">' + NAMES[k] + ' ' + ic('down') + '</button><span class="row2" style="gap:8px;flex-wrap:nowrap">' + (dl ? '<span class="pill dash c14">↓ Deload</span>' : '') + '<button class="lnk" data-a="edit">Edit</button></span></div>';
+      s += '<div class="c15"><div class="vr"><span class="k">Main lift</span><span class="v">' + LIFT[k][0] + '</span></div>' +
+        '<div class="vr"><span class="k">Exercises</span><span class="v num">5</span></div>' +
+        '<div class="vr"><span class="k">Est. time</span><span class="v num">' + minOf(m, k) + ' min</span></div>' +
+        '<button class="vr" data-a="gym"><span class="k">Gym</span><span class="v">Main Gym ⌄</span></button></div>';
+      if (S.ex) {
+        if (k !== m.next) s += '<div class="c14 ln">Chest moves to next session</div>';
+        s += exList(m, k, false);
+        s += '<button class="lnk c14 s13" style="font-size:14px;color:var(--t2)" data-a="why" aria-label="Why this workout">Why?</button>';
+        if (S.why) s += whyBlock(m, k, true);
+      }
+      s += '<div class="row2"><button class="lnk c14" style="font-size:14px" data-a="ex">' + (S.ex ? 'Hide exercises' : 'Show exercises') + '</button>' +
+        (offerOn(m) ? '<button class="chip sm c14" data-a="offer">✦ 1 change</button>' : '') + '</div></div>';
+    }
+    s += '<div><div class="cap" style="margin-bottom:7px">RECENT</div><div class="grp">' + recent(m) + '</div></div>';
+    return { scroll: s, dock: m.np ? '<button class="btn sec" data-a="empty">Start Empty Workout</button>' : '<button class="btn pri" data-a="start">Start Plan Workout</button><button class="btn sec" data-a="empty">Start Empty Workout</button>' };
+  }
+  function recent(m) {
+    var r = [['Lower A', 'Tue ' + (m.base + 1) + ' Dec · 48 min · 15 sets', 'done'], ['Upper A', 'Mon ' + m.base + ' Dec · 52 min · 16 sets', 'done'], ['Lower B', 'Sat ' + (m.base - 2) + ' Dec · 50 min · 15 sets', 'done']];
+    if (m.bh) r = [['Upper A', 'Mon 7 Dec · 52 min · 16 sets', 'done'], ['Lower B', 'Sat 5 Dec · 50 min · 15 sets', 'done'], ['Upper B', 'Thu 3 Dec · 51 min · 17 sets', 'done']];
+    if (m.np) r = [['Pull', 'Wed 9 Dec · 46 min · 14 sets', 'done'], ['Push', 'Mon 7 Dec · 50 min · 16 sets', 'done'], ['Legs', 'Fri 4 Dec · 55 min · 15 sets', 'done']];
+    var h = '';
+    for (var i = 0; i < r.length; i++) h += '<button class="li" data-a="recent"><span class="mk done">' + ic('check') + '</span><span class="tx"><span class="t">' + r[i][0] + '</span><span class="s num">' + r[i][1] + '</span></span><span class="ln">' + ic('chev') + '</span></button>';
+    return h;
+  }
+
+  /* ---------- A: fix what is there ---------- */
+  function viewA(m) {
+    var s = hdr(m, true), dl = m.dl, k = m.sel;
+    s += '<div><div class="lab"><span class="cap">THIS WEEK</span>' + (m.np ? '' : '<button class="lnk" data-a="plan">Plan week ' + m.wkn + ' of 6' + (dl ? ' · Deload' : '') + ' ›</button>') + '</div>' + tiles(m, true) + '</div>';
+    if (m.np) {
+      s += '<div class="row2"><span style="font-size:22px;line-height:28px;font-weight:600">No plan</span><button class="lnk" data-a="setup">Set up a plan ›</button></div>';
+      s += '<button class="card" style="flex-direction:row;align-items:center;border:0;text-align:left;min-height:56px" data-a="start"><span style="flex:1"><span class="cap" style="display:block">UP NEXT</span><span style="font-weight:600;font-size:17px">Legs</span></span><span class="chip on" style="pointer-events:none">Start</span></button>';
+    } else {
+      if (m.bh && !S.bdis) {
+        s += '<div class="brow"><button class="bt" data-a="behind"><span class="warnrow">' + ic('warn') + '<span>1 day behind</span></span><span class="ln">· Lower B missed</span><span>· Adjust today?</span></button><button class="x" data-a="bdis" aria-label="Dismiss for today">' + ic('x') + '</button></div>';
+      }
+      s += '<div class="cap">' + (k === m.next ? 'UP NEXT' : 'TODAY') + '</div>';
+      s += '<div class="card"><div class="ct"><button class="tt" data-a="pick" aria-label="' + NAMES[k] + '. Change today’s workout">' + NAMES[k] + ' ' + ic('down') + '</button><span class="row2" style="gap:8px;flex-wrap:nowrap">' + (dl ? '<span class="pill dash">↓ Deload</span>' : '') + '<button class="lnk" data-a="edit">Edit</button></span></div>';
+      s += '<div><div class="vr"><span class="k">Main lift</span><span class="v">' + LIFT[k][0] + '</span></div>' +
+        '<div class="vr"><span class="k">Exercises</span><span class="v num">5</span></div>' +
+        '<div class="vr"><span class="k">Est. time</span><span class="v num">' + minTxt(m, k) + '</span></div>' +
+        '<button class="vr" data-a="gym"><span class="k">Gym</span><span class="v">Main Gym ⌄</span></button></div>';
+      if (S.ex) {
+        if (k !== m.next) s += '<div class="ln">Chest moves to next session</div>';
+        s += exList(m, k, true);
+        s += '<button class="lnk" data-a="why" aria-label="Why this workout">Why?</button>';
+        if (S.why) s += whyBlock(m, k, false);
+      }
+      s += '<div class="row2"><button class="lnk" data-a="ex">' + (S.ex ? 'Hide exercises' : 'Show exercises') + '</button>' +
+        (offerOn(m) ? '<button class="chip" data-a="offer">✦ 1 change</button>' : '') + '</div></div>';
+    }
+    s += '<div><div class="cap" style="margin-bottom:7px">RECENT</div><div class="grp">' + recent(m) + '</div></div>';
+    var label = m.np ? '' : 'Start ' + NAMES[k];
+    return { scroll: s, dock: (m.np ? '' : '<button class="btn pri" data-a="start">' + label + '</button>') + '<button class="btn sec" data-a="empty">Start Empty Workout</button>' };
+  }
+
+  /* ---------- B: the week is the picker ---------- */
+  function planRow(m, d, idx) {
+    var k = d.k, sel = (m.sel === k), nm = NAMES[k];
+    var mk, status, sub;
+    if (d.s === 'done') { mk = '<span class="mk done">' + ic('check') + '</span>'; status = 'Done'; sub = d.wd + ' ' + d.n + ' · ' + (m.mins[k]) + ' min · ' + (k === 'ua' ? 16 : 15) + ' sets'; }
+    else if (d.s === 'missed') { mk = '<span class="mk miss">' + ic('warn') + '</span>'; status = 'Missed'; sub = d.wd + ' ' + d.n; }
+    else if (k === m.next) { mk = '<span class="mk next">1</span>'; status = 'Up next'; sub = d.wd + ' ' + d.n + ' · ' + minTxt(m, k); }
+    else { mk = '<span class="mk"></span>'; status = ''; sub = d.wd + ' ' + d.n + ' · ' + minTxt(m, k); }
+    var isDone = d.s === 'done';
+    var h = '<button class="li' + (sel ? ' sel' : '') + '" data-a="' + (isDone ? 'summary' : 'selday') + '" data-k="' + k + '" aria-label="' + nm + ', ' + d.wd + ' ' + d.n + ', ' + (status || 'planned') + (sel ? ', selected' : '') + '">' + mk +
+      '<span class="tx"><span class="t" style="font-weight:600">' + nm + (status && !isDone ? ' <span class="tag' + (d.s === 'missed' ? ' dash' : '') + '">' + status + '</span>' : '') + '</span><span class="s num">' + sub + '</span></span>' +
+      (isDone ? '<span class="ln">' + ic('chev') + '</span>' : (sel ? '<span class="ln" aria-hidden="true">' + ic('check') + '</span>' : '')) + '</button>';
+    if (d.s === 'missed' && !S.bdis) {
+      h += '<div class="pan" style="padding-top:0;background:var(--warnsub)"><div class="row2"><button class="lnk" data-a="behind">Adjust today?</button><button class="x" data-a="bdis" aria-label="Dismiss for today">' + ic('x') + '</button></div></div>';
+    }
+    if (sel && !isDone) h += panel(m, k);
+    return h;
+  }
+  function panel(m, k) {
+    var h = '<div class="pan">';
+    h += '<div class="vr" style="min-height:32px"><span style="font-weight:600">' + liftLine(m, k) + '</span><span class="ln">target</span></div>';
+    h += '<div class="row2"><span class="num ln">' + minTxt(m, k) + ' · 5 exercises</span><button class="lnk" data-a="edit">Edit</button></div>';
+    h += '<button class="vr" data-a="gym" style="min-height:44px"><span class="k" style="width:auto">Gym</span><span class="v">Main Gym ⌄</span></button>';
+    if (k !== m.next) h += '<div class="ln">Chest moves to next session</div>';
+    var r = reviewTag();
+    if (r) h += '<div class="ln">' + r + '</div>';
+    if (S.ex) { h += exList(m, k, true); h += '<button class="lnk" data-a="why" aria-label="Why this workout">Why?</button>'; if (S.why) h += whyBlock(m, k, false); }
+    h += '<div class="row2"><button class="lnk" data-a="ex">' + (S.ex ? 'Hide exercises' : 'Show exercises') + '</button>' + (offerOn(m) ? '<button class="chip" data-a="offer">✦ 1 change</button>' : '') + '</div></div>';
+    return h;
+  }
+  function viewB(m) {
+    var s = hdr(m, true), k = m.sel;
+    if (m.np) {
+      s += '<div class="row2"><span style="font-size:22px;line-height:28px;font-weight:600">No plan</span><button class="lnk" data-a="setup">Set up a plan ›</button></div>';
+      s += '<div><div class="cap" style="margin-bottom:7px">THIS WEEK</div><div class="grp"><button class="li" data-a="summary"><span class="mk done">' + ic('check') + '</span><span class="tx"><span class="t" style="font-weight:600">Pull</span><span class="s num">Wed 9 · 46 min · 14 sets</span></span><span class="ln">' + ic('chev') + '</span></button><button class="li" data-a="summary"><span class="mk done">' + ic('check') + '</span><span class="tx"><span class="t" style="font-weight:600">Push</span><span class="s num">Mon 7 · 50 min · 16 sets</span></span><span class="ln">' + ic('chev') + '</span></button></div></div>';
+      s += '<button class="card" style="flex-direction:row;align-items:center;border:0;text-align:left;min-height:56px" data-a="start"><span style="flex:1"><span class="cap" style="display:block">UP NEXT</span><span style="font-weight:600;font-size:17px">Legs</span></span><span class="chip on" style="pointer-events:none">Start</span></button>';
+      return { scroll: s + '<button class="lnk" data-a="hist">History ›</button>', dock: '<button class="btn sec" data-a="empty">Start Empty Workout</button>' };
+    }
+    s += '<div><div class="lab"><button class="lnk" style="padding-left:0;text-decoration:none;font-weight:600;font-size:17px" data-a="plan">Week ' + m.wkn + ' of 6 · <span class="num ln" style="font-weight:400">' + m.doneN + ' of 4 done</span> ' + ic('chev') + '</button>' + (m.dl ? '<span class="pill dash">↓ Deload</span>' : '') + '</div>' + (m.dl ? '<div class="ln">Lighter, fewer sets</div>' : '<div class="ln num">' + m.ends + '</div>') + '</div>';
+    var rows = '', i;
+    for (i = 0; i < m.wk.length; i++) { if (m.wk[i].k) rows += planRow(m, m.wk[i], i); }
+    s += '<div class="grp">' + rows + '</div>';
+    s += '<button class="lnk" data-a="hist">History ›</button>';
+    return { scroll: s, dock: '<button class="btn pri" data-a="start">Start ' + NAMES[k] + '</button><button class="btn sec" data-a="empty">Start Empty Workout</button>' };
+  }
+
+  /* ---------- C: one recommendation ---------- */
+  function viewC(m) {
+    var s = hdr(m, true), k = m.sel, dl = m.dl;
+    if (m.np) {
+      s += '<div class="card hero"><div class="cap">UP NEXT</div><h2>Legs</h2><div class="ln">Profile split</div><div class="row2"><span class="ln">No plan</span><button class="lnk" data-a="setup">Set up a plan ›</button></div></div>';
+      return { scroll: s + '<button class="lnk" data-a="hist">History ›</button>', dock: '<button class="btn pri" data-a="start">Start Legs</button><button class="btn sec" data-a="empty">Start Empty Workout</button>' };
+    }
+    var mn = minOf(m, k), ex = (m.bh && S.bsel === 'longer' && k === m.sel) ? 7 : 5;
+    s += '<div class="card hero">';
+    s += '<div class="row2"><span class="cap">' + (k === m.next ? 'UP NEXT' : 'TODAY') + '</span>' + (dl ? '<span class="pill dash">↓ Deload</span>' : '') + '</div>';
+    s += '<h2>' + NAMES[k] + '</h2>';
+    s += '<div class="row2"><span class="num">~' + mn + ' min · ' + ex + ' exercises</span><button class="lnk" data-a="edit">Edit</button></div>';
+    if (dl) s += '<div class="ln">Lighter, fewer sets</div>';
+    var type = (k === 'ub' || k === 'ua') ? 'Upper' : 'Lower';
+    var fact = (k === m.next) ? type + ' last trained ' + typeLast(m, type) : (NAMES[k] + ' instead of ' + NAMES[m.next]);
+    var rv = reviewTag();
+    s += '<div class="row2"><span class="ln num">' + fact + (rv ? ' · ' + rv : '') + '</span><button class="lnk" data-a="why">Why?</button></div>';
+    if (S.why) s += whyBlock(m, k, false);
+    if (k !== m.next) s += '<div class="ln">Chest moves to next session</div>';
+    if (m.bh && !S.bdis) {
+      s += '<div class="warnrow"><span class="row2" style="gap:6px;flex:1">' + ic('warn') + '<b>1 day behind</b></span><button class="x" data-a="bdis" aria-label="Dismiss for today" style="color:var(--t2)">' + ic('x') + '</button></div>';
+      s += behindChoice(m, false);
+      s += '<div class="ln">Lower B missed · ' + (coachOk() ? '✦ coach builds it' : '<span class="tag">Built-in</span>') + '</div>';
+    }
+    if (coachOk() && m.st === 'normal') {
+      if (S.offer === 'open') s += '<div class="card" style="background:var(--accsub)"><div>✦ Overhead press 52.5 → 50 kg (target)</div><div class="row2"><button class="chip" data-a="oapply">Apply</button><button class="chip" data-a="oskip">Skip</button></div></div>';
+      else if (S.offer !== 'skip') s += '<button class="lnk" style="padding-left:0" data-a="offer">✦ 1 change ›</button>';
+    }
+    s += '<button class="lnk" style="padding-left:0" data-a="ex">' + (S.ex ? 'Hide exercises' : ex + ' exercises ›') + '</button>';
+    if (S.ex) s += exList(m, k, true);
+    s += '<button class="vr" data-a="gym" style="min-height:44px"><span class="k" style="width:auto">Gym</span><span class="v">Main Gym ⌄</span></button>';
+    s += '</div>';
+    var alts = m.open.filter(function (x) { return x !== k; });
+    if (alts.length) {
+      s += '<div><div class="cap" style="margin-bottom:7px">OR</div><div class="row2" style="justify-content:flex-start">';
+      for (var i = 0; i < alts.length; i++) { s += '<button class="chip" data-a="selday" data-k="' + alts[i] + '">' + NAMES[alts[i]] + ' · <span class="num">~' + (m.mins[alts[i]] || 50) + ' min</span></button>'; }
+      s += '</div></div>';
+    }
+    s += '<div class="grp"><button class="li" data-a="week"><span class="tx"><span class="t" style="font-weight:600">This week</span><span class="s num">Week ' + m.wkn + ' of 6 · ' + m.doneN + ' of 4 done</span></span><span class="ln">' + ic('chev') + '</span></button></div>';
+    s += '<button class="lnk" data-a="hist">History ›</button>';
+    return { scroll: s, dock: '<button class="btn pri" data-a="start">Start ' + NAMES[k] + '</button><button class="btn sec" data-a="empty">Start Empty Workout</button>' };
+  }
+
+  /* ---------- sheets ---------- */
+  function sheet(m) {
+    var t = S.sheet;
+    if (!t) return '';
+    var body = '', title = '';
+    if (t === 'pick') {
+      title = 'Today’s workout';
+      var rows = '';
+      for (var i = 0; i < m.wk.length; i++) {
+        var d = m.wk[i]; if (!d.k) continue;
+        var st = d.s === 'done' ? 'Done ' + d.wd : (d.k === m.next ? 'Up next' : (d.s === 'missed' ? 'Missed' : d.wd));
+        var picked = m.sel === d.k;
+        rows += '<button class="li" style="min-height:52px" data-a="selday" data-k="' + d.k + '" aria-pressed="' + picked + '"><span class="ln" style="width:44px">' + d.wd + '</span><span class="tx"><span class="t">' + NAMES[d.k] + '</span></span><span class="ln">' + st + '</span>' + (picked ? ic('check') : '') + '</button>';
+      }
+      body = '<div class="grp">' + rows + '</div><button class="lnk" data-a="close">Build your own</button><button class="lnk" data-a="close">Log a past workout</button><button class="lnk" data-a="close">＋ Activity</button>';
+    } else if (t === 'behind') {
+      title = 'Adjust today?';
+      body = (coachOk() ? '' : '<div><span class="tag">Built-in</span></div>') + behindChoice(m, false) + '<button class="btn pri" data-a="bapply" style="height:52px">Apply</button><button class="lnk" data-a="bskip">Skip</button>';
+    } else if (t === 'offer') {
+      title = '✦ 1 change';
+      body = '<div>Overhead press 52.5 → 50 kg (target)</div><div class="ln">Applied only if you tap Apply</div><button class="btn pri" data-a="oapply" style="height:52px">Apply</button><button class="lnk" data-a="oskip">Skip</button>';
+    } else if (t === 'week') {
+      title = 'This week';
+      body = '<div class="ln num">Week ' + m.wkn + ' of 6 · ' + m.ends + '</div>' + tiles(m, true) + '<button class="lnk" data-a="plan">Open plan ›</button>';
+    } else if (t.indexOf('day') === 0) {
+      var di = parseInt(t.slice(3), 10), d2 = m.wk[di];
+      title = d2.wd + ' ' + d2.n + ' Dec';
+      var nm = d2.k ? NAMES[d2.k] : 'Rest';
+      body = '<div class="ln">' + nm + ' · ' + ({ done: 'Done', today: 'Today', planned: 'Planned', missed: 'Missed', rest: 'Rest' }[d2.s]) + '</div>';
+      if (d2.s === 'done') body += '<button class="lnk" data-a="summary">' + nm + ' ' + (m.mins[d2.k] || 50) + ' min · 15 sets ›</button>';
+      else if (d2.k) body += '<button class="btn sec" data-a="selday" data-k="' + d2.k + '" style="height:52px">Do today instead</button><button class="lnk" data-a="close">Move to…</button><button class="lnk" data-a="close">Skip this week</button><button class="lnk" data-a="edit">Edit</button>';
+    }
+    return '<div class="scrim" data-a="close"><div class="sheet" role="dialog" aria-label="' + title + '" data-keep="1"><div class="grab"></div><h3>' + title + '</h3>' + body + '<button class="lnk" data-a="close">Close</button></div></div>';
+  }
+
+  function tabs() {
+    return '<nav class="tabs" aria-label="Tabs"><button aria-current="page"><svg class="i"><use href="#t-today"/></svg>Today</button><button><svg class="i"><use href="#t-lib"/></svg>Library</button><button><svg class="i"><use href="#t-prog"/></svg>Progress</button><button><svg class="i"><use href="#t-prof"/></svg>Profile</button></nav>';
+  }
+
+  /* ---------- info blocks ---------- */
+  var INFO = {
+    cur: {
+      name: 'Current', one: 'Current: what Ben has now, reproduced from the code.',
+      idea: 'Seven week tiles, then one card for the day the app picked, then Recent. Pinned dock with two Start buttons.',
+      lists: [
+        ['Seen in the code', ['Start Plan Workout does not name the day; the card title is the only place, and also the way to change it (title ⌄ → sheet → row).', 'Text under 16 pt: tiles 11 and 15 pt (TILE_LAYOUT), card rows 15 pt, links and notes 14 pt (CARD_TEXT; SmallLink is annotated Ben, 27 Oct).', 'Behind is one 14 pt line: says how many days, not which.', 'No Offline or AI off word on Today: the coach buttons grey out and Not reviewed · Offline sits inside Why?.', 'Tile ring and card title both say what today is.']],
+        ['Source', ['apps/mobile/src/screens/TodayScreen.tsx; screens/today/TodaySession.tsx (TodayHeader, WeekTiles, BehindRow, TodayCard, RecentList, StartDock); copy in TODAY_PICK_COPY, TODAY_V2_COPY, BEHIND_COPY, WORKOUT_LIST_COPY.', 'Not drawn: Apple Health line (unchanged in every option), banners, check-in line, stale and resume cards.']]
+      ]
+    },
+    a: {
+      name: 'A. Fix what is there', one: 'A: same screen, five small corrections.',
+      idea: 'Keep Ben\'s approved layout. Name the day on Start, meet the 16 pt floor, say Offline or AI off, and make behind visible by icon and name.',
+      changes: [
+        ['Start reads Start Upper B.', 'Up next picked the wrong day (21 Nov): the commit button is where a wrong pick should show.'],
+        ['Tiles 72 pt tall with 16 pt letters and dates; card rows and links 16 pt; ~ before minutes.', 'Design-system §3 floor is 16 pt; Est. time is an estimate (rule 6).'],
+        ['Header chip: Offline or AI off. Start and logging are untouched.', 'Rule 1: honest status on the first screen, in one word.'],
+        ['Behind row gets a triangle and the missed day: 1 day behind · Lower B missed · Adjust today?; its tile gets a triangle.', 'Status was text only; it said how many, not which.']
+      ],
+      overrides: ['Ben\'s 27 Oct card text sizes (rows 15 pt, notes and links 14 pt). Nothing else.'],
+      stays: ['Tiles, Up next card, Recent, dock, Push ⌄ sheet, Behind rules MS1–MS9, Deload chip, Up next rule.'],
+      size: 'S, low risk.',
+      data: ['Exists: view.title, TodayCardView.minutes, session.behind, weekBehind, tile labels carry the missed day name.', 'New: a header status chip view. Check that the missed day name is the tile\'s, not behind.builtIn.'],
+      gives: 'Nothing new on the week or on picking a day; the screen stays as busy as it is.'
+    },
+    b: {
+      name: 'B. The week is the picker', one: 'B: the week\'s plan days are the list; tap one, it opens into the card.',
+      idea: 'Tiles, the Push ⌄ sheet and the card become one list. One tap selects a day; Start names it.',
+      changes: [
+        ['Four plan-day rows replace the seven tiles and the title ⌄ sheet; the selected row opens into the card (target, ~min, gym, Show exercises, Edit).', 'Changing the day takes two taps and a sheet today; the tile and the card said the same thing twice.'],
+        ['Adjust today? sits on the missed row (Lower B · Missed).', 'Behind said how many days, not which one.'],
+        ['Week line: Week 5 of 6 · 2 of 4 done ›. In week 6: ↓ Deload and Lighter, fewer sets.', 'Deload awareness on the first screen, in words, not just a chip.'],
+        ['Recent becomes History ›; rest days and tiles go; a run would be a row.', 'This week\'s done days are already in the list.'],
+        ['Start names the day. Offline or AI off chip; Not reviewed on the open row.', 'Same reasons as A.']
+      ],
+      overrides: ['Redesign v3 (27 Oct): week tiles and the workout card, as Ben approved them.', 'Today › Recent (26 Oct), the Push ⌄ day sheet (29 Oct), and where behind sits (8 Nov; its words and rules stay).'],
+      stays: ['Up next rule (31 Oct, 21 Nov), Start just starts, behind rules, Deload meaning, Moved by you, the day sheet from Library.'],
+      size: 'M to L, medium risk. Selection logic (followUpNext, movedOffToday) is reused; TodayScreen tests change.',
+      data: ['Exists: services.todaySession.planWeek and weekPickRows, card(), movedLine, weekPlanDays, daySheetOf.', 'New: a pure todayWeekList view joining them with done lines (formatting only).'],
+      gives: 'Rest days and the seven-day rhythm at a glance; Recent list; per-day dots. Ben approved the tiles on 27 Oct.'
+    },
+    c: {
+      name: 'C. One recommendation', one: 'C: one recommended session, two alternatives, the week as one line.',
+      idea: 'Today answers one question: do the suggested session, or something else? The week is one tap away.',
+      changes: [
+        ['Hero: Up next, ~55 min, one fact line (Upper last trained Mon 7 Dec), Why?, Start.', 'The first screen is one decision, not a dashboard.'],
+        ['Alternatives as chips (Lower B · ~50 min); one tap swaps the hero.', 'Wrong-day change in one tap, with each day\'s length visible.'],
+        ['Behind and the coach\'s ✦ change sit inside the hero. Behind shows Usual | Longer inline; Built-in when AI is off. Apply and Skip stay offers (rule 3).', 'The existing sheets, in place, one tap less.'],
+        ['This week · 2 of 4 done ›: a row that opens the tiles as a sheet. Recent becomes History ›.', 'Keeps the week, off the home screen.'],
+        ['Not reviewed · Offline on the fact line; header chip.', 'Rule 1.']
+      ],
+      overrides: ['Redesign v3 (27 Oct): tiles on home; Today › Recent (26 Oct); the card\'s exercise list is folded behind a link.'],
+      stays: ['Up next rule, Start just starts, behind rules (Usual / Longer), Deload meaning, nudge Apply / Skip.'],
+      size: 'M, medium risk. New todayHero view; the week sheet reuses DaySheetFlow.',
+      data: ['Exists: card(), todayWhy, planDaysTypeLastTrained, behindChoicesView, nudgeCardView, weekBehind.', 'New: one composed fact line (a date, not a score).'],
+      gives: 'The week at a glance on home; exercises on home; the Recent list.'
+    }
+  };
+  function list(t, a) { return '<h3>' + t + '</h3><ul>' + a.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>'; }
+  function infoHtml(o) {
+    var h = '<h2>' + o.name + '</h2><p>' + o.idea + '</p>';
+    if (o.changes) h += '<h3>What changes and why</h3><ul>' + o.changes.map(function (c) { return '<li><b>' + c[0] + '</b><span>Why: ' + c[1] + '</span></li>'; }).join('') + '</ul>';
+    if (o.lists) o.lists.forEach(function (l) { h += list(l[0], l[1]); });
+    if (o.overrides) h += list('Decisions overridden', o.overrides);
+    if (o.stays) h += list('Stays', o.stays);
+    if (o.size) h += '<h3>Size and risk</h3><p>' + o.size + '</p>';
+    if (o.data) h += list('Data', o.data);
+    if (o.gives) h += '<h3>Given up</h3><p>' + o.gives + '</p>';
+    h += '<p class="ln">Rules held: no readiness or score (rule 6), estimates carry ~, offline and AI off never block Start, offers stay offers (rule 3). Example data only.</p>';
+    return h;
+  }
+
+  /* ---------- render ---------- */
+  function render(resetScroll) {
+    var m = model();
+    var old = document.getElementById('scroll');
+    var top = old && !resetScroll ? old.scrollTop : 0;
+    var v = S.opt === 'a' ? viewA(m) : S.opt === 'b' ? viewB(m) : S.opt === 'c' ? viewC(m) : viewCur(m);
+    var html = '<div class="status"><span class="num">9:41</span><span aria-hidden="true">5G ▮</span></div><div class="scroll" id="scroll">' + v.scroll + '</div><div class="dock">' + v.dock + '</div>' + tabs() + sheet(m) +
+      (S.toast ? '<div class="toast" role="status"><span>' + S.toast.text + '</span>' + (S.toast.undo ? '<button data-a="undo">Undo</button>' : '') + '</div>' : '');
+    document.getElementById('phone').innerHTML = html;
+    var sc = document.getElementById('scroll');
+    if (sc) sc.scrollTop = top;
+    document.getElementById('one').textContent = INFO[S.opt].one;
+    document.getElementById('why').innerHTML = infoHtml(INFO[S.opt]);
+    var b, bs;
+    bs = document.querySelectorAll('[data-opt]'); for (b = 0; b < bs.length; b++) bs[b].setAttribute('aria-pressed', String(bs[b].getAttribute('data-opt') === S.opt));
+    bs = document.querySelectorAll('[data-st]'); for (b = 0; b < bs.length; b++) bs[b].setAttribute('aria-pressed', String(bs[b].getAttribute('data-st') === S.st));
+    document.querySelector('[data-fl="off"]').setAttribute('aria-pressed', String(S.off));
+    document.querySelector('[data-fl="ai"]').setAttribute('aria-pressed', String(S.ai));
+  }
+  function toast(text, undo) {
+    S.toast = { text: text, undo: !!undo };
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { S.toast = null; render(false); }, 6000);
+  }
+  function resetUi() { S.sel = null; S.ex = false; S.why = false; S.sheet = null; S.toast = null; S.bsel = 'usual'; S.bdis = false; S.offer = null; }
+
+  document.getElementById('phone').addEventListener('click', function (e) {
+    var t = e.target.closest('[data-a]');
+    if (!t) return;
+    if (t.classList.contains('scrim') && e.target !== t) return;
+    var a = t.getAttribute('data-a'), m = model();
+    if (a === 'tile') { S.sheet = 'day' + t.getAttribute('data-i'); }
+    else if (a === 'pick') S.sheet = 'pick';
+    else if (a === 'close') S.sheet = null;
+    else if (a === 'selday') {
+      var was = S.sel || m.next, k = t.getAttribute('data-k');
+      S.sel = k === m.next ? null : k; S.sheet = null; S.why = false;
+      if (S.opt === 'cur' || S.opt === 'a') toast(NAMES[k] + ' today', true), S._was = was;
+    }
+    else if (a === 'undo') { S.sel = (S._was === m.next) ? null : (S._was || null); S.toast = null; S.bdis = false; S.offer = null; }
+    else if (a === 'ex') S.ex = !S.ex;
+    else if (a === 'why') S.why = !S.why;
+    else if (a === 'behind') S.sheet = 'behind';
+    else if (a === 'bdis') { S.bdis = true; S.sheet = null; }
+    else if (a === 'bsel') S.bsel = t.getAttribute('data-v');
+    else if (a === 'bapply') { S.sheet = null; toast('Applied', true); S.bdis = true; }
+    else if (a === 'bskip') { S.sheet = null; S.bdis = true; }
+    else if (a === 'offer') { if (S.opt === 'c') S.offer = 'open'; else S.sheet = 'offer'; }
+    else if (a === 'oapply') { S.sheet = null; S.offer = 'skip'; toast('Applied', true); }
+    else if (a === 'oskip') { S.sheet = null; S.offer = 'skip'; }
+    else if (a === 'week') S.sheet = 'week';
+    else if (a === 'start') toast('Starts the workout (opens Workout)', false);
+    else if (a === 'empty') toast('Starts an empty workout', false);
+    else if (a === 'plan') toast('Opens Library › Plan', false);
+    else if (a === 'edit') toast('Opens Your workout (editor)', false);
+    else if (a === 'gym') toast('Opens the gym page', false);
+    else if (a === 'summary') toast('Opens the Summary', false);
+    else if (a === 'recent' || a === 'hist') toast('Opens History', false);
+    else if (a === 'setup') toast('Opens the plan builder', false);
+    else if (a === 'coach') toast(coachOk() ? 'Opens the coach' : 'Coach not available. Logging works.', false);
+    render(false);
+  });
+  var optBtns = document.querySelectorAll('[data-opt]');
+  Array.prototype.forEach.call(optBtns, function (b) { b.addEventListener('click', function () { S.opt = b.getAttribute('data-opt'); resetUi(); render(true); }); });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-st]'), function (b) { b.addEventListener('click', function () { S.st = b.getAttribute('data-st'); resetUi(); render(true); }); });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-fl]'), function (b) { b.addEventListener('click', function () { var f = b.getAttribute('data-fl'); S[f] = !S[f]; render(false); }); });
+  document.getElementById('theme').addEventListener('click', function () {
+    var l = document.documentElement.getAttribute('data-theme') === 'light';
+    document.documentElement.setAttribute('data-theme', l ? 'dark' : 'light');
+    this.textContent = l ? 'Light' : 'Dark';
+    this.setAttribute('aria-pressed', String(!l));
+  });
+  render(true);
+})();
+</script>
+</body>
+</html>

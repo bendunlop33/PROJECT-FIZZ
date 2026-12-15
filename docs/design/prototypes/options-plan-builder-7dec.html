@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Plan builder: Current and options A, B, C (7 Dec)</title>
+<style>
+/* Options page. Tokens = Direction D (apps/mobile/src/theme/tokens.ts), dark default, light via [data-theme=light].
+   Example data only; minutes and splits come from a toy table in this file, not the plan engine. */
+:root{--canvas:#0D0C0B;--surface:#181615;--raised:#23201E;--divider:#302C29;--control:#75706A;--t1:#F3EEE8;--t2:#B5ADA5;--t3:#948C84;--accent:#EDE5DA;--onaccent:#0D0C0B;--accsub:#2B2724;--done:#5CC98A;--donesub:#15301F;--warn:#F2B84B;--warnsub:#3A2C10;--page:#060505;--scrim:rgba(0,0,0,.55);color-scheme:dark;--font:-apple-system,"SF Pro Text",system-ui,"Segoe UI",Roboto,sans-serif}
+[data-theme=light]{--canvas:#F6F3EF;--surface:#FFFFFF;--raised:#EEE9E3;--divider:#DDD6CE;--control:#857D75;--t1:#15120F;--t2:#57504A;--t3:#6B645D;--accent:#1A1714;--onaccent:#FFFFFF;--accsub:#ECE5DC;--done:#1E7F45;--donesub:#E4F3EA;--warn:#8A5A00;--warnsub:#FBF0D9;--page:#E4DFD8;--scrim:rgba(21,18,15,.3);color-scheme:light}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--page);color:var(--t1);font:16px/1.4 var(--font);padding:16px 12px 48px;overflow-x:hidden}
+@media(max-width:420px){body{padding:12px 4px 40px}}
+button,input{font-family:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.pt{max-width:760px;margin:0 auto 10px;font-size:18px;line-height:24px;font-weight:600;text-align:center}
+.ctl{max-width:760px;margin:0 auto 10px;display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:center;color:var(--t2)}
+.ctl .g{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center}
+.ctl b{color:var(--t1);font-weight:600}
+.ctl button{min-height:44px;min-width:44px;padding:0 14px;border-radius:999px;border:1px solid var(--control);background:transparent;font-size:16px}
+.ctl button[aria-pressed=true]{background:var(--accent);color:var(--onaccent);border-color:var(--accent)}
+.one{max-width:390px;margin:0 auto 12px;text-align:center;font-weight:600}
+.stage{max-width:100%;overflow-x:auto;padding:2px}
+.phone{position:relative;width:390px;height:844px;margin:0 auto;flex:none;background:var(--canvas);border:1px solid var(--divider);border-radius:44px;overflow:hidden;display:flex;flex-direction:column}
+.status{display:flex;justify-content:space-between;padding:14px 28px 4px;font-size:16px;font-weight:600}
+.top{display:flex;justify-content:space-between;align-items:center;padding:0 12px;min-height:44px;gap:8px}
+.scroll{flex:1;min-height:0;overflow-y:auto;padding:4px 20px 16px;display:flex;flex-direction:column;gap:12px}
+.bot{padding:8px 20px 28px;display:flex;flex-direction:column;gap:8px;background:var(--canvas)}
+.cap{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--t3);font-weight:600}
+h1{font-size:28px;line-height:34px;font-weight:700;margin:0}
+.ln{color:var(--t2)}
+.lnk{background:none;border:0;min-height:44px;padding:0 8px;text-decoration:underline;text-underline-offset:3px;display:inline-flex;align-items:center;gap:4px;text-align:left}
+.pill{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--control);color:var(--t2)}
+.pill.dash{border-style:dashed}
+.tag{font-size:13px;letter-spacing:.1em;text-transform:uppercase;font-weight:600;border:1px solid var(--control);border-radius:6px;padding:1px 6px;color:var(--t2);white-space:nowrap}
+.tag.dash{border-style:dashed}
+.q{padding:12px 0;border-top:1px solid var(--divider);display:flex;flex-direction:column;gap:8px}
+.q:first-child{border-top:0}
+.qh{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ql{font-weight:600}
+.boxes{display:flex;flex-wrap:wrap;gap:8px}
+.bx{min-height:44px;min-width:44px;padding:0 14px;border-radius:12px;border:1.5px solid var(--control);background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:1 1 auto}
+.bx[aria-pressed=true]{border-color:var(--accent);background:var(--accsub);box-shadow:inset 0 0 0 1px var(--accent)}
+.bx[disabled]{opacity:.45;cursor:default}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;border-radius:999px;font-weight:600;border:1.5px solid transparent;padding:0 12px;text-align:center}
+.pri{height:60px;background:var(--accent);color:var(--onaccent);font-size:18px}
+.pri[disabled]{opacity:.45;cursor:default}
+.sec{height:52px;background:transparent;border-color:var(--control);font-size:17px}
+.card{background:var(--surface);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:8px}
+.grp{background:var(--surface);border-radius:16px;overflow:hidden}
+.li{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 16px;width:100%;background:none;border:0;text-align:left}
+.li+.li{border-top:1px solid var(--divider)}
+.li .tx{flex:1;min-width:0}
+.li .t{display:block}.li .s{display:block;color:var(--t2)}
+.row2{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.tbl{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 14px;align-items:baseline}
+.tbl .h{color:var(--t3);font-size:13px;letter-spacing:.1em;text-transform:uppercase}
+.tbl .r{text-align:right}
+.strip{display:flex;gap:6px}
+.sb{flex:1;min-height:44px;border-radius:8px;border:1px solid var(--control);background:transparent;display:grid;place-items:center}
+.sb.d{background:var(--donesub);border-color:var(--done)}
+.sb.n{background:var(--accent);color:var(--onaccent);border-color:var(--accent);font-weight:700}
+.sb.l{border-style:dashed}
+.rbar{background:var(--surface);border-radius:14px;padding:10px 14px;display:flex;flex-direction:column;gap:0}
+.rbar .a{font-weight:600}
+.warnrow{display:flex;align-items:center;gap:8px;color:var(--warn)}
+.warnrow svg{width:18px;height:18px}
+.banner{display:flex;align-items:center;gap:8px;border-radius:12px;padding:10px 12px;background:var(--warnsub);color:var(--warn)}
+.banner span{color:var(--t1);flex:1}
+.input{min-height:48px;border-radius:12px;border:1.5px solid var(--control);background:var(--raised);padding:0 14px;width:100%;font-size:16px}
+.input[disabled]{opacity:.55}
+.chg{display:flex;flex-direction:column;gap:6px;padding:10px 0;border-top:1px solid var(--divider)}
+.chg:first-of-type{border-top:0}
+.ar{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.ar button{min-height:44px;border-radius:10px;border:1.5px solid var(--control);background:transparent}
+.ar button[aria-pressed=true]{border-color:var(--accent);background:var(--accsub);box-shadow:inset 0 0 0 1px var(--accent)}
+.scrim{position:absolute;inset:0;background:var(--scrim);display:flex;align-items:flex-end;z-index:5}
+.sheet{width:100%;max-height:86%;overflow-y:auto;background:var(--surface);border-radius:16px 16px 0 0;padding:10px 20px 28px;display:flex;flex-direction:column;gap:8px}
+.grab{width:40px;height:5px;border-radius:3px;background:var(--control);margin:0 auto 4px}
+.sheet h3{margin:0;font-size:22px;line-height:28px;font-weight:600}
+.toast{position:absolute;left:16px;right:16px;bottom:100px;z-index:6;background:var(--raised);border-radius:14px;padding:4px 8px 4px 16px;display:flex;align-items:center;gap:8px;justify-content:space-between;min-height:52px}
+.toast button{min-height:44px;min-width:44px;background:none;border:0;font-weight:600;text-decoration:underline}
+.why{max-width:560px;margin:20px auto 0;padding:0 8px;overflow-wrap:anywhere}
+.why h2{font-size:22px;margin:0 0 4px}
+.why h3{font-size:16px;margin:16px 0 4px;letter-spacing:.04em;text-transform:uppercase;color:var(--t2)}
+.why p{margin:4px 0}.why ul{margin:4px 0;padding-left:20px}.why li{margin:6px 0}.why li span{display:block;color:var(--t2)}
+@media(prefers-reduced-motion:no-preference){.bx,.btn{transition:background-color .15s}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></symbol>
+<symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17.4v.1"/></symbol>
+<symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+<symbol id="i-off" viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0M5.5 12.5a10 10 0 0 1 13 0M9 16a5 5 0 0 1 6 0M3 3l18 18"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+</defs></svg>
+
+<h1 class="pt">Plan builder: Current, then options A, B, C</h1>
+<div class="ctl" role="group" aria-label="Compare (not part of the app)">
+  <div class="g"><b>Compare</b>
+    <button data-opt="cur" aria-pressed="true">Current</button><button data-opt="a" aria-pressed="false">A</button><button data-opt="b" aria-pressed="false">B</button><button data-opt="c" aria-pressed="false">C</button></div>
+  <div class="g"><b>Plan</b>
+    <button data-view="new" aria-pressed="true">New plan</button><button data-view="edit" aria-pressed="false">Running plan</button><button data-view="lifts" aria-pressed="false">Check lifts</button></div>
+  <div class="g" id="g-page"><b>Page</b>
+    <button data-page="goals" aria-pressed="true">Gym goals</button><button data-page="week" aria-pressed="false">Your week</button><button data-page="plan" aria-pressed="false">Your plan</button></div>
+  <div class="g"><b>Status</b>
+    <button data-fl="off" aria-pressed="false">Offline</button><button data-fl="ai" aria-pressed="false">AI off</button><button data-fl="stale" aria-pressed="false">Stale</button></div>
+  <div class="g"><b>Theme</b><button id="theme" aria-pressed="false">Light</button></div>
+</div>
+<p class="one" id="one" aria-live="polite"></p>
+<div class="stage"><main class="phone" id="phone" aria-label="Plan builder mockup"></main></div>
+<section class="why" id="why" aria-live="polite"></section>
+
+<script>
+(function () {
+  'use strict';
+  var S = { opt: 'cur', view: 'new', page: 'goals', off: false, ai: false, stale: false, focus: 'balanced', effort: 'standard', weeks: 6, n: 4, mins: 60, sched: 'any', days: [0, 1, 3, 5], acc: { c1: true, c2: true, c3: true }, scope: 'week', sheet: null, toast: null, applied: false, ed: 'week', lifts: { ohp: false, dl: false }, misc: {}, edName: null };
+  var toastTimer = null;
+  var WD = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  var SPLIT = { 2: ['Full body A', 'Full body B'], 3: ['Upper A', 'Lower A', 'Upper B'], 4: ['Upper A', 'Lower A', 'Upper B', 'Lower B'], 5: ['Push', 'Pull', 'Legs', 'Upper', 'Lower'], 6: ['Push A', 'Pull A', 'Legs A', 'Push B', 'Pull B', 'Legs B'], 7: ['Push A', 'Pull A', 'Legs A', 'Push B', 'Pull B', 'Legs B', 'Arms and core'] };
+  var SPLITNAME = { 2: 'Full body', 3: 'Upper / Lower', 4: 'Upper / Lower', 5: 'Push / Pull / Legs + Upper / Lower', 6: 'Push / Pull / Legs', 7: 'Push / Pull / Legs' };
+  var FAC = [0.92, 0.85, 0.95, 0.83, 0.9, 0.88, 0.7];
+  var MUSC = { U: [['Back', 7], ['Chest', 6], ['Shoulders', 4]], L: [['Quads', 8], ['Hamstrings', 5], ['Glutes', 4]], P: [['Chest', 8], ['Shoulders', 5], ['Triceps', 5]], Pl: [['Back', 9], ['Biceps', 4], ['Rear delts', 3]], Lg: [['Quads', 8], ['Hamstrings', 5], ['Calves', 3]], F: [['Quads', 4], ['Back', 4], ['Chest', 3]], A: [['Biceps', 5], ['Triceps', 5], ['Core', 4]] };
+  var FOCUS = { strength: 'Strength', muscle: 'Muscle', balanced: 'Balanced', fitness: 'Fitness' };
+  var EFFORT = { maintain: 'Maintain', standard: 'Standard', push: 'Push' };
+
+  function ic(n) { return '<svg class="i" aria-hidden="true"><use href="#i-' + n + '"/></svg>'; }
+  function eff() { return S.sched === 'set' ? S.days.length : S.n; }
+  function typeOf(name) { if (name.indexOf('Upper') === 0) return 'U'; if (name.indexOf('Lower') === 0) return 'L'; if (name.indexOf('Push') === 0) return 'P'; if (name.indexOf('Pull') === 0) return 'Pl'; if (name.indexOf('Legs') === 0) return 'Lg'; if (name.indexOf('Full') === 0) return 'F'; return 'A'; }
+  function dayMin(i) { return Math.round(S.mins * FAC[i % 7] / 5) * 5; }
+  function plan() {
+    var n = eff(), names = SPLIT[Math.max(2, Math.min(7, n))] || [], out = [], i;
+    if (n < 2) return { n: n, days: [], total: 0, split: '' };
+    var sorted = S.days.slice().sort(function (a, b) { return a - b; });
+    for (i = 0; i < n; i++) out.push({ name: names[i], min: dayMin(i), ex: 5, mus: MUSC[typeOf(names[i])], wd: S.sched === 'set' ? sorted[i] : null });
+    var t = 0; for (i = 0; i < out.length; i++) t += out[i].min;
+    return { n: n, days: out, total: t, split: SPLITNAME[Math.max(2, Math.min(7, n))] };
+  }
+  function lowBiceps() { return S.view === 'edit' ? !S.acc.c1 : eff() < 4; }
+  function mline() { return 'Muscles · ' + (lowBiceps() ? 'Biceps low' : 'all in range'); }
+  function chips() {
+    if (S.off) return '<span class="pill">' + ic('off') + 'Offline</span>';
+    if (S.ai) return '<span class="pill">AI off</span>';
+    return '';
+  }
+  function coachOk() { return !S.off && !S.ai; }
+  function notReviewed() { return S.off ? 'Not reviewed · Offline' : (S.ai ? 'Not reviewed' : ''); }
+  function dayTxt(d) { return d.length ? d.map(function (x) { return WD[x]; }).join(' ') : 'None'; }
+
+  /* ---------- shared pieces ---------- */
+  function top(title, back, withChips) {
+    return '<div class="top">' + (back ? '<button class="lnk" data-a="back">‹ Back</button>' : '<span></span>') + '<span class="row2" style="gap:8px;flex-wrap:nowrap">' + (withChips ? chips() : '') + '<button class="lnk" data-a="close">Close</button></span></div>' +
+      '<div style="padding:0 20px 4px"><h1>' + title + '</h1></div>';
+  }
+  function boxes(k, items, sel) {
+    return '<div class="boxes" role="group">' + items.map(function (it) { return '<button class="bx" data-a="set" data-k="' + k + '" data-v="' + it[0] + '" aria-pressed="' + (String(sel) === String(it[0])) + '">' + it[1] + '</button>'; }).join('') + '</div>';
+  }
+  function q(label, body, info) { return '<section class="q"><div class="qh"><span class="ql">' + label + '</span>' + (info ? '<button class="lnk" data-a="info" aria-label="About ' + label + '">ⓘ</button>' : '') + '</div>' + body + '</section>'; }
+  function daychips() {
+    return '<div class="boxes" role="group" aria-label="Days">' + WD.map(function (w, i) { var on = S.days.indexOf(i) >= 0; return '<button class="bx" style="min-width:44px;padding:0 6px" data-a="day" data-v="' + i + '" aria-pressed="' + on + '">' + (on ? '✓ ' : '') + w + '</button>'; }).join('') + '</div>';
+  }
+  function bar(p) {
+    var low = lowBiceps();
+    var h = '<div class="rbar" aria-live="polite">';
+    if (p.n < 2) return h + '<span class="a warnrow">' + ic('warn') + 'Pick 2 days or more</span></div>';
+    h += '<span class="a num">' + p.n + ' days · ~' + p.total + ' min · ' + p.split + '</span>';
+    h += '<button class="lnk" style="padding:0;min-height:44px" data-a="muscles">' + (low ? ic('warn') : '') + mline() + ' ›</button></div>';
+    return h;
+  }
+  function weekRowsText(p) {
+    if (S.sched === 'set') {
+      var h = '', i, j, found;
+      for (i = 0; i < 7; i++) {
+        found = null;
+        for (j = 0; j < p.days.length; j++) { if (p.days[j].wd === i) found = p.days[j]; }
+        if (found) h += '<button class="li" data-a="dayopen"><span class="ln num" style="width:44px">' + WD[i] + '</span><span class="tx"><span class="t" style="font-weight:600">' + found.name + '</span><span class="s num">~' + found.min + ' min · ' + found.ex + ' ex · ' + found.mus.slice(0, 3).map(function (m) { return m[0] + ' ' + m[1]; }).join(' · ') + '</span></span><span class="ln">' + ic('chev') + '</span></button>';
+        else h += '<div class="li" style="min-height:44px"><span class="ln num" style="width:44px">' + WD[i] + '</span><span class="ln">Rest</span></div>';
+      }
+      return h;
+    }
+    return p.days.map(function (d, i) { return '<button class="li" data-a="dayopen"><span class="ln num" style="width:44px">Day ' + (i + 1) + '</span><span class="tx"><span class="t" style="font-weight:600">' + d.name + '</span><span class="s num">~' + d.min + ' min · ' + d.ex + ' ex · ' + d.mus.slice(0, 3).map(function (m) { return m[0] + ' ' + m[1]; }).join(' · ') + '</span></span><span class="ln">' + ic('chev') + '</span></button>'; }).join('');
+  }
+  function stripHtml(cur) {
+    var h = '<div class="strip" role="list" aria-label="Weeks">';
+    for (var w = 1; w <= S.weeks; w++) {
+      var dl = w === S.weeks, cls = w < cur ? 'd' : (w === cur ? 'n' : (dl ? 'l' : ''));
+      var label = w + (dl ? ' ↓' : '');
+      h += '<span class="sb ' + cls + ' num" role="listitem" aria-label="Week ' + w + (w < cur ? ', done' : w === cur ? ', this week' : '') + (dl ? ', deload' : '') + '">' + (w < cur ? '✓' : label) + '</span>';
+    }
+    return h + '</div>';
+  }
+
+  /* ---------- Check your lifts (same in every option) ---------- */
+  function viewLifts(next, withBar) {
+    var s = top('Check your lifts', false, true);
+    var b = '<div class="scroll">';
+    b += '<div class="tbl"><span class="h">Lift</span><span class="h r">6 reps (kg)</span><span class="h r">1RM est. (kg)</span>' +
+      '<span>Bench press</span><span class="r num">✓ 82.5</span><span class="r num">≈ 99.5</span>' +
+      '<span>Back squat</span><span class="r num">✓ 115</span><span class="r num">≈ 138</span></div>';
+    b += '<div class="card"><div class="row2"><b>Deadlift</b><span class="tag">Stale</span></div><span class="ln num">Last 3 Aug · 140 kg × 5</span>' + (S.lifts.dl ? '<span class="warnrow" style="color:var(--done)">' + ic('check') + 'Still right</span>' : '<div class="row2"><button class="bx" data-a="lift" data-v="dl">Still right</button><button class="bx" data-a="lift" data-v="dle">Edit</button></div>') + '</div>';
+    b += '<div class="card"><div class="row2"><b>Overhead press</b><span class="tag">est.</span></div><span class="ln num">6 reps ≈ 52.5 kg est. from your dumbbell shoulder press</span>' + (S.lifts.ohp ? '<span class="warnrow" style="color:var(--done)">' + ic('check') + 'Using estimate</span>' : '<div class="row2"><button class="bx" data-a="lift" data-v="ohp">Use</button><button class="bx" data-a="lift" data-v="oho">Other lift</button><button class="bx" data-a="lift" data-v="ohe">Enter a set</button></div>') + '</div>';
+    b += '</div>';
+    var p = plan();
+    var bot = (withBar ? bar(p) : '') + '<div class="row2" style="flex-wrap:nowrap"><button class="btn sec" data-a="next" style="flex:1">Next</button>' + (S.opt === 'cur' || S.opt === 'a' ? '<button class="btn pri" data-a="build" style="flex:1">Build plan</button>' : '') + '</div>';
+    return s + b + '<div class="bot">' + bot + '</div>';
+  }
+
+  /* ---------- Current + A pages ---------- */
+  function pageGoals(isA) {
+    var s = top('Gym goals', false, isA);
+    var b = '<div class="scroll">';
+    b += q('Plan length', boxes('weeks', [[4, '4 weeks'], [6, '✦ 6 weeks'], [8, '8 weeks'], [12, '12 weeks']], S.weeks));
+    b += q('Effort', boxes('effort', [['maintain', 'Maintain'], ['standard', '✦ Standard'], ['push', 'Push']], S.effort), true);
+    b += q('Main focus', boxes('focus', [['strength', 'Strength'], ['muscle', 'Muscle'], ['balanced', '✦ Balanced'], ['fitness', 'Fitness']], S.focus), true);
+    b += q('Any priorities?', boxes('prio', [['no', '✦ No'], ['yes', 'Yes']], mv('prio', 'no')), true);
+    b += q('What to expect in ' + S.weeks + ' weeks', '<div class="tbl"><span class="h">Lift</span><span class="h r">kg × 6 now</span><span class="h r">Week ' + S.weeks + ' est.</span><span>Bench press</span><span class="r num">82.5</span><span class="r num">≈ 87.5</span><span>Back squat</span><span class="r num">115</span><span class="r num">≈ 125</span></div>');
+    b += '</div>';
+    return s + b + botFor(isA, 'Next: your week', 'week');
+  }
+  function pageWeek(isA) {
+    var s = top('Your week', true, isA);
+    var p = plan();
+    var b = '<div class="scroll">';
+    b += q('Sessions a week', boxes('n', [[2, '2'], [3, '3'], [4, '✦ 4'], [5, '5'], [6, '6'], [7, '7']], S.sched === 'set' ? S.days.length : S.n));
+    b += q('Session length', '<div class="row2" style="justify-content:flex-start;gap:12px"><button class="bx" style="flex:none" data-a="mins" data-v="-5" aria-label="Shorter">−</button><span class="num" style="min-width:72px;text-align:center">' + S.mins + ' min</span><button class="bx" style="flex:none" data-a="mins" data-v="5" aria-label="Longer">＋</button></div>');
+    b += q('Split', '<div class="ln">Suggested for ' + eff() + ' days, ' + FOCUS[S.focus] + ': ' + (p.split || '—') + '</div>');
+    b += q('Days', boxes('sched', [['any', 'Any days'], ['set', 'Set days']], S.sched) + (S.sched === 'set' ? daychips() : ''));
+    b += q('Other training', '<div class="boxes"><button class="bx" aria-pressed="false">Running</button><button class="bx" aria-pressed="false">Cycling</button><button class="bx" aria-pressed="false">＋ Other</button></div>');
+    b += q('Supersets', boxes('ss', [['no', 'No'], ['yes', 'Yes']], mv('ss', 'no')), true);
+    b += q('Warm-ups', boxes('wu', [['full', 'Full'], ['short', 'Short'], ['none', 'None']], mv('wu', 'full')));
+    b += q('Gym', '<div class="boxes"><button class="bx" aria-pressed="true">Main Gym</button></div>');
+    b += '</div>';
+    return s + b + botFor(isA, 'Next', 'plan');
+  }
+  function pagePlan(isA) {
+    var s = top('Your plan', true, isA);
+    var p = plan();
+    var b = '<div class="scroll">';
+    if (notReviewed()) b += '<div class="row2"><span class="tag dash">' + notReviewed() + '</span></div>';
+    b += q('Sets per week', '<div class="tbl"><span class="h">Muscle</span><span class="h r">Sets</span><span class="h r">Range</span><span>Chest</span><span class="r num">12</span><span class="r num">8–14</span><span>Back</span><span class="r num">14</span><span class="r num">8–14</span><span>Shoulders</span><span class="r num">10</span><span class="r num">8–14</span><span>Legs</span><span class="r num">20</span><span class="r num">12–20</span><span>Arms</span><span class="r num ln">' + (lowBiceps() ? '↓ 8' : '12') + '</span><span class="r num">8–14</span></div><div class="row2"><span>Abs: 10 sets a week</span><button class="lnk" data-a="sheet" data-v="abs">Change</button></div>');
+    b += '<div class="grp"><button class="li" data-a="row" data-v="goals"><span class="tx"><span class="t">Goals</span><span class="s">' + FOCUS[S.focus] + ' · ' + EFFORT[S.effort] + ' · ' + S.weeks + ' weeks</span></span><span class="ln">' + ic('chev') + '</span></button><button class="li" data-a="row" data-v="week"><span class="tx"><span class="t">Week</span><span class="s num">' + eff() + ' days · ' + S.mins + ' min · ' + (S.sched === 'set' ? dayTxt(S.days) : 'any days') + '</span></span><span class="ln">' + ic('chev') + '</span></button><button class="li" data-a="row" data-v="prefs"><span class="tx"><span class="t">Any preferences</span><span class="s">None</span></span><span class="ln">' + ic('chev') + '</span></button></div>';
+    b += stripHtml(1);
+    if (p.n < 2) b += '<div class="warnrow">' + ic('warn') + '<span>Pick 2 days or more</span></div>';
+    b += '<div class="grp">' + p.days.map(function (d, i) {
+      return '<button class="li" data-a="dayopen"><span class="tx"><span class="t" style="font-weight:600">' + (S.sched === 'set' ? WD[d.wd] + ' · ' : '') + d.name + '</span><span class="s num">' + (isA ? '~' + d.min + ' min · ' + d.ex + ' ex · ' + d.mus.slice(0, 3).map(function (m) { return m[0] + ' ' + m[1]; }).join(' · ') : d.ex + ' ex · ~' + d.min + '′') + '</span></span><span class="ln">' + ic('chev') + '</span></button>';
+    }).join('') + '</div>';
+    b += '</div>';
+    var p2 = plan();
+    var bot = (isA ? bar(p2) : '') + '<button class="btn pri" data-a="apply"' + (p2.n < 2 ? ' disabled' : '') + '>' + (S.applied ? 'Plan applied' : 'Apply plan') + '</button>';
+    return s + b + '<div class="bot">' + bot + '</div>';
+  }
+  function botFor(isA, nextLabel, nextPage) {
+    var bot = (isA ? bar(plan()) : '') + '<div class="row2" style="flex-wrap:nowrap"><button class="btn sec" data-a="goto" data-v="' + nextPage + '" style="flex:1;padding:0 8px">' + nextLabel + '</button><button class="btn pri" data-a="build" style="flex:1">Build plan</button></div>';
+    return '<div class="bot">' + bot + '</div>';
+  }
+  var CH = [
+    { id: 'c1', text: 'Upper B: + Hammer curl 2' },
+    { id: 'c2', text: 'Lower A: Calf raise 3 → 4' },
+    { id: 'c3', text: 'Upper A: − Face pull' }
+  ];
+  function changesHtml(isA, inline) {
+    var n = 0, i, h = '';
+    for (i = 0; i < CH.length; i++) if (S.acc[CH[i].id]) n++;
+    h += '<div class="card"><div class="row2"><b>Changes</b><span class="num ln">' + n + ' of 3</span></div>';
+    for (i = 0; i < CH.length; i++) {
+      var c = CH[i], on = S.acc[c.id];
+      h += '<div class="chg"><span>' + c.text + '</span><div class="ar" role="group" aria-label="' + c.text + '"><button data-a="acc" data-v="' + c.id + ':1" aria-pressed="' + on + '">✓ Accept</button><button data-a="acc" data-v="' + c.id + ':0" aria-pressed="' + (!on) + '">✕ Reject</button></div></div>';
+    }
+    h += '<div class="row2"><button class="lnk" data-a="acc" data-v="all:1">Accept all</button><button class="lnk" data-a="acc" data-v="all:0">Reject all</button></div></div>';
+    h += '<div class="card"><b>Apply to</b><div class="boxes">' + [['week', 'This week onwards'], ['from', 'From week 5'], ['only', 'Only week 5']].map(function (x) { return '<button class="bx" data-a="scope" data-v="' + x[0] + '" aria-pressed="' + (S.scope === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div><span class="ln">Done days: changes from next week</span></div>';
+    return h;
+  }
+  function viewEditCur(isA) {
+    var s = top('Your plan', false, isA);
+    var b = '<div class="scroll">';
+    if (S.stale) b += '<div class="banner">' + ic('warn') + '<span>Out of date. Nothing changed.</span></div>';
+    b += '<div class="grp"><button class="li" data-a="row" data-v="goals"><span class="tx"><span class="t">Goals</span><span class="s">' + FOCUS[S.focus] + ' · ' + EFFORT[S.effort] + ' · ' + S.weeks + ' weeks</span></span><span class="ln">' + ic('chev') + '</span></button><button class="li" data-a="row" data-v="week"><span class="tx"><span class="t">Week</span><span class="s num">' + eff() + ' days · ' + S.mins + ' min</span></span><span class="ln">' + ic('chev') + '</span></button></div>';
+    b += changesHtml(isA, false);
+    b += stripHtml(5);
+    b += '</div>';
+    var n = 0; CH.forEach(function (c) { if (S.acc[c.id]) n++; });
+    var bot = (isA ? '<div class="rbar"><span class="a num">' + n + ' of 3 accepted</span><span class="ln">' + mline() + (S.acc.c1 ? ' (after changes)' : '') + '</span></div>' : '') + (S.stale ? '<button class="btn pri" data-a="refresh">Refresh</button>' : '<button class="btn pri" data-a="applychg"' + (n === 0 ? ' disabled' : '') + '>Apply changes</button>');
+    return s + b + '<div class="bot">' + bot + '</div>';
+  }
+
+  /* ---------- B: one page ---------- */
+  function rowsB() {
+    return '<div class="grp">' +
+      '<button class="li" data-a="sheet" data-v="goal"><span class="tx"><span class="t">Goal</span><span class="s">' + FOCUS[S.focus] + ' · ' + EFFORT[S.effort] + '</span></span><span class="ln">' + ic('chev') + '</span></button>' +
+      '<button class="li" data-a="sheet" data-v="days"><span class="tx"><span class="t">Days</span><span class="s num">' + eff() + ' days · ' + S.mins + ' min · ' + (S.sched === 'set' ? dayTxt(S.days) : 'any days') + '</span></span><span class="ln">' + ic('chev') + '</span></button>' +
+      '<button class="li" data-a="sheet" data-v="block"><span class="tx"><span class="t">Block</span><span class="s">' + S.weeks + ' weeks · deload in week ' + S.weeks + '</span></span><span class="ln">' + ic('chev') + '</span></button>' +
+      '<button class="li" data-a="sheet" data-v="prefs"><span class="tx"><span class="t">Preferences</span><span class="s">None</span></span><span class="ln">' + ic('chev') + '</span></button></div>';
+  }
+  function coachBox() {
+    return '<input class="input" ' + (coachOk() ? '' : 'disabled ') + 'placeholder="' + (coachOk() ? 'Ask coach to change' : 'Ask coach · AI off') + '" aria-label="Ask coach to change">';
+  }
+  function viewB() {
+    var p = plan(), edit = S.view === 'edit';
+    var s = top(edit ? 'Edit plan' : 'Plan', false, true);
+    var b = '<div class="scroll">';
+    if (S.stale) b += '<div class="banner">' + ic('warn') + '<span>Out of date. Nothing changed.</span></div>';
+    if (notReviewed()) b += '<div class="row2"><span class="tag dash">' + notReviewed() + '</span></div>';
+    b += rowsB();
+    b += '<div class="row2"><span class="cap">YOUR WEEK</span><span class="num ln">' + (p.n < 2 ? '' : p.n + ' days · ~' + p.total + ' min') + '</span></div>';
+    if (p.n < 2) b += '<div class="warnrow">' + ic('warn') + '<span>Pick 2 days or more</span></div>';
+    b += '<div class="grp">' + weekRowsText(p) + '</div>';
+    b += '<button class="lnk" style="padding-left:0" data-a="muscles">' + (lowBiceps() ? ic('warn') : '') + mline() + ' ›</button>';
+    if (edit) {
+      var n = 0; CH.forEach(function (c) { if (S.acc[c.id]) n++; });
+      b += '<div class="card"><div class="row2"><b>Changes</b><span class="num ln">' + n + ' of 3</span></div>';
+      CH.forEach(function (c) { var on = S.acc[c.id]; b += '<div class="chg"><span>' + c.text + '</span><div class="ar"><button data-a="acc" data-v="' + c.id + ':1" aria-pressed="' + on + '">✓ Accept</button><button data-a="acc" data-v="' + c.id + ':0" aria-pressed="' + (!on) + '">✕ Reject</button></div></div>'; });
+      b += '<div class="boxes">' + [['week', 'This week onwards'], ['from', 'From week 5'], ['only', 'Only week 5']].map(function (x) { return '<button class="bx" data-a="scope" data-v="' + x[0] + '" aria-pressed="' + (S.scope === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div></div>';
+    }
+    b += coachBox();
+    b += '</div>';
+    var bot;
+    if (edit) { var m = 0; CH.forEach(function (c) { if (S.acc[c.id]) m++; }); bot = S.stale ? '<button class="btn pri" data-a="refresh">Refresh</button>' : '<div class="rbar"><span class="a num">' + m + ' of 3 accepted</span><span class="ln">Starts this week</span></div><button class="btn pri" data-a="applychg"' + (m === 0 ? ' disabled' : '') + '>Apply changes</button>'; }
+    else bot = '<div class="rbar"><span class="a num">' + (p.n < 2 ? 'Pick 2 days or more' : p.n + ' days · ~' + p.total + ' min') + '</span><span class="ln">Starts Mon 14 Dec</span></div>' + (S.stale ? '<button class="btn pri" data-a="refresh">Refresh</button>' : '<button class="btn pri" data-a="apply"' + (p.n < 2 ? ' disabled' : '') + '>' + (S.applied ? 'Plan applied' : 'Apply plan') + '</button>');
+    return s + b + '<div class="bot">' + bot + '</div>';
+  }
+
+  /* ---------- C: suggested plan first ---------- */
+  function viewC() {
+    var p = plan(), edit = S.view === 'edit';
+    var s = top(edit ? 'Your plan' : 'Suggested plan', false, true);
+    var b = '<div class="scroll">';
+    if (S.stale) b += '<div class="banner">' + ic('warn') + '<span>Out of date. Nothing changed.</span></div>';
+    if (!edit) {
+      b += coachBox();
+      b += '<div class="card"><div class="row2"><span class="tag">✦ Suggested</span>' + (notReviewed() ? '<span class="tag dash">' + notReviewed() + '</span>' : '') + '</div>';
+      b += '<div style="font-size:26px;line-height:32px;font-weight:700">' + (p.split || 'Pick days') + '</div>';
+      b += '<div class="num ln">' + p.n + ' days · ~' + S.mins + ' min · ' + S.weeks + ' weeks · ' + FOCUS[S.focus] + '</div>';
+      b += '<button class="lnk" style="padding-left:0" data-a="muscles">' + (lowBiceps() ? ic('warn') : '') + mline() + ' ›</button>';
+      b += '<div class="boxes"><button class="bx" data-a="sheet" data-v="goal">Goal</button><button class="bx" data-a="sheet" data-v="days">Days</button><button class="bx" data-a="sheet" data-v="block">Length</button></div></div>';
+      b += '<div class="row2"><span class="cap">YOUR WEEK</span><span class="num ln">~' + p.total + ' min</span></div>';
+      if (p.n < 2) b += '<div class="warnrow">' + ic('warn') + '<span>Pick 2 days or more</span></div>';
+      b += '<div class="grp">' + weekRowsText(p) + '</div>';
+    } else {
+      b += '<div class="row2"><b>Week 5 of 6</b><span class="num ln">ends Sun 13 Dec</span></div>' + stripHtml(5);
+      b += '<div class="grp">' + ['Upper A|Mon|done', 'Lower A|Tue|done', 'Upper B|Thu|next', 'Lower B|Sat|todo'].map(function (r) {
+        var x = r.split('|');
+        return '<div class="li" style="min-height:60px"><span class="ln num" style="width:44px">' + x[1] + '</span><span class="tx"><span class="t" style="font-weight:600">' + x[0] + '</span><span class="s">' + (x[2] === 'done' ? '✓ Done' : x[2] === 'next' ? 'Up next' : 'Planned') + '</span></span>' + (x[2] === 'done' ? '' : '<button class="lnk" data-a="edit" data-v="' + x[0] + '">Edit</button>') + '</div>';
+      }).join('') + '</div>';
+      b += '<button class="btn sec" data-a="sheet" data-v="days" style="height:52px">Change days or goal</button>';
+      b += coachBox();
+    }
+    b += '</div>';
+    var bot;
+    if (edit) bot = '<div class="rbar"><span class="ln">Day edits save from the editor, with Undo</span></div>';
+    else bot = '<div class="rbar"><span class="a num">' + (p.n < 2 ? 'Pick 2 days or more' : p.n + ' days · ~' + p.total + ' min') + '</span><span class="ln">Starts Mon 14 Dec</span></div>' + (S.stale ? '<button class="btn pri" data-a="refresh">Refresh</button>' : '<button class="btn pri" data-a="apply"' + (p.n < 2 ? ' disabled' : '') + '>' + (S.applied ? 'Plan applied' : 'Apply plan') + '</button>');
+    return s + b + '<div class="bot">' + bot + '</div>';
+  }
+
+  /* ---------- sheets ---------- */
+  function sheet() {
+    var t = S.sheet; if (!t) return '';
+    var title = '', body = '';
+    if (t === 'goal') { title = 'Goal'; body = boxes('focus', [['strength', 'Strength'], ['muscle', 'Muscle'], ['balanced', '✦ Balanced'], ['fitness', 'Fitness']], S.focus) + '<b>Effort</b>' + boxes('effort', [['maintain', 'Maintain'], ['standard', '✦ Standard'], ['push', 'Push']], S.effort); }
+    else if (t === 'days') { title = 'Days'; body = boxes('sched', [['any', 'Any days'], ['set', 'Set days']], S.sched) + (S.sched === 'set' ? daychips() : boxes('n', [[2, '2'], [3, '3'], [4, '✦ 4'], [5, '5'], [6, '6']], S.n)) + '<div class="row2" style="justify-content:flex-start;gap:12px"><button class="bx" style="flex:none" data-a="mins" data-v="-5" aria-label="Shorter">−</button><span class="num">' + S.mins + ' min</span><button class="bx" style="flex:none" data-a="mins" data-v="5" aria-label="Longer">＋</button></div>' + (plan().n < 2 ? '<div class="warnrow">' + ic('warn') + '<span>Pick 2 days or more</span></div>' : '<div class="num ln">' + plan().n + ' days · ~' + plan().total + ' min</div>'); }
+    else if (t === 'block') { title = 'Block'; body = boxes('weeks', [[4, '4 weeks'], [6, '✦ 6 weeks'], [8, '8 weeks'], [12, '12 weeks']], S.weeks); }
+    else if (t === 'prefs') { title = 'Preferences'; body = '<div class="ln">None set</div><button class="lnk" data-a="close">Open preferences ›</button>'; }
+    else if (t === 'abs') { title = 'Abs'; body = boxes('abs', [[0, '0'], [6, '6'], [10, '✦ 10'], [14, '14'], [18, '18']], mv('abs', 10)); }
+    else if (t === 'info') { title = 'About'; body = '<div class="ln">Strength: heavy top sets of 3–6 reps. Muscle: 6–15 reps, more sets. Balanced: both. Fitness: 8–15 reps, moderate effort.</div>'; }
+    else if (t === 'editor') {
+      title = S.edName || 'Upper B';
+      var wk = S.ed === 'week';
+      body = '<div class="ar" role="group" aria-label="Scope"><button data-a="eds" data-v="week" aria-pressed="' + wk + '">This week only</button><button data-a="eds" data-v="every" aria-pressed="' + (!wk) + '">Every week</button></div>' +
+        '<div class="grp"><div class="li"><span class="tx"><span class="t">Overhead press</span><span class="s num">3 × 6 · 52.5 kg target</span></span><button class="lnk" data-a="close">Swap</button></div><div class="li"><span class="tx"><span class="t">Lat pulldown</span><span class="s num">3 × 8–10 · 60 kg target</span></span><button class="lnk" data-a="close">Swap</button></div></div><button class="lnk" data-a="close">＋ Add exercise</button>' +
+        '<button class="btn pri" data-a="edsave" style="height:52px">' + (wk ? 'Save · this week only' : 'Save · every week') + '</button>';
+    }
+    return '<div class="scrim" data-a="close"><div class="sheet" role="dialog" aria-label="' + title + '"><div class="grab"></div><h3>' + title + '</h3>' + body + '<button class="lnk" data-a="close">' + (t === 'editor' ? 'Close' : 'Done') + '</button></div></div>';
+  }
+
+  /* ---------- info ---------- */
+  var INFO = {
+    cur: {
+      name: 'Current', one: 'Current: Gym goals, Your week, Your plan; Build plan at any step.',
+      idea: 'Three question pages, then the plan, with Build plan on every page (D7). A running plan opens on Your plan with a Changes card.',
+      lists: [
+        ['Seen in the code', ['The consequence of an answer (days, minutes, which muscle is low) shows only on Your plan, after Build plan.', 'Library Edit plan opens Change plan first: Days and time, Goal, A day\'s exercises, Ask the coach, End plan. A day\'s exercises is a second route to the editor the day sheet Edit already reaches (3 Dec).', 'Gym goals holds four questions and a table on one scroll; most edits change one answer.']],
+        ['Source', ['apps/mobile/src/screens/plan/PlanSetupScreen.tsx (pages goals, week, plan; Question, Boxes; Changes card); PB_COPY in plan-builder/plan-builder-view.ts; PB_EDIT_COPY in packages/domain/src/plan-builder/edit.ts; Check your lifts from plan-builder.md §1a. Abbreviated: Other training and Sets per week rows are shortened.']]
+      ]
+    },
+    a: {
+      name: 'A. Same pages, live result', one: 'A: keep the three pages; a result bar shows days, minutes and muscles as you answer.',
+      idea: 'Keep D7. Add the missing feedback: the week you are building, on every page.',
+      changes: [
+        ['A bar above Next / Build plan: 4 days · ~230 min · Upper / Lower, and Muscles · Biceps low ›. It updates on every tap.', 'The cost of a choice (a fifth day, a longer session) is invisible until the last page.'],
+        ['Your plan day rows add ~min, exercises and the three biggest muscles.', 'One shared estimate (estimateBuilderSeconds) and one muscle count (dayChips) everywhere; the estimates stop disagreeing between plan screens.'],
+        ['Running plan: the bar says 2 of 3 accepted and the muscle line that results (Biceps low → in range).', 'Ben sees the benefit of Accept before Apply changes.'],
+        ['Change plan sheet drops A day\'s exercises.', 'Duplicate route to the standard editor.'],
+        ['Offline and AI off: chip; Not reviewed tag on Your plan; everything still builds.', 'Rule 1.']
+      ],
+      overrides: ['Only the Change plan row A day\'s exercises (plan-tab-v2 / 3 Dec made it a duplicate).'],
+      stays: ['D7 (answers, ✦, Build plan at any step, three pages), Check your lifts, D-editplan (Changes card, Apply to, Undo).'],
+      size: 'S to M, low risk.',
+      data: ['Exists: session.build(answers) runs in memory (save() is what writes); edit.preview(answers, rejected, scope); estimateBuilderSeconds, rebalanceDayMinutes, dayChips, planMusclesLine.', 'To check: build() latency per tap (not measured). Debounce, keep the last result on screen, never block a tap.'],
+      gives: 'Nothing structural; the pages stay long.'
+    },
+    b: {
+      name: 'B. One page, answers as rows', one: 'B: one page; each answer is a row that opens a sheet; the built week sits under them.',
+      idea: 'Goal, Days, Block and Preferences are four one-line rows. The week they produce is always visible under them.',
+      changes: [
+        ['Pages Gym goals, Your week and Your plan become one page; the week is live under the rows.', 'Change one answer in two taps, see the result at once; the plan is rebuilt rarely, so fewer pages is less to relearn.'],
+        ['Each answer opens a small sheet (Goal, Days, Block).', 'The Settings pattern; no long scroll of questions.'],
+        ['Running plan: the same page; each change is a line with Accept | Reject; Apply to under the week.', 'Changes card and week were two separate places.'],
+        ['Check your lifts stays a first step when needed; est. on every estimated load.', 'Unchanged (rule 6).'],
+        ['Stale: banner and Refresh instead of Apply. Offline / AI off: chip, Not reviewed tag, coach box disabled with AI off; the rows and Apply keep working.', 'Rules 1 and 5.']
+      ],
+      overrides: ['D7 page structure and Build plan at any step (the page is always built). The ✦ answers and Any preferences as an optional row stay.'],
+      stays: ['Check your lifts, ✦ defaults, D-editplan lines and scopes, Undo on Apply.'],
+      size: 'L, medium risk: PlanSetupScreen flow rewritten; D7 tests change.',
+      data: ['Same as A, plus a view that joins answers, plan and edit preview into one page.'],
+      gives: 'The linear walk-through; the What to expect table needs its own row.'
+    },
+    c: {
+      name: 'C. Suggested plan first', one: 'C: open on a built plan with Apply visible; questions only behind Change.',
+      idea: 'The ✦ defaults usually fit. Show the plan first, let Ben change goal, days or length, and edit running plans day by day.',
+      changes: [
+        ['Opens on Suggested: split, days, minutes, weeks, muscles line, week list, Apply plan.', 'Fewest taps to Apply in the common case.'],
+        ['Change: Goal, Days, Length (sheets). A Describe it box for the coach, disabled with AI off.', 'Questions only when wanted; the coach stays optional.'],
+        ['Running plan: week list; each not-done day has Edit, which opens the standard editor with This week only | Every week.', 'Ben asked plan edits to use the standard editor (3 Dec); no second Changes card for exercises.'],
+        ['Change days or goal reopens the suggestion; before and after stay a proposal with Apply and Undo.', 'Structural changes are proposals (rule 3).']
+      ],
+      overrides: ['D7 flow (questions first); D-editplan: the Changes card is used only for goal and days, not for exercises.'],
+      stays: ['✦ answers, Check your lifts, D-daysheet scopes, Undo, stale handling.'],
+      size: 'L, high risk: new entry flow; editing a future week needs a week scope the editor does not have.',
+      data: ['Exists: pbDefaultAnswers, session.build, DaySheetFlow, WorkoutEditor with planDay scope.', 'New: a Suggested view; a scope for weeks other than this one (not built).'],
+      gives: 'Control: a plan before the questions; an unusual plan takes more reworking.'
+    }
+  };
+  function lst(t, a) { return '<h3>' + t + '</h3><ul>' + a.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>'; }
+  function infoHtml(o) {
+    var h = '<h2>' + o.name + '</h2><p>' + o.idea + '</p>';
+    if (o.changes) h += '<h3>What changes and why</h3><ul>' + o.changes.map(function (c) { return '<li><b>' + c[0] + '</b><span>Why: ' + c[1] + '</span></li>'; }).join('') + '</ul>';
+    if (o.lists) o.lists.forEach(function (l) { h += lst(l[0], l[1]); });
+    if (o.overrides) h += lst('Decisions overridden', o.overrides);
+    if (o.stays) h += lst('Stays', o.stays);
+    if (o.size) h += '<h3>Size and risk</h3><p>' + o.size + '</p>';
+    if (o.data) h += lst('Data', o.data);
+    if (o.gives) h += '<h3>Given up</h3><p>' + o.gives + '</p>';
+    h += '<p class="ln">Rules held: ~ on every minutes figure, est. on every estimated lift (rule 6); done days never editable (rule 2); stale means Refresh, never Apply (rule 5); offline and AI off never block building or Apply (rule 1). Minutes, splits and sets here come from a toy table in this file, not the plan engine.</p>';
+    return h;
+  }
+
+  /* ---------- render ---------- */
+  function render(reset) {
+    var old = document.getElementById('scroll2');
+    var html = '<div class="status"><span class="num">9:41</span><span aria-hidden="true">5G ▮</span></div>';
+    var body;
+    var isA = S.opt === 'a';
+    if (S.view === 'lifts') body = viewLifts(true, isA);
+    else if (S.opt === 'b') body = viewB();
+    else if (S.opt === 'c') body = viewC();
+    else if (S.view === 'edit') body = viewEditCur(isA);
+    else body = S.page === 'week' ? pageWeek(isA) : S.page === 'plan' ? pagePlan(isA) : pageGoals(isA);
+    html += body + sheet() + (S.toast ? '<div class="toast" role="status"><span>' + S.toast.text + '</span>' + (S.toast.undo ? '<button data-a="undo">Undo</button>' : '') + '</div>' : '');
+    var ph = document.getElementById('phone');
+    var sc = ph.querySelector('.scroll');
+    var top = sc && !reset ? sc.scrollTop : 0;
+    ph.innerHTML = html;
+    sc = ph.querySelector('.scroll');
+    if (sc) sc.scrollTop = top;
+    document.getElementById('one').textContent = INFO[S.opt].one;
+    document.getElementById('why').innerHTML = infoHtml(INFO[S.opt]);
+    var bs, i;
+    bs = document.querySelectorAll('[data-opt]'); for (i = 0; i < bs.length; i++) bs[i].setAttribute('aria-pressed', String(bs[i].getAttribute('data-opt') === S.opt));
+    bs = document.querySelectorAll('[data-view]'); for (i = 0; i < bs.length; i++) bs[i].setAttribute('aria-pressed', String(bs[i].getAttribute('data-view') === S.view));
+    bs = document.querySelectorAll('[data-page]'); for (i = 0; i < bs.length; i++) bs[i].setAttribute('aria-pressed', String(bs[i].getAttribute('data-page') === S.page));
+    ['off', 'ai', 'stale'].forEach(function (f) { document.querySelector('[data-fl="' + f + '"]').setAttribute('aria-pressed', String(S[f])); });
+    document.getElementById('g-page').hidden = !((S.opt === 'cur' || S.opt === 'a') && S.view === 'new');
+  }
+  function toast(text, undo) {
+    S.toast = { text: text, undo: !!undo };
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { S.toast = null; render(false); }, 6000);
+  }
+  function setVal(k, v) {
+    if (k === 'weeks') S.weeks = parseInt(v, 10);
+    else if (k === 'effort') S.effort = v;
+    else if (k === 'focus') S.focus = v;
+    else if (k === 'n') { S.n = parseInt(v, 10); if (S.sched === 'set') { S.sched = 'any'; } }
+    else if (k === 'sched') { S.sched = v; }
+    else { S.misc[k] = v; }
+  }
+  function mv(k, def) { return S.misc[k] !== undefined ? S.misc[k] : def; }
+
+  document.getElementById('phone').addEventListener('click', function (e) {
+    var t = e.target.closest('[data-a]');
+    if (!t) return;
+    if (t.classList.contains('scrim') && e.target !== t) return;
+    var a = t.getAttribute('data-a'), v = t.getAttribute('data-v');
+    if (a === 'set') setVal(t.getAttribute('data-k'), v);
+    else if (a === 'day') { var d = parseInt(v, 10), ix = S.days.indexOf(d); if (ix >= 0) S.days.splice(ix, 1); else S.days.push(d); }
+    else if (a === 'mins') S.mins = Math.max(30, Math.min(90, S.mins + parseInt(v, 10)));
+    else if (a === 'goto') S.page = v;
+    else if (a === 'back') S.page = S.page === 'plan' ? 'week' : 'goals';
+    else if (a === 'build') { S.page = 'plan'; if (S.view === 'lifts') S.view = 'new'; }
+    else if (a === 'next') { S.view = 'new'; S.page = 'goals'; }
+    else if (a === 'lift') { if (v === 'dl') S.lifts.dl = true; else if (v === 'ohp') S.lifts.ohp = true; else toast('Opens the lift sheet', false); }
+    else if (a === 'acc') { var p = v.split(':'); if (p[0] === 'all') { CH.forEach(function (c) { S.acc[c.id] = p[1] === '1'; }); } else S.acc[p[0]] = p[1] === '1'; }
+    else if (a === 'scope') S.scope = v;
+    else if (a === 'sheet') S.sheet = v;
+    else if (a === 'info') S.sheet = 'info';
+    else if (a === 'close') { if (S.sheet) S.sheet = null; else toast('Closes the builder. Nothing written.', false); }
+    else if (a === 'apply') { S.applied = true; toast('Plan applied', true); }
+    else if (a === 'applychg') { toast('Plan updated · ' + (S.scope === 'week' ? 'This week onwards' : S.scope === 'from' ? 'From week 5' : 'Only week 5'), true); }
+    else if (a === 'undo') { S.applied = false; S.toast = null; }
+    else if (a === 'refresh') { S.stale = false; }
+    else if (a === 'muscles') toast('Opens Plan › Muscles', false);
+    else if (a === 'row') toast('Opens that page (‹ Your plan to return)', false);
+    else if (a === 'dayopen') toast('Opens the day', false);
+    else if (a === 'edit') { S.sheet = 'editor'; S.edName = v; S.ed = 'week'; }
+    else if (a === 'eds') S.ed = v;
+    else if (a === 'edsave') { S.sheet = null; toast('Saved for ' + (S.ed === 'week' ? 'this week only' : 'every week'), true); }
+    render(false);
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-opt]'), function (b) { b.addEventListener('click', function () { S.opt = b.getAttribute('data-opt'); S.sheet = null; S.toast = null; S.applied = false; render(true); }); });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-view]'), function (b) { b.addEventListener('click', function () { S.view = b.getAttribute('data-view'); S.sheet = null; S.toast = null; render(true); }); });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-page]'), function (b) { b.addEventListener('click', function () { S.page = b.getAttribute('data-page'); render(true); }); });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-fl]'), function (b) { b.addEventListener('click', function () { var f = b.getAttribute('data-fl'); S[f] = !S[f]; render(false); }); });
+  document.getElementById('theme').addEventListener('click', function () {
+    var l = document.documentElement.getAttribute('data-theme') === 'light';
+    document.documentElement.setAttribute('data-theme', l ? 'dark' : 'light');
+    this.textContent = l ? 'Light' : 'Dark';
+    this.setAttribute('aria-pressed', String(!l));
+  });
+  render(true);
+})();
+</script>
+</body>
+</html>

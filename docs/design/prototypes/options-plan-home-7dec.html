@@ -1,0 +1,495 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Library › Plan home: Current and options A, B, C (7 Dec)</title>
+<style>
+/* Options page. Tokens = Direction D (apps/mobile/src/theme/tokens.ts), dark default, light via [data-theme=light].
+   Example data only. */
+:root{--canvas:#0D0C0B;--surface:#181615;--raised:#23201E;--divider:#302C29;--control:#75706A;--t1:#F3EEE8;--t2:#B5ADA5;--t3:#948C84;--accent:#EDE5DA;--onaccent:#0D0C0B;--accsub:#2B2724;--done:#5CC98A;--donesub:#15301F;--warn:#F2B84B;--warnsub:#3A2C10;--page:#060505;--scrim:rgba(0,0,0,.55);color-scheme:dark;--font:-apple-system,"SF Pro Text",system-ui,"Segoe UI",Roboto,sans-serif}
+[data-theme=light]{--canvas:#F6F3EF;--surface:#FFFFFF;--raised:#EEE9E3;--divider:#DDD6CE;--control:#857D75;--t1:#15120F;--t2:#57504A;--t3:#6B645D;--accent:#1A1714;--onaccent:#FFFFFF;--accsub:#ECE5DC;--done:#1E7F45;--donesub:#E4F3EA;--warn:#8A5A00;--warnsub:#FBF0D9;--page:#E4DFD8;--scrim:rgba(21,18,15,.3);color-scheme:light}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--page);color:var(--t1);font:16px/1.4 var(--font);padding:16px 12px 48px;overflow-x:hidden}
+@media(max-width:420px){body{padding:12px 4px 40px}}
+button{font-family:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.pt{max-width:760px;margin:0 auto 10px;font-size:18px;line-height:24px;font-weight:600;text-align:center}
+.ctl{max-width:760px;margin:0 auto 10px;display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:center;color:var(--t2)}
+.ctl .g{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center}
+.ctl b{color:var(--t1);font-weight:600}
+.ctl button{min-height:44px;min-width:44px;padding:0 14px;border-radius:999px;border:1px solid var(--control);background:transparent;font-size:16px}
+.ctl button[aria-pressed=true]{background:var(--accent);color:var(--onaccent);border-color:var(--accent)}
+.one{max-width:390px;margin:0 auto 12px;text-align:center;font-weight:600}
+.stage{max-width:100%;overflow-x:auto;padding:2px}
+.phone{position:relative;width:390px;height:844px;margin:0 auto;flex:none;background:var(--canvas);border:1px solid var(--divider);border-radius:44px;overflow:hidden;display:flex;flex-direction:column}
+.status{display:flex;justify-content:space-between;padding:14px 28px 4px;font-size:16px;font-weight:600}
+.scroll{flex:1;min-height:0;overflow-y:auto;padding:4px 20px 16px;display:flex;flex-direction:column;gap:14px}
+.cap{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--t3);font-weight:600}
+h1{font-size:28px;line-height:34px;font-weight:700;margin:0}
+.ln{color:var(--t2)}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.lnk{background:none;border:0;min-height:44px;padding:0 8px;text-decoration:underline;text-underline-offset:3px;display:inline-flex;align-items:center;gap:4px;text-align:left}
+.pill{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--control);color:var(--t2)}
+.pill.dash{border-style:dashed}
+.tag{font-size:13px;letter-spacing:.1em;text-transform:uppercase;font-weight:600;border:1px solid var(--control);border-radius:6px;padding:1px 6px;color:var(--t2);white-space:nowrap}
+.tag.dash{border-style:dashed}
+.seg3{display:grid;grid-template-columns:repeat(3,1fr);background:var(--surface);border-radius:12px;padding:3px;gap:2px}
+.seg3 button{min-height:44px;border-radius:10px;border:0;background:transparent;color:var(--t2)}
+.seg3 button[aria-pressed=true]{background:var(--raised);color:var(--t1);font-weight:600}
+.card{background:var(--surface);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:8px}
+.row2{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.ib{width:44px;height:44px;border:0;background:none;display:grid;place-items:center;color:var(--t2);margin:-8px -8px -8px 0}
+.strip{display:flex;gap:6px}
+.sb{flex:1;min-width:0;min-height:44px;border-radius:8px;border:1px solid var(--control);background:transparent;display:grid;place-items:center;padding:0}
+.sb.d{background:var(--donesub);border-color:var(--done)}
+.sb.n{background:var(--accent);color:var(--onaccent);border-color:var(--accent);font-weight:700}
+.sb.l{border-style:dashed}
+.sb[aria-pressed=true]{outline:2px solid var(--t2);outline-offset:1px}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);padding-top:4px}
+.facts div{text-align:center;padding:2px 8px;border-left:1px solid var(--divider)}
+.facts div:first-child{border-left:0}
+.facts b{display:block;font-size:17px}
+.grp{background:var(--surface);border-radius:16px;overflow:hidden}
+.li{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 16px;width:100%;background:none;border:0;text-align:left}
+.li+.li,.li+.pan{border-top:1px solid var(--divider)}
+.li .tx{flex:1;min-width:0}
+.li .t{display:block}.li .s{display:block;color:var(--t2)}
+.li.flat{border-radius:16px;background:var(--surface)}
+.mk{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;flex:none;border:1.5px solid var(--t3)}
+.mk.done{background:var(--donesub);border:0;color:var(--done)}
+.mk.next{border:2px solid var(--accent);color:var(--accent);font-weight:700}
+.mk.miss{border:1.5px dashed var(--warn);color:var(--warn)}
+.mk.dl{border:1.5px dashed var(--control)}
+.mk svg{width:14px;height:14px}
+.pan{padding:4px 16px 12px 52px;display:flex;flex-direction:column;gap:2px;background:var(--accsub)}
+.note{display:flex;align-items:center;gap:8px;min-height:44px}
+.warnrow{display:flex;align-items:center;gap:8px;color:var(--warn)}
+.warnrow svg{width:18px;height:18px}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;border-radius:999px;font-weight:600;border:1.5px solid transparent;padding:0 12px;text-align:center}
+.pri{height:60px;background:var(--accent);color:var(--onaccent);font-size:18px}
+.sec{height:52px;background:transparent;border-color:var(--control);font-size:17px}
+.tbl{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 14px;align-items:baseline}
+.tbl .h{color:var(--t3);font-size:13px;letter-spacing:.1em;text-transform:uppercase}
+.tbl .r{text-align:right}
+.chip{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--control);background:transparent;display:inline-flex;align-items:center;gap:6px}
+.ar{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.ar button{min-height:44px;border-radius:10px;border:1.5px solid var(--control);background:transparent}
+.ar button[aria-pressed=true]{border-color:var(--accent);background:var(--accsub);box-shadow:inset 0 0 0 1px var(--accent)}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);background:var(--surface);padding:6px 8px 24px}
+.tabs button{background:none;border:0;min-height:50px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:var(--t2)}
+.tabs button[aria-current=page]{color:var(--t1);font-weight:600}
+.scrim{position:absolute;inset:0;background:var(--scrim);display:flex;align-items:flex-end;z-index:5}
+.sheet{width:100%;max-height:88%;overflow-y:auto;background:var(--surface);border-radius:16px 16px 0 0;padding:10px 20px 28px;display:flex;flex-direction:column;gap:8px}
+.grab{width:40px;height:5px;border-radius:3px;background:var(--control);margin:0 auto 4px}
+.sheet h3{margin:0;font-size:22px;line-height:28px;font-weight:600}
+.full{position:absolute;inset:0;background:var(--canvas);z-index:4;display:flex;flex-direction:column;padding-top:0}
+.toast{position:absolute;left:16px;right:16px;bottom:96px;z-index:7;background:var(--raised);border-radius:14px;padding:4px 8px 4px 16px;display:flex;align-items:center;gap:8px;justify-content:space-between;min-height:52px}
+.toast button{min-height:44px;min-width:44px;background:none;border:0;font-weight:600;text-decoration:underline}
+.why{max-width:560px;margin:20px auto 0;padding:0 8px;overflow-wrap:anywhere}
+.why h2{font-size:22px;margin:0 0 4px}
+.why h3{font-size:16px;margin:16px 0 4px;letter-spacing:.04em;text-transform:uppercase;color:var(--t2)}
+.why p{margin:4px 0}.why ul{margin:4px 0;padding-left:20px}.why li{margin:6px 0}.why li span{display:block;color:var(--t2)}
+@media(prefers-reduced-motion:no-preference){.btn,.chip,.li{transition:background-color .15s}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></symbol>
+<symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17.4v.1"/></symbol>
+<symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+<symbol id="i-off" viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0M5.5 12.5a10 10 0 0 1 13 0M9 16a5 5 0 0 1 6 0M3 3l18 18"/></symbol>
+<symbol id="i-dots" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></symbol>
+<symbol id="t-today" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></symbol>
+<symbol id="t-lib" viewBox="0 0 24 24"><path d="M4 9v6M7 7v10M17 7v10M20 9v6M7 12h10"/></symbol>
+<symbol id="t-prog" viewBox="0 0 24 24"><path d="M5 19V11M11 19V5M17 19v-6M3 19h18"/></symbol>
+<symbol id="t-prof" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></symbol>
+</defs></svg>
+
+<h1 class="pt">Library › Plan home: Current, then options A, B, C</h1>
+<div class="ctl" role="group" aria-label="Compare (not part of the app)">
+  <div class="g"><b>Compare</b>
+    <button data-opt="cur" aria-pressed="true">Current</button><button data-opt="a" aria-pressed="false">A</button><button data-opt="b" aria-pressed="false">B</button><button data-opt="c" aria-pressed="false">C</button></div>
+  <div class="g"><b>Week</b>
+    <button data-st="normal" aria-pressed="true">Normal</button><button data-st="deload" aria-pressed="false">Deload</button><button data-st="behind" aria-pressed="false">Behind</button><button data-st="noplan" aria-pressed="false">No plan</button></div>
+  <div class="g"><b>Layer</b>
+    <button data-layer="home" aria-pressed="true">Home</button><button data-layer="day" aria-pressed="false">Day sheet</button><button data-layer="editor" aria-pressed="false">Editor</button></div>
+  <div class="g"><b>Status</b>
+    <button data-fl="off" aria-pressed="false">Offline</button><button data-fl="ai" aria-pressed="false">AI off</button></div>
+  <div class="g"><b>Theme</b><button id="theme" aria-pressed="false">Light</button></div>
+</div>
+<p class="one" id="one" aria-live="polite"></p>
+<div class="stage"><main class="phone" id="phone" aria-label="Library Plan mockup"></main></div>
+<section class="why" id="why" aria-live="polite"></section>
+
+<script>
+(function () {
+  'use strict';
+  var S = { opt: 'cur', st: 'normal', layer: 'home', off: false, ai: false, sheet: null, toast: null, openW: null, ed: 'every', dk: 'ub', bsel: 'usual', dismissed: false, edFrom: 'now', edSaved: false };
+  var toastTimer = null;
+  function ic(n) { return '<svg class="i" aria-hidden="true"><use href="#i-' + n + '"/></svg>'; }
+  function coachOk() { return !S.off && !S.ai; }
+  function chips() { if (S.off) return '<span class="pill">' + ic('off') + 'Offline</span>'; if (S.ai) return '<span class="pill">AI off</span>'; return ''; }
+
+  function model() {
+    var dl = S.st === 'deload', bh = S.st === 'behind', np = S.st === 'noplan', base = dl ? 14 : 7;
+    var mins = dl ? { ua: 44, la: 42, ub: 45, lb: 42 } : { ua: 52, la: 48, ub: 55, lb: 50 };
+    var days = [
+      { k: 'ua', name: 'Upper A', wd: 'Mon', n: base, state: 'done', main: 'Barbell bench press' },
+      { k: 'la', name: 'Lower A', wd: bh ? 'Thu' : 'Tue', n: bh ? base + 3 : base + 1, state: bh ? 'next' : 'done', main: 'Back squat' },
+      { k: 'ub', name: 'Upper B', wd: bh ? 'Sat' : 'Thu', n: bh ? base + 5 : base + 3, state: bh ? 'todo' : 'next', main: 'Overhead press' },
+      { k: 'lb', name: 'Lower B', wd: bh ? 'Sun' : 'Sat', n: bh ? base + 6 : base + 5, state: bh ? 'missed' : 'todo', main: 'Romanian deadlift' }
+    ];
+    var done = 0; days.forEach(function (d) { if (d.state === 'done') done++; });
+    return { dl: dl, bh: bh, np: np, base: base, mins: mins, days: days, done: done, wkn: dl ? 6 : 5, ends: dl ? 'ends Sun 20 Dec' : 'ends Sun 13 Dec' };
+  }
+  function dayOf(m, k) { for (var i = 0; i < m.days.length; i++) if (m.days[i].k === k) return m.days[i]; return m.days[0]; }
+  var LISTS = {
+    ub: [['Overhead press', '3 × 6', '52.5'], ['Incline DB press', '3 × 8–10', '22.5 ea'], ['Lat pulldown', '3 × 8–10', '60'], ['Cable lateral raise', '3 × 12–15', '7.5'], ['Triceps pushdown', '2 × 10–12', '25']],
+    lb: [['Romanian deadlift', '3 × 6', '100'], ['Leg press', '3 × 8–10', '160'], ['Leg curl', '3 × 10–12', '45'], ['Standing calf raise', '3 × 12–15', '70'], ['Cable crunch', '2 × 10–12', '40']],
+    la: [['Back squat', '3 × 5', '120'], ['Walking lunge', '3 × 10', '20 ea'], ['Leg extension', '3 × 10–12', '55'], ['Seated leg curl', '3 × 10–12', '45'], ['Hanging leg raise', '2 × 10', 'BW']],
+    ua: [['Barbell bench press', '3 × 5', '80'], ['Barbell row', '3 × 8', '70']]
+  };
+  function dlk(v, dl) { var n = parseFloat(v); if (!dl || isNaN(n)) return v; return String(Math.round(n * 0.9 / 2.5) * 2.5) + (v.indexOf('ea') > 0 ? ' ea' : ''); }
+
+  /* ---------- shared blocks ---------- */
+  function libHead() {
+    return '<div class="hd"><h1>Library</h1>' + (S.opt === 'cur' ? '' : chips()) + '</div><div class="seg3" role="group" aria-label="Library"><button aria-pressed="true">Plan</button><button aria-pressed="false" data-a="seg">Workouts</button><button aria-pressed="false" data-a="seg">Exercises</button></div>';
+  }
+  function strip(m, withTick) {
+    var h = '<div class="strip" role="list" aria-label="Weeks of the block">';
+    for (var w = 1; w <= 6; w++) {
+      var cls = w < m.wkn ? 'd' : (w === m.wkn ? 'n' : (w === 6 ? 'l' : ''));
+      var lab = w + (w === 6 ? ' ↓' : '');
+      var content = (withTick && w < m.wkn) ? ic('check') : lab;
+      h += '<button class="sb ' + cls + ' num" role="listitem" data-a="week" data-v="' + w + '" aria-label="Week ' + w + (w < m.wkn ? ', done' : w === m.wkn ? ', this week' : '') + (w === 6 ? ', deload' : '') + '">' + content + '</button>';
+    }
+    return h + '</div>';
+  }
+  function mark(d) {
+    if (d.state === 'done') return '<span class="mk done">' + ic('check') + '</span>';
+    if (d.state === 'next') return '<span class="mk next num">' + (S.st === 'behind' ? 2 : 3) + '</span>';
+    if (d.state === 'missed' && S.opt === 'c') return '<span class="mk miss">' + ic('warn') + '</span>';
+    return '<span class="mk"></span>';
+  }
+  function dayRow(m, d) {
+    var tag = d.state === 'next' ? ' <span class="tag">Next</span>' : (d.state === 'missed' && S.opt === 'c' ? ' <span class="tag dash">Missed</span>' : '');
+    var trailing = d.state === 'done' ? d.wd + ' ' + d.n + ' Dec' : '';
+    var menu = d.state !== 'done' ? '<span class="ib" style="margin:0;width:36px" aria-hidden="true">' + ic('dots') + '</span>' : '';
+    return '<button class="li" data-a="day" data-v="' + d.k + '" aria-label="' + d.name + ', ' + (d.state === 'done' ? 'done' : d.state === 'next' ? 'next' : d.state === 'missed' && S.opt === 'c' ? 'missed' : 'planned') + '">' + mark(d) + '<span class="tx"><span class="t">' + d.name + tag + '</span><span class="s">' + d.wd + ' · ' + d.main + '</span></span>' + (trailing ? '<span class="ln num">' + trailing + '</span>' : '') + menu + '<span class="ln">' + ic('chev') + '</span></button>';
+  }
+  function listBlock(m, meta) {
+    var h = '<div><div class="row2" style="min-height:36px"><span class="cap">THIS WEEK</span>' + (meta ? '<span class="ln num">' + m.done + ' of 4 days' + (m.done > 0 ? ' · 92% sets' : '') + '</span>' : '') + '</div>';
+    if (m.dl) h += '<div class="ln">Deload: lighter, fewer sets</div>';
+    h += '<div class="grp" style="margin-top:6px">' + m.days.map(function (d) { return dayRow(m, d); }).join('') + '</div></div>';
+    return h;
+  }
+  function prevBlock() {
+    return '<div><div class="row2" style="min-height:44px"><span class="cap">PREVIOUS</span></div><div class="card" style="gap:2px"><div class="row2"><div><b>Strength block</b><div class="ln num">Upper / Lower · ended 20 Sep</div></div><button class="lnk" data-a="again">Start again</button></div></div></div>';
+  }
+  function setupCard() {
+    return '<button class="li flat" data-a="setup" style="min-height:52px"><span class="tx"><span class="t" style="font-weight:600">Set up a plan</span>' + (coachOk() ? '' : '') + '</span><span class="ln">' + ic('chev') + '</span></button>';
+  }
+  function menuBtn() { return '<button class="ib" data-a="menu" aria-label="More, Balanced · 6 weeks">' + ic('dots') + '</button>'; }
+  function tabs() {
+    return '<nav class="tabs" aria-label="Tabs"><button><svg class="i"><use href="#t-today"/></svg>Today</button><button aria-current="page"><svg class="i"><use href="#t-lib"/></svg>Library</button><button><svg class="i"><use href="#t-prog"/></svg>Progress</button><button><svg class="i"><use href="#t-prof"/></svg>Profile</button></nav>';
+  }
+
+  /* ---------- Current ---------- */
+  function viewCur(m) {
+    var s = libHead();
+    if (m.np) return s + setupCard() + prevBlock();
+    s += '<div class="card"><div class="row2" style="flex-wrap:nowrap"><span style="font-size:22px;line-height:28px;font-weight:600">Balanced · 6 weeks</span>' + menuBtn() + '</div>';
+    s += '<div class="ln num">Week ' + m.wkn + ' of 6 · ' + m.ends + '</div>' + strip(m, false);
+    s += '<div class="facts"><div><b class="num">4</b><span class="ln">days / week</span></div><div><b class="num">~' + (m.dl ? 45 : 60) + '</b><span class="ln">min</span></div><div><b>Standard</b><span class="ln">effort</span></div></div>';
+    s += '<button class="lnk" style="padding:0;justify-content:space-between;width:100%" data-a="blocklifts"><span class="ln num">5 lifts up · 1 stalled</span>' + ic('chev') + '</button>';
+    s += '<button class="lnk" style="padding:0;justify-content:space-between;width:100%" data-a="muscles"><span class="ln">Muscles · Biceps low</span>' + ic('chev') + '</button></div>';
+    if (!m.dl) s += '<button class="li flat" data-a="changes" style="min-height:52px"><span style="color:var(--accent)">✦</span><span class="tx" style="font-weight:600">3 changes · next week</span><span class="ln">' + ic('chev') + '</span></button>';
+    s += listBlock(m, true);
+    s += '<button class="btn sec" data-a="change">Edit plan</button>';
+    s += prevBlock();
+    return s;
+  }
+
+  /* ---------- A: declutter ---------- */
+  function noteRows(m, withChanges) {
+    var r = '<button class="li" data-a="blocklifts"><span class="tx"><span class="t num">5 lifts up · 1 stalled</span></span><span class="ln">' + ic('chev') + '</span></button>' +
+      '<button class="li" data-a="muscles"><span class="warnrow">' + ic('warn') + '</span><span class="tx"><span class="t">Muscles · Biceps low</span></span><span class="ln">' + ic('chev') + '</span></button>';
+    if (withChanges && !m.dl) r += '<button class="li" data-a="changes"><span style="color:var(--accent)">✦</span><span class="tx"><span class="t" style="font-weight:600">3 changes · next week</span></span><span class="ln">' + ic('chev') + '</span></button>';
+    return r;
+  }
+  function viewA(m) {
+    var s = libHead();
+    if (m.np) return s + setupCard() + prevBlock();
+    s += '<div class="card"><div class="row2" style="flex-wrap:nowrap"><span style="font-size:22px;line-height:28px;font-weight:600">Balanced · 6 weeks</span><span class="row2" style="gap:0;flex-wrap:nowrap"><button class="lnk" data-a="change">Edit plan</button>' + menuBtn() + '</span></div>';
+    s += '<div class="ln num">Week ' + m.wkn + ' of 6 · ' + m.ends + '</div>' + strip(m, true);
+    s += '<div class="ln num">4 days · ~' + (m.dl ? 45 : 60) + ' min · Standard</div></div>';
+    s += listBlock(m, true);
+    s += '<div><div class="cap" style="margin-bottom:6px">PLAN NOTES</div><div class="grp">' + noteRows(m, true) + '</div></div>';
+    s += prevBlock();
+    return s;
+  }
+
+  /* ---------- B: block ladder ---------- */
+  var TOP = { done: ['47.5', '50', '50', '52.5'], now: '52.5', next: '55', dl: '47.5' };
+  function weekLine(m, w) {
+    if (w < m.wkn) return { st: 'done', txt: (w === 4 ? '3 of 4 days' : '4 of 4 days'), sub: 'Overhead press ' + TOP.done[Math.min(w - 1, 3)] + ' kg × 6 done' };
+    if (w === m.wkn) return { st: 'now', txt: m.done + ' of 4 days', sub: m.dl ? 'Overhead press ' + TOP.dl + ' kg × 6 target' : 'Overhead press ' + TOP.now + ' kg × 6 target' };
+    if (w === 6) return { st: 'dl', txt: 'Deload', sub: 'Overhead press ≈ ' + TOP.dl + ' kg × 6 target, est.' };
+    return { st: 'later', txt: '', sub: 'Overhead press ≈ ' + TOP.next + ' kg × 6 target, est.' };
+  }
+  function viewB(m) {
+    var s = libHead();
+    if (m.np) return s + setupCard() + prevBlock();
+    s += '<div class="card"><div class="row2" style="flex-wrap:nowrap"><span style="font-size:22px;line-height:28px;font-weight:600">Balanced · 6 weeks</span><span class="row2" style="gap:0;flex-wrap:nowrap"><button class="lnk" data-a="change">Edit plan</button>' + menuBtn() + '</span></div><div class="ln num">Week ' + m.wkn + ' of 6 · ' + m.ends + '</div></div>';
+    var open = S.openW === null ? m.wkn : S.openW;
+    var rows = '';
+    for (var w = 1; w <= 6; w++) {
+      var L = weekLine(m, w), isOpen = open === w;
+      var mk = L.st === 'done' ? '<span class="mk done">' + ic('check') + '</span>' : L.st === 'now' ? '<span class="mk next num" style="font-size:13px">' + w + '</span>' : L.st === 'dl' ? '<span class="mk dl num" style="font-size:13px">' + w + '</span>' : '<span class="mk num" style="font-size:13px">' + w + '</span>';
+      var nowTag = L.st === 'now' ? ' <span class="tag">Now</span>' : (L.st === 'dl' ? ' <span class="tag dash">Deload</span>' : '');
+      rows += '<button class="li" data-a="week" data-v="' + w + '" aria-expanded="' + isOpen + '" aria-label="Week ' + w + ', ' + L.st + '">' + mk + '<span class="tx"><span class="t" style="font-weight:600">Week ' + w + nowTag + (L.txt && L.st !== 'dl' ? ' <span class="ln num" style="font-weight:400">· ' + L.txt + '</span>' : '') + '</span><span class="s num">' + L.sub + '</span></span><span class="ln">' + ic(isOpen ? 'down' : 'chev') + '</span></button>';
+      if (isOpen) {
+        rows += '<div class="pan" style="padding-left:16px;padding-right:8px">';
+        if (w === m.wkn) { rows += m.days.map(function (d) { return '<button class="li" style="padding-left:0;min-height:52px" data-a="day" data-v="' + d.k + '">' + mark(d) + '<span class="tx"><span class="t">' + d.name + (d.state === 'next' ? ' <span class="tag">Next</span>' : '') + '</span><span class="s">' + d.wd + ' · ' + d.main + '</span></span><span class="ln">' + ic('chev') + '</span></button>'; }).join(''); }
+        else if (w < m.wkn) rows += '<span class="ln">Done weeks are read-only</span><button class="lnk" style="padding-left:0" data-a="toastw">Open week ' + w + ' ›</button>';
+        else rows += m.days.map(function (d) { return '<button class="li" style="padding-left:0;min-height:52px" data-a="future" data-v="' + d.k + '"><span class="tx"><span class="t">' + d.name + '</span><span class="s num">' + d.main + ' · est.</span></span><span class="ln">' + ic('chev') + '</span></button>'; }).join('') + '<span class="ln">Targets for later weeks are estimates</span>';
+        rows += '</div>';
+      }
+    }
+    s += '<div class="grp">' + rows + '</div>';
+    s += '<div class="grp">' + noteRows(m, true) + '</div>';
+    s += prevBlock();
+    return s;
+  }
+
+  /* ---------- C: needs you first ---------- */
+  function viewC(m) {
+    var s = libHead();
+    if (m.np) return s + setupCard() + prevBlock();
+    s += '<div class="card"><div class="row2" style="flex-wrap:nowrap"><span style="font-size:22px;line-height:28px;font-weight:600">Balanced · 6 weeks</span>' + menuBtn() + '</div>';
+    s += '<div class="ln num">Week ' + m.wkn + ' of 6 · ' + m.ends + '</div>' + strip(m, true);
+    s += '<button class="lnk" style="padding:0;justify-content:space-between;width:100%" data-a="change"><span class="num">4 days · ~' + (m.dl ? 45 : 60) + ' min · Standard</span>' + ic('chev') + '</button></div>';
+    var need = '';
+    if (m.bh && !S.dismissed) need += '<button class="li" data-a="behind"><span class="warnrow">' + ic('warn') + '</span><span class="tx"><span class="t">Lower B missed</span></span><span style="text-decoration:underline">Catch up</span></button>';
+    if (!m.dl) need += '<button class="li" data-a="changes"><span style="color:var(--accent)">✦</span><span class="tx"><span class="t" style="font-weight:600">3 changes · next week</span></span><span class="ln">' + ic('chev') + '</span></button>';
+    need += '<button class="li" data-a="muscles"><span class="warnrow">' + ic('warn') + '</span><span class="tx"><span class="t">Biceps low</span></span><span class="ln">' + ic('chev') + '</span></button>';
+    need += '<button class="li" data-a="blocklifts"><span class="tx"><span class="t num">1 lift stalled</span></span><span class="ln">' + ic('chev') + '</span></button>';
+    if (!m.dl && !m.bh) need += '<button class="li" data-a="deloadwhy"><span class="mk dl"></span><span class="tx"><span class="t">Week 6 is a deload</span></span><span class="ln">Why?</span></button>';
+    s += '<div><div class="cap" style="margin-bottom:6px">NEEDS YOU</div><div class="grp">' + need + '</div></div>';
+    s += listBlock(m, true);
+    s += prevBlock();
+    return s;
+  }
+
+  /* ---------- sheets and layers ---------- */
+  function daySheet(m) {
+    var d = dayOf(m, S.dk), isNext = d.state === 'next', done = d.state === 'done';
+    var L = LISTS[d.k] || [];
+    var h = '<div class="grab"></div><h3>' + d.wd + ' · ' + d.name + '</h3><div class="ln num">' + (done ? 'Done ' + d.wd + ' ' + d.n + ' Dec' : isNext ? 'Up next · ~' + m.mins[d.k] + ' min' : d.state === 'missed' && S.opt === 'c' ? 'Missed' : 'Planned · ~' + m.mins[d.k] + ' min') + '</div>';
+    h += '<div class="tbl"><span class="h">Exercise</span><span class="h r">Sets</span><span class="h r">Target kg</span>' + L.map(function (r) { return '<span>' + r[0] + '</span><span class="r num ln">' + r[1] + '</span><span class="r num">' + dlk(r[2], m.dl) + '</span>'; }).join('') + '</div>';
+    if (done) h += '<button class="lnk" data-a="summary">' + d.name + ' ' + m.mins[d.k] + ' min · 15 sets ›</button>';
+    else {
+      if (isNext) h += '<button class="btn pri" data-a="start" style="height:52px">Start</button>';
+      h += '<div class="row2" style="justify-content:flex-start"><button class="lnk" data-a="edit">Edit</button>' + (isNext ? '' : '<button class="lnk" data-a="close">Do today instead</button>') + '<button class="lnk" data-a="close">Move to…</button><button class="lnk" data-a="close">Skip this week</button></div>';
+    }
+    return h;
+  }
+  function editor(m) {
+    var d = dayOf(m, S.dk), L = LISTS[d.k] || [];
+    var future = S.edFrom === 'future';
+    var scopes = future ? [['week', 'Only week 6'], ['every', 'From week 6']] : [['week', 'This week only'], ['every', 'Every week']];
+    var named = S.opt === 'a' || S.opt === 'c' || S.opt === 'b';
+    var saveLabel = !named ? 'Save' : 'Save · ' + (S.ed === 'week' ? (future ? 'only week 6' : 'this week only') : (future ? 'from week 6' : 'every week'));
+    var h = '<div class="full"><div class="status"><span class="num">9:41</span><span aria-hidden="true">5G ▮</span></div><div class="row2" style="padding:0 12px;min-height:44px;flex-wrap:nowrap"><button class="lnk" data-a="edclose">‹ Back</button><b>' + d.name + '</b><span style="width:60px"></span></div><div class="scroll">';
+    h += '<div class="ar" role="group" aria-label="Scope">' + scopes.map(function (x) { return '<button data-a="eds" data-v="' + x[0] + '" aria-pressed="' + (S.ed === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>';
+    if (future) h += '<div class="row2"><span class="tag dash">Targets est.</span><span class="ln">Week 6 loads are estimates</span></div>';
+    h += '<div class="grp">' + L.map(function (r) { return '<div class="li"><span class="tx"><span class="t">' + r[0] + '</span><span class="s num">' + r[1] + ' · ' + dlk(r[2], m.dl || future) + ' kg target</span></span><button class="lnk" data-a="toastsw">Swap</button></div>'; }).join('') + '</div><button class="lnk" style="padding-left:0" data-a="toastsw">＋ Add exercise</button></div>';
+    h += '<div style="padding:8px 20px 28px"><button class="btn pri" data-a="edsave">' + saveLabel + '</button></div></div>';
+    return h;
+  }
+  function sheet(m) {
+    var t = S.sheet; if (!t) return '';
+    var body = '', title = '';
+    if (t === 'day') { title = ''; body = daySheet(m); }
+    else if (t === 'menu') {
+      title = 'Balanced · 6 weeks';
+      body = '<button class="lnk" data-a="close">Pause plan</button><button class="lnk" data-a="' + (coachOk() ? 'close' : 'none') + '" ' + (coachOk() ? '' : 'aria-disabled="true" style="opacity:.55"') + '>Ask coach' + (coachOk() ? '' : ' · ' + (S.off ? 'Offline' : 'AI off')) + '</button><button class="lnk" data-a="close">Edit goal</button>';
+    }
+    else if (t === 'change') {
+      title = 'Change plan';
+      body = '<div class="grp"><button class="li" data-a="close"><span class="tx"><span class="t">Days and time</span><span class="s num">4 a week · 60 min · Any days</span></span><span class="ln">' + ic('chev') + '</span></button><button class="li" data-a="close"><span class="tx"><span class="t">Goal</span><span class="s">Balanced</span></span><span class="ln">' + ic('chev') + '</span></button>' +
+        (S.opt === 'cur' ? '<button class="li" data-a="close"><span class="tx"><span class="t">A day’s exercises</span></span><span class="ln">' + ic('chev') + '</span></button>' : '') +
+        '<button class="li" data-a="close"><span class="tx"><span class="t">Ask the coach</span>' + (coachOk() ? '' : '<span class="s">' + (S.off ? 'Offline' : 'AI off') + '</span>') + '</span><span class="ln">' + ic('chev') + '</span></button><button class="li" data-a="close"><span class="tx"><span class="t" style="color:var(--warn)">End plan</span><span class="s">Week 5 of 6 · history kept</span></span></button></div>';
+    }
+    else if (t === 'behind') {
+      title = 'Catch up';
+      body = (coachOk() ? '' : '<div><span class="tag">Built-in</span></div>') + '<div class="ar"><button data-a="bsel" data-v="usual" aria-pressed="' + (S.bsel === 'usual') + '"><b>Usual</b><br><span class="num ln">~' + m.mins.la + ' min</span></button><button data-a="bsel" data-v="longer" aria-pressed="' + (S.bsel === 'longer') + '"><b>Longer</b><br><span class="num ln">~78 min</span></button></div><button class="btn pri" data-a="bapply" style="height:52px">Apply</button><button class="lnk" data-a="close">Skip</button>';
+    }
+    else if (t === 'deloadwhy') { title = 'Week 6 is a deload'; body = '<div class="ln">Lighter, one fewer set, RIR 3 or more. Targets about 10% lower.</div>'; }
+    return '<div class="scrim" data-a="close"><div class="sheet" role="dialog" aria-label="' + (title || 'Day') + '">' + (title ? '<div class="grab"></div><h3>' + title + '</h3>' : '') + body + '<button class="lnk" data-a="close">Close</button></div></div>';
+  }
+
+  /* ---------- info ---------- */
+  var INFO = {
+    cur: {
+      name: 'Current', one: 'Current: header card with three info lines, this week\'s list, Edit plan at the bottom.',
+      idea: 'Library › Plan as built (Library v2, 27 Oct; one plan screen, 2 Nov; day sheet 29 Oct; standard editor 3 Dec).',
+      lists: [
+        ['Seen in the code', ['Before the list there are four blocks that overlap: three facts (days / week, min, effort), 5 lifts up · 1 stalled, Muscles · Biceps low, and ✦ 3 changes · next week.', 'A missed day shows as a plain ring in the list (plan-tab-v2 §4 left Not done open); the catch-up offer lives only on Today.', 'A deload is a ↓ on strip bar 6; nothing in week 5 says it is next.', 'Edit plan is at the bottom and opens Change plan, whose A day\'s exercises row is a second route to the editor the day sheet Edit already reaches.', 'The stat 92% sets is still shown (metaOf in plan-tab.ts), once sets are done; a percentage of planned sets, not a score.']],
+        ['Source', ['apps/mobile/src/screens/library/YourPlanBlock.tsx, PlanTab.tsx, WeekStrip.tsx, ChangePlanSheet.tsx, today/DaySheet.tsx; domain planTabView, planWeekStrip, PLAN_TAB_VIEW_COPY, DAY_SHEET_COPY, CHANGE_PLAN_COPY, planHeaderView. Not drawn: the Lift targets block (a setting).']]
+      ]
+    },
+    a: {
+      name: 'A. Declutter', one: 'A: the same page with the duplicates removed and Edit plan at the top.',
+      idea: 'No new idea. Remove what repeats, group what is left, put the action where it is seen.',
+      changes: [
+        ['Three facts become one line: 4 days · ~60 min · Standard.', 'Busy: the facts repeat what the title and Edit plan already say.'],
+        ['Block lifts, Muscles and ✦ changes become one PLAN NOTES group under the list, one row each, only if present.', 'Four overlapping blocks sat above the list; the list is what Ben opens the page for.'],
+        ['Edit plan sits beside the title; Change plan drops A day\'s exercises.', 'Edit plan was at the bottom of a long page; two routes led to the same editor.'],
+        ['Done strip bars get a tick.', 'Status was fill only; never colour alone.'],
+        ['Offline or AI off chip beside the title; Ask coach in the ⋯ menu says why it is off.', 'Rule 1: honest status in one word (the page itself needs neither).']
+      ],
+      overrides: ['Only the placement of Edit plan and the Change plan row A day\'s exercises.'],
+      stays: ['The list, row swipes, day sheet, standard editor (3 Dec), strip, 92% sets, Previous, Lift targets.'],
+      size: 'S, low risk.',
+      data: ['All exists: planTabView, planHeaderView.facts, planMusclesLine, blockProgress.planLine, libraryChanges.read.', 'New: a pure ordering view for PLAN NOTES.'],
+      gives: 'Nothing; also changes little, which is why it may feel like the same page.'
+    },
+    b: {
+      name: 'B. Block ladder', one: 'B: the whole block as six week rows; the current week is open.',
+      idea: 'Plan home answers where am I in the block and what is ahead. Every week is a row with its main-lift target; one opens at a time.',
+      changes: [
+        ['The strip and the chips become six week rows: Week 4 · 3 of 4 days, Week 5 Now, Week 6 Deload. Each shows the main lift: done weeks as done, this week as target, later weeks as target est.', 'Nothing in week 5 says a deload is next; the strip must be tapped to see any week.'],
+        ['Opening a later week lists its days read-only with est. loads; opening a done week is read-only.', 'Ben can see what is coming without leaving the page.'],
+        ['Edit from a later week uses scopes Only week 6 | From week 6 in the standard editor.', 'Plan edits use the standard editor (3 Dec), now for any week.'],
+        ['Notes group below; Edit plan beside the title.', 'As A.']
+      ],
+      overrides: ['Library v2: one list of the selected week and week chips (27 Oct); the header strip (2 Nov).'],
+      stays: ['Day sheet, swipes on this week, 92% sets is dropped from this view (a count of days is shown), Previous.'],
+      size: 'L, high risk. Needs an editor scope for a week other than this one (not built, 3 Dec note). Future-week loads are targets that move with what he lifts; they can disagree with Today.',
+      data: ['Exists: pbBlockView views[].days[].rows (kg, est, main), pbDeloadWeeks, pbBlockWeekOf.', 'New: per-week main-lift summary; the future-week editor scope.'],
+      gives: 'The this-week focus: the page is about the block, longer to scan on a gym floor. Estimates for later weeks add a place where numbers can disagree.'
+    },
+    c: {
+      name: 'C. Needs-you first', one: 'C: what needs a decision on top, then this week.',
+      idea: 'The page leads with exceptions. A quiet week shows no top group at all.',
+      changes: [
+        ['NEEDS YOU group: Lower B missed · Catch up, ✦ 3 changes, Biceps low, 1 lift stalled, Week 6 is a deload. Each is one line with an icon and a verb; empty rows do not appear.', 'Missed-session catch-up (8 Nov) exists only on Today; deload awareness; the busy duplicates become one list.'],
+        ['Catch up opens the same Usual | Longer choice as Today (Built-in tag when AI is off).', 'No new write path; the offer is Today\'s.'],
+        ['Facts and Edit plan collapse to one row: 4 days · ~60 min · Standard › (opens Change plan).', 'Settings are rarely used; they should not occupy the top.'],
+        ['The missed day is marked in the list (triangle, Missed tag).', 'Plain ring said nothing (plan-tab-v2 §4).']
+      ],
+      overrides: ['Library v2 header card contents (27 Oct, 2 Nov): facts, block lifts and muscles lines move into the group or the settings row; their words are kept.'],
+      stays: ['List, swipes, day sheet, standard editor, strip, Previous, 92% sets.'],
+      size: 'M, low to medium risk.',
+      data: ['Exists: weekBehind, behindRowView, behindChoicesView, libraryChanges.read, planMusclesLine, blockProgress.planLine, pbDeloadWeeks.', 'New: pass Today\'s behind read to the Library service; compose Week 6 is a deload; a needs-you ordering view.'],
+      gives: 'A fixed layout: the top changes by week, so the page looks different on different days.'
+    }
+  };
+  function lst(t, a) { return '<h3>' + t + '</h3><ul>' + a.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>'; }
+  function infoHtml(o) {
+    var h = '<h2>' + o.name + '</h2><p>' + o.idea + '</p>';
+    if (o.changes) h += '<h3>What changes and why</h3><ul>' + o.changes.map(function (c) { return '<li><b>' + c[0] + '</b><span>Why: ' + c[1] + '</span></li>'; }).join('') + '</ul>';
+    if (o.lists) o.lists.forEach(function (l) { h += lst(l[0], l[1]); });
+    if (o.overrides) h += lst('Decisions overridden', o.overrides);
+    if (o.stays) h += lst('Stays', o.stays);
+    if (o.size) h += '<h3>Size and risk</h3><p>' + o.size + '</p>';
+    if (o.data) h += lst('Data', o.data);
+    if (o.gives) h += '<h3>Given up</h3><p>' + o.gives + '</p>';
+    h += '<p class="ln">Rules held: no readiness or recovery score (rule 6), estimates say est., done weeks and days are never editable (rule 2), changes are Apply or Undo (rule 3), nothing needs the network or AI (rule 1). Example data only.</p>';
+    return h;
+  }
+
+  /* ---------- render ---------- */
+  function render(reset) {
+    var m = model();
+    var body = S.opt === 'a' ? viewA(m) : S.opt === 'b' ? viewB(m) : S.opt === 'c' ? viewC(m) : viewCur(m);
+    var ph = document.getElementById('phone');
+    var sc = ph.querySelector('.scroll');
+    var top = sc && !reset ? sc.scrollTop : 0;
+    var html = '<div class="status"><span class="num">9:41</span><span aria-hidden="true">5G ▮</span></div><div class="scroll">' + body + '</div>' + tabs();
+    if (S.layer === 'editor') html += editor(m);
+    else if (S.sheet) html += sheet(m);
+    if (S.toast) html += '<div class="toast" role="status"><span>' + S.toast.text + '</span>' + (S.toast.undo ? '<button data-a="undo">Undo</button>' : '') + '</div>';
+    ph.innerHTML = html;
+    sc = ph.querySelector('.scroll');
+    if (sc) sc.scrollTop = top;
+    document.getElementById('one').textContent = INFO[S.opt].one;
+    document.getElementById('why').innerHTML = infoHtml(INFO[S.opt]);
+    var bs, i;
+    bs = document.querySelectorAll('[data-opt]'); for (i = 0; i < bs.length; i++) bs[i].setAttribute('aria-pressed', String(bs[i].getAttribute('data-opt') === S.opt));
+    bs = document.querySelectorAll('[data-st]'); for (i = 0; i < bs.length; i++) bs[i].setAttribute('aria-pressed', String(bs[i].getAttribute('data-st') === S.st));
+    var lay = S.layer === 'editor' ? 'editor' : (S.sheet === 'day' ? 'day' : 'home');
+    bs = document.querySelectorAll('[data-layer]'); for (i = 0; i < bs.length; i++) bs[i].setAttribute('aria-pressed', String(bs[i].getAttribute('data-layer') === lay));
+    document.querySelector('[data-fl="off"]').setAttribute('aria-pressed', String(S.off));
+    document.querySelector('[data-fl="ai"]').setAttribute('aria-pressed', String(S.ai));
+  }
+  function toast(text, undo) {
+    S.toast = { text: text, undo: !!undo };
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { S.toast = null; render(false); }, 6000);
+  }
+  function defaultDay(m) { for (var i = 0; i < m.days.length; i++) if (m.days[i].state === 'next') return m.days[i].k; return 'ub'; }
+
+  document.getElementById('phone').addEventListener('click', function (e) {
+    var t = e.target.closest('[data-a]');
+    if (!t) return;
+    if (t.classList.contains('scrim') && e.target !== t) return;
+    var a = t.getAttribute('data-a'), v = t.getAttribute('data-v'), m = model();
+    if (a === 'day') { S.dk = v; S.sheet = 'day'; S.edFrom = 'now'; }
+    else if (a === 'future') { S.dk = v; S.layer = 'editor'; S.edFrom = 'future'; S.ed = 'week'; S.sheet = null; }
+    else if (a === 'close') S.sheet = null;
+    else if (a === 'menu') S.sheet = 'menu';
+    else if (a === 'change') S.sheet = 'change';
+    else if (a === 'behind') S.sheet = 'behind';
+    else if (a === 'deloadwhy') S.sheet = 'deloadwhy';
+    else if (a === 'bsel') S.bsel = v;
+    else if (a === 'bapply') { S.sheet = null; S.dismissed = true; toast('Applied', true); }
+    else if (a === 'week') { var w = parseInt(v, 10); if (S.opt === 'b') S.openW = (S.openW === w ? -1 : w); else toast('Shows week ' + w + ' in the list', false); }
+    else if (a === 'edit') { S.sheet = null; S.layer = 'editor'; S.ed = S.edFrom === 'future' ? 'week' : 'every'; }
+    else if (a === 'edclose') S.layer = 'home';
+    else if (a === 'eds') S.ed = v;
+    else if (a === 'edsave') { S.layer = 'home'; S.edSaved = true; toast('Saved for ' + (S.ed === 'week' ? 'this week only' : 'every week'), true); }
+    else if (a === 'undo') { S.toast = null; S.dismissed = false; }
+    else if (a === 'start') { S.sheet = null; toast('Opens Today with this day', false); }
+    else if (a === 'summary') toast('Opens the Summary', false);
+    else if (a === 'muscles') toast('Opens Plan › Muscles', false);
+    else if (a === 'blocklifts') toast('Opens Progress › This block', false);
+    else if (a === 'changes') toast('Opens Changes', false);
+    else if (a === 'setup') toast('Opens the plan builder', false);
+    else if (a === 'again') toast('Start again: Replace my workouts or Add alongside', false);
+    else if (a === 'seg') toast('Opens that Library tab', false);
+    else if (a === 'toastw') toast('Opens the week (read-only)', false);
+    else if (a === 'toastsw') toast('Opens the swap list', false);
+    else if (a === 'none') { /* disabled item */ }
+    render(false);
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-opt]'), function (b) { b.addEventListener('click', function () { S.opt = b.getAttribute('data-opt'); S.sheet = null; S.layer = 'home'; S.toast = null; S.openW = null; S.dismissed = false; render(true); }); });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-st]'), function (b) { b.addEventListener('click', function () { S.st = b.getAttribute('data-st'); S.sheet = null; S.layer = 'home'; S.toast = null; S.openW = null; S.dismissed = false; render(true); }); });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-layer]'), function (b) {
+    b.addEventListener('click', function () {
+      var l = b.getAttribute('data-layer'), m = model();
+      S.toast = null;
+      if (l === 'home') { S.layer = 'home'; S.sheet = null; }
+      else if (l === 'day') { S.layer = 'home'; S.sheet = 'day'; S.dk = defaultDay(m); S.edFrom = 'now'; }
+      else { S.layer = 'editor'; S.sheet = null; S.dk = defaultDay(m); S.edFrom = 'now'; S.ed = 'every'; }
+      render(false);
+    });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-fl]'), function (b) { b.addEventListener('click', function () { var f = b.getAttribute('data-fl'); S[f] = !S[f]; render(false); }); });
+  document.getElementById('theme').addEventListener('click', function () {
+    var l = document.documentElement.getAttribute('data-theme') === 'light';
+    document.documentElement.setAttribute('data-theme', l ? 'dark' : 'light');
+    this.textContent = l ? 'Light' : 'Dark';
+    this.setAttribute('aria-pressed', String(!l));
+  });
+  render(true);
+})();
+</script>
+</body>
+</html>
