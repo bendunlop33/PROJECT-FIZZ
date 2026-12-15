@@ -25,6 +25,14 @@ const draftArgs = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
+/** A `PrimaryButton`/`SecondaryButton` for `label` is told apart by its outline (Secondary has `borderWidth`). */
+function isSecondaryButton(r: Awaited<ReturnType<typeof renderScreen>>, label: string): boolean {
+  const target = r.all((n) => n.props.accessibilityRole === 'button' && n.props.accessibilityLabel === label)[0];
+  if (target === undefined) throw new Error(`nothing labelled ${label}`);
+  const style = target.props.style as { borderWidth?: number } | undefined;
+  return style?.borderWidth !== undefined;
+}
+
 let h: Harness;
 let model: StepModel;
 afterEach(async () => {
@@ -32,8 +40,21 @@ afterEach(async () => {
 });
 
 describe('Plan setup: the conversational coach-draft sheet', () => {
-  it('Draft plan stays in the sheet showing the headline, Why?, and the two actions — never jumps straight to Your plan', async () => {
-    model = new StepModel([() => toolCall('plan_draft', draftArgs({ sessions: 5, usedFactCodes: ['days'] }))]);
+  it('Draft plan stays in the sheet showing the headline, the rationale inline (no tap), and the two actions in the right roles — never jumps straight to Your plan', async () => {
+    model = new StepModel([
+      () =>
+        toolCall(
+          'plan_draft',
+          draftArgs({
+            sessions: 5,
+            usedFactCodes: ['days'],
+            reasons: [
+              { section: 'split', line: 'Five sessions a week fits an upper/lower split without back-to-back heavy days.' },
+              { section: 'mainLifts', line: 'Bench press and back squat stay as your main lifts.' },
+            ],
+          }),
+        ),
+    ]);
     h = createHarness('2026-10-19T07:00:00.000Z', { coach: { model: () => model, connection: () => Promise.resolve(CONNECTED) } });
     const ben = await benWithHistory(h);
 
@@ -53,11 +74,20 @@ describe('Plan setup: the conversational coach-draft sheet', () => {
     await r.layout();
 
     expect(r.text()).toContain('Drafted by coach');
-    expect(r.text()).toContain('Why?');
+    // (Ben, 15 Dec) The rationale shows inline, under the headline, without needing to tap `Why?` (no such link here).
+    expect(r.text()).not.toContain('Why?');
+    expect(r.text()).toContain('Split');
+    expect(r.text()).toContain('Five sessions a week fits an upper/lower split without back-to-back heavy days.');
+    expect(r.text()).toContain('Main lifts');
+    expect(r.text()).toContain('Bench press and back squat stay as your main lifts.');
     expect(r.text()).toContain('Use this plan');
     expect(r.text()).toContain('Ask for changes');
     // The change-list preview (planDraftChangeLines), tick/cross-free (no accept/reject per line, §5a point 1).
     expect(r.text()).toContain('Days: 4 → 5');
+    // (button-role fix, 15 Dec) `Use this plan` is the committal action (filled Primary); `Ask for changes` is the
+    // secondary, outline action.
+    expect(isSecondaryButton(r, 'Use this plan')).toBe(false);
+    expect(isSecondaryButton(r, 'Ask for changes')).toBe(true);
   });
 
   it('Use this plan applies the candidate and closes to the one-page screen', async () => {

@@ -31,6 +31,7 @@ import {
   checkHeader,
   checkRows,
   COACH_DRAFT_SECTION_LABEL,
+  groupCoachDraftReasons,
   dayViews,
   expectTable,
   pbDaySheetSubtitle,
@@ -760,13 +761,23 @@ export function PlanSetupScreen() {
     // (ai-plan-builder-7dec §5a, 9 Dec) After a draft: stays in-sheet — headline, `Why?`, the change-list preview
     // (tick/cross-free), a prompt, and the only two exits (`Use this plan` / `Ask for changes`).
     const changeLines = preDraftAnswers.current === null ? [] : planDraftChangeLines(preDraftAnswers.current, draftCandidate.answers, s.nameOf);
+    const reasonGroups = groupCoachDraftReasons(draftCandidate.reasons);
     sheetBody = (
       <>
         <AppText variant="headline">{C.coachDraftTitle}</AppText>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: theme.space['2'] }}>
-          <AppText variant="callout" color="text.secondary" style={{ flex: 1 }}>{draftCandidate.headline}</AppText>
-          <TextButton label={C.why} onPress={() => { setSheet({ kind: 'coachDraftWhy', reasons: draftCandidate.reasons }); }} />
-        </View>
+        <AppText variant="callout" color="text.secondary">{draftCandidate.headline}</AppText>
+        {reasonGroups.length > 0 ? (
+          <View style={{ gap: theme.space['2'] }}>
+            {reasonGroups.map((g) => (
+              <View key={g.section} style={{ gap: theme.space['1'] }}>
+                <AppText variant="sectionLabel" color="text.secondary">{COACH_DRAFT_SECTION_LABEL[g.section]}</AppText>
+                {g.lines.map((line, i) => (
+                  <AppText key={`${g.section}${String(i)}`} variant="callout">{line}</AppText>
+                ))}
+              </View>
+            ))}
+          </View>
+        ) : null}
         {changeLines.length > 0 ? (
           <View style={{ gap: theme.space['1'] }}>
             {changeLines.map((line, i) => (
@@ -786,8 +797,8 @@ export function PlanSetupScreen() {
     );
     sheetFooter = (
       <View style={{ gap: theme.space['2'] }}>
-        <PrimaryButton label={C.coachDraftAsk} busy={draftPhase === 'busy'} disabled={draftWords.trim() === ''} onPress={() => void runCoachDraft()} />
-        <SecondaryButton label={C.coachDraftUsePlan} disabled={draftPhase === 'busy'} onPress={useDraftedPlan} />
+        <PrimaryButton label={C.coachDraftUsePlan} disabled={draftPhase === 'busy'} onPress={useDraftedPlan} />
+        <SecondaryButton label={C.coachDraftAsk} disabled={draftPhase === 'busy' || draftWords.trim() === ''} onPress={() => void runCoachDraft()} />
       </View>
     );
   } else if (sheet?.kind === 'coachDraftWhy') {

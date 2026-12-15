@@ -573,3 +573,20 @@ export const COACH_DRAFT_SECTION_LABEL: Readonly<Record<'split' | 'mainLifts' | 
   mainLifts: 'Main lifts',
   setScheme: 'Sets and reps',
 };
+
+export type CoachDraftReason = { section: 'split' | 'mainLifts' | 'setScheme'; line: string };
+export type CoachDraftReasonGroup = { section: 'split' | 'mainLifts' | 'setScheme'; lines: string[] };
+
+/**
+ * (15 Dec) The coach draft's reasons, grouped under their section label — shared by every place that shows them
+ * (the live-draft sheet inline, Library › Plan's persisted `Why this plan?`), so the grouping logic is written once.
+ */
+export function groupCoachDraftReasons(reasons: readonly CoachDraftReason[]): CoachDraftReasonGroup[] {
+  const bySection: CoachDraftReasonGroup[] = [];
+  for (const r of reasons) {
+    const g = bySection.find((x) => x.section === r.section);
+    if (g === undefined) bySection.push({ section: r.section, lines: [r.line] });
+    else g.lines.push(r.line);
+  }
+  return bySection;
+}
