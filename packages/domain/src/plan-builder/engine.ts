@@ -327,6 +327,8 @@ interface WorkDay extends Omit<PbDay, 'cap' | 'warmupS' | 'minutes'> {
 const PB_CAP_ROUNDS = 8;
 /** (27 Oct) Rounds of the shared-estimate check: each takes a set off a day still over the session length. */
 const PB_FIT_ROUNDS = 30;
+/** (15 Dec) Rounds of the volume-fill step: each adds one set to a day still well under the session length. */
+const PB_FILL_ROUNDS = 40;
 
 export function buildPlanFromAnswers(input: PlanEngineInput): PbPlan {
   const a = input.answers;
@@ -362,10 +364,31 @@ export function buildPlanFromAnswers(input: PlanEngineInput): PbPlan {
     if (w !== undefined) warm[i] = w;
     return { d, cut };
   });
-  const days = trims.map((t) => t.d);
+  const trimmedDays = trims.map((t) => t.d);
   if (trims.some((t) => t.cut)) {
-    const weekly = weeklySetsOf(days, chart);
-    built = { ...built, days, weekly, short: chart.filter((m) => (weekly[m] ?? 0) < (built.ranges[m]?.[0] ?? 0)) };
+    const weekly = weeklySetsOf(trimmedDays, chart);
+    built = { ...built, days: trimmedDays, weekly, short: chart.filter((m) => (weekly[m] ?? 0) < (built.ranges[m]?.[0] ?? 0)) };
+  }
+  // (Ben, 15 Dec: "YOUR WEEK sits well under 50 min") A day well under the session length gets extra sets, never a new
+  // exercise, on an existing exercise targeting a muscle still short of its weekly range (the same `short` concept
+  // the week chart already shows); never past `limitS`, the day's own set cap (`caps[i]`), the per-exercise cap (10)
+  // or the per-session muscle cap (`PB_SESSION_GROUP_CAP`). A day with no short muscle is left exactly as trimmed:
+  // Ben doesn't want sets added purely to use the clock. Deterministic: each day is filled independently, in index
+  // order, from the same fixed `short` list recomputed as sets land.
+  const filled = pbFillShortVolume(trimmedDays, warm, {
+    chart,
+    ranges: built.ranges,
+    caps,
+    limitS,
+    fillMinS: pbSetMinutes(a) * 60,
+    pace: input.pace,
+    restDefaultsS: input.restDefaultsS,
+  });
+  const days = filled.days;
+  if (filled.changed) {
+    built = { ...built, days, weekly: filled.weekly, short: filled.short };
+  } else if (trims.some((t) => t.cut)) {
+    built = { ...built, days };
   }
   return {
     ...built,
@@ -394,6 +417,76 @@ function trimOnce(a: PlanBuilderAnswers, list: readonly PbExercise[]): PbExercis
   if (last === undefined || acc.length <= 1) return null;
   const letter = last.e.pair?.charAt(0) ?? null;
   return list.filter((_, k) => k !== last.k).map((e) => (letter !== null && e.pair?.charAt(0) === letter ? { ...e, pair: null } : e));
+}
+
+export type PbFillDay = Pick<PbDay, 'exercises'>;
+
+export interface PbFillResult<D extends PbFillDay> {
+  days: D[];
+  weekly: Partial<Record<PbMuscle, number>>;
+  short: PbMuscle[];
+  /** Whether any day actually gained a set (callers can skip rebuilding `weekly`/`short` when nothing changed). */
+  changed: boolean;
+}
+
+/**
+ * (Ben, 15 Dec: "YOUR WEEK sits well under 50 min") Each day that lands meaningfully under the session length
+ * (`limitS`; room for at least one more working set, `fillMinS`) takes extra sets, bounded by that day's own cap
+ * (`caps[i]`), the per-exercise cap (10 sets) and the per-session muscle cap (`PB_SESSION_GROUP_CAP`), on an
+ * EXISTING exercise that already targets a muscle below its weekly range (`ranges`) — never a new exercise, and
+ * never when no muscle is short (no junk volume purely to use the clock). Deterministic: days are filled
+ * independently and in order, picking the most-short eligible muscle each round, and a set is kept only while the
+ * day's own time estimate still fits `limitS`. Core is excluded (its target is the explicit abs count, not a
+ * muscle range — the same exclusion the build's own top-up pass already makes).
+ */
+export function pbFillShortVolume<D extends PbFillDay>(
+  days: readonly D[],
+  warm: readonly (Pick<PbDayWarmups, 'stepsOf'> | undefined)[],
+  opts: {
+    chart: readonly PbMuscle[];
+    ranges: Partial<Record<PbMuscle, readonly [number, number]>>;
+    caps: readonly number[];
+    limitS: number;
+    fillMinS: number;
+    pace?: BuilderPace | undefined;
+    restDefaultsS?: RestDefaults | undefined;
+  },
+): PbFillResult<D> {
+  const { chart, ranges, caps, limitS, fillMinS, pace, restDefaultsS } = opts;
+  let changed = false;
+  const out = days.map((d0, i) => {
+    const d = { ...d0, exercises: d0.exercises.map((e) => ({ ...e })) };
+    const w = warm[i];
+    let est = pbDayEstimateS(d, w, pace, restDefaultsS);
+    for (let guard = 0; guard < PB_FILL_ROUNDS && limitS - est >= fillMinS; guard += 1) {
+      const daySets = d.exercises.reduce((s, e) => s + e.sets, 0);
+      if (daySets >= (caps[i] ?? daySets)) break;
+      const weeklyNow = weeklySetsOf(
+        days.map((dd, j) => (j === i ? d : dd)),
+        chart,
+      );
+      const shortNow = chart
+        .filter((m) => m !== 'Core' && (weeklyNow[m] ?? 0) < (ranges[m]?.[0] ?? 0))
+        .sort((x, y) => (weeklyNow[x] ?? 0) - (ranges[x]?.[0] ?? 0) - ((weeklyNow[y] ?? 0) - (ranges[y]?.[0] ?? 0)));
+      const muscleOn = (m: PbMuscle): number => d.exercises.filter((e) => e.muscle === m).reduce((s, e) => s + e.sets, 0);
+      const eligible = (m: PbMuscle): boolean => d.exercises.some((e) => e.role !== 'main' && e.muscle === m && e.sets < 10 && muscleOn(m) + 1 <= PB_SESSION_GROUP_CAP);
+      const target = shortNow.find(eligible);
+      const ex = target === undefined ? undefined : d.exercises.find((e) => e.role !== 'main' && e.muscle === target && e.sets < 10 && muscleOn(target) + 1 <= PB_SESSION_GROUP_CAP);
+      if (ex === undefined) break;
+      ex.sets += 1;
+      const next = pbDayEstimateS(d, w, pace, restDefaultsS);
+      if (next > limitS) {
+        ex.sets -= 1;
+        break;
+      }
+      est = next;
+      changed = true;
+    }
+    return d;
+  });
+  const weekly = weeklySetsOf(out, chart);
+  const short = chart.filter((m) => (weekly[m] ?? 0) < (ranges[m]?.[0] ?? 0));
+  return { days: out, weekly, short, changed };
 }
 
 /** One build at fixed per-day capacities (`caps[day index]`). */
