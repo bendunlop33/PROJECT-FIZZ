@@ -642,7 +642,8 @@ export function OfferSheet({ visible, offer, onClose }: { visible: boolean; offe
 }
 
 // ---------------------------------------------------------------------------
-// Recent (Ben, 27 Oct): the last three things done
+// Recent (Today's Recent redesign, reusing History's feed grouping; Ben signed off): date-grouped, scrollable,
+// PR pills under their workout, reviews their own softer row.
 
 /** (Ben, 27 Oct) The week tiles' marker at the start of a row (Recent, a day's sheet), so rows align. */
 function RowMark({ mark }: { mark: WeekTileMark }) {
@@ -650,26 +651,141 @@ function RowMark({ mark }: { mark: WeekTileMark }) {
   return <View accessible={false} style={{ width: 9, height: 9, borderRadius: 4.5, ...markStyle(mark, theme) }} />;
 }
 
-export function RecentList({ rows }: { rows: readonly { key: string; mark: WeekTileMark; title: string; health: boolean; line: string; accessibilityLabel: string; onPress: () => void; /** (progress-visuals-7dec §7) The row's own body-map thumbnail, decorative to VoiceOver; absent: no thumbnail (an activity, or a workout with none read yet). */ leading?: ReactNode }[] }) {
+/** One PR from a workout shown in Recent, its own pill under that workout's row (never collapsed into a count). */
+export interface RecentFeedPr {
+  key: string;
+  /** `🏆 Bench press · 82.5 kg × 5`. */
+  text: string;
+  accessibilityLabel: string;
+  onPress: () => void;
+}
+
+export type RecentFeedEntry =
+  | {
+      kind: 'row';
+      key: string;
+      mark: WeekTileMark;
+      title: string;
+      health: boolean;
+      line: string;
+      accessibilityLabel: string;
+      onPress: () => void;
+      /** (progress-visuals-7dec §7) The row's own body-map thumbnail, decorative to VoiceOver; absent: no thumbnail (an activity, or a workout with none read yet). */
+      leading?: ReactNode;
+      /** PRs from this workout; empty or absent: none. Each is its own pill, independently tappable. */
+      prs?: readonly RecentFeedPr[];
+    }
+  | {
+      /** A weekly or block review: its own row between date groups, never nested under a workout, softer weight. */
+      kind: 'review';
+      key: string;
+      title: string;
+      value: string;
+      accessibilityLabel: string;
+      onPress: () => void;
+    };
+
+export interface RecentFeedDay {
+  localDate: string;
+  /** `Sat 25 Dec`. */
+  when: string;
+  entries: readonly RecentFeedEntry[];
+}
+
+const ROW_STYLE = { minHeight: 56, paddingHorizontal: 16, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12 } as const;
+
+/** A PR pill: trophy + exercise + result, no "new best" suffix (the trophy carries that), independently tappable. */
+function PrPill({ pr }: { pr: RecentFeedPr }) {
   const theme = useTheme();
   return (
-    <Group>
-      {rows.map((r) => (
-        <Pressable key={r.key} accessibilityRole="button" accessibilityLabel={r.accessibilityLabel} onPress={r.onPress} style={({ pressed }) => ({ minHeight: 56, paddingHorizontal: theme.space['4'], paddingVertical: theme.space['2'], flexDirection: 'row', alignItems: 'center', gap: theme.space['3'], backgroundColor: pressed ? theme.colors['bg.raised'] : 'transparent' })}>
-          {r.leading ?? <RowMark mark={r.mark} />}
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <AppText variant="body" numberOfLines={1}>
-              {r.title}
-              {r.health ? <AppText variant="callout" color="text.tertiary" style={CARD_TEXT.small}>{' ♥'}</AppText> : null}
-            </AppText>
-            <AppText variant="callout" color="text.secondary" numeric>
-              {r.line}
-            </AppText>
-          </View>
-          <Icon name="chevron.right" size={14} color="text.tertiary" />
-        </Pressable>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={pr.accessibilityLabel}
+      onPress={pr.onPress}
+      style={({ pressed }) => ({
+        alignSelf: 'flex-start',
+        marginLeft: theme.space['4'] + 21,
+        marginRight: theme.space['4'],
+        marginBottom: theme.space['2'],
+        minHeight: 32,
+        paddingHorizontal: theme.space['2'],
+        justifyContent: 'center',
+        borderRadius: theme.radius.pill,
+        backgroundColor: pressed ? theme.colors['bg.raised'] : theme.colors['bg.canvas'],
+        borderWidth: theme.dividerWidth,
+        borderColor: theme.colors['border.divider'],
+      })}
+    >
+      <AppText variant="callout" numberOfLines={1}>
+        {pr.text}
+      </AppText>
+    </Pressable>
+  );
+}
+
+function RecentReviewRow({ e }: { e: Extract<RecentFeedEntry, { kind: 'review' }> }) {
+  const theme = useTheme();
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={e.accessibilityLabel} onPress={e.onPress} style={({ pressed }) => ({ ...ROW_STYLE, paddingHorizontal: theme.space['4'], paddingVertical: theme.space['2'], backgroundColor: pressed ? theme.colors['bg.raised'] : 'transparent' })}>
+      <Icon name="chart.bar.fill" size={16} color="text.tertiary" />
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <AppText variant="body" color="text.secondary" numberOfLines={1}>
+          {e.title}
+        </AppText>
+        <AppText variant="callout" color="text.tertiary" numeric>
+          {e.value}
+        </AppText>
+      </View>
+    </Pressable>
+  );
+}
+
+function RecentWorkoutRow({ e }: { e: Extract<RecentFeedEntry, { kind: 'row' }> }) {
+  const theme = useTheme();
+  return (
+    <View>
+      <Pressable accessibilityRole="button" accessibilityLabel={e.accessibilityLabel} onPress={e.onPress} style={({ pressed }) => ({ ...ROW_STYLE, paddingHorizontal: theme.space['4'], paddingVertical: theme.space['2'], backgroundColor: pressed ? theme.colors['bg.raised'] : 'transparent' })}>
+        {e.leading ?? <RowMark mark={e.mark} />}
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <AppText variant="body" numberOfLines={1}>
+            {e.title}
+            {e.health ? <AppText variant="callout" color="text.tertiary" style={CARD_TEXT.small}>{' ♥'}</AppText> : null}
+          </AppText>
+          <AppText variant="callout" color="text.secondary" numeric>
+            {e.line}
+          </AppText>
+        </View>
+        <Icon name="chevron.right" size={14} color="text.tertiary" />
+      </Pressable>
+      {/* (Today's Recent redesign) Each PR of this workout its own pill underneath, never collapsed into a count; a
+          sibling of the row's own Pressable (not nested in it) so tapping a pill never also opens the workout. */}
+      {(e.prs ?? []).map((pr) => (
+        <PrPill key={pr.key} pr={pr} />
       ))}
-    </Group>
+    </View>
+  );
+}
+
+/**
+ * (Today's Recent redesign) Date-grouped, no cap: scrolls as far back as `days` has data. Reuses History's feed
+ * grouping (`groupFeedByDay`) rather than a separate ad-hoc path. A PR belonging to a workout shown that day is a
+ * small pill under that workout's row; a review is its own, visually softer row between date groups.
+ */
+export function RecentFeed({ days }: { days: readonly RecentFeedDay[] }) {
+  const theme = useTheme();
+  return (
+    <View style={{ gap: theme.space['4'] }}>
+      {days.map((d) => (
+        <View key={d.localDate} style={{ gap: theme.space['2'] }}>
+          <AppText variant="callout" color="text.secondary">
+            {d.when}
+          </AppText>
+          <Group>
+            {d.entries.map((e) => (e.kind === 'review' ? <RecentReviewRow key={e.key} e={e} /> : <RecentWorkoutRow key={e.key} e={e} />))}
+          </Group>
+        </View>
+      ))}
+    </View>
   );
 }
 

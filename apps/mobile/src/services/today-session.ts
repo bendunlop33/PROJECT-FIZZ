@@ -1,11 +1,14 @@
 import {
-  RECENT_DAYS,
   feedActivityOf,
   withLinkedSource,
   feedWorkoutOf,
   feedWorkoutTitle,
+  feedRecordsOf,
+  feedReviewOf,
   mergeFeed,
-  recentFeed,
+  recentFeedSince,
+  type FeedRecordInput,
+  type FeedReviewInput,
   type FeedItem,
   activePause,
   addDays,
@@ -197,7 +200,6 @@ import {
 
 import type { NudgeSession, PreSessionInput } from '@fizz/coach';
 import type { NudgeResult } from '../coach/builder-coach-service';
-import { TODAY_RECENT_MAX } from '../today/today-view';
 import { todayCoachWhy } from '../coach/builder-coach-view';
 import type { CoachStatus } from '../coach/coach-service';
 import type { WorkoutStartOutcome, WorkoutStartRequest } from './workout-services';
@@ -238,6 +240,11 @@ export interface TodaySessionPort {
   start: (req: WorkoutStartRequest) => Promise<WorkoutStartOutcome>;
   /** (Ben, 11 Nov) Each plan day's type last trained (by routine ID) and the pin, for the coach's schedule fact. */
   upNextFacts?: () => Promise<{ lastTrained: ReadonlyMap<string, string>; pinnedRoutineId: string | null } | null>;
+  /**
+   * (progress-visuals-7dec §8, Today's Recent redesign) The same `record` (PR) and `review` facts History's feed
+   * reads, for local dates on or after `from`; absent: Today's Recent shows workouts and activities only.
+   */
+  reviewFeed?: (from: string) => Promise<{ records: readonly FeedRecordInput[]; reviews: readonly FeedReviewInput[] }>;
 }
 
 export interface TodaySessionDeps {
@@ -1171,30 +1178,36 @@ export function createTodaySessionService(deps: TodaySessionDeps) {
       else edited[`${dayKey}|${k.mainLiftExerciseId ?? '-'}`] = shown;
     }
 
-    // The strip (3 back, today, 3 ahead) and Recent (the last 14 days, Ben 26 Oct): one activities read for both.
+    // The strip (3 back, today, 3 ahead) and Recent (progress-visuals-7dec §8: no cap, so it reuses the already-read
+    // history window, `WINDOW_DAYS`, instead of a separate short one): one activities read for both.
+    const recentWindowDays = WINDOW_DAYS;
     const actsWide = await repos()
-      .activities.listBetween(p.id, addDays(today, -(RECENT_DAYS - 1)), addDays(today, 7))
+      .activities.listBetween(p.id, addDays(today, -(recentWindowDays - 1)), addDays(today, 7))
       .catch(() => [] as Activity[]);
     const acts = actsWide.filter((a) => a.fields.date >= addDays(today, -3));
     // (Ben, 26 Oct) Today's Recent: the window's workouts (already read, stored summaries) and done activities, merged.
-    const recentFrom = addDays(today, -(RECENT_DAYS - 1));
+    const recentFrom = addDays(today, -(recentWindowDays - 1));
     const titleInfo = (id: string) => exercises.get(id) ?? null;
     // (ADR 0035) Workouts with a linked Health workout carry its source (the row's ♥ mark).
     const linked = await repos()
       .health.linkedSources(p.id)
       .catch(() => new Map<string, string>());
-    const recent = recentFeed(
+    // (progress-visuals-7dec §8) The same PR and review cards History's feed reads, merged in too (no new detection).
+    const reviewExtra = (await deps.port.reviewFeed?.(recentFrom).catch(() => null)) ?? { records: [], reviews: [] };
+    const recent = recentFeedSince(
       mergeFeed({
         workouts: newest.filter((a) => localDateOf(toMs(a.session.startedAt.utc), a.session.startedAt.tz) >= addDays(recentFrom, -1)).map((a) => withLinkedSource(feedWorkoutOf(a, { title: feedWorkoutTitle(a, titleInfo), nowMs }), linked)),
         activities: actsWide.filter((a) => a.fields.date <= today).map(feedActivityOf),
+        records: feedRecordsOf(reviewExtra.records),
+        reviews: reviewExtra.reviews.map(feedReviewOf),
       }),
       today,
+      recentWindowDays,
     );
-    // (Recent's body-map thumbnail, threaded from Today's Recent request) Only the rows Recent actually shows (at
-    // most `TODAY_RECENT_MAX`, workouts only): the same per-workout computation History's feed uses (`workoutMapMuscles`),
-    // never the full history.
+    // (Recent's body-map thumbnail, threaded from Today's Recent request) Every workout row Recent can show (no cap
+    // now): the same per-workout computation History's feed uses (`workoutMapMuscles`), never the full history.
     const recentThumbnails: Record<string, WorkoutMapView> = {};
-    for (const it of recent.slice(0, TODAY_RECENT_MAX)) {
+    for (const it of recent) {
       if (it.kind !== 'workout') continue;
       const a = newest.find((x) => x.session.id === it.sessionId);
       if (a !== undefined) recentThumbnails[it.sessionId] = workoutMapMuscles(a, (id) => exercises.get(id) ?? null);

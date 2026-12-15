@@ -381,6 +381,16 @@ export function recentFeed(items: readonly FeedItem[], today: string): FeedItem[
   return items.filter((i) => i.localDate >= from && i.localDate <= today).slice(0, RECENT_MAX);
 }
 
+/**
+ * (progress-visuals-7dec §8, Today's Recent redesign) Everything within `days` back (today included), newest first,
+ * no cap: Today's Recent scrolls as far back as there's data in the window its caller already read, instead of
+ * stopping at a small fixed count.
+ */
+export function recentFeedSince(items: readonly FeedItem[], today: string, days: number): FeedItem[] {
+  const from = addDays(today, -(days - 1));
+  return items.filter((i) => i.localDate >= from && i.localDate <= today);
+}
+
 const FILTER_KIND: Readonly<Record<Exclude<FeedFilter, 'all'>, FeedItem['kind']>> = { workouts: 'workout', activities: 'activity', records: 'record', reviews: 'review' };
 
 export function filterFeed(items: readonly FeedItem[], filter: FeedFilter): FeedItem[] {
@@ -456,6 +466,27 @@ export function groupFeedByWeek(items: readonly FeedItem[], today: string): Feed
     weeks.push({ monday, header, total, accessibilityLabel: `${header}, ${total}`.replaceAll(NBSP, ' '), items: list, days });
   }
   return weeks;
+}
+
+/** (progress-visuals-7dec §8) One day's items with its visible header (`Sat 5 Dec`), with no week wrapper. */
+export interface FeedDayGroup {
+  localDate: string;
+  when: string;
+  items: FeedItem[];
+}
+
+/**
+ * Newest-first items grouped by local date only, newest day first, no week boundary (Today's Recent: date headers
+ * directly, not History's weekly grouping). The same per-day split `groupFeedByWeek` uses within a week.
+ */
+export function groupFeedByDay(items: readonly FeedItem[]): FeedDayGroup[] {
+  const byDate = new Map<string, FeedItem[]>();
+  for (const i of items) {
+    const list = byDate.get(i.localDate);
+    if (list === undefined) byDate.set(i.localDate, [i]);
+    else list.push(i);
+  }
+  return [...byDate.keys()].sort((a, b) => (a < b ? 1 : a > b ? -1 : 0)).map((date) => ({ localDate: date, when: feedWhen(date), items: byDate.get(date) ?? [] }));
 }
 
 /** The first page's start: the Monday `HISTORY_PAGE_WEEKS - 1` weeks before this week's. */

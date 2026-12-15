@@ -846,7 +846,7 @@ export function createAppServices(deps: AppServicesDeps) {
     currentGym: () => yourData.currentGym(),
     typicalEquipment: () => typicalEquipment(),
     coachStatus: async () => (await coach.availability()).status,
-    port: { ...loop.todayPort, start: (req) => loop.workout.start(req) },
+    port: { ...loop.todayPort, start: (req) => loop.workout.start(req), reviewFeed: reviewFeedInput },
     // `builderCoach` is made below; these run only when Today asks (after startup).
     nudge: (req) => builderCoach.preSessionNudge(req),
     offerAtOrBelow: () => (deps.checkInSettings?.() ?? DEFAULT_CHECK_IN_SETTINGS).offerAtOrBelow,

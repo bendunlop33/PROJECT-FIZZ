@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { Alert, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { BEHIND_COPY, BEHIND_LONGER_COPY, DEFAULT_TODAY_HEALTH_SHOWS, deriveId, discardCommand, discardConfirmation, formatDuration, HISTORY_COPY, reasonsText, scoreText, sessionCheckInForSkip, TODAY_PICK_COPY, TODAY_V2_COPY, todayDayRows, todayRestDay, weekPickRows, toMs, type ResumeRow, type TodayHealthLine, type TodayControls, type TodayMain, type WeekTile, type WorkoutMapView } from '@fizz/domain';
+import { BEHIND_COPY, BEHIND_LONGER_COPY, DEFAULT_TODAY_HEALTH_SHOWS, deriveId, discardCommand, discardConfirmation, formatDuration, groupFeedByDay, HISTORY_COPY, reasonsText, scoreText, sessionCheckInForSkip, TODAY_PICK_COPY, TODAY_V2_COPY, todayDayRows, todayRestDay, weekPickRows, toMs, type ResumeRow, type TodayHealthLine, type TodayControls, type TodayMain, type WeekTile, type WorkoutMapView } from '@fizz/domain';
 import type { Activity, SessionAggregate, SessionCheckIn } from '@fizz/schemas';
 import { activitySavedToast } from '../activity/activity-toast';
 import { ActivitySheet, type ActivitySaved } from './activity/ActivitySheet';
@@ -24,7 +24,7 @@ import { loadBanners } from '../shell/system-banners';
 import { useInstallStatus } from '../shell/useInstallStatus';
 import { listEnterMotion, TIMING, useTheme } from '../theme';
 import { MovedByYou } from '../today/MovedByYou';
-import { behindChoicesView, behindOfferView, behindRowView, daySheetRows, daySheetTitle, doneCardRows, followLatestDraft, followUpNext, hasOwnDraftFor, missedDayNames, movedOffToday, plannedDayDetail, plannedOnOf, startPlanLabel, todayCardLabel, todayCardReducer, todayDateLine, todayRecentRows, todayStatusChip, todayTickMs, todayTitle, TODAY_SCREEN_COPY, type TodayCardState } from '../today/today-view';
+import { behindChoicesView, behindOfferView, behindRowView, daySheetRows, daySheetTitle, doneCardRows, followLatestDraft, followUpNext, hasOwnDraftFor, missedDayNames, movedOffToday, plannedDayDetail, plannedOnOf, startPlanLabel, todayCardLabel, todayCardReducer, todayDateLine, todayRecentDays, todayStatusChip, todayTickMs, todayTitle, TODAY_SCREEN_COPY, type TodayCardState } from '../today/today-view';
 import { applyBehindLonger } from '../today/behind-apply';
 import { takePlanDayToast } from '../workout/plan-day-edit';
 import { AppText, FadeIn, HeroHeader, Icon, LinkLine, PrimaryButton, RowText, SecondaryButton, StatusLine, TextButton, Toast, type SymbolName } from '../ui';
@@ -32,7 +32,7 @@ import { BannerList } from './BannerList';
 import { createAfterDismiss } from '../workout/after-dismiss';
 import { FinishSheet } from './workout/FinishSheet';
 import { DaySheetFlow } from './today/DaySheet';
-import { BehindChoiceSheet, BehindRow, BehindSheet, BlockDoneRow, BlockHighlightLine, DoneCard, HealthLine, OfferSheet, PlanActionSheet, PlanActionsList, RecentList, RestDayCard, SectionLabel, ShowOnTodaySheet, StartDock, TodayCard, TodayHeader, TodayPickSheet, TODAY_SPACING, WeekTiles } from './today/TodaySession';
+import { BehindChoiceSheet, BehindRow, BehindSheet, BlockDoneRow, BlockHighlightLine, DoneCard, HealthLine, OfferSheet, PlanActionSheet, PlanActionsList, RecentFeed, RestDayCard, SectionLabel, ShowOnTodaySheet, StartDock, TodayCard, TodayHeader, TodayPickSheet, TODAY_SPACING, WeekTiles } from './today/TodaySession';
 import { useDevicePrefs } from '../device/DevicePrefsContext';
 import type { PlanActionRow, PlanActionSheet as PlanActionSheetView, PlanBlockLineParts } from '@fizz/domain';
 import { LogPastWorkoutSheet } from './workout/LogPastWorkoutSheet';
@@ -1279,7 +1279,7 @@ export function TodayScreen() {
     }
     void startCard();
   };
-  const recentRows = session === null || openWorkout ? [] : todayRecentRows(session.recent);
+  const recentDays = session === null || openWorkout ? [] : todayRecentDays(groupFeedByDay(session.recent));
   // (Ben, 29 Oct) The day sheet shows the day's plan day itself; these are what was done on it (Summary, activity).
   const sheetRows = daySheet === null || session === null ? [] : daySheetRows(daySheet, session.week.feed, (name) => plannedDetailOf(session, name)).filter((r) => r.open?.kind !== 'plan_day');
 
@@ -1398,26 +1398,56 @@ export function TodayScreen() {
           />
         ) : null}
 
-        {/* (Ben, 27 Oct) Recent: the last three things done, newest first. Nothing done: no section. */}
-        {recentRows.length > 0 ? (
+        {/* (Today's Recent redesign) Date-grouped, scrollable (no cap), PR pills under their workout, reviews their
+            own softer row — reusing History's feed grouping. Nothing done: no section. */}
+        {recentDays.length > 0 ? (
           <View style={{ gap: TODAY_SPACING.labelToContent, marginTop: TODAY_SPACING.aboveCardLabel }}>
             <SectionLabel title={HISTORY_COPY.recent} />
-            <RecentList
-              rows={recentRows.map((r) => ({
-                key: r.item.key,
-                mark: r.mark,
-                health: r.health,
-                title: r.title,
-                line: r.line,
-                accessibilityLabel: r.accessibilityLabel,
-                ...(session !== null && r.item.kind === 'workout' && session.recentThumbnails[r.item.sessionId] !== undefined
-                  ? { leading: <WorkoutThumbnail view={session.recentThumbnails[r.item.sessionId] as WorkoutMapView} gender={session.gender} /> }
-                  : {}),
-                onPress: () => {
-                  const it = r.item;
-                  if (it.kind === 'workout') navigation.navigate('Summary', { sessionId: it.sessionId, back: true });
-                  else if (it.kind === 'activity') void openActivity(it.activityId);
-                },
+            <RecentFeed
+              days={recentDays.map((d) => ({
+                localDate: d.localDate,
+                when: d.when,
+                entries: d.entries.map((e) => {
+                  if (e.kind === 'review') {
+                    return {
+                      kind: 'review' as const,
+                      key: e.item.key,
+                      title: e.title,
+                      value: e.value,
+                      accessibilityLabel: e.accessibilityLabel,
+                      onPress: () => {
+                        if (e.item.reviewKind === 'weekly') navigation.navigate('Tabs', { screen: 'Progress', params: { screen: 'ProgressReview', params: { reviewId: e.item.reviewId } } });
+                        else navigation.navigate('BlockReview', { blockKey: e.item.reviewId });
+                      },
+                    };
+                  }
+                  const it = e.item;
+                  return {
+                    kind: 'row' as const,
+                    key: it.key,
+                    mark: e.mark,
+                    health: e.health,
+                    title: e.title,
+                    line: e.line,
+                    accessibilityLabel: e.accessibilityLabel,
+                    ...(session !== null && it.kind === 'workout' && session.recentThumbnails[it.sessionId] !== undefined
+                      ? { leading: <WorkoutThumbnail view={session.recentThumbnails[it.sessionId] as WorkoutMapView} gender={session.gender} /> }
+                      : {}),
+                    prs: e.prs.map((pr) => ({
+                      key: `${it.key}:${pr.exerciseId}`,
+                      text: pr.text,
+                      accessibilityLabel: pr.accessibilityLabel,
+                      onPress: () => {
+                        if (it.kind !== 'workout') return;
+                        navigation.navigate('Tabs', { screen: 'Progress', params: { screen: 'ProgressExercise', params: { exerciseId: pr.exerciseId, sessionId: it.sessionId } } });
+                      },
+                    })),
+                    onPress: () => {
+                      if (it.kind === 'workout') navigation.navigate('Summary', { sessionId: it.sessionId, back: true });
+                      else void openActivity(it.activityId);
+                    },
+                  };
+                }),
               }))}
             />
           </View>

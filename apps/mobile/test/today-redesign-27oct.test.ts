@@ -5,7 +5,7 @@ import { buildWeekTiles, NBSP, workoutListTargetLines, type FeedItem, type Worko
 import { progressPalette } from '../src/reviews/palette';
 import { PREMIUM_DIRECTION, resolveTheme } from '../src/theme/tokens';
 import { ACTIVITY_COLOUR, markStyle, PLAN_DAY_COLOURS, TILE_LAYOUT, tileStyle } from '../src/today/tile-style';
-import { daySheetRows, daySheetTitle, doneCardRows, plannedDayDetail, todayCardLabel, todayCardRows, todayDateLine, todayRecentRows } from '../src/today/today-view';
+import { daySheetRows, daySheetTitle, doneCardRows, plannedDayDetail, todayCardLabel, todayCardRows, todayDateLine, todayRecentDays, todayRecentRows } from '../src/today/today-view';
 
 /**
  * Redesign v3 (Ben, 27 Oct; docs/design/redesign-27oct.md §A, options B and C): Today's pure view rules. The screen only
@@ -80,15 +80,44 @@ describe('a tapped day and Recent (Ben, 27 Oct)', () => {
     expect(rows).toMatchObject([{ title: 'Legs · planned', detail: 'Back squat · 5 exercises · 45 min', open: { kind: 'plan_day', dayName: 'Legs' } }]);
     expect(daySheetRows(tiles[2] ?? { items: [], marks: [] }, feed, () => null)).toEqual([]);
   });
-  it('Recent: the last three, `Mon 26 · 54 min · 17 sets`, led by the tile marker', () => {
+  it('Recent: every workout and activity, newest first, `Mon 26 · 54 min · 17 sets`, led by the tile marker', () => {
     const many = [...feed, workout('w:s2', 's2', 'Legs', '58 min'), workout('w:s3', 's3', 'Push', '50 min')];
     const rows = todayRecentRows(many);
-    expect(rows).toHaveLength(3);
+    expect(rows).toHaveLength(4);
     expect(rows.map((r) => [r.title, r.line, r.mark.shape, r.mark.colour, r.health])).toEqual([
       ['Pull', 'Mon 26 · 54 min · 17 sets', 'dot', 'pull', false],
       ['Run', 'Mon 26 · 5.2 km · 28 min', 'ring', 'activity', true],
       ['Legs', 'Mon 26 · 58 min', 'dot', 'legs', false],
+      ['Push', 'Mon 26 · 50 min', 'dot', 'push', false],
     ]);
+  });
+
+  it("Today's Recent redesign: date-grouped, no cap; a PR joins its workout as a pill; a review its own softer row", () => {
+    const review: FeedItem = { key: 'rv:weekly:r1', kind: 'review', reviewId: 'r1', reviewKind: 'weekly', localDate: '2026-10-26', sortMs: 3, when: 'Mon 26 Oct', title: 'Week review', value: 'On track', accessibilityLabel: 'Monday 26 October, Week review, On track' };
+    const record: FeedItem = {
+      key: 'r:s1',
+      kind: 'record',
+      sessionId: 's1',
+      localDate: '2026-10-26',
+      sortMs: 1,
+      when: 'Mon 26 Oct',
+      title: 'Bench press',
+      value: '82.5 kg × 5, best so far',
+      records: [{ exerciseId: 'bench', name: 'Bench press', text: '82.5 kg × 5, best so far', accessibilityLabel: 'Bench press, 82.5 kg by 5, a new best' }],
+      accessibilityLabel: 'Monday 26 October, Bench press, 82.5 kg × 5, best so far',
+    };
+    const days = [{ localDate: '2026-10-26', when: 'Mon 26 Oct', items: [workout('w:s1', 's1', 'Pull', '54 min · 17 sets'), record, review, activity('a:a1', 'a1')] }, { localDate: '2026-10-19', when: 'Mon 19 Oct', items: [workout('w:s2', 's2', 'Legs', '58 min')] }];
+    const grouped = todayRecentDays(days);
+    expect(grouped.map((d) => d.localDate)).toEqual(['2026-10-26', '2026-10-19']);
+    const first = grouped[0];
+    expect(first?.entries.map((e) => e.kind)).toEqual(['row', 'review', 'row']);
+    const pullRow = first?.entries[0];
+    if (pullRow?.kind !== 'row') throw new Error('row');
+    expect(pullRow.prs).toEqual([{ exerciseId: 'bench', text: '🏆 Bench press · 82.5 kg × 5', accessibilityLabel: 'Bench press, 82.5 kg by 5, a new best' }]);
+    const reviewEntry = first?.entries[1];
+    if (reviewEntry?.kind !== 'review') throw new Error('review');
+    expect(reviewEntry.title).toBe('Week review');
+    expect(reviewEntry.value).toBe('On track');
   });
 });
 

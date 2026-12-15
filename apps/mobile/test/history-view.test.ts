@@ -70,14 +70,14 @@ describe('History view', () => {
 
 describe('screens (source checks)', () => {
   const read = (...p: string[]) => readFileSync(join(import.meta.dirname, '../src', ...p), 'utf8');
-  it('Today shows Recent (the last three) only with something in it; History moved to Progress (redesign v3 §A6)', () => {
+  it('Today shows Recent, date-grouped and scrollable (no cap), only with something in it; History moved to Progress (redesign v3 §A6)', () => {
     const today = read('screens', 'TodayScreen.tsx');
-    expect(today).toContain('recentRows.length > 0 ? (');
-    expect(today).toContain('todayRecentRows(session.recent)');
+    expect(today).toContain('recentDays.length > 0 ? (');
+    expect(today).toContain('todayRecentDays(groupFeedByDay(session.recent))');
     expect(today).not.toContain("navigation.navigate('History')");
     const parts = read('screens', 'today', 'TodaySession.tsx');
-    expect(parts).toContain('accessibilityLabel={r.accessibilityLabel}');
-    expect(parts).toMatch(/numeric[\s\S]*\{r\.line\}/);
+    expect(parts).toContain('accessibilityLabel={e.accessibilityLabel}');
+    expect(parts).toMatch(/numeric[\s\S]*\{e\.line\}/);
   });
 
   it('History keeps every Past workouts capability', () => {

@@ -1,5 +1,5 @@
 import type { BuilderCoachReach } from '@fizz/coach';
-import { BEHIND_COPY, BEHIND_LONGER_COPY, behindOfferShown, clampMinutes, localDateOf, stepTodayMinutes, toMs, toggleTodayAbs, TODAY_PICK_COPY, TODAY_V2_COPY, weekdayIndexOfDate, withTodayControl, type FeedItem, type PlannedLinkChoice, type PlannedLinkState, planDayColourKey, type TodayControls, type TodayDay, type TodayMain, type WeekTile, type WeekTileMark } from '@fizz/domain';
+import { BEHIND_COPY, BEHIND_LONGER_COPY, behindOfferShown, clampMinutes, type FeedDayGroup, type FeedRecordEntry, localDateOf, stepTodayMinutes, toMs, toggleTodayAbs, TODAY_PICK_COPY, TODAY_V2_COPY, weekdayIndexOfDate, withTodayControl, type FeedItem, type PlannedLinkChoice, type PlannedLinkState, planDayColourKey, type TodayControls, type TodayDay, type TodayMain, type WeekTile, type WeekTileMark } from '@fizz/domain';
 
 /**
  * Today (v2)'s screen rules (workout-builder-v3 §2.0, prototypes/today-v2.html), pure so they are tested
@@ -456,16 +456,79 @@ export function plannedDayDetail(v: { list: readonly { main: boolean; fullName: 
   return [main, `${String(n)} ${n === 1 ? 'exercise' : 'exercises'}`, TODAY_V2_COPY.minutesValue(v.time?.minutes ?? v.minutes)].filter((x): x is string => x !== null).join(' · ');
 }
 
-/** Today's Recent (Ben, 27 Oct): the last three things done, newest first, `Push` over `Mon 26 · 54 min · 17 sets`. */
-export const TODAY_RECENT_MAX = 3;
-
+/** Today's Recent (Ben, 27 Oct): the things done, newest first, `Push` over `Mon 26 · 54 min · 17 sets`. */
 export function todayRecentRows(items: readonly FeedItem[]): { item: FeedItem; mark: WeekTileMark; title: string; health: boolean; line: string; accessibilityLabel: string }[] {
-  return items.slice(0, TODAY_RECENT_MAX).map((it) => {
-    const day = it.when.split(' ').slice(0, 2).join(' ');
-    // (Ben, 27 Oct) The week tiles' marker leads every row: a session dot in its plan day's colour, a ring for an activity.
-    const mark: WeekTileMark = it.kind === 'workout' ? { shape: 'dot', colour: planDayColourKey(it.title), planned: false } : { shape: 'ring', colour: 'activity', planned: false };
-    const health = it.kind === 'activity' && it.fromHealth !== undefined;
-    return { item: it, mark, title: it.title, health, line: [day, it.value].filter((x) => x !== '').join(' · '), accessibilityLabel: health ? `${it.accessibilityLabel}, from Apple Health` : it.accessibilityLabel };
+  return items
+    .filter((it): it is Extract<FeedItem, { kind: 'workout' | 'activity' }> => it.kind === 'workout' || it.kind === 'activity')
+    .map((it) => {
+      const day = it.when.split(' ').slice(0, 2).join(' ');
+      // (Ben, 27 Oct) The week tiles' marker leads every row: a session dot in its plan day's colour, a ring for an activity.
+      const mark: WeekTileMark = it.kind === 'workout' ? { shape: 'dot', colour: planDayColourKey(it.title), planned: false } : { shape: 'ring', colour: 'activity', planned: false };
+      const health = it.kind === 'activity' && it.fromHealth !== undefined;
+      return { item: it, mark, title: it.title, health, line: [day, it.value].filter((x) => x !== '').join(' · '), accessibilityLabel: health ? `${it.accessibilityLabel}, from Apple Health` : it.accessibilityLabel };
+    });
+}
+
+// ---------------------------------------------------------------------------
+// Today's Recent redesign (date groups, PR pills, a softer review row; reuses History's `groupFeedByDay`)
+
+export interface TodayRecentRowEntry {
+  kind: 'row';
+  item: Extract<FeedItem, { kind: 'workout' } | { kind: 'activity' }>;
+  mark: WeekTileMark;
+  title: string;
+  health: boolean;
+  /** Just the value (`54 min · 17 sets`): the date already leads the day group, never repeated on the row. */
+  line: string;
+  accessibilityLabel: string;
+  /** PRs from this workout, each its own pill (never collapsed into a count); empty: none, or an activity row. */
+  prs: readonly { exerciseId: string; text: string; accessibilityLabel: string }[];
+}
+
+export interface TodayRecentReviewEntry {
+  kind: 'review';
+  item: Extract<FeedItem, { kind: 'review' }>;
+  title: string;
+  value: string;
+  accessibilityLabel: string;
+}
+
+export type TodayRecentEntry = TodayRecentRowEntry | TodayRecentReviewEntry;
+
+export interface TodayRecentDay {
+  localDate: string;
+  /** `Sat 25 Dec`. */
+  when: string;
+  entries: readonly TodayRecentEntry[];
+}
+
+/** `🏆 Bench press · 82.5 kg × 5`: the trophy and the result alone carry it, no "new best" suffix text. */
+function prPillText(r: Pick<FeedRecordEntry, 'name' | 'text'>): string {
+  return `🏆 ${r.name} · ${r.text.replace(/, best so far$/, '')}`;
+}
+
+/**
+ * (progress-visuals-7dec §8, Today's Recent redesign) Each day's rows and reviews, from the same merged feed History
+ * reads (`groupFeedByDay`): a PR pill joins its workout's row (from the existing `record` card's claims, no new
+ * detection); a review is its own, softer row between date groups. Pure; the screen wires `onPress` per entry.
+ */
+export function todayRecentDays(days: readonly FeedDayGroup[]): TodayRecentDay[] {
+  return days.map((d) => {
+    const prsBySession = new Map<string, readonly FeedRecordEntry[]>();
+    for (const it of d.items) if (it.kind === 'record') prsBySession.set(it.sessionId, it.records);
+    const entries: TodayRecentEntry[] = [];
+    for (const it of d.items) {
+      if (it.kind === 'record') continue;
+      if (it.kind === 'review') {
+        entries.push({ kind: 'review', item: it, title: it.title, value: it.value, accessibilityLabel: it.accessibilityLabel });
+        continue;
+      }
+      const mark: WeekTileMark = it.kind === 'workout' ? { shape: 'dot', colour: planDayColourKey(it.title), planned: false } : { shape: 'ring', colour: 'activity', planned: false };
+      const health = it.kind === 'activity' && it.fromHealth !== undefined;
+      const prs = it.kind === 'workout' ? (prsBySession.get(it.sessionId) ?? []).map((r) => ({ exerciseId: r.exerciseId, text: prPillText(r), accessibilityLabel: r.accessibilityLabel })) : [];
+      entries.push({ kind: 'row', item: it, mark, title: it.title, health, line: it.value, accessibilityLabel: health ? `${it.accessibilityLabel}, from Apple Health` : it.accessibilityLabel, prs });
+    }
+    return { localDate: d.localDate, when: d.when, entries };
   });
 }
 

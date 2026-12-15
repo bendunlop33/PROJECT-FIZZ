@@ -14,12 +14,14 @@ import {
   feedWorkoutOf,
   feedWorkoutTitle,
   filterFeed,
+  groupFeedByDay,
   groupFeedByWeek,
   historyFirstFrom,
   historyOlderFrom,
   mergeFeed,
   mondayOfDate,
   recentFeed,
+  recentFeedSince,
   weekHeader,
   weekTotalText,
   type FeedActivityInput,
@@ -150,6 +152,34 @@ describe("Today's Recent", () => {
 
   it('empty: nothing (the screen shows no section)', () => {
     expect(recentFeed([], TODAY)).toEqual([]);
+  });
+});
+
+describe("Today's Recent (no cap, grouped by day)", () => {
+  it('recentFeedSince: everything in the window, no 6-row cap', () => {
+    const workouts = Array.from({ length: 10 }, (_, i) => workout(i, `2026-10-${String(27 - i * 2).padStart(2, '0')}`));
+    const items = mergeFeed({ workouts, activities: [] });
+    const recent = recentFeedSince(items, TODAY, 42);
+    expect(recent).toHaveLength(10);
+    expect(recent[0]?.localDate).toBe(TODAY);
+  });
+
+  it('recentFeedSince: nothing older than the window; nothing in the future', () => {
+    const items = mergeFeed({ workouts: [workout(1, '2026-09-01'), workout(2, '2026-10-14'), workout(3, '2026-10-28')], activities: [] });
+    expect(recentFeedSince(items, TODAY, 14).map((i) => i.key)).toEqual(['w:s2']);
+  });
+
+  it('groupFeedByDay: newest day first, each day its own header and items', () => {
+    const items = mergeFeed({ workouts: [workout(1, TODAY), workout(2, TODAY, { sessionId: 's2b' }), workout(3, '2026-10-25')], activities: [] });
+    const days = groupFeedByDay(items);
+    expect(days.map((d) => d.localDate)).toEqual([TODAY, '2026-10-25']);
+    expect(days[0]?.when).toBe(feedWhen(TODAY));
+    expect(days[0]?.items).toHaveLength(2);
+    expect(days[1]?.items).toHaveLength(1);
+  });
+
+  it('groupFeedByDay: empty input is empty', () => {
+    expect(groupFeedByDay([])).toEqual([]);
   });
 });
 
