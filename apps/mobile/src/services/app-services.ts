@@ -1579,6 +1579,35 @@ export function createAppServices(deps: AppServicesDeps) {
    * review was answered, else the honest factual verdict (`reviewInsight`, local facts); block cards always the
    * factual verdict (stage 1 has no coach text for blocks).
    */
+  /**
+   * (perf fix, Today cold-launch regression) A finished weekly review's detail never changes once stored (same
+   * reasoning as `thumbnailCache` in today-session.ts: the underlying week is in the past and immutable), so it's
+   * computed at most once per reviewId for the life of the service — across repeated `reviewFeedInput` calls from
+   * every Today `loadFresh()`. In-flight promises are cached too, so concurrent callers for the same ID within one
+   * `reviewFeedInput` don't double-compute. Never invalidated, matching the thumbnail-cache precedent.
+   */
+  const weeklyReviewCache = new Map<string, ReturnType<typeof reviews.review>>();
+  function cachedWeeklyReview(reviewId: string): ReturnType<typeof reviews.review> {
+    let got = weeklyReviewCache.get(reviewId);
+    if (got === undefined) {
+      got = reviews.review(reviewId);
+      if (weeklyReviewCache.size > 5000) weeklyReviewCache.clear();
+      weeklyReviewCache.set(reviewId, got);
+    }
+    return got;
+  }
+  /** Same caching as `weeklyReviewCache`, for block recaps (`blockReview.recap`). */
+  const blockRecapCache = new Map<string, ReturnType<typeof blockReview.recap>>();
+  function cachedBlockRecap(blockKey: string): ReturnType<typeof blockReview.recap> {
+    let got = blockRecapCache.get(blockKey);
+    if (got === undefined) {
+      got = blockReview.recap({ blockKey });
+      if (blockRecapCache.size > 5000) blockRecapCache.clear();
+      blockRecapCache.set(blockKey, got);
+    }
+    return got;
+  }
+
   async function reviewFeedInput(from: string): Promise<{ records: FeedRecordInput[]; reviews: FeedReviewInput[] }> {
     const owner = await getProfile();
     if (owner === null) return { records: [], reviews: [] };
@@ -1593,7 +1622,7 @@ export function createAppServices(deps: AppServicesDeps) {
     for (const w of weeklyIds) {
       const localDate = addDays(w.monday, 6);
       if (localDate < from) continue;
-      const detail = await reviews.review(w.reviewId).catch(() => null);
+      const detail = await cachedWeeklyReview(w.reviewId).catch(() => null);
       if (detail === null) continue;
       const text = detail.card.reviewed ? detail.card.verdict : (detail.insight?.verdict ?? detail.card.verdict);
       reviewItems.push({ reviewId: w.reviewId, reviewKind: 'weekly', localDate, sortMs: localMidnightUtcMs(localDate, tz), title: 'Week review', detail: text });
@@ -1604,7 +1633,7 @@ export function createAppServices(deps: AppServicesDeps) {
       if (endedAtUtc === null) continue;
       const localDate = localDateOf(toMs(endedAtUtc), tz);
       if (localDate < from) continue;
-      const rec = await blockReview.recap({ blockKey: b.key }).catch(() => null);
+      const rec = await cachedBlockRecap(b.key).catch(() => null);
       if (rec === null) continue;
       reviewItems.push({ reviewId: b.key, reviewKind: 'block', localDate, sortMs: toMs(endedAtUtc), title: `Block ${String(b.n)} review`, detail: rec.insight.verdict });
     }

@@ -719,6 +719,31 @@ export function createTodaySessionService(deps: TodaySessionDeps) {
    * `ruleCache` above, which depends on history that can grow). Bounded defensively; real workout counts are finite.
    */
   const thumbnailCache = new Map<string, WorkoutMapView>();
+  /**
+   * (perf fix, Today cold-launch regression) `reviewFeed` scans every stored weekly/block review and the tracked
+   * lifts' whole history to find PRs (`reviews.newBestRecords`) — on a true cold launch (force-close, a fresh
+   * process) nothing is memoized yet, so this alone can cost several hundred ms, blowing Today's cold-open budget
+   * if awaited inline. It's merged into Recent (PR pills, review rows) but isn't needed for Today's first paint,
+   * so a cold `loadFresh` returns without it and kicks the read off in the background; once it resolves it's kept
+   * here (keyed by the `from` window) for later loads, including this same launch's next one, same as
+   * `thumbnailCache` above. A newer window (`from` moves forward a day at a time) just starts a fresh read.
+   */
+  let reviewFeedResult: { from: string; value: { records: readonly FeedRecordInput[]; reviews: readonly FeedReviewInput[] } } | null = null;
+  let reviewFeedPending: string | null = null;
+  function reviewFeedOf(from: string): { records: readonly FeedRecordInput[]; reviews: readonly FeedReviewInput[] } | null {
+    if (reviewFeedResult !== null && reviewFeedResult.from === from) return reviewFeedResult.value;
+    if (reviewFeedPending !== from) {
+      reviewFeedPending = from;
+      void deps.port.reviewFeed
+        ?.(from)
+        .catch(() => null)
+        .then((value) => {
+          if (value !== null) reviewFeedResult = { from, value };
+          if (reviewFeedPending === from) reviewFeedPending = null;
+        });
+    }
+    return null;
+  }
   /** Each `loadFresh` result's own history read, kept only so `loadMoreRecentThumbnails` can compute later batches without a new backend read. */
   const thumbnailSources = new WeakMap<TodaySessionData, { newest: HistoryWorkout[]; exercises: ReadonlyMap<string, Exercise> }>();
   function thumbnailOf(a: HistoryWorkout, exercises: ReadonlyMap<string, Exercise>): WorkoutMapView {
@@ -1214,7 +1239,7 @@ export function createTodaySessionService(deps: TodaySessionDeps) {
       .health.linkedSources(p.id)
       .catch(() => new Map<string, string>());
     // (progress-visuals-7dec §8) The same PR and review cards History's feed reads, merged in too (no new detection).
-    const reviewExtra = (await deps.port.reviewFeed?.(recentFrom).catch(() => null)) ?? { records: [], reviews: [] };
+    const reviewExtra = reviewFeedOf(recentFrom) ?? { records: [], reviews: [] };
     const recent = recentFeedSince(
       mergeFeed({
         workouts: newest.filter((a) => localDateOf(toMs(a.session.startedAt.utc), a.session.startedAt.tz) >= addDays(recentFrom, -1)).map((a) => withLinkedSource(feedWorkoutOf(a, { title: feedWorkoutTitle(a, titleInfo), nowMs }), linked)),
