@@ -23,6 +23,8 @@ export const HISTORY_EMPTY: Readonly<Record<FeedFilter, string>> = {
   all: 'Nothing logged yet.',
   workouts: 'No workouts yet.',
   activities: 'No activities yet.',
+  records: 'No records yet.',
+  reviews: 'No reviews yet.',
 };
 
 /**

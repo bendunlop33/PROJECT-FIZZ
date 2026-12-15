@@ -878,6 +878,13 @@ export function createWeeklyReviewService(deps: WeeklyReviewServiceDeps) {
       return liveNewBestLine(ctx, aggregate, setId);
     },
 
+    /** (progress-visuals-7dec §7) Every stored weekly review's ID and week, newest first (the feed's review cards). */
+    async storedWeeklyIds(): Promise<{ reviewId: string; monday: string }[]> {
+      const owner = await deps.profile();
+      if (owner === null) return [];
+      return (await storedWeekly(owner.id)).map((r) => ({ reviewId: r.id, monday: mondayOf(r) }));
+    },
+
     /** Past weeks: every stored weekly review but the newest, newest first. */
     async pastWeeks(): Promise<ReviewHistoryRow[]> {
       const owner = await deps.profile();

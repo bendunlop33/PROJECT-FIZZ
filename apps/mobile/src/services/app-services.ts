@@ -40,6 +40,10 @@ import {
   volumeGoalOfFocus,
   planMuscleGapLines,
   type VolumeGoal,
+  type FeedRecordInput,
+  type FeedReviewInput,
+  addDays,
+  localMidnightUtcMs,
 } from '@fizz/domain';
 import { bundledCatalogue, toExerciseRow, type CatalogueEntry } from '@fizz/catalogue';
 import {
@@ -1304,17 +1308,6 @@ export function createAppServices(deps: AppServicesDeps) {
   /** (Ben, 25 Oct) The Swap / Add sheet's full list: every exercise, read once per open; search is pure over it. */
   const exercisePicker = createExercisePickerService({ repos, now: deps.now, profile: getProfile, catalogueExercises, catalogueAliases });
 
-  /** Deleting past workouts: delete, Undo, Recently deleted, Restore, purge (delete-workouts.md). */
-  const history = createHistoryServices({
-    repos,
-    now: deps.now,
-    profile: getProfile,
-    describe: (a, gyms) => loop.repeat.describe(a, gyms),
-    describeMany: (ws, gyms) => loop.repeat.describeMany(ws, gyms),
-    activeWorkout: () => sessions.active(),
-    catalogueExercises,
-  });
-
   /** Export, Delete my data and Reset coaching knowledge, by data domain (rule 10). */
   const data = createDataDomainService({
     manager: deps.manager,
@@ -1579,6 +1572,56 @@ export function createAppServices(deps: AppServicesDeps) {
    * proposal through the plan builder's own `Start next block` path. Local only; no model (stage 2 adds the coach).
    */
   const blockReview = createBlockReviewService({ store: () => deps.manager.store, profile: getProfile, now: deps.now, blocks: blockProgress, planBuilder, catalogueExercises });
+
+  /**
+   * (progress-visuals-7dec §7) The feed's `record` and `review` cards: records from `newBestClaims` (the existing
+   * tracked-lift PR detector, `reviews.newBestRecords`) only; weekly cards with the real stored coach text when the
+   * review was answered, else the honest factual verdict (`reviewInsight`, local facts); block cards always the
+   * factual verdict (stage 1 has no coach text for blocks).
+   */
+  async function reviewFeedInput(from: string): Promise<{ records: FeedRecordInput[]; reviews: FeedReviewInput[] }> {
+    const owner = await getProfile();
+    if (owner === null) return { records: [], reviews: [] };
+    const tz = owner.timezone;
+    const nowUtc = deps.now().utc;
+    const nb = await reviews.newBestRecords().catch(() => null);
+    const records: FeedRecordInput[] = (nb?.claims ?? [])
+      .filter((c) => c.date >= from)
+      .map((c) => ({ sessionId: c.sessionId, exerciseId: c.exerciseId, localDate: c.date, sortMs: c.startedMs - 1, name: c.view.name ?? '', set: c.view.set ?? '', accessibilityLabel: c.view.accessibilityLabel }));
+    const reviewItems: FeedReviewInput[] = [];
+    const weeklyIds = await reviews.storedWeeklyIds().catch(() => []);
+    for (const w of weeklyIds) {
+      const localDate = addDays(w.monday, 6);
+      if (localDate < from) continue;
+      const detail = await reviews.review(w.reviewId).catch(() => null);
+      if (detail === null) continue;
+      const text = detail.card.reviewed ? detail.card.verdict : (detail.insight?.verdict ?? detail.card.verdict);
+      reviewItems.push({ reviewId: w.reviewId, reviewKind: 'weekly', localDate, sortMs: localMidnightUtcMs(localDate, tz), title: 'Week review', detail: text });
+    }
+    const blocksRaw = await blockProgress.raw().catch(() => null);
+    for (const b of blocksRaw?.blocks ?? []) {
+      const endedAtUtc = b.endedAtUtc ?? (b.current && b.week.done ? nowUtc : null);
+      if (endedAtUtc === null) continue;
+      const localDate = localDateOf(toMs(endedAtUtc), tz);
+      if (localDate < from) continue;
+      const rec = await blockReview.recap({ blockKey: b.key }).catch(() => null);
+      if (rec === null) continue;
+      reviewItems.push({ reviewId: b.key, reviewKind: 'block', localDate, sortMs: toMs(endedAtUtc), title: `Block ${String(b.n)} review`, detail: rec.insight.verdict });
+    }
+    return { records, reviews: reviewItems };
+  }
+
+  /** Deleting past workouts: delete, Undo, Recently deleted, Restore, purge (delete-workouts.md); the feed's record and review cards. */
+  const history = createHistoryServices({
+    repos,
+    now: deps.now,
+    profile: getProfile,
+    describe: (a, gyms) => loop.repeat.describe(a, gyms),
+    describeMany: (ws, gyms) => loop.repeat.describeMany(ws, gyms),
+    activeWorkout: () => sessions.active(),
+    catalogueExercises,
+    reviewFeed: reviewFeedInput,
+  });
 
   /**
    * (workout-table-v3 §7) Same editing as the builder mid-workout: its Swap / Add sheet and load sources,

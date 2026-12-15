@@ -8,6 +8,8 @@ import {
   RECENT_MAX,
   deriveWorkoutTitle,
   feedActivityOf,
+  feedRecordsOf,
+  feedReviewOf,
   feedWhen,
   feedWorkoutOf,
   feedWorkoutTitle,
@@ -21,6 +23,7 @@ import {
   weekHeader,
   weekTotalText,
   type FeedActivityInput,
+  type FeedRecordInput,
   type FeedWorkoutInput,
 } from '../src/index';
 import { BENCH, ROW, exercises, startFixture } from './session-fixture';
@@ -169,6 +172,15 @@ describe('week grouping', () => {
     expect(mondayOfDate('2026-10-25')).toBe('2026-10-19');
   });
 
+  it('each week also splits into its days, newest first, with a visible day label', () => {
+    const items = mergeFeed({ workouts: [workout(1, TODAY), workout(2, '2026-10-26')], activities: [run(1, '2026-10-26')] });
+    const [thisWeek] = groupFeedByWeek(items, TODAY);
+    expect(thisWeek?.days.map((d) => d.localDate)).toEqual([TODAY, '2026-10-26']);
+    expect(sp(thisWeek?.days[0]?.when ?? '')).toBe('Tue 27 Oct');
+    expect(sp(thisWeek?.days[1]?.when ?? '')).toBe('Mon 26 Oct');
+    expect(thisWeek?.days[1]?.items.map((i) => i.key)).toEqual(['a:a1', 'w:s2']);
+  });
+
   it('weeks with nothing are not listed', () => {
     const weeks = groupFeedByWeek(mergeFeed({ workouts: [workout(1, TODAY), workout(2, '2026-09-01')], activities: [] }), TODAY);
     expect(weeks).toHaveLength(2);
@@ -188,11 +200,65 @@ describe('week grouping', () => {
 
 describe('filter', () => {
   const items = mergeFeed({ workouts: [workout(1, TODAY)], activities: [run(1, TODAY)] });
-  it('All · Workouts · Activities', () => {
-    expect(FEED_FILTERS.map((f) => f.label)).toEqual(['All', 'Workouts', 'Activities']);
+  it('All · Workouts · Activities · Records · Reviews', () => {
+    expect(FEED_FILTERS.map((f) => f.label)).toEqual(['All', 'Workouts', 'Activities', 'Records', 'Reviews']);
     expect(filterFeed(items, 'all')).toHaveLength(2);
     expect(filterFeed(items, 'workouts').map((i) => i.kind)).toEqual(['workout']);
     expect(filterFeed(items, 'activities').map((i) => i.kind)).toEqual(['activity']);
+  });
+
+  it('a record and a review filter to their own kind, and an empty filter is empty', () => {
+    const record = feedRecordsOf([{ sessionId: 's1', exerciseId: 'bench', localDate: TODAY, sortMs: 0, name: 'Bench press', set: '80 kg × 6', accessibilityLabel: 'New best: Bench press, 80 kg for 6 reps' }]);
+    const review = feedReviewOf({ reviewId: 'r1', reviewKind: 'weekly', localDate: TODAY, sortMs: 0, title: 'Week review', detail: '4 of 6 sessions, 2 muscles below range.' });
+    const all = mergeFeed({ workouts: [workout(1, TODAY)], activities: [], records: record, reviews: [review] });
+    expect(filterFeed(all, 'records').map((i) => i.kind)).toEqual(['record']);
+    expect(filterFeed(all, 'reviews').map((i) => i.kind)).toEqual(['review']);
+    expect(filterFeed(all, 'activities')).toHaveLength(0);
+  });
+});
+
+describe('record cards (progress-visuals-7dec §7: the existing tracked-lift PR detector, no new detection)', () => {
+  const claim = (over: Partial<FeedRecordInput> = {}): FeedRecordInput => ({ sessionId: 's1', exerciseId: 'bench', localDate: TODAY, sortMs: 100, name: 'Bench press', set: '80 kg × 6', accessibilityLabel: 'New best: Bench press, 80 kg for 6 reps', ...over });
+
+  it('one claim: the lift as the title, the set with "best so far"', () => {
+    const [item] = feedRecordsOf([claim()]);
+    expect(item?.kind).toBe('record');
+    expect(item?.title).toBe('Bench press');
+    expect(item?.value).toBe('80 kg × 6, best so far');
+    expect(item?.kind === 'record' ? item.records : null).toEqual([{ exerciseId: 'bench', name: 'Bench press', text: '80 kg × 6, best so far', accessibilityLabel: 'New best: Bench press, 80 kg for 6 reps' }]);
+  });
+
+  it('several claims in the same workout collapse into one "N records" card', () => {
+    const [item] = feedRecordsOf([claim(), claim({ exerciseId: 'row', name: 'Row', set: '60 kg × 8', accessibilityLabel: 'New best: Row, 60 kg for 8 reps' })]);
+    expect(item?.title).toBe('2 records');
+    expect(item?.kind === 'record' ? item.records : []).toHaveLength(2);
+  });
+
+  it('claims from different workouts stay separate cards', () => {
+    const items = feedRecordsOf([claim(), claim({ sessionId: 's2', localDate: '2026-10-20' })]);
+    expect(items).toHaveLength(2);
+  });
+
+  it('an untracked lift never reaches the feed: it is never a claim in the first place (the detector itself excludes it)', () => {
+    // The feed only ever sees what `newBestClaims` already decided; this is the scope check: no second detector.
+    const items = feedRecordsOf([]);
+    expect(items).toEqual([]);
+  });
+});
+
+describe('review cards (never merged into a workout row)', () => {
+  it('its own feed entry, by its own date', () => {
+    const review = feedReviewOf({ reviewId: 'r1', reviewKind: 'weekly', localDate: '2026-10-25', sortMs: Date.parse('2026-10-25T12:00:00.000Z'), title: 'Week review', detail: '4 of 6 sessions, 2 muscles below range.' });
+    const items = mergeFeed({ workouts: [workout(1, '2026-10-25')], activities: [], reviews: [review] });
+    expect(items.map((i) => i.kind)).toEqual(['review', 'workout']);
+    expect(items.every((i) => i.kind !== 'workout' || !('reviewId' in i))).toBe(true);
+  });
+
+  it('weekly and block reviews keep their own kind and detail text', () => {
+    const weekly = feedReviewOf({ reviewId: 'r1', reviewKind: 'weekly', localDate: TODAY, sortMs: 0, title: 'Week review', detail: 'Solid week: 3 lifts up.' });
+    const block = feedReviewOf({ reviewId: 'b1', reviewKind: 'block', localDate: TODAY, sortMs: 0, title: 'Block 2 review', detail: '6 weeks, 22 sessions.' });
+    expect(weekly).toMatchObject({ kind: 'review', reviewKind: 'weekly', title: 'Week review', value: 'Solid week: 3 lifts up.' });
+    expect(block).toMatchObject({ kind: 'review', reviewKind: 'block', title: 'Block 2 review', value: '6 weeks, 22 sessions.' });
   });
 });
 

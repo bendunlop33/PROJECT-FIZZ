@@ -74,6 +74,16 @@ interface FeedItemBase {
   accessibilityLabel: string;
 }
 
+/** One record inside a `record` card (progress-visuals-7dec §7): one lift's `New best`, from the existing tracked-lift detector only. */
+export interface FeedRecordEntry {
+  exerciseId: string;
+  /** `Bench press`. */
+  name: string;
+  /** `80 kg × 6, best so far` (never an estimate: the detector only claims real top sets). */
+  text: string;
+  accessibilityLabel: string;
+}
+
 export type FeedItem =
   | (FeedItemBase & { kind: 'workout'; sessionId: string; source: 'manual' | 'import'; /** (ADR 0035) Linked Health workout's source: the row's ♥ mark. */ linkedSource?: string })
   | (FeedItemBase & {
@@ -84,14 +94,29 @@ export type FeedItem =
       fromHealth?: string;
       /** (Ben, 27 Oct) The one-tap `Link` chip: the same day's gym workout nearest in time, not linked yet. */
       linkTo?: { sessionId: string; title: string };
+    })
+  | (FeedItemBase & {
+      /** (progress-visuals-7dec §7) One workout's `New best`s, from `newBestClaims` (the existing tracked-lift PR
+       * detector; no new or broader detection). Several in one workout collapse into one card that expands in place. */
+      kind: 'record';
+      sessionId: string;
+      records: readonly FeedRecordEntry[];
+    })
+  | (FeedItemBase & {
+      /** (progress-visuals-7dec §7) A stored weekly or block review, its own feed entry; never attached to a workout. */
+      kind: 'review';
+      reviewId: string;
+      reviewKind: 'weekly' | 'block';
     });
 
-export type FeedFilter = 'all' | 'workouts' | 'activities';
+export type FeedFilter = 'all' | 'workouts' | 'activities' | 'records' | 'reviews';
 
 export const FEED_FILTERS: readonly { key: FeedFilter; label: string }[] = [
   { key: 'all', label: 'All' },
   { key: 'workouts', label: 'Workouts' },
   { key: 'activities', label: 'Activities' },
+  { key: 'records', label: 'Records' },
+  { key: 'reviews', label: 'Reviews' },
 ];
 
 export const HISTORY_COPY = {
@@ -215,6 +240,83 @@ export function feedActivityOf(a: {
   };
 }
 
+/** One `New best` claim (`newBestClaims`, `packages/domain/src/review/progress-page.ts`), as the feed reads it. */
+export interface FeedRecordInput {
+  sessionId: string;
+  exerciseId: string;
+  /** The workout's local date (same as its feed workout card, so the record card sits with it). */
+  localDate: string;
+  sortMs: number;
+  /** `New best`'s own words: name, set and wording (rule 6: never invents "estimate" — the detector only claims real top sets). */
+  name: string;
+  set: string;
+  accessibilityLabel: string;
+}
+
+/**
+ * (progress-visuals-7dec §7) The feed's record cards: one per workout, from `newBestClaims` only (the existing
+ * tracked-lift PR detector used by the Summary, Today and Progress › Lifts) — no new or broader detection. Several
+ * claims in the same workout collapse into one card ("3 records") that expands in place.
+ */
+export function feedRecordsOf(claims: readonly FeedRecordInput[]): FeedItem[] {
+  const bySession = new Map<string, FeedRecordInput[]>();
+  for (const c of claims) {
+    const list = bySession.get(c.sessionId) ?? [];
+    list.push(c);
+    bySession.set(c.sessionId, list);
+  }
+  const out: FeedItem[] = [];
+  for (const [sessionId, list] of bySession) {
+    const first = list[0];
+    if (first === undefined) continue;
+    const records: FeedRecordEntry[] = list.map((c) => ({ exerciseId: c.exerciseId, name: c.name, text: `${c.set}, best so far`, accessibilityLabel: c.accessibilityLabel }));
+    const one = records.length === 1 ? records[0] : undefined;
+    const title = one !== undefined ? one.name : `${String(records.length)} records`;
+    const value = one !== undefined ? one.text : records.map((r) => r.name).join(', ');
+    out.push({
+      kind: 'record',
+      key: `r:${sessionId}`,
+      sessionId,
+      localDate: first.localDate,
+      sortMs: first.sortMs,
+      when: feedWhen(first.localDate),
+      title,
+      value,
+      records,
+      accessibilityLabel: label(first.localDate, title, value),
+    });
+  }
+  return out;
+}
+
+/** A stored weekly or block review, as the feed reads it (its own card, never attached to a workout). */
+export interface FeedReviewInput {
+  reviewId: string;
+  reviewKind: 'weekly' | 'block';
+  /** The review's own date (weekly: the week's Sunday; block: the block's end date). */
+  localDate: string;
+  sortMs: number;
+  /** `Week review` / `Block 2 review`. */
+  title: string;
+  /** The coach's stored text when present, else the honest factual fallback (rule 1, 6: never a fabricated coach line). */
+  detail: string;
+}
+
+export function feedReviewOf(r: FeedReviewInput): FeedItem {
+  return {
+    kind: 'review',
+    key: `rv:${r.reviewKind}:${r.reviewId}`,
+    reviewId: r.reviewId,
+    reviewKind: r.reviewKind,
+    localDate: r.localDate,
+    sortMs: r.sortMs,
+    when: feedWhen(r.localDate),
+    title: r.title,
+    value: r.detail,
+    accessibilityLabel: label(r.localDate, r.title, r.detail),
+  };
+}
+
 /** (ADR 0035) A workout's feed input with its linked Health workout's source (shortened), when it has one. */
 export function withLinkedSource(w: FeedWorkoutInput, linked: ReadonlyMap<string, string>): FeedWorkoutInput {
   const source = linked.get(w.sessionId);
@@ -226,7 +328,7 @@ export function withLinkedSource(w: FeedWorkoutInput, linked: ReadonlyMap<string
  * A planned activity is left out (not done). An activity linked to one of these workouts is left out: the workout
  * stands for it. Callers pass the workouts of the same days as the activities.
  */
-export function mergeFeed(input: { workouts: readonly FeedWorkoutInput[]; activities: readonly FeedActivityInput[] }): FeedItem[] {
+export function mergeFeed(input: { workouts: readonly FeedWorkoutInput[]; activities: readonly FeedActivityInput[]; records?: readonly FeedItem[]; reviews?: readonly FeedItem[] }): FeedItem[] {
   const ids = new Set(input.workouts.map((w) => w.sessionId));
   const out: FeedItem[] = [];
   for (const w of input.workouts) {
@@ -269,6 +371,7 @@ export function mergeFeed(input: { workouts: readonly FeedWorkoutInput[]; activi
       accessibilityLabel: label(a.localDate, title, value) + (a.fromHealth === undefined ? '' : ', from Apple Health'),
     });
   }
+  out.push(...(input.records ?? []), ...(input.reviews ?? []));
   return out.sort((x, y) => (x.localDate !== y.localDate ? (x.localDate < y.localDate ? 1 : -1) : x.sortMs !== y.sortMs ? y.sortMs - x.sortMs : x.key < y.key ? -1 : x.key > y.key ? 1 : 0));
 }
 
@@ -278,10 +381,11 @@ export function recentFeed(items: readonly FeedItem[], today: string): FeedItem[
   return items.filter((i) => i.localDate >= from && i.localDate <= today).slice(0, RECENT_MAX);
 }
 
+const FILTER_KIND: Readonly<Record<Exclude<FeedFilter, 'all'>, FeedItem['kind']>> = { workouts: 'workout', activities: 'activity', records: 'record', reviews: 'review' };
+
 export function filterFeed(items: readonly FeedItem[], filter: FeedFilter): FeedItem[] {
   if (filter === 'all') return [...items];
-  const kind = filter === 'workouts' ? 'workout' : 'activity';
-  return items.filter((i) => i.kind === kind);
+  return items.filter((i) => i.kind === FILTER_KIND[filter]);
 }
 
 /** `This week`, `Last week`, then `13–19 Oct`, `27 Oct – 2 Nov`; another year's: `15–21 Dec 2025`. */
@@ -301,8 +405,16 @@ export function weekHeader(monday: string, today: string): string {
 /** A week's tiny total: `3 workouts · 1 activity`; one kind only: just that. */
 export function weekTotalText(items: readonly Pick<FeedItem, 'kind'>[]): string {
   const w = items.filter((i) => i.kind === 'workout').length;
-  const a = items.length - w;
+  const a = items.filter((i) => i.kind === 'activity').length;
   return [w > 0 ? count(w, 'workout', 'workouts') : null, a > 0 ? count(a, 'activity', 'activities') : null].filter((x): x is string => x !== null).join(' · ');
+}
+
+/** (progress-visuals-7dec §7) One day's items under a week header: the visible day sub-label (`Sat 5 Dec`) above its cards. */
+export interface FeedDay {
+  localDate: string;
+  /** `Sat 5 Dec`. */
+  when: string;
+  items: FeedItem[];
 }
 
 export interface FeedWeek {
@@ -313,6 +425,8 @@ export interface FeedWeek {
   total: string;
   accessibilityLabel: string;
   items: FeedItem[];
+  /** The same items, split by local date (newest day first) with each day's visible sub-label. */
+  days: FeedDay[];
 }
 
 /** Newest-first items grouped by their Monday-first week, newest week first. Weeks with nothing aren't listed. */
@@ -332,7 +446,14 @@ export function groupFeedByWeek(items: readonly FeedItem[], today: string): Feed
     const list = byMonday.get(monday) ?? [];
     const header = weekHeader(monday, today);
     const total = weekTotalText(list);
-    weeks.push({ monday, header, total, accessibilityLabel: `${header}, ${total}`.replaceAll(NBSP, ' '), items: list });
+    const byDate = new Map<string, FeedItem[]>();
+    for (const i of list) {
+      const d = byDate.get(i.localDate);
+      if (d === undefined) byDate.set(i.localDate, [i]);
+      else d.push(i);
+    }
+    const days: FeedDay[] = [...byDate.keys()].sort((a, b) => (a < b ? 1 : a > b ? -1 : 0)).map((date) => ({ localDate: date, when: feedWhen(date), items: byDate.get(date) ?? [] }));
+    weeks.push({ monday, header, total, accessibilityLabel: `${header}, ${total}`.replaceAll(NBSP, ' '), items: list, days });
   }
   return weeks;
 }

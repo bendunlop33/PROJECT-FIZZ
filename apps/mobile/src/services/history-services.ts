@@ -3,12 +3,16 @@ import {
   feedActivityOf,
   withLinkedSource,
   feedWorkoutOf,
+  feedRecordsOf,
+  feedReviewOf,
   historyFirstFrom,
   historyOlderFrom,
   localMidnightUtcMs,
   mergeFeed,
   toIso,
   type FeedItem,
+  type FeedRecordInput,
+  type FeedReviewInput,
   type HistoryWorkout,
   buildDeleteConfirmView,
   goneOnDate,
@@ -102,6 +106,8 @@ export interface HistoryServicesContext {
   activeWorkout: () => Promise<SessionAggregate | null>;
   /** The feed's workout thumbnails (progress-visuals-7dec §7): the bundled and custom catalogue, read once per page. */
   catalogueExercises: () => readonly Exercise[];
+  /** (progress-visuals-7dec §7) The feed's record and review cards, for local dates on or after `from`; absent: none shown. */
+  reviewFeed?: (from: string) => Promise<{ records: readonly FeedRecordInput[]; reviews: readonly FeedReviewInput[] }>;
 }
 
 export const DELETE_MESSAGES = {
@@ -245,9 +251,12 @@ export function createHistoryServices(ctx: HistoryServicesContext) {
       const linked = await repos()
         .health.linkedSources(p.id)
         .catch(() => new Map<string, string>());
+      const extra = (await ctx.reviewFeed?.(from).catch(() => null)) ?? { records: [], reviews: [] };
       const items = mergeFeed({
         workouts: listed.map((w) => withLinkedSource(feedWorkoutOf(w, { title: workouts[w.session.id]?.title ?? 'Workout', nowMs }), linked)),
         activities: activities.map(feedActivityOf),
+        records: feedRecordsOf(extra.records),
+        reviews: extra.reviews.map(feedReviewOf),
       });
       const olderWorkoutUtc = await repos().sessions.latestInHistoryStartBefore(p.id, fromUtc);
       const olderActivity = await repos().activities.latestDateBefore(p.id, from);

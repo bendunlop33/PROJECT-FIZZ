@@ -21,6 +21,7 @@ import { useDataChanged, useScreenData, useServices } from '../../shell/context'
 import { TIMING, useTheme } from '../../theme';
 import { AppText, DangerTextButton, Group, Icon, Row, Screen, SelectionToolbar, SelectRow, StatusLine, TextButton, Toast, ToastHost, toastBottom } from '../../ui';
 import { WorkoutThumbnail } from '../../history/WorkoutThumbnail';
+import { RecordRow } from '../../history/RecordRow';
 import { LIBRARY_COPY_UI } from '../../workout/library-view';
 import { useSaveToWorkouts } from '../routines/SaveWorkoutSheet';
 import { ActivitySheet } from '../activity/ActivitySheet';
@@ -201,32 +202,64 @@ export function HistoryScreen() {
           {w.total}
         </AppText>
       </View>
-      <Group>
-        {w.items.map((item) => {
-          if (item.kind === 'workout') {
-            const c = feed.workouts[item.sessionId];
-            return c === undefined ? null : workoutRow(item, c);
-          }
-          const linkTo = item.linkTo;
-          return (
-            <Row
-              key={item.key}
-              title={historyRowTitle(item, undefined, tz)}
-              subtitle={item.value}
-              {...(item.fromHealth !== undefined ? { icon: 'heart.fill' as const } : {})}
-              onPress={() => {
-                void services.activities.get(item.activityId).then((a) => {
-                  if (a !== null) setEditing(a);
-                });
-              }}
-              // (Ben, 27 Oct; TrainingPeaks-style) One tap links a Health strength workout to that day's gym workout; Undo.
-              trailing={linkTo !== undefined ? <TextButton label={HEALTH_COPY.pair} accessibilityLabel={`${HEALTH_COPY.pair} with ${linkTo.title}`} onPress={() => void linkNow(item.activityId, linkTo.sessionId)} /> : null}
-            />
-          );
-        })}
-      </Group>
+      {w.days.map((d) => (
+        <View key={d.localDate} style={{ gap: theme.space['2'] }}>
+          <AppText variant="callout" color="text.secondary">
+            {d.when}
+          </AppText>
+          <Group>{d.items.map((item) => feedRow(item))}</Group>
+        </View>
+      ))}
     </View>
   );
+
+  function feedRow(item: FeedItem) {
+    if (item.kind === 'workout') {
+      const c = feed.workouts[item.sessionId];
+      return c === undefined ? null : workoutRow(item, c);
+    }
+    if (item.kind === 'record') {
+      return (
+        <RecordRow
+          key={item.key}
+          item={item}
+          onOpen={(exerciseId) => {
+            navigation.navigate('Tabs', { screen: 'Progress', params: { screen: 'ProgressExercise', params: { exerciseId, sessionId: item.sessionId } } });
+          }}
+        />
+      );
+    }
+    if (item.kind === 'review') {
+      return (
+        <Row
+          key={item.key}
+          icon="chart.bar.fill"
+          title={item.title}
+          subtitle={item.value}
+          onPress={() => {
+            if (item.reviewKind === 'weekly') navigation.navigate('Tabs', { screen: 'Progress', params: { screen: 'ProgressReview', params: { reviewId: item.reviewId } } });
+            else navigation.navigate('BlockReview', { blockKey: item.reviewId });
+          }}
+        />
+      );
+    }
+    const linkTo = item.linkTo;
+    return (
+      <Row
+        key={item.key}
+        title={historyRowTitle(item, undefined, tz)}
+        subtitle={item.value}
+        {...(item.fromHealth !== undefined ? { icon: 'heart.fill' as const } : {})}
+        onPress={() => {
+          void services.activities.get(item.activityId).then((a) => {
+            if (a !== null) setEditing(a);
+          });
+        }}
+        // (Ben, 27 Oct; TrainingPeaks-style) One tap links a Health strength workout to that day's gym workout; Undo.
+        trailing={linkTo !== undefined ? <TextButton label={HEALTH_COPY.pair} accessibilityLabel={`${HEALTH_COPY.pair} with ${linkTo.title}`} onPress={() => void linkNow(item.activityId, linkTo.sessionId)} /> : null}
+      />
+    );
+  }
 
   return (
     <>

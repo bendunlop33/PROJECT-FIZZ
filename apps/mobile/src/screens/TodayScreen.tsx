@@ -1416,7 +1416,7 @@ export function TodayScreen() {
                 onPress: () => {
                   const it = r.item;
                   if (it.kind === 'workout') navigation.navigate('Summary', { sessionId: it.sessionId, back: true });
-                  else void openActivity(it.activityId);
+                  else if (it.kind === 'activity') void openActivity(it.activityId);
                 },
               }))}
             />
