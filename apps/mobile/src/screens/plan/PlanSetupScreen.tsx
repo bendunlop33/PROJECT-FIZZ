@@ -30,6 +30,7 @@ import {
   builderWeekView,
   checkHeader,
   checkRows,
+  COACH_DRAFT_SECTION_LABEL,
   dayViews,
   expectTable,
   pbDaySheetSubtitle,
@@ -227,7 +228,7 @@ export function PlanSetupScreen() {
    * `Done` on the same answers is idempotent rather than writing a new version each time. Nothing is written for a
    * sheet closed without changing anything from the last saved answers.
    */
-  async function onePageDone(next: PlanBuilderAnswers): Promise<void> {
+  async function onePageDone(next: PlanBuilderAnswers, coachDraft?: { headline: string; reasons: readonly { section: 'split' | 'mainLifts' | 'setScheme'; line: string }[] }): Promise<void> {
     if (s === null) return;
     setSheet(null);
     if (!pbDaysReady(next)) {
@@ -240,9 +241,13 @@ export function PlanSetupScreen() {
     // (S3) The plan in use: nothing is written until `Apply changes` (rule 2); the change lines under the week show
     // the difference, and this answers change is only a sheet state until Apply.
     if (s.running !== null) return;
-    if (savedAnswersRef.current !== null && JSON.stringify(ready) === JSON.stringify(savedAnswersRef.current)) return;
+    // (Ben, 15 Dec) A later sheet `Done` on a coach-drafted plan carries the same headline/reasons forward (the
+    // headline still shows on screen unchanged by hand-editing) unless this call names its own (the first save
+    // right after `Use this plan`).
+    const carriedDraft = coachDraft ?? draftInfo ?? undefined;
+    if (coachDraft === undefined && savedAnswersRef.current !== null && JSON.stringify(ready) === JSON.stringify(savedAnswersRef.current)) return;
     setBusy(true);
-    const r = await services.planBuilder.save(s, ready, draft, deriveId(stableStringify(ready)));
+    const r = await services.planBuilder.save(s, ready, draft, deriveId(stableStringify(ready)), carriedDraft);
     setBusy(false);
     if (!r.ok) {
       setToast({ text: r.reason === 'empty' ? C.empty : r.reason === 'stale' ? C.stale : C.failed });
@@ -362,13 +367,17 @@ export function PlanSetupScreen() {
   /** `Use this plan`: the only exit to Your plan (point 3) — applies the candidate exactly as the old one-shot success path did. */
   function useDraftedPlan(): void {
     if (draftCandidate === null) return;
-    setDraftInfo({ headline: draftCandidate.headline, reasons: draftCandidate.reasons });
-    setAnswers(draftCandidate.answers);
+    const coachDraft = { headline: draftCandidate.headline, reasons: draftCandidate.reasons };
+    setDraftInfo(coachDraft);
     setDraftCandidate(null);
     setDraftRoundError(null);
     preDraftAnswers.current = null;
     setSheet(null);
     setPage('onepage');
+    // (Ben, 15 Dec: "once I tap off the Why sheet, it's gone") Save straight away, with the headline/reasons carried
+    // onto the version's builder record, so Apply (and Library › Plan after it) can show "Why this plan?" without
+    // Ben having to open and close an answer sheet first for the draft to be written at all.
+    void onePageDone(draftCandidate.answers, coachDraft);
   }
 
   // ---------------------------------------------------------------------------
@@ -782,14 +791,27 @@ export function PlanSetupScreen() {
       </View>
     );
   } else if (sheet?.kind === 'coachDraftWhy') {
+    // (Ben, 15 Dec) Richer, multi-sentence rationale per section: grouped under a short section label rather than one
+    // flat list of lines, so split / main lifts / set scheme stay visually distinct (still no paragraphs of UI copy).
+    const bySection: { section: 'split' | 'mainLifts' | 'setScheme'; lines: string[] }[] = [];
+    for (const r of sheet.reasons) {
+      const g = bySection.find((x) => x.section === r.section);
+      if (g === undefined) bySection.push({ section: r.section, lines: [r.line] });
+      else g.lines.push(r.line);
+    }
     sheetBody = (
       <>
         <AppText variant="headline">{C.why}</AppText>
-        {sheet.reasons.length === 0 ? (
+        {bySection.length === 0 ? (
           <AppText variant="callout" color="text.secondary">{C.coachDraftNoReasons}</AppText>
         ) : (
-          sheet.reasons.map((r, i) => (
-            <AppText key={`${r.section}${String(i)}`} variant="callout" color="text.secondary">{r.line}</AppText>
+          bySection.map((g) => (
+            <View key={g.section} style={{ gap: theme.space['1'] }}>
+              <AppText variant="sectionLabel" color="text.secondary">{COACH_DRAFT_SECTION_LABEL[g.section]}</AppText>{/* grouped, not a flat list (§4.4 richer rationale) */}
+              {g.lines.map((line, i) => (
+                <AppText key={`${g.section}${String(i)}`} variant="callout">{line}</AppText>
+              ))}
+            </View>
           ))
         )}
       </>

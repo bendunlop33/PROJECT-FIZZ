@@ -56,6 +56,8 @@ export const PB_COPY = {
   coachDraftUsePlan: 'Use this plan',
   coachDraftRoundFailed: "Couldn't reach the coach for that change. Try again?",
   coachDraftUnactionable: 'Can\'t tell what to change. Try something specific, like "fewer leg days" or "add more arms".',
+  /** (Ben, 15 Dec) Library › Plan: reopening the coach draft's Why? content after Apply. */
+  coachDraftWhyRow: 'Why this plan?',
   retry: 'Retry',
   prefs: 'Any preferences',
   length: 'Plan length',
@@ -564,3 +566,10 @@ export function pbFirstPage(s: { opensOn: 'start' | 'plan'; needsCheck: boolean 
   if (s.opensOn === 'plan') return 'plan';
   return s.needsCheck ? 'check' : 'goals';
 }
+
+/** (Ben, 15 Dec) The coach draft's Why? sheet: a short label per section, grouping its (now multi-sentence) reasons. */
+export const COACH_DRAFT_SECTION_LABEL: Readonly<Record<'split' | 'mainLifts' | 'setScheme', string>> = {
+  split: 'Split',
+  mainLifts: 'Main lifts',
+  setScheme: 'Sets and reps',
+};

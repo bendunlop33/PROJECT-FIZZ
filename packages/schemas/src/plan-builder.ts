@@ -139,5 +139,17 @@ export const PlanBuilderRecordSchema = z.object({
    * plans built before it: the range's bottom.
    */
   startReps: z.record(z.string().min(1).max(64), z.int().min(1).max(50)).optional(),
+  /**
+   * (Ben, 15 Dec: "once I tap off the Why sheet, it's gone") The AI draft's headline and claim-checked
+   * per-section reasons (ai-plan-builder-7dec.md §2, §4.4), carried forward on the applied plan version so
+   * Library › Plan can reopen the same "Why this plan?" content after Apply. Absent: not drafted by the
+   * coach, or drafted before this was added. Your data, owner-scoped (rule 10) — specific to this plan.
+   */
+  coachDraft: z
+    .object({
+      headline: z.string().min(1).max(400),
+      reasons: z.array(z.object({ section: z.enum(['split', 'mainLifts', 'setScheme']), line: z.string().min(1).max(1200) })).max(12),
+    })
+    .optional(),
 });
 export type PlanBuilderRecord = z.infer<typeof PlanBuilderRecordSchema>;

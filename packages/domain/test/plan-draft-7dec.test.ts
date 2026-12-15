@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { planDraftChangeLines, planDraftCheckedReasons, planDraftFactLine, planDraftKeyAllowed, sanitisePlanDraftCandidate, type PlanDraftCandidate, type PlanDraftFact, type PlanDraftGymCheck } from '../src';
-import { answers, KIT_OF } from './plan-builder-fixture';
+import { PlanDraftSchema } from '@fizz/schemas';
+import { buildPlanFromAnswers, currentPlanVersion, pbNewPlanDraft, planDraftChangeLines, planDraftCheckedReasons, planDraftFactLine, planDraftKeyAllowed, sanitisePlanDraftCandidate, type PlanDraftCandidate, type PlanDraftFact, type PlanDraftGymCheck } from '../src';
+import { answers, HISTORY_OF, KIT_OF } from './plan-builder-fixture';
+
+const AT = { utc: '2026-10-22T12:00:00.000Z', tz: 'Europe/London' } as const;
 
 /** docs/design/ai-plan-builder-7dec.md §4, §6, §6a — the AI draft's answers are sanitised the same way a hand-typed answer would be, never trusted past the schema's own bounds, equipment, or pain flags. */
 
@@ -169,6 +172,43 @@ describe('planDraftCheckedReasons (claim check on the Why? sheet lines)', () => 
       new Set([4]),
     );
     expect(out).toEqual([{ section: 'split', line: 'Fits your 4 sessions a week' }]);
+  });
+});
+
+describe('coachDraft round-trips on the applied version (Ben, 15 Dec: persistent "Why this plan?")', () => {
+  it('carries the headline and reasons onto builder.coachDraft, valid against PlanDraftSchema', () => {
+    const a = answers();
+    const p = buildPlanFromAnswers({ answers: a, profileSplit: null, kitOf: KIT_OF, historyOf: HISTORY_OF, nowMs: Date.parse('2026-10-22T12:00:00Z') });
+    const coachDraft = { headline: 'Drafted by coach · built around your squat stall', reasons: [{ section: 'split' as const, line: 'Upper/Lower fits your Tue/Thu availability and keeps the stalled squat off back-to-back days.' }] };
+    const draft = pbNewPlanDraft({ plan: p, answers: a, kitOf: KIT_OF, ownerId: '00000000-0000-4000-8000-000000000001', gymId: null, equipmentVersion: 'v1', opId: '00000000-0000-4000-8000-0000000000ae', at: AT, coachDraft });
+    const parsed = PlanDraftSchema.safeParse(draft);
+    expect(parsed.error?.issues ?? []).toEqual([]);
+    const v = currentPlanVersion(draft);
+    expect(v.builder?.coachDraft).toEqual(coachDraft);
+  });
+
+  it('is absent when no coachDraft was given (a hand-built plan)', () => {
+    const a = answers();
+    const p = buildPlanFromAnswers({ answers: a, profileSplit: null, kitOf: KIT_OF, historyOf: HISTORY_OF, nowMs: Date.parse('2026-10-22T12:00:00Z') });
+    const draft = pbNewPlanDraft({ plan: p, answers: a, kitOf: KIT_OF, ownerId: '00000000-0000-4000-8000-000000000001', gymId: null, equipmentVersion: 'v1', opId: '00000000-0000-4000-8000-0000000000af', at: AT });
+    const v = currentPlanVersion(draft);
+    expect(v.builder?.coachDraft).toBeUndefined();
+  });
+});
+
+describe('planDraftCheckedReasons keeps the safety bar for the richer, multi-sentence rationale (Ben, 15 Dec)', () => {
+  it('still rejects a longer, coach-like reason that names an unverifiable number', () => {
+    const line =
+      'Upper/Lower fits your four sessions a week and keeps the squat, which has stalled for 6 weeks, off back-to-back days. ' +
+      'This gives it the most recovery before its next heavy session, with Tuesday and Thursday both free for it.';
+    const out = planDraftCheckedReasons([{ section: 'split', line }], new Set([4]));
+    expect(out).toHaveLength(0);
+  });
+
+  it('keeps a longer, multi-sentence reason whose every number is independently verified', () => {
+    const line = 'Upper/Lower fits your four sessions a week. The squat has stalled for 3 weeks, so this week is a deload.';
+    const out = planDraftCheckedReasons([{ section: 'split', line }], new Set([4, 3]));
+    expect(out).toHaveLength(1);
   });
 });
 

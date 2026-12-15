@@ -32,12 +32,13 @@ import { changePlanView, CHANGE_PLAN_COPY, type ChangePlanAction } from '../../l
 import { planHeaderView, type PlanHeaderFact } from '../../library/plan-header-view';
 import { WEEK_COPY } from '../../services/week-services';
 import type { PlanOverviewWithBlock } from '../../services/plan-services';
+import { COACH_DRAFT_SECTION_LABEL, PB_COPY } from '../../plan-builder/plan-builder-view';
 import { openBlockReview, openNextBlock, openPlanChange, todayWithDay } from '../../navigation/actions';
 import { newUuid } from '../../device/runtime';
 import type { LibraryStackParams } from '../../navigation/types';
 import { useDataChanged, useScreenData, useServices } from '../../shell/context';
 import { useTheme } from '../../theme';
-import { AppText, Chip, Eyebrow, HighlightChip, Icon, SecondaryButton, TextButton } from '../../ui';
+import { AppText, BottomCard, Chip, Eyebrow, HighlightChip, Icon, SecondaryButton, TextButton } from '../../ui';
 import { SwipeRow } from '../../ui/table-parts';
 import { activitySavedToast } from '../../activity/activity-toast';
 import { ActivitySheet } from '../activity/ActivitySheet';
@@ -71,6 +72,9 @@ export function YourPlanBlock({ plan, changes, onToast }: { plan: PlanOverviewWi
   // (Ben, 20 Oct) Pause: the in-place picker; null closed, else the picked `until` (null: until Resume).
   const [pausing, setPausing] = useState<{ until: string | null } | null>(null);
   const [sheet, setSheet] = useState(false);
+  // (Ben, 15 Dec: "once I tap off the Why sheet, it's gone") "Why this plan?" reopens the AI draft's headline/reasons
+  // after Apply, carried on the applied version's `builder.coachDraft` (Your data, owner-scoped — specific to this plan).
+  const [whySheet, setWhySheet] = useState(false);
   // (Ben, 29 Oct) This week's day row: the day sheet.
   const [daySheet, setDaySheet] = useState<{ key: string; routineId: string; name: string } | null>(null);
   const busy = useRef(false);
@@ -353,6 +357,22 @@ export function YourPlanBlock({ plan, changes, onToast }: { plan: PlanOverviewWi
         {strip !== null ? <BlockLiftsLine /> : null}
         {/* (Ben, 1 Nov) `Muscles · Biceps low ›` / `Muscles · all in range ›`: Plan › Muscles. */}
         <PlanMusclesLine />
+        {/* (Ben, 15 Dec) `Why this plan?`: only on a plan the coach drafted; reopens the same claim-checked reasons. */}
+        {b?.coachDraft != null ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={PB_COPY.coachDraftWhyRow}
+            onPress={() => {
+              setWhySheet(true);
+            }}
+            style={({ pressed }) => ({ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: theme.space['2'], opacity: pressed ? 0.7 : 1 })}
+          >
+            <AppText variant="callout" color="text.secondary" style={{ flex: 1 }}>
+              {PB_COPY.coachDraftWhyRow}
+            </AppText>
+            <Icon name="chevron.right" color="text.tertiary" size={14} />
+          </Pressable>
+        ) : null}
         {pausing !== null ? (
           <View style={{ gap: theme.space['2'], paddingTop: theme.space['2'] }}>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: theme.space['4'] }}>
@@ -585,7 +605,54 @@ export function YourPlanBlock({ plan, changes, onToast }: { plan: PlanOverviewWi
           setSheet(false);
         }}
       />
+      <CoachDraftWhySheet
+        visible={whySheet}
+        coachDraft={b?.coachDraft ?? null}
+        onClose={() => {
+          setWhySheet(false);
+        }}
+      />
     </View>
+  );
+}
+
+/**
+ * (Ben, 15 Dec) Library › Plan's `Why this plan?`: the same grouped, claim-checked reasons the Coach-draft sheet
+ * showed before Apply (ai-plan-builder-7dec.md §2, §4.4), reopened from the persisted `builder.coachDraft` — not
+ * re-derived, never re-asking the model.
+ */
+function CoachDraftWhySheet({ visible, coachDraft, onClose }: { visible: boolean; coachDraft: { headline: string; reasons: readonly { section: 'split' | 'mainLifts' | 'setScheme'; line: string }[] } | null; onClose: () => void }) {
+  const theme = useTheme();
+  const bySection: { section: 'split' | 'mainLifts' | 'setScheme'; lines: string[] }[] = [];
+  for (const r of coachDraft?.reasons ?? []) {
+    const g = bySection.find((x) => x.section === r.section);
+    if (g === undefined) bySection.push({ section: r.section, lines: [r.line] });
+    else g.lines.push(r.line);
+  }
+  return (
+    <BottomCard visible={visible} onClose={onClose}>
+      <AppText variant="title2" accessibilityRole="header">
+        {PB_COPY.coachDraftWhyRow}
+      </AppText>
+      {coachDraft !== null ? (
+        <AppText variant="callout" color="text.secondary">
+          {coachDraft.headline}
+        </AppText>
+      ) : null}
+      {bySection.map((g) => (
+        <View key={g.section} style={{ gap: theme.space['1'] }}>
+          <AppText variant="sectionLabel" color="text.secondary">
+            {COACH_DRAFT_SECTION_LABEL[g.section]}
+          </AppText>
+          {g.lines.map((line, i) => (
+            <AppText key={`${g.section}${String(i)}`} variant="callout">
+              {line}
+            </AppText>
+          ))}
+        </View>
+      ))}
+      <SecondaryButton label={CHANGE_PLAN_COPY.close} onPress={onClose} />
+    </BottomCard>
   );
 }
 

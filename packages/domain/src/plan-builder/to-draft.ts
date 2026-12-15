@@ -102,6 +102,13 @@ export interface PbDraftInput {
   /** The Build tap's op ID: the plan's ID follows from it, so a retry finds the same plan. */
   opId: string;
   at: ZonedTimestamp;
+  /**
+   * (Ben, 15 Dec: persistent "Why this plan?") The AI draft's headline and claim-checked reasons that led to
+   * these answers, carried onto the version's `builder` record so Library › Plan can reopen them after Apply.
+   * Absent: not drafted by the coach, or Ben edited by hand afterwards and this call doesn't know the draft
+   * still applies (callers decide; this file only carries what it's given).
+   */
+  coachDraft?: { headline: string; reasons: readonly { section: 'split' | 'mainLifts' | 'setScheme'; line: string }[] };
 }
 
 /** The plan's ID for a Build: from its op ID. */
@@ -129,7 +136,7 @@ export function pbPlanVersion(input: Omit<PbDraftInput, 'ownerId'> & { planId: s
     contextHash: 'plan-builder',
     equipmentVersion: input.equipmentVersion.slice(0, 128) || 'none',
     createdAt: input.at,
-    builder: { engine: 1, answers: input.answers, gymId: input.gymId, ...(Object.keys(startReps).length === 0 ? {} : { startReps }) },
+    builder: { engine: 1, answers: input.answers, gymId: input.gymId, ...(Object.keys(startReps).length === 0 ? {} : { startReps }), ...(input.coachDraft === undefined ? {} : { coachDraft: { headline: input.coachDraft.headline, reasons: [...input.coachDraft.reasons] } }) },
   };
 }
 

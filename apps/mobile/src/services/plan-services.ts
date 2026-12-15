@@ -172,6 +172,11 @@ export interface PlanBlockOverview {
   startsOn: string | null;
   /** (Ben, 2 Nov; Library › Plan's `ends Sun 6 Dec`) The block's last Sunday if every week from now on is trained (`pbBlockEndsOn`). */
   endsOn?: string | null;
+  /**
+   * (Ben, 15 Dec) The AI draft's headline and claim-checked reasons, carried from the applied version's
+   * `builder.coachDraft`, so Library › Plan can reopen "Why this plan?" after Apply. Null: not drafted by the coach.
+   */
+  coachDraft?: { headline: string; reasons: readonly { section: 'split' | 'mainLifts' | 'setScheme'; line: string }[] } | null;
 }
 
 /** The plan in use (`plans.inUse()`); `time`: a builder plan's own days a week and minutes, null on a coach plan. */
@@ -353,7 +358,21 @@ export function createPlanServices(deps: PlanServicesDeps) {
         actions[d.index] = { todayKey: `plan:${plan.id}:${String(d.index)}`, moveTo: d.weekday === null ? null : [0, 1, 2, 3, 4, 5, 6].filter((x) => x === d.weekday || !taken.has(x)) };
       }
     }
-    return { views, current: Math.min(block.week, a.weeks), done: block.done, header: views[0] === undefined ? '' : views[0].header, line, planId: plan.id, planVersion: plan.version, editable: eb !== null, actions, answers: a, startsOn: block.leadIn?.startsOn ?? null, endsOn: pbBlockEndsOn(block) };
+    return {
+      views,
+      current: Math.min(block.week, a.weeks),
+      done: block.done,
+      header: views[0] === undefined ? '' : views[0].header,
+      line,
+      planId: plan.id,
+      planVersion: plan.version,
+      editable: eb !== null,
+      actions,
+      answers: a,
+      startsOn: block.leadIn?.startsOn ?? null,
+      endsOn: pbBlockEndsOn(block),
+      coachDraft: b.builder.coachDraft ?? null,
+    };
   }
 
   /**

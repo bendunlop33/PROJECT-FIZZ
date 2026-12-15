@@ -381,7 +381,13 @@ export function createPlanBuilderService(deps: PlanBuilderDeps) {
      * open builder plan (`draft`), a new version from the same answers' build; nothing is written when the days are
      * unchanged; a draft that moved since is refused (rule 5).
      */
-    async save(s: PlanBuilderSession, answers: PlanBuilderAnswers, draft: PlanBuilderSession['draft'], opId: string): Promise<PlanBuildOutcome> {
+    async save(
+      s: PlanBuilderSession,
+      answers: PlanBuilderAnswers,
+      draft: PlanBuilderSession['draft'],
+      opId: string,
+      coachDraft?: { headline: string; reasons: readonly { section: 'split' | 'mainLifts' | 'setScheme'; line: string }[] },
+    ): Promise<PlanBuildOutcome> {
       const p = await deps.profile();
       if (p === null) return { ok: false, reason: 'missing' };
       const built = s.build(answers);
@@ -389,7 +395,7 @@ export function createPlanBuilderService(deps: PlanBuilderDeps) {
       const at = deps.now();
       try {
         if (draft === null) {
-          const plan = pbNewPlanDraft({ plan: built, answers, kitOf: s.kitOf, ownerId: p.id, gymId: s.gym?.id ?? null, equipmentVersion: s.equipmentVersion, opId, at });
+          const plan = pbNewPlanDraft({ plan: built, answers, kitOf: s.kitOf, ownerId: p.id, gymId: s.gym?.id ?? null, equipmentVersion: s.equipmentVersion, opId, at, ...(coachDraft === undefined ? {} : { coachDraft }) });
           const r = await repo().create(p.id, plan);
           if (r.status === 'written' || r.status === 'replayed') return { ok: true, planId: r.plan.id, version: r.plan.version, versionN: r.plan.currentVersion };
           return { ok: false, reason: 'failed' };
@@ -397,7 +403,7 @@ export function createPlanBuilderService(deps: PlanBuilderDeps) {
         const current = await repo().get(draft.planId);
         if (current === null || current.ownerId !== p.id) return { ok: false, reason: 'missing' };
         if (current.opIds.includes(opId)) return { ok: true, planId: current.id, version: current.version, versionN: current.currentVersion };
-        const v = pbPlanVersion({ plan: built, answers, kitOf: s.kitOf, gymId: s.gym?.id ?? null, equipmentVersion: s.equipmentVersion, opId, at, planId: draft.planId });
+        const v = pbPlanVersion({ plan: built, answers, kitOf: s.kitOf, gymId: s.gym?.id ?? null, equipmentVersion: s.equipmentVersion, opId, at, planId: draft.planId, ...(coachDraft === undefined ? {} : { coachDraft }) });
         const now = currentPlanVersion(current);
         if (current.version === draft.version && pbSameDays(v, now) && stableStringify(now.builder?.answers) === stableStringify(answers)) return { ok: true, planId: current.id, version: current.version, versionN: current.currentVersion };
         const r = await repo().write(p.id, draft.planId, (c) => addPlanVersion(c, { version: v, expectedVersion: draft.version, opId, at }));

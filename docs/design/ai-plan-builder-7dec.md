@@ -1,5 +1,34 @@
 # AI-drafted plan (option inside the Plan builder)
 
+## Addendum, 15 Dec 2026 (Ben): richer, persistent rationale
+
+Ben, after using the one-shot/conversational draft live: (a) **"not what you'd expect from a
+coach"** — the `Why?` sheet's "never a paragraph, just short labelled lines" rule (§2, §6a) was too
+thin; he wants real coaching rationale, a few sentences per section, still specific and checkable
+against his own data, never generic filler. (b) **Once he taps off the `Why?` sheet it's gone** —
+§2's `Why?` was only reachable mid-draft, before `Use this plan`/`Apply plan`; there was no way back
+into it once the plan was applied.
+
+Both are superseded here, narrowly:
+
+- **§2 ("never a paragraph, just short labelled lines")** is replaced: the model now writes two or
+  three sentences per section (split / mainLifts / setScheme), each still a specific, checkable fact
+  about Ben's own data (§4.4's claim check is unchanged and still strips any unverifiable claim,
+  number by number — it was never line-length-specific, so it needed no change to keep working on
+  longer lines). The `Why?` sheet (and its persisted reopen, below) groups lines under a short section
+  label rather than showing one flat list, so the extra length stays legible.
+- **§6 point 3 ("the Why sheet ... draft-only") and §2's `Why?` being reachable only mid-draft** are
+  replaced: the headline and checked reasons are now carried onto the applied plan's version
+  (`PlanBuilderRecord.coachDraft`, `@fizz/schemas`), Your data (rule 10 — specific to this plan, not
+  a general rule), and Library › Plan shows a `Why this plan?` row whenever that plan was coach-drafted,
+  reopening the same content from storage (no re-asking the model). A hand-built plan shows no row.
+  This needed no new migration: `plan_drafts.data` is already a JSON document column, so the new
+  optional field validates through the existing `PlanDraftSchema` without a schema version bump.
+
+§6 point 3's "substitution rationale left out of `Why?` entirely for v1" is unaffected — still out of
+scope; this addendum only changes how much is said about split/mainLifts/setScheme and how long it is
+reachable, not what categories of claim are covered.
+
 7 Dec 2026. Scope: the multi-week Plan builder (`PlanSetupScreen.tsx`, `plan-builder-service.ts`,
 "Set up a plan" / "Edit plan"). Not the single-session Today "Set up" bar (`builder-questions.ts`,
 `build.ts`, `builder-coach-service.ts`) — that stays the small, in-session coach it is today
