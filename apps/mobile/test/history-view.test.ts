@@ -73,7 +73,7 @@ describe('screens (source checks)', () => {
   it('Today shows Recent, date-grouped and scrollable (no cap), only with something in it; History moved to Progress (redesign v3 §A6)', () => {
     const today = read('screens', 'TodayScreen.tsx');
     expect(today).toContain('recentDays.length > 0 ? (');
-    expect(today).toContain('todayRecentDays(groupFeedByDay(session.recent))');
+    expect(today).toContain('todayRecentDays(groupFeedByDay(recentItems))');
     expect(today).not.toContain("navigation.navigate('History')");
     const parts = read('screens', 'today', 'TodaySession.tsx');
     expect(parts).toContain('accessibilityLabel={e.accessibilityLabel}');

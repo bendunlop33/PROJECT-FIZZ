@@ -1122,3 +1122,49 @@ describe('(perf fix) Today’s Recent thumbnails: first page only, then load mor
     expect(view2).toBe(view1);
   });
 });
+
+describe('(Ben: cap the whole Recent row list, not just thumbnails, to the last 10 workouts) Recent rows: first page only, then load more', () => {
+  async function withFifteenWorkouts() {
+    const { services: s } = await h.launch();
+    const gymId = await setUpGym(h, s);
+    const ids: string[] = [];
+    for (let i = 0; i < 15; i += 1) {
+      ids.push(await logWorkout(h, s, gymId, [{ exercise: 'Bench press', sets: [{ load: 100, reps: 7, rpe: 8 }] }]));
+      h.clockMs += DAY;
+    }
+    return { s, ids: ids.reverse() /* newest first, as `recent` orders them */ };
+  }
+
+  it('the initial row list itself (not just thumbnails) is capped to the last 10 workouts', async () => {
+    const { s, ids } = await withFifteenWorkouts();
+    const data = await loaded(s);
+    const recentWorkoutIds = data.recent.filter((it) => it.kind === 'workout').map((it) => (it as { sessionId: string }).sessionId);
+    expect(recentWorkoutIds).toEqual(ids.slice(0, 10));
+  });
+
+  it('loading more rows pages the next 10 workouts’ worth, off the same already-read history', async () => {
+    const { s, ids } = await withFifteenWorkouts();
+    const data = await loaded(s);
+    const loadedWorkouts = data.recent.filter((it) => it.kind === 'workout').length;
+    expect(loadedWorkouts).toBe(10);
+    const more = s.todaySession.loadMoreRecentRows(data, loadedWorkouts);
+    const moreWorkoutIds = more.filter((it) => it.kind === 'workout').map((it) => (it as { sessionId: string }).sessionId);
+    expect(moreWorkoutIds).toEqual(ids.slice(10));
+    // Nothing further once every workout is accounted for.
+    const nothingLeft = s.todaySession.loadMoreRecentRows(data, loadedWorkouts + moreWorkoutIds.length);
+    expect(nothingLeft).toHaveLength(0);
+  });
+
+  it('fewer than 10 workouts in the window: the first page already has all of them, nothing more to load', async () => {
+    const { services: s } = await h.launch();
+    const gymId = await setUpGym(h, s);
+    for (let i = 0; i < 4; i += 1) {
+      await logWorkout(h, s, gymId, [{ exercise: 'Bench press', sets: [{ load: 100, reps: 7, rpe: 8 }] }]);
+      h.clockMs += DAY;
+    }
+    const data = await loaded(s);
+    const loadedWorkouts = data.recent.filter((it) => it.kind === 'workout').length;
+    expect(loadedWorkouts).toBe(4);
+    expect(s.todaySession.loadMoreRecentRows(data, loadedWorkouts)).toHaveLength(0);
+  });
+});

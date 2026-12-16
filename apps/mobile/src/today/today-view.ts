@@ -1,5 +1,5 @@
 import type { BuilderCoachReach } from '@fizz/coach';
-import { BEHIND_COPY, BEHIND_LONGER_COPY, behindOfferShown, clampMinutes, type FeedDayGroup, type FeedRecordEntry, localDateOf, stepTodayMinutes, toMs, toggleTodayAbs, TODAY_PICK_COPY, TODAY_V2_COPY, weekdayIndexOfDate, withTodayControl, type FeedItem, type PlannedLinkChoice, type PlannedLinkState, planDayColourKey, type TodayControls, type TodayDay, type TodayMain, type WeekTile, type WeekTileMark } from '@fizz/domain';
+import { BEHIND_COPY, BEHIND_LONGER_COPY, behindOfferShown, clampMinutes, type FeedDayGroup, type FeedRecordEntry, localDateOf, prPillText, stepTodayMinutes, toMs, toggleTodayAbs, TODAY_PICK_COPY, TODAY_V2_COPY, weekdayIndexOfDate, withTodayControl, type FeedItem, type PlannedLinkChoice, type PlannedLinkState, planDayColourKey, type TodayControls, type TodayDay, type TodayMain, type WeekTile, type WeekTileMark } from '@fizz/domain';
 
 /**
  * Today (v2)'s screen rules (workout-builder-v3 §2.0, prototypes/today-v2.html), pure so they are tested
@@ -500,11 +500,6 @@ export interface TodayRecentDay {
   /** `Sat 25 Dec`. */
   when: string;
   entries: readonly TodayRecentEntry[];
-}
-
-/** `🏆 Bench press · 82.5 kg × 5`: the trophy and the result alone carry it, no "new best" suffix text. */
-function prPillText(r: Pick<FeedRecordEntry, 'name' | 'text'>): string {
-  return `🏆 ${r.name} · ${r.text.replace(/, best so far$/, '')}`;
 }
 
 /**

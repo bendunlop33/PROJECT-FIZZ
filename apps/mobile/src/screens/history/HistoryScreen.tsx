@@ -1,9 +1,9 @@
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ActionSheetIOS, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { FEED_FILTERS, HISTORY_COPY, type FeedFilter, type FeedItem, type FeedWeek, type WorkoutMapView } from '@fizz/domain';
+import { FEED_FILTERS, HISTORY_COPY, prPillText, type FeedFilter, type FeedItem, type FeedWeek, type WorkoutMapView } from '@fizz/domain';
 import type { Activity } from '@fizz/schemas';
 
 import { activitySavedToast, type ActivitySaved } from '../../activity/activity-toast';
@@ -22,6 +22,7 @@ import { TIMING, useTheme } from '../../theme';
 import { AppText, DangerTextButton, Group, Icon, Row, Screen, SelectionToolbar, SelectRow, StatusLine, TextButton, Toast, ToastHost, toastBottom } from '../../ui';
 import { WorkoutThumbnail } from '../../history/WorkoutThumbnail';
 import { RecordRow } from '../../history/RecordRow';
+import { PrPill } from '../../history/PrPill';
 import { LIBRARY_COPY_UI } from '../../workout/library-view';
 import { useSaveToWorkouts } from '../routines/SaveWorkoutSheet';
 import { ActivitySheet } from '../activity/ActivitySheet';
@@ -207,28 +208,74 @@ export function HistoryScreen() {
           <AppText variant="callout" color="text.secondary">
             {d.when}
           </AppText>
-          <Group>{d.items.map((item) => feedRow(item))}</Group>
+          <Group>{dayRows(d.items)}</Group>
         </View>
       ))}
     </View>
   );
+
+  /** `New best`s open that lift's Progress directly (same destination for a pill attached under a workout, or standalone). */
+  const openRecord = (exerciseId: string, sessionId: string) => {
+    navigation.navigate('Tabs', { screen: 'Progress', params: { screen: 'ProgressExercise', params: { exerciseId, sessionId } } });
+  };
+
+  /**
+   * (pill-everywhere unify) One day's rows: a workout's `New best`s attach as their own pills directly under its
+   * row (matching Today's Recent exactly, never collapsed into "N records") when that workout is shown this day;
+   * a record whose workout isn't shown (e.g. the Records filter alone) falls back to its own stacked pills.
+   */
+  function dayRows(items: readonly FeedItem[]): ReactNode[] {
+    const recordsBySession = new Map<string, Extract<FeedItem, { kind: 'record' }>>();
+    for (const it of items) if (it.kind === 'record') recordsBySession.set(it.sessionId, it);
+    const attached = new Set<string>();
+    const rows: ReactNode[] = [];
+    for (const item of items) {
+      if (item.kind === 'record') continue;
+      rows.push(feedRow(item));
+      if (item.kind === 'workout' && feed.workouts[item.sessionId] !== undefined) {
+        const rec = recordsBySession.get(item.sessionId);
+        if (rec !== undefined) {
+          attached.add(item.sessionId);
+          for (const r of rec.records) {
+            rows.push(
+              <PrPill
+                key={r.exerciseId}
+                pr={{
+                  key: r.exerciseId,
+                  text: prPillText(r),
+                  accessibilityLabel: r.accessibilityLabel,
+                  onPress: () => {
+                    openRecord(r.exerciseId, rec.sessionId);
+                  },
+                }}
+              />,
+            );
+          }
+        }
+      }
+    }
+    for (const it of items) {
+      if (it.kind === 'record' && !attached.has(it.sessionId)) {
+        rows.push(
+          <RecordRow
+            key={it.key}
+            item={it}
+            onOpen={(exerciseId) => {
+              openRecord(exerciseId, it.sessionId);
+            }}
+          />,
+        );
+      }
+    }
+    return rows;
+  }
 
   function feedRow(item: FeedItem) {
     if (item.kind === 'workout') {
       const c = feed.workouts[item.sessionId];
       return c === undefined ? null : workoutRow(item, c);
     }
-    if (item.kind === 'record') {
-      return (
-        <RecordRow
-          key={item.key}
-          item={item}
-          onOpen={(exerciseId) => {
-            navigation.navigate('Tabs', { screen: 'Progress', params: { screen: 'ProgressExercise', params: { exerciseId, sessionId: item.sessionId } } });
-          }}
-        />
-      );
-    }
+    if (item.kind === 'record') return null;
     if (item.kind === 'review') {
       return (
         <Row

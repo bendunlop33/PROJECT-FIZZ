@@ -37,35 +37,68 @@ async function seedFeedWithCards(h2: Harness, extra: { records?: FeedItem[]; rev
   return ben;
 }
 
-describe('History feed: record cards (progress-visuals-7dec §7)', () => {
-  it('one `New best` from the existing tracked-lift detector shows the lift and "best so far"; an untracked lift never appears', async () => {
+describe('History feed: record cards (pill-everywhere unify: trophy pill, no collapsing)', () => {
+  it('one `New best` from the existing tracked-lift detector shows as a trophy pill, no "best so far" text; an untracked lift never appears', async () => {
     const [record] = feedRecordsOf([
       { sessionId: 'sx', exerciseId: 'bench-press', localDate: '2026-10-17', sortMs: Date.parse('2026-10-17T08:00:00.000Z') - 1, name: 'Bench press', set: '82.5 kg × 8', accessibilityLabel: 'New best: Bench press, 82.5 kg for 8 reps' },
     ]);
     if (record === undefined) throw new Error('no record item');
     const ben = await seedFeedWithCards(h, { records: [record] });
     const r = await renderScreen(h, ben.launched, HistoryScreen, { name: 'ProgressHistory' }, (t) => t.includes('This week') || t.includes('Oct'));
-    await r.waitFor((t) => t.includes('Bench press') && t.includes('82.5'), 'the record card');
-    expect(r.text()).toContain('best so far');
+    await r.waitFor((t) => t.includes('Bench press') && t.includes('82.5'), 'the record pill');
+    // Pill everywhere (Ben's decision): trophy + exercise + result, never "best so far" text (the trophy carries it).
+    expect(r.text()).toContain('🏆');
+    expect(r.text()).not.toContain('best so far');
     // The scope decision (Ben, 7 Dec): only the tracked-lift detector's own claims ever reach the feed. No
     // second, broader detector is wired in, so an exercise it didn't claim (here, Incline dumbbell press, logged
-    // in the same history) never shows a record card for it.
-    expect(r.text()).not.toContain('Incline dumbbell press, best so far');
+    // in the same history) never gets its own trophy pill (it may still appear in a workout's exercise list).
+    expect(r.text()).not.toContain('🏆 Incline dumbbell press');
     expectHealthy(r);
     await r.unmount();
   });
 
-  it('several records in the same workout collapse into one "N records" card that expands in place', async () => {
+  it('several records in the same workout show as separate stacked pills, never collapsed into "N records"', async () => {
     const records = feedRecordsOf([
       { sessionId: 'sx', exerciseId: 'bench-press', localDate: '2026-10-17', sortMs: 1, name: 'Bench press', set: '82.5 kg × 8', accessibilityLabel: 'a' },
       { sessionId: 'sx', exerciseId: 'back-squat', localDate: '2026-10-17', sortMs: 1, name: 'Back squat', set: '105 kg × 5', accessibilityLabel: 'b' },
     ]);
     const ben = await seedFeedWithCards(h, { records });
     const r = await renderScreen(h, ben.launched, HistoryScreen, { name: 'ProgressHistory' }, (t) => t.includes('This week') || t.includes('Oct'));
-    await r.waitFor((t) => t.includes('2 records'), 'the collapsed record card');
-    expect(r.text()).not.toContain('82.5 kg'); // collapsed: not expanded yet
-    await r.press('2 recordsBench press, Back squat');
-    await r.waitFor((t) => t.includes('82.5') && t.includes('105'), 'the expanded rows');
+    await r.waitFor((t) => t.includes('82.5') && t.includes('105'), 'both pills, already visible (never collapsed)');
+    expect(r.text()).not.toContain('2 records');
+    expect(r.text()).not.toContain('best so far');
+    expectHealthy(r);
+    await r.unmount();
+  });
+});
+
+describe('History feed: record pills attach to their workout (pill-everywhere unify)', () => {
+  it('a PR pill sits directly under its own workout row, and several PRs in one workout stack as separate pills', async () => {
+    const ben = await benWithHistory(h);
+    const real = await ben.s.history.feed({});
+    const workout = real.items.find((i) => i.kind === 'workout');
+    if (workout === undefined) throw new Error('no real workout to attach a record to');
+    const records = feedRecordsOf([
+      { sessionId: workout.sessionId, exerciseId: 'bench-press', localDate: workout.localDate, sortMs: workout.sortMs, name: 'Bench press', set: '82.5 kg × 8', accessibilityLabel: 'a' },
+      { sessionId: workout.sessionId, exerciseId: 'back-squat', localDate: workout.localDate, sortMs: workout.sortMs, name: 'Back squat', set: '105 kg × 5', accessibilityLabel: 'b' },
+    ]);
+    const original = ben.s.history.feed.bind(ben.s.history);
+    (ben.s.history as { feed: typeof ben.s.history.feed }).feed = async (req: { from?: string }) => {
+      const base = await original(req);
+      return { ...base, items: sortFeed([...base.items, ...records]) };
+    };
+    const r = await renderScreen(h, ben.launched, HistoryScreen, { name: 'ProgressHistory' }, (t) => t.includes('This week') || t.includes('Oct'));
+    await r.waitFor((t) => t.includes('82.5') && t.includes('105'), 'both pills attached');
+    const text = r.text();
+    // Attached directly under the workout's own row (Today's Recent pattern): both pills follow the workout's
+    // title text, never collapsed into one card.
+    const titleAt = text.indexOf(workout.title);
+    const pill1At = text.indexOf('🏆 Bench press');
+    const pill2At = text.indexOf('🏆 Back squat');
+    expect(titleAt).toBeGreaterThanOrEqual(0);
+    expect(pill1At).toBeGreaterThan(titleAt);
+    expect(pill2At).toBeGreaterThan(titleAt);
+    expect(text).not.toContain('2 records');
     expectHealthy(r);
     await r.unmount();
   });

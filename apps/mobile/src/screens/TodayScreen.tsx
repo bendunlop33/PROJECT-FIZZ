@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { Alert, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { BEHIND_COPY, BEHIND_LONGER_COPY, DEFAULT_TODAY_HEALTH_SHOWS, deriveId, discardCommand, discardConfirmation, formatDuration, groupFeedByDay, HISTORY_COPY, reasonsText, scoreText, sessionCheckInForSkip, TODAY_PICK_COPY, TODAY_V2_COPY, todayDayRows, todayRestDay, weekPickRows, toMs, type ResumeRow, type TodayHealthLine, type TodayControls, type TodayMain, type WeekTile, type WorkoutMapView } from '@fizz/domain';
+import { BEHIND_COPY, BEHIND_LONGER_COPY, DEFAULT_TODAY_HEALTH_SHOWS, deriveId, discardCommand, discardConfirmation, formatDuration, groupFeedByDay, HISTORY_COPY, reasonsText, scoreText, sessionCheckInForSkip, TODAY_PICK_COPY, TODAY_V2_COPY, todayDayRows, todayRestDay, weekPickRows, toMs, type FeedItem, type ResumeRow, type TodayHealthLine, type TodayControls, type TodayMain, type WeekTile, type WorkoutMapView } from '@fizz/domain';
 import type { Activity, SessionAggregate, SessionCheckIn } from '@fizz/schemas';
 import { activitySavedToast } from '../activity/activity-toast';
 import { ActivitySheet, type ActivitySaved } from './activity/ActivitySheet';
@@ -103,16 +103,28 @@ export function TodayScreen() {
   // bottom asks the service for the next batch off the same already-read history (no new read). Reset whenever a
   // fresh `session` comes in (a new load's own cache; the service's own `thumbnailCache` still avoids recomputing).
   const [extraThumbnails, setExtraThumbnails] = useState<Readonly<Record<string, WorkoutMapView>>>({});
+  // (Ben: cap the whole Recent row list, not just thumbnails, to the last 10 workouts) `load()` only computes the
+  // first page of rows (workouts, their PR pills, activities, review rows); scrolling near the bottom pages the
+  // next 10 workouts' worth off the same already-read history, same pattern as thumbnails.
+  const [extraRecentRows, setExtraRecentRows] = useState<readonly FeedItem[]>([]);
   useEffect(() => {
     setExtraThumbnails({});
+    setExtraRecentRows([]);
   }, [session]);
+  const recentItems = useMemo(() => (session === null ? [] : [...session.recent, ...extraRecentRows]), [session, extraRecentRows]);
   const recentThumbnails = useMemo(() => (session === null ? {} : { ...session.recentThumbnails, ...extraThumbnails }), [session, extraThumbnails]);
   const loadMoreRecentThumbnails = useCallback(() => {
     if (session === null) return;
     const computed = new Set(Object.keys(session.recentThumbnails).concat(Object.keys(extraThumbnails)));
-    const more = services.todaySession.loadMoreRecentThumbnails(session, computed);
+    const more = services.todaySession.loadMoreRecentThumbnails(session, computed, undefined, extraRecentRows);
     if (Object.keys(more).length > 0) setExtraThumbnails((prev) => ({ ...prev, ...more }));
-  }, [session, extraThumbnails, services]);
+  }, [session, extraThumbnails, extraRecentRows, services]);
+  const loadMoreRecentRows = useCallback(() => {
+    if (session === null) return;
+    const loadedWorkouts = recentItems.filter((it) => it.kind === 'workout').length;
+    const more = services.todaySession.loadMoreRecentRows(session, loadedWorkouts);
+    if (more.length > 0) setExtraRecentRows((prev) => [...prev, ...more]);
+  }, [session, recentItems, services]);
   const reload = useCallback(() => {
     reloadScreen();
     reloadSession();
@@ -1293,7 +1305,7 @@ export function TodayScreen() {
     }
     void startCard();
   };
-  const recentDays = session === null || openWorkout ? [] : todayRecentDays(groupFeedByDay(session.recent));
+  const recentDays = session === null || openWorkout ? [] : todayRecentDays(groupFeedByDay(recentItems));
   // (Ben, 29 Oct) The day sheet shows the day's plan day itself; these are what was done on it (Summary, activity).
   const sheetRows = daySheet === null || session === null ? [] : daySheetRows(daySheet, session.week.feed, (name) => plannedDetailOf(session, name)).filter((r) => r.open?.kind !== 'plan_day');
 
@@ -1305,8 +1317,11 @@ export function TodayScreen() {
         contentContainerStyle={{ paddingHorizontal: theme.components.screenMargin, paddingTop: insets.top + theme.space['3'], paddingBottom: theme.space['6'], gap: theme.space['3'] }}
         onScroll={({ nativeEvent }) => {
           const { contentOffset, contentSize, layoutMeasurement } = nativeEvent;
-          // Near the bottom (one screen height's slack): compute the next page of Recent's thumbnails.
-          if (contentOffset.y + layoutMeasurement.height >= contentSize.height - layoutMeasurement.height) loadMoreRecentThumbnails();
+          // Near the bottom (one screen height's slack): the next page of Recent's row list, then its thumbnails.
+          if (contentOffset.y + layoutMeasurement.height >= contentSize.height - layoutMeasurement.height) {
+            loadMoreRecentRows();
+            loadMoreRecentThumbnails();
+          }
         }}
         scrollEventThrottle={200}
       >

@@ -109,6 +109,14 @@ export type FeedItem =
       reviewKind: 'weekly' | 'block';
     });
 
+/**
+ * `🏆 Bench press · 82.5 kg × 5`: a PR pill's text (Today's Recent, History's All workouts; pill everywhere, Ben's
+ * decision) — the trophy and the result alone carry it, never a "best so far"/"new best" suffix.
+ */
+export function prPillText(r: Pick<FeedRecordEntry, 'name' | 'text'>): string {
+  return `🏆 ${r.name} · ${r.text.replace(/, best so far$/, '')}`;
+}
+
 export type FeedFilter = 'all' | 'workouts' | 'activities' | 'records' | 'reviews';
 
 export const FEED_FILTERS: readonly { key: FeedFilter; label: string }[] = [
@@ -506,6 +514,26 @@ export function groupFeedByDay(items: readonly FeedItem[]): FeedDayGroup[] {
     else list.push(i);
   }
   return [...byDate.keys()].sort((a, b) => (a < b ? 1 : a > b ? -1 : 0)).map((date) => ({ localDate: date, when: feedWhen(date), items: byDate.get(date) ?? [] }));
+}
+
+/** Today's Recent default batch: the row list itself (workouts, their PR pills, activities, review rows), one page at a time, each day kept whole. */
+export const RECENT_WORKOUT_BATCH = 10;
+
+/**
+ * (Ben: cap the whole Recent row list, not just thumbnails, to the last 10 workouts) `days` (newest first, from
+ * `groupFeedByDay`), trimmed to the prefix of days whose workouts reach `limit`: a day is never split mid-day, so a
+ * day that tips the running total over `limit` is still included in full. `limit <= 0`: no days. More days than
+ * `days` has: all of them (nothing further to page).
+ */
+export function recentDaysForWorkouts(days: readonly FeedDayGroup[], limit: number): FeedDayGroup[] {
+  const out: FeedDayGroup[] = [];
+  let count = 0;
+  for (const d of days) {
+    if (count >= limit) break;
+    out.push(d);
+    count += d.items.filter((i) => i.kind === 'workout').length;
+  }
+  return out;
 }
 
 /** The first page's start: the Monday `HISTORY_PAGE_WEEKS - 1` weeks before this week's. */

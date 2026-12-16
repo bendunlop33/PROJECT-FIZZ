@@ -9,6 +9,9 @@ import {
   recentFeedSince,
   nextRecentThumbnailBatch,
   RECENT_THUMBNAIL_BATCH,
+  groupFeedByDay,
+  recentDaysForWorkouts,
+  RECENT_WORKOUT_BATCH,
   type FeedRecordInput,
   type FeedReviewInput,
   type FeedItem,
@@ -719,6 +722,10 @@ export function createTodaySessionService(deps: TodaySessionDeps) {
    * `ruleCache` above, which depends on history that can grow). Bounded defensively; real workout counts are finite.
    */
   const thumbnailCache = new Map<string, WorkoutMapView>();
+  // (perf fix, Today's Recent row-list cap) The full already-read window's feed items, kept only so
+  // `loadMoreRecentRows` can page further days without a new backend read; `TodaySessionData.recent` itself only
+  // ever carries the first page (Ben: cap the row list, not just thumbnails, to the last 10 workouts).
+  const recentRowSources = new WeakMap<TodaySessionData, readonly FeedItem[]>();
   /**
    * (perf fix, Today cold-launch regression) `reviewFeed` scans every stored weekly/block review and the tracked
    * lifts' whole history to find PRs (`reviews.newBestRecords`) — on a true cold launch (force-close, a fresh
@@ -1240,7 +1247,7 @@ export function createTodaySessionService(deps: TodaySessionDeps) {
       .catch(() => new Map<string, string>());
     // (progress-visuals-7dec §8) The same PR and review cards History's feed reads, merged in too (no new detection).
     const reviewExtra = reviewFeedOf(recentFrom) ?? { records: [], reviews: [] };
-    const recent = recentFeedSince(
+    const recentFull = recentFeedSince(
       mergeFeed({
         workouts: newest.filter((a) => localDateOf(toMs(a.session.startedAt.utc), a.session.startedAt.tz) >= addDays(recentFrom, -1)).map((a) => withLinkedSource(feedWorkoutOf(a, { title: feedWorkoutTitle(a, titleInfo), nowMs }), linked)),
         activities: actsWide.filter((a) => a.fields.date <= today).map(feedActivityOf),
@@ -1250,6 +1257,10 @@ export function createTodaySessionService(deps: TodaySessionDeps) {
       today,
       recentWindowDays,
     );
+    // (Ben: cap the whole Recent row list, not just thumbnails, to the last 10 workouts) The row list itself (not
+    // only thumbnails) only shows the first page up front; `loadMoreRecentRows` pages the rest off `recentFull`
+    // (kept in `recentRowSources`), same scroll-near-bottom pattern as thumbnails, each day kept whole.
+    const recent = recentDaysForWorkouts(groupFeedByDay(recentFull), RECENT_WORKOUT_BATCH).flatMap((d) => d.items);
     // (Recent's body-map thumbnail, threaded from Today's Recent request) Only the first page is computed eagerly
     // here (Ben: show the last 5 with their thumbnails, load the rest as he scrolls) — the rest load on demand via
     // `loadMoreRecentThumbnails`, off this same already-read history, never a fresh backend read.
@@ -1437,6 +1448,7 @@ export function createTodaySessionService(deps: TodaySessionDeps) {
       },
     };
     thumbnailSources.set(result, { newest, exercises });
+    recentRowSources.set(result, recentFull);
     return result;
   }
 
@@ -2174,15 +2186,31 @@ export function createTodaySessionService(deps: TodaySessionDeps) {
      * thumbnail is computed at most once for the life of the service (`thumbnailCache`), so calling this again with
      * an unchanged `computed` set, or scrolling back up, never recomputes.
      */
-    loadMoreRecentThumbnails(data: TodaySessionData, computed: ReadonlySet<string>, batchSize: number = RECENT_THUMBNAIL_BATCH): Readonly<Record<string, WorkoutMapView>> {
+    loadMoreRecentThumbnails(data: TodaySessionData, computed: ReadonlySet<string>, batchSize: number = RECENT_THUMBNAIL_BATCH, loadedRows: readonly FeedItem[] = []): Readonly<Record<string, WorkoutMapView>> {
       const src = thumbnailSources.get(data);
       if (src === undefined) return {};
       const more: Record<string, WorkoutMapView> = {};
-      for (const sessionId of nextRecentThumbnailBatch(data.recent, computed, batchSize)) {
+      // `loadedRows`: any further Recent rows `loadMoreRecentRows` has already paged in past `data.recent`'s first
+      // page, so a thumbnail is still found for a workout row the row-list loaded more of.
+      for (const sessionId of nextRecentThumbnailBatch([...data.recent, ...loadedRows], computed, batchSize)) {
         const a = src.newest.find((x) => x.session.id === sessionId);
         if (a !== undefined) more[sessionId] = thumbnailOf(a, src.exercises);
       }
       return more;
+    },
+    /**
+     * (Ben: cap the whole Recent row list, not just thumbnails, to the last 10 workouts) The next page of Recent's
+     * row list (workouts, their PR pills, activities, review rows) past `loadedWorkouts` workouts already shown,
+     * off the same already-read history `load()` kept (`recentRowSources`) — no new backend read. Each day is kept
+     * whole, same as the first page. An empty result: nothing further to load.
+     */
+    loadMoreRecentRows(data: TodaySessionData, loadedWorkouts: number, batchSize: number = RECENT_WORKOUT_BATCH): readonly FeedItem[] {
+      const full = recentRowSources.get(data);
+      if (full === undefined) return [];
+      const days = groupFeedByDay(full);
+      const already = recentDaysForWorkouts(days, loadedWorkouts);
+      const upTo = recentDaysForWorkouts(days, loadedWorkouts + batchSize);
+      return upTo.slice(already.length).flatMap((d) => d.items);
     },
     /** The 7-day strip for the card's day (`chosen`). */
     strip(data: TodaySessionData, chosen: string | null): StripCell[] {

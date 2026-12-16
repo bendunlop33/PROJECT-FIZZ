@@ -14,6 +14,7 @@ import { AX_FONT_SCALE } from '../../workout/screen-rules';
 import { markStyle, TILE_LAYOUT, tileStyle } from '../../today/tile-style';
 import { todayCardRows, TODAY_SCREEN_COPY, type BehindChoiceRow, type LabelValueRow } from '../../today/today-view';
 import { PAST_LOG_COPY } from '../../workout/past-log-view';
+import { PrPill, type PrPillData } from '../../history/PrPill';
 
 /**
  * Today (redesign v3, Ben 27 Oct; options B and C; docs/design/redesign-27oct.md §A): the pieces only lay out what
@@ -652,13 +653,7 @@ function RowMark({ mark }: { mark: WeekTileMark }) {
 }
 
 /** One PR from a workout shown in Recent, its own pill under that workout's row (never collapsed into a count). */
-export interface RecentFeedPr {
-  key: string;
-  /** `🏆 Bench press · 82.5 kg × 5`. */
-  text: string;
-  accessibilityLabel: string;
-  onPress: () => void;
-}
+export type RecentFeedPr = PrPillData;
 
 export type RecentFeedEntry =
   | {
@@ -693,35 +688,6 @@ export interface RecentFeedDay {
 }
 
 const ROW_STYLE = { minHeight: 56, paddingHorizontal: 16, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12 } as const;
-
-/** A PR pill: trophy + exercise + result, no "new best" suffix (the trophy carries that), independently tappable. */
-function PrPill({ pr }: { pr: RecentFeedPr }) {
-  const theme = useTheme();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={pr.accessibilityLabel}
-      onPress={pr.onPress}
-      style={({ pressed }) => ({
-        alignSelf: 'flex-start',
-        marginLeft: theme.space['4'] + 21,
-        marginRight: theme.space['4'],
-        marginBottom: theme.space['2'],
-        minHeight: 32,
-        paddingHorizontal: theme.space['2'],
-        justifyContent: 'center',
-        borderRadius: theme.radius.pill,
-        backgroundColor: pressed ? theme.colors['bg.raised'] : theme.colors['bg.canvas'],
-        borderWidth: theme.dividerWidth,
-        borderColor: theme.colors['border.divider'],
-      })}
-    >
-      <AppText variant="callout" numberOfLines={1}>
-        {pr.text}
-      </AppText>
-    </Pressable>
-  );
-}
 
 function RecentReviewRow({ e }: { e: Extract<RecentFeedEntry, { kind: 'review' }> }) {
   const theme = useTheme();

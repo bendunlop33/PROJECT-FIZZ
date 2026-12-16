@@ -23,6 +23,8 @@ import {
   recentFeed,
   recentFeedSince,
   nextRecentThumbnailBatch,
+  recentDaysForWorkouts,
+  RECENT_WORKOUT_BATCH,
   weekHeader,
   weekTotalText,
   type FeedActivityInput,
@@ -186,6 +188,51 @@ describe("Today's Recent (no cap, grouped by day)", () => {
     const next = nextRecentThumbnailBatch(items, computed, 5);
     expect(next).toEqual(allWorkoutIds.slice(5));
     expect(nextRecentThumbnailBatch(items, new Set(allWorkoutIds), 5)).toEqual([]);
+  });
+
+  it('recentDaysForWorkouts: pages the row list itself by workout count, keeping each day whole', () => {
+    // 12 workouts, one per day: days should break after the 10th workout's day (not mid-day).
+    const workouts = Array.from({ length: 12 }, (_, i) => workout(i, `2026-10-${String(27 - i).padStart(2, '0')}`));
+    const items = mergeFeed({ workouts, activities: [] });
+    const days = groupFeedByDay(items);
+    expect(days).toHaveLength(12);
+    const firstPage = recentDaysForWorkouts(days, RECENT_WORKOUT_BATCH);
+    expect(firstPage).toHaveLength(10);
+    expect(firstPage.flatMap((d) => d.items).filter((i) => i.kind === 'workout')).toHaveLength(10);
+  });
+
+  it('recentDaysForWorkouts: a day with several workouts counts them all, even past the limit (never splits a day)', () => {
+    const workouts = [
+      ...Array.from({ length: 9 }, (_, i) => workout(i, `2026-10-${String(27 - i).padStart(2, '0')}`)),
+      workout(100, '2026-10-18', { sessionId: 's100a' }),
+      workout(101, '2026-10-18', { sessionId: 's100b' }),
+      workout(102, '2026-10-18', { sessionId: 's100c' }),
+    ];
+    const items = mergeFeed({ workouts, activities: [] });
+    const days = groupFeedByDay(items);
+    // Day 10 (2026-10-18) has 3 workouts, tipping the running total from 9 to 12: still included whole.
+    const page = recentDaysForWorkouts(days, RECENT_WORKOUT_BATCH);
+    expect(page).toHaveLength(10);
+    expect(page.flatMap((d) => d.items).filter((i) => i.kind === 'workout')).toHaveLength(12);
+  });
+
+  it('recentDaysForWorkouts: the next page picks up exactly where the first left off (loadMoreRecentRows pattern)', () => {
+    const workouts = Array.from({ length: 15 }, (_, i) => workout(i, `2026-10-${String(27 - i).padStart(2, '0')}`));
+    const items = mergeFeed({ workouts, activities: [] });
+    const days = groupFeedByDay(items);
+    const already = recentDaysForWorkouts(days, 10);
+    const upTo = recentDaysForWorkouts(days, 20);
+    const nextBatch = upTo.slice(already.length);
+    expect(already).toHaveLength(10);
+    expect(nextBatch).toHaveLength(5);
+    expect([...already, ...nextBatch]).toEqual(upTo);
+  });
+
+  it('recentDaysForWorkouts: fewer workouts than the limit returns every day, nothing lost', () => {
+    const workouts = Array.from({ length: 3 }, (_, i) => workout(i, `2026-10-${String(27 - i).padStart(2, '0')}`));
+    const items = mergeFeed({ workouts, activities: [] });
+    const days = groupFeedByDay(items);
+    expect(recentDaysForWorkouts(days, RECENT_WORKOUT_BATCH)).toEqual(days);
   });
 
   it('groupFeedByDay: newest day first, each day its own header and items', () => {
