@@ -70,7 +70,12 @@ describe('Today › Recent and History (Ben, 26 Oct)', () => {
     const before = await s.history.feed();
     expect(before.items.filter((i) => i.kind === 'activity')).toHaveLength(1);
     await h.forceClose();
-    const { services: again } = await h.launch();
+    // The relaunch's background work (§6.1) includes the weekly review's first-ever chance to run: the first
+    // launch happened before the gym was set up (no profile yet), so its own run-on-open found nothing to review;
+    // this one does, and would race writing a fresh review against the reads below (the actual bug this test
+    // caught: "rv:weekly:…" sometimes already in `after` but never in `before`). This test is about force-close
+    // read-stability, not the review; hold the background gate open so nothing races it.
+    const { services: again } = await h.launch({ backgroundGate: () => new Promise(() => undefined) });
     const after = await again.history.feed();
     expect(after.items.map((i) => i.key)).toEqual(before.items.map((i) => i.key));
     // (Today's Recent redesign) The window is now the same 42-day one Today's history pools already read, not the
