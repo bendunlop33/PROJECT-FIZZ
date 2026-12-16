@@ -954,20 +954,31 @@ function RepsStepRow({
       </AppText>
     </Pressable>
   );
+  // The same left offset `ColumnLabels`/`TableSetRow` use to reach LOAD, then another
+  // column-gap to reach VALUE, so each stepper pair centers under its own column.
+  const offsetToLoad = cols.set + cols.gap + (cols.stackPrevious ? 0 : cols.previous + cols.gap);
+  const offsetToValue = offsetToLoad + cols.load + cols.gap;
+  const groupGap = theme.space['2'];
+  const groupWidth = 32 * 2 + groupGap;
+  const group = (colStart: number, colWidth: number, left: ReturnType<typeof step>, right: ReturnType<typeof step>) => (
+    <View style={{ position: 'absolute', left: colStart + colWidth / 2 - groupWidth / 2, top: 0, flexDirection: 'row', alignItems: 'center', gap: groupGap }}>
+      {left}
+      {right}
+    </View>
+  );
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space['3'], paddingLeft: cols.set + cols.gap, paddingBottom: theme.space['1'] }}>
-      {load !== undefined ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space['2'] }}>
-          {step('−', -1, load.enabled.down, `${stepName}, load down`, load.onStep)}
-          {step('+', 1, load.enabled.up, `${stepName}, load up`, load.onStep)}
-        </View>
-      ) : null}
-      {onStep !== undefined ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space['2'] }}>
-          {step('−', -1, current !== null && current > 0, `${stepName}, one fewer rep`, onStep)}
-          {step('+', 1, true, `${stepName}, one more rep`, onStep)}
-        </View>
-      ) : null}
+    <View style={{ width: cols.width, height: 32, position: 'relative', marginBottom: theme.space['1'] }}>
+      {load !== undefined
+        ? group(offsetToLoad, cols.load, step('−', -1, load.enabled.down, `${stepName}, load down`, load.onStep), step('+', 1, load.enabled.up, `${stepName}, load up`, load.onStep))
+        : null}
+      {onStep !== undefined
+        ? group(
+            offsetToValue,
+            cols.value,
+            step('−', -1, current !== null && current > 0, `${stepName}, one fewer rep`, onStep),
+            step('+', 1, true, `${stepName}, one more rep`, onStep)
+          )
+        : null}
     </View>
   );
 }
