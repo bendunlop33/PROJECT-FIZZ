@@ -88,7 +88,13 @@ describe('Plan setup: day sheet (fix, 9 Dec)', () => {
     await r.layout();
 
     await r.press('Open in builder');
-    await h.settle(s);
+    // The press itself only flushes the handler's synchronous part; `Open in builder` reads the day
+    // (`services.plans.weekDay`, a real SQLite read) before navigating. Wrap the wait for that read in
+    // `act` too, so the resulting `navigation.navigate` (and any state update it triggers) lands inside
+    // React's tracked zone instead of racing the test's assertions (the 16 Dec CI flake).
+    await act(async () => {
+      await h.settle(s);
+    });
 
     const nav = r.nav.find((c) => c.method === 'navigate' && c.args[0] === 'WorkoutEditor');
     expect(nav).toBeDefined();
