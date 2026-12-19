@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AppState, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { lockScreenLogOf, toMs } from '@fizz/domain';
+import { deriveId, lockScreenLogOf, toMs } from '@fizz/domain';
 import { readTextCoachState } from '@fizz/providers';
 
 import { coachConnectionPorts, deviceCredentials } from '../ai/coach-connection-ports';
@@ -159,13 +159,27 @@ function useForegroundAlerts(services: AppServices) {
     spokenCues.setHistoryReader((state, exId) => services.workout.lastComparableSets(state, exId));
     lastTime.setReader((state, exId) => services.workout.lastComparableSets(state, exId));
     void restAlerts.reconcileFromRead(readActive, now);
+    // SF6 follow-up: an active session's built-in targets for exercises not yet started can go stale
+    // between opens (newer history or a pain flag logged elsewhere) with none of `REPLAN_AFTER`'s
+    // commands firing today. Worked out again here, once per open/resume — never on every read — the
+    // same way `reviewFeed`/the weekly review above runs once on open rather than on every render.
+    // Best-effort and silent (`replanAfterCoach` never throws, never blocks); never awaited inline.
+    void readActive()
+      .then((a) => (a === null ? null : services.workout.replanAfterCoach(a.session.id, deriveId(`replan-open:${a.session.id}:v${String(a.session.version)}`))))
+      .catch(() => null);
     const sub = AppState.addEventListener('change', (state) => {
       if (state !== 'active') return;
       void clearDeliveredWorkoutAlerts().catch(() => undefined);
       void restAlerts.reconcileFromRead(readActive, now);
       // (§6.1) Back in the app is an open too: the weekly review runs (cached unless its inputs changed), never during a workout.
       void readActive()
-        .then((a) => (a === null ? services.reviews.runOnOpen() : null))
+        .then((a) => {
+          if (a === null) {
+            void services.reviews.runOnOpen().catch(() => null);
+            return;
+          }
+          void services.workout.replanAfterCoach(a.session.id, deriveId(`replan-open:${a.session.id}:v${String(a.session.version)}`)).catch(() => null);
+        })
         .catch(() => null);
     });
     return () => {

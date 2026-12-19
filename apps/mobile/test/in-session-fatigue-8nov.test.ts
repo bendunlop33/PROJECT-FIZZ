@@ -104,3 +104,87 @@ describe('in-session fatigue in today’s workout', () => {
     expect(inclineSets(moved.aggregate)[0]?.planned.load?.value).toBe(55);
   });
 });
+
+/**
+ * SF6 follow-up (Ben, 19 Dec): a stale built-in target for an exercise not yet started, with nothing in
+ * `REPLAN_AFTER` fired today, is reworked by `replanAfterCoach` — the same call the active-session screen now
+ * makes, best-effort, when a session is opened or resumed (`Root.tsx`'s `useForegroundAlerts`). Before this fix
+ * nothing corrected it until a reorder, skip, swap, add, remove or coach edit happened today.
+ */
+describe('reopening a session reworks a stale built-in target (SF6 follow-up)', () => {
+  it('a pain flag that lands after the session was built is picked up on reopen, without any reorder/swap/edit', async () => {
+    const { services: s } = await h.launch();
+    const gymId = await setUpGym(h, s);
+    await logWorkout(h, s, gymId, [{ exercise: 'Incline bench press', sets: [1, 2, 3].map(() => ({ load: 60, reps: 9, rpe: 8 })) }]);
+    h.clockMs += 2 * DAY;
+    const started = await s.workout.start({ gymId, opId: 'w-reopen-1', checkIn: { kind: 'skipped', atUtc: h.now().utc } });
+    if (!started.ok) throw new Error('start');
+    const sessionId = started.aggregate.session.id;
+    const a = await add(s, sessionId, 'Incline bench press');
+    const before = targets(a);
+    // Done first today (nothing before it): the rule's normal target, no `est.`.
+    expect(before).toEqual([0, 1, 2].map(() => [62.5, 3, 6, false]));
+
+    // A pain flag on this exercise lands after today's session was already built (e.g. from a check-in
+    // elsewhere), before any reorder/swap/edit today.
+    const ci = await s.checkIns.record({ checkInId: h.ids(), opId: h.ids(), score: 3 });
+    if (!ci.ok) throw new Error('check-in');
+    const pick = (await s.workout.pickerExercises(sessionId, 'Incline bench press')).find((p) => p.exercise.name === 'Incline bench press');
+    if (!pick) throw new Error('pick');
+    const flagged = await s.pain.flagFromCheckIn({ checkIn: ci.checkIn, exercises: [{ id: pick.exercise.id, name: 'Incline bench press' }], area: 'shoulder', opId: 'flag-reopen-1' });
+    expect(flagged.ok).toBe(true);
+
+    // Nothing in `REPLAN_AFTER` ran: the stored target is still the pre-flag one (the gap Ben hit).
+    const stale = await s.workout.load(sessionId);
+    if (!stale) throw new Error('load');
+    expect(targets(stale.aggregate)).toEqual(before);
+
+    // Opening/resuming the session (`replanAfterCoach`, the same call `Root.tsx` now makes on reopen): reworked.
+    const ok = await s.workout.replanAfterCoach(sessionId, 'reopen-1');
+    expect(ok).toBe(true);
+    const reopened = await s.workout.load(sessionId);
+    if (!reopened) throw new Error('load');
+    const after = targets(reopened.aggregate);
+    expect(after).not.toEqual(before);
+    // The pain flag holds the load rather than increasing it.
+    expect(after.every(([load]) => load === 60)).toBe(true);
+  });
+
+  it('a set already logged today is untouched by the reopen replan', async () => {
+    const { services: s } = await h.launch();
+    const gymId = await setUpGym(h, s);
+    await logWorkout(h, s, gymId, [{ exercise: 'Incline bench press', sets: [1, 2, 3].map(() => ({ load: 60, reps: 9, rpe: 8 })) }]);
+    h.clockMs += 2 * DAY;
+    const started = await s.workout.start({ gymId, opId: 'w-reopen-2', checkIn: { kind: 'skipped', atUtc: h.now().utc } });
+    if (!started.ok) throw new Error('start');
+    const sessionId = started.aggregate.session.id;
+    const a = await add(s, sessionId, 'Incline bench press');
+    const row = a.exercises.find((e) => e.exerciseName === 'Incline bench press');
+    if (!row) throw new Error('row');
+    const set1 = a.sets.filter((x) => x.sessionExerciseId === row.id && x.setType === 'working').sort((x, y) => x.index - y.index)[0];
+    if (!set1) throw new Error('set');
+    const logged = await s.workout.dispatch(sessionId, {
+      type: 'log_set',
+      at: h.now(),
+      opId: 'log-reopen-1',
+      setId: set1.id,
+      values: { load: { value: 62.5, unit: 'kg', convention: 'total' }, reps: 4, durationS: null, rpe: 8, rir: null },
+      restTimerId: h.ids(),
+    });
+    if (!logged.ok) throw new Error(logged.error.message);
+    const loggedSet = logged.aggregate.sets.find((x) => x.id === set1.id);
+    expect(loggedSet?.status).toBe('completed');
+
+    const ci = await s.checkIns.record({ checkInId: h.ids(), opId: h.ids(), score: 3 });
+    if (!ci.ok) throw new Error('check-in');
+    const pick = (await s.workout.pickerExercises(sessionId, 'Incline bench press')).find((p) => p.exercise.name === 'Incline bench press');
+    if (!pick) throw new Error('pick');
+    await s.pain.flagFromCheckIn({ checkIn: ci.checkIn, exercises: [{ id: pick.exercise.id, name: 'Incline bench press' }], area: 'shoulder', opId: 'flag-reopen-2' });
+
+    await s.workout.replanAfterCoach(sessionId, 'reopen-2');
+    const reopened = await s.workout.load(sessionId);
+    if (!reopened) throw new Error('load');
+    const sameSet = reopened.aggregate.sets.find((x) => x.id === set1.id);
+    expect(sameSet).toEqual(loggedSet);
+  });
+});
