@@ -150,6 +150,8 @@ export interface SlotLoadInput {
    * Absent: `e1rm` is used.
    */
   lastE1rm?: number | null;
+  /** Hardest set of the most recent normal session: the same load is never planned for fewer reps than this (Ben, 21 Dec). */
+  lastTop?: { value: number; reps: number } | null;
   /** Days since the newest of those sets (`OwnReference.gapDays`): a gap of 14+ days cuts the e1RM when it overrides an anchor. */
   e1rmGapDays?: number | null;
   /** `noReferenceCeiling` for `Start light`; null = none. */

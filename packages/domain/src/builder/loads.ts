@@ -2,7 +2,7 @@ import type { EquipmentInstance, Load, LoadConvention, ProgressionRule, WeightUn
 import { PLAYBOOK_DEFAULT_MAX_RPE } from '../default-rule';
 import type { NextTargets, ProgressionDecision } from '../progression';
 import { addedWeightEquipment } from '../added-weight';
-import { compareDifficulty, isPresenceOnly, loadDirection } from '../equipment';
+import { compareDifficulty, getAchievableLoads, isPresenceOnly, loadDirection } from '../equipment';
 import { expectedLoad, referenceE1rm, returnCut } from '../session/builder-loads';
 import { fitOn, fitWithoutEquipment, type LoadFit } from '../session/snap';
 import { convertMass } from '../units';
@@ -80,8 +80,53 @@ export interface BuilderLoadResult {
  * is, whatever the est. max says.
  */
 export function builderLoad(raw: SlotLoadInput, set: { reps: number; rpe: number }): BuilderLoadResult {
-  const r = plannedLoad(raw, set);
+  const r = aboveLastTime(plannedLoad(raw, set), raw, set);
   return raw.deload === true ? deloaded(r, raw) : r;
+}
+
+/** A gap this long cuts the loads on purpose (R1–R2), so last time is no floor. */
+const GAP_DAYS = 14;
+
+/** Last time's top set when today's must not fall below it; null after a miss, reset, pain or a gap, and where the formula doesn't apply. */
+function lastTimeFloor(input: SlotLoadInput): { value: number; reps: number } | null {
+  const last = input.lastTop ?? null;
+  if (last === null || last.value <= 0 || !formulaApplies(input.convention)) return null;
+  if (input.painCap !== null || input.ruleTarget?.yieldsToHistory !== true || (input.e1rmGapDays ?? 0) >= GAP_DAYS) return null;
+  return last;
+}
+
+/** The next load up from last time's, when `reps` there asks no more than last time's set did (both taken to failure); else null. */
+function nextLoadFor(last: { value: number; reps: number }, reps: number, ctx: RoundContext): number | null {
+  if (ctx.equipment === null || isPresenceOnly(ctx.equipment)) return null;
+  const next = getAchievableLoads(ctx.equipment).loads.filter((l) => l > last.value + 1e-6).sort((a, b) => a - b)[0];
+  return next !== undefined && next * (30 + reps) <= last.value * (30 + last.reps) + 1e-6 ? next : null;
+}
+
+/** (Ben, 21 Dec) Never last time's load, or less, for fewer reps: the next load up here instead. */
+function aboveLastTime(r: BuilderLoadResult, raw: SlotLoadInput, set: { reps: number; rpe: number }): BuilderLoadResult {
+  if (r.working === null || (r.source !== 'rule' && r.source !== 'calc')) return r;
+  const input = inFrame(raw, loadFrameOf(raw));
+  const last = lastTimeFloor(input);
+  if (last === null || set.reps >= last.reps) return r;
+  const ctx = roundContextOf(raw);
+  const planned = roundDownHere(r.working, ctx);
+  if (planned === null || planned.value > last.value + 1e-6) return r;
+  const next = nextLoadFor(last, set.reps, ctx);
+  return next === null ? r : { ...r, working: next, anchorE1rm: referenceE1rm([{ value: next, reps: set.reps, rpe: set.rpe }]) ?? r.anchorE1rm };
+}
+
+/**
+ * (Ben, 21 Dec) A main lift's range when its top set would repeat last time's load for fewer reps and the next load up is
+ * too big a jump: last time's reps are the floor.
+ */
+export function repsAtLeastLast(range: { min: number; max: number }, raw: SlotLoadInput): { min: number; max: number } {
+  if (raw.deload === true) return range;
+  const last = lastTimeFloor(inFrame(raw, loadFrameOf(raw)));
+  if (last === null || range.min >= last.reps) return range;
+  const r = builderLoad(raw, { reps: range.min, rpe: 8 });
+  const planned = r.source !== 'rule' && r.source !== 'calc' ? null : r.working === null ? null : roundDownHere(r.working, roundContextOf(raw));
+  if (planned === null || planned.value > last.value + 1e-6) return range;
+  return { min: last.reps, max: Math.max(range.max, last.reps) };
 }
 
 /** (Training-blocks §4.4, Q3) A deload week's loads: this share of the week's working load, rounded down after. */
@@ -253,6 +298,7 @@ export function inFrame(input: SlotLoadInput, frame: LoadFrame): SlotLoadInput {
     ruleTarget: a(input.ruleTarget),
     e1rm: c(input.e1rm),
     ...(input.lastE1rm !== undefined ? { lastE1rm: c(input.lastE1rm) } : {}),
+    ...(input.lastTop != null ? { lastTop: { ...input.lastTop, value: convertValue(input.lastTop.value, input.unit, frame.unit) } } : {}),
     startLightCeiling: c(input.startLightCeiling),
     painCap: c(input.painCap),
   };

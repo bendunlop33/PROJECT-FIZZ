@@ -1,4 +1,5 @@
 import { infoOrDefault } from './arrange';
+import { repsAtLeastLast } from './loads';
 import { slotLoadOf, slotRepRange } from './reps';
 import { BUILDER_SET_RULES, setRowsFor } from './set-rows';
 import { BUILD_LIMITS } from '@fizz/schemas';
@@ -12,7 +13,8 @@ export function makeSlot(exerciseId: string, opts: { main: boolean; workingSets?
   const load = slotLoadOf(ctx.loads(exerciseId), opts.main);
   // Reps from history (21 Oct): a slot's reps follow Ben's last session of this exercise through the built-in rule;
   // (Ben, 27 Oct) a plan day's stored reps are drafted as stored.
-  const repRange = slotRepRange(opts.main, load, opts.repRange ?? null);
+  const planned = slotRepRange(opts.main, load, opts.repRange ?? null);
+  const repRange = opts.main ? repsAtLeastLast(planned, load) : planned;
   const r = setRowsFor({ main: opts.main, role: info.role, barbell: info.barbell, workingSets: sets, repRange, load, group: info.group, ...(info.warmup === undefined ? {} : { facts: info.warmup }) });
   const hv = load.historyVersion ?? null;
   return { key: ctx.newKey(exerciseId), exerciseId, main: opts.main, repRange, rows: r.rows, unit: r.unit, convention: r.convention, source: r.source, startLight: r.startLight, anchorE1rm: r.anchorE1rm, ...(hv === null ? {} : { historyVersion: hv }) };

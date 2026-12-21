@@ -238,6 +238,12 @@ export function lastSessionE1rm(own: OwnReference | null): number | null {
   return referenceE1rm(newest.sets);
 }
 
+/** The hardest set of the newest of `own`'s sessions (deload weeks left out where a normal one compares); null when there is none. */
+export function lastSessionTop(own: OwnReference | null): { value: number; reps: number } | null {
+  const top = own?.sessions[0]?.top;
+  return top === undefined ? null : { value: top.value, reps: top.reps };
+}
+
 export interface LoadReferencesInput {
   exercise: Exercise;
   history: readonly HistorySession[];
