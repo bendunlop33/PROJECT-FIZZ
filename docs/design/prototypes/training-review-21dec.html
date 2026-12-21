@@ -1,0 +1,39 @@
+<title>Overall training review</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="Clickable mockup of an overall training review in a strength app, switching between having a plan and not having one. Shows a lift's trajectory with a likely range, where each lift is heading, and the coach's suggested changes. Dark theme, example data.">
+<style>
+:root{color-scheme:dark;--canvas:#0D0C0B;--surface:#181615;--raised:#23201E;--div:#302C29;--ctl:#75706A;--t1:#F3EEE8;--t2:#B5ADA5;--acc:#EDE5DA;--on:#0D0C0B;--up:#5CC98A;--warn:#F2B84B;--page:#2B2724}
+*{box-sizing:border-box;min-width:0}body{background:var(--page);color:var(--t1);font:17px/1.42 -apple-system,system-ui,"Segoe UI",sans-serif;padding-block:28px 48px;padding-left:max(3vw,16px,env(safe-area-inset-left,0px));padding-right:max(3vw,16px,env(safe-area-inset-right,0px))}
+main{max-width:900px;margin:auto}h1{font-size:32px;line-height:1.1;margin:0 0 8px}h2,h3,p{margin:0}.t2{color:var(--t2)}.s{font-size:16px}
+.phones{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:28px;align-items:start}.cap{font-weight:600;margin-bottom:10px}
+.ph{background:var(--canvas);border-radius:34px;padding:26px 0 20px;max-width:420px;overflow:hidden}.in{padding-inline:20px}.big{font-size:34px;line-height:1.08;letter-spacing:-.02em;margin-top:12px;text-wrap:balance}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;min-height:44px}button:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+svg{display:block;width:100%;margin-top:8px}svg text{fill:var(--t2);font-size:14px}
+.l{display:grid;grid-template-columns:minmax(0,1fr) auto;width:100%;text-align:left;padding:10px 20px;gap:2px 12px;border-top:1px solid var(--div)}.l[aria-pressed=true]{background:var(--surface)}.l b{font-weight:600}.l span:last-child{grid-column:1/-1}
+.box{background:var(--surface);border-radius:26px;margin:0 8px 12px;padding:18px 16px 12px;display:grid;gap:10px}.box h3{font-size:21px;line-height:1.2}
+.go{width:100%;min-height:50px;border-radius:15px;background:var(--acc);color:var(--on);font-weight:700}.x{color:var(--t2);font-weight:600}.ok{display:flex;justify-content:space-between;align-items:center;color:var(--up);font-weight:700}.ok button{color:var(--t1)}
+.sec{padding:22px 20px 12px;font-size:21px}
+</style>
+<main><h1>Overall training review</h1><p class="t2" style="margin-bottom:24px">Tap a lift or a button. Example data, not yours.</p><div class="phones" id="ph"></div></main>
+<script>{
+const D=[{cap:'With a plan',meta:'Block 3 · Week 4 of 6',big:'On course, apart from shoulders.',p:'Two of your three goals are in reach by the end of the block.',end:'Week 6',start:'Week 1',
+L:[['Bench press',[96,98,100,102],[103.5,107],105,'On course','Goal 105, likely 103 to 107','up'],['Squat',[124,127,129,131],[132,136],135,'On course','Goal 135, likely 132 to 136','up'],['Shoulder press',[39,40,40,40],[39,41],44,'Behind','Goal 44, flat for 3 weeks','warn']],
+C:[['Do shoulder press earlier on Push A','You get 10 reps when it’s first and fade to 4 when it’s third.','Move to 2nd'],['Lower the shoulder goal to 42 kg','Two weeks isn’t enough to reach 44 from here.','Change goal']]},
+{cap:'Without a plan',meta:'Last 8 weeks',big:'Stronger, but legs get skipped.',p:'Bench is up 11 kg. Legs were trained in 3 weeks of 8.',end:'4 weeks on',start:'26 Oct',
+L:[['Bench press',[91,92,92,93,96,96,99,102],[102,107],null,'Rising','Up 11 kg in 8 weeks','up'],['Squat',[124,126,125],null,null,'Too few sessions','3 in 8 weeks, no direction yet','ctl'],['Shoulder press',[36,36.5,37.5,38,38.5,40,40,40],[39,41],null,'Flat','No change in 3 sessions','warn']],
+C:[['Put one leg day in each week','A short one is enough to start.','Add to my week'],['Turn this into a plan','I’d build it from what you already do, 3 days a week.','Draft a plan']]}];
+const sel=[0,0],ans={};
+function chart(i,w){const d=D[i],[,v,r,goal,,,c]=d.L[sel[i]],h=190,all=[...v,...(r||[]),...(goal?[goal]:[])],a=Math.min(...all),b=Math.max(...all),xe=w-26,xn=r?w*.66:xe-20,X=k=>26+k*(xn-26)/(v.length-1),Y=x=>146-(x-a)/(b-a||1)*106,lx=xn,ly=Y(v.at(-1));
+let o='';if(goal)o+=`<path d="M20 ${Y(goal)}H${w-20}" stroke="var(--acc)" stroke-width="1.5" stroke-dasharray="3 5"/><text x="20" y="${Y(goal)-7}" style="fill:var(--t1)">Goal ${goal}</text>`;
+if(r)o+=`<path d="M${lx} ${ly}L${xe} ${Y(r[1])}V${Y(r[0])}Z" fill="var(--${c})" opacity=".28"/>`;
+o+=v.length>3?`<path d="${v.map((x,k)=>(k?'L':'M')+X(k)+' '+Y(x)).join('')}" fill="none" stroke="var(--${c})" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>`:v.map((x,k)=>`<circle cx="${X(k)}" cy="${Y(x)}" r="6" fill="var(--t2)"/>`).join('');
+if(v.length>3)o+=`<circle cx="${lx}" cy="${ly}" r="7" fill="var(--${c})"/><text x="${lx}" y="${ly+24}" text-anchor="middle" style="fill:var(--t1);font-weight:700;font-size:17px">${v.at(-1)}</text>`;
+o+=`<text x="20" y="182">${d.start}</text><text x="${lx}" y="182" text-anchor="middle">Now</text>${r?`<text x="${w-20}" y="182" text-anchor="end">${d.end}</text>`:''}`;
+return `<svg height="190" role="img" aria-label="${d.L[sel[i]][0]}, estimated max, ${d.L[sel[i]][5]}">${o}</svg>`}
+function draw(){const root=document.getElementById('ph');root.innerHTML=D.map((d,i)=>`<section><p class="cap">${d.cap}</p><div class="ph"><div class="in"><p class="t2 s">${d.meta}</p><h2 class="big">${d.big}</h2><p style="margin-top:10px">${d.p}</p><p class="t2 s" style="margin-top:18px">${d.L[sel[i]][0]}, est. max kg</p></div><div data-c="${i}"></div>
+${d.L.map((l,k)=>`<button class="l" data-l="${i},${k}" aria-pressed="${sel[i]==k}"><b>${l[0]}</b><span style="font-weight:700;color:var(--${l[6]=='ctl'?'t2':l[6]})">${l[4]}</span><span class="t2 s">${l[5]}</span></button>`).join('')}
+<h2 class="sec">What I’d change</h2>${d.C.map((c,k)=>{const id=i+'-'+k;return `<div class="box"><h3>${c[0]}</h3><p class="t2 s">${c[1]}</p>${ans[id]?`<div class="ok"><span>${ans[id]}</span><button data-u="${id}">Undo</button></div>`:`<button class="go" data-a="${id}">${c[2]}</button><button class="x" data-s="${id}">Skip</button>`}</div>`}).join('')}</div></section>`).join('');
+size();const on=(q,f)=>root.querySelectorAll('['+q+']').forEach(b=>b.onclick=()=>{f(b.getAttribute(q));draw()});on('data-l',v=>{const[a,b]=v.split(',');sel[a]=+b});on('data-a',v=>ans[v]='Done');on('data-s',v=>ans[v]='Skipped');on('data-u',v=>delete ans[v])}
+function size(){document.querySelectorAll('[data-c]').forEach(e=>e.innerHTML=chart(+e.dataset.c,e.clientWidth||380))}
+draw();const ro=new ResizeObserver(size);ro.observe(document.getElementById('ph'));
+}</script>
