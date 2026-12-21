@@ -57,7 +57,7 @@ const seg2=`<div class="l"><span>Supersets</span><button class="sw" role="switch
 <h3>Focus</h3>${seg('foc',['Strength','Muscle','Balanced','Fitness'])}
 <h3>Effort</h3>${seg('eff',['Maintain','Standard','Push'])}
 <h3>Days</h3><div class="dy">${['M','T','W','T','F','S','S'].map((x,i)=>`<button data-d="${i}" aria-pressed="${!!s.days[i]}" aria-label="${['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'][i]}">${x}</button>`).join('')}</div>
-<h3>Time</h3>${st('min','Workout',5,' min',15).replace('polite">','polite">~').replace('<span>Workout</span>',`<span>Usual workout<small>${(n=>`${n}–${n+1} exercises`)(Math.max(2,Math.round(s.min/10)-(s.sup=='Yes'?0:1)))}</small></span>`)}${st('wk','Plan length',1,' weeks',4)}
+<h3>Time</h3>${st('min','Workout',5,' min',15).replace('polite">','polite">~').replace('<span>Workout</span>',`<span>Usual workout<small>${(n=>`${n}–${n+1} exercises`)(Math.max(2,Math.round(s.min/10)-(s.sup=='Yes'?0:1)))}</small></span>`)}${l('Rest','2:30 main, 1:30 other')}${st('wk','Plan length',1,' weeks',4)}
 <h3>More</h3>${st('abs','Abs a week',2,' sets')}${l('Split','Push, pull, legs')}${seg2}${l('Gym','Main gym')}${l('Priorities','None')}${l('Exercise choices','7 picked')}</div>
 <div class="dock"><button class="pill n" ${D?'':'disabled'}>${D?`See plan, ${D} ${D==1?'day':'days'}`:'Pick a day'}</button></div>`;
 $('d').innerHTML=sb+`<div class="top">${back}</div><div class="body" tabindex="0" aria-label="Data and backup, scrollable"><h2 class="big">Backup</h2><p class="t2" style="margin-top:4px">Last backup today, 18:52</p>
