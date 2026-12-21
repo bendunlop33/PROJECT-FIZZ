@@ -1543,3 +1543,5 @@ Ben, on Library › Plan › a week's day › Edit: "When I click edit a plan it
 - 2026-12-21 (Ben approved 21 Dec; from his shoulder press staying at 30 kg after 30 kg x 10): **the built-in loads never plan last time's weight, or less, for fewer reps.** The next weight the gym has is used when it asks no more than last time's set did; when that jump is too big, a main lift keeps the same weight and last time's reps are the floor. Unchanged: pain holds, a missed or reduced target, deload weeks, a gap of 14 days or more, the coach's own targets.
 
 - 2026-12-21 (Ben approved 21 Dec): app opening. Screens load when first opened, housekeeping waits until Today has appeared, and Profile > App status shows how long the last open took, step by step (ADR 0042).
+
+- 2026-12-21 (Ben asked 21 Dec): **the coach reviews every finished workout, automatically.** Two sentences on the Summary and in Today's recent workouts, `More` for the evidence, at most one suggested change. Same coach instructions and set-by-set log as the broader week review. Mockup: `docs/design/prototypes/workout-review-21dec.html`; not built, waiting for Ben's sign-off on the look.

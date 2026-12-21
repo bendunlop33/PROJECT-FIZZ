@@ -1,0 +1,49 @@
+<title>After-workout coach review</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="Clickable mockup of two phone screens in a strength training app: a finished workout summary with a two-line coach review that expands, and a recent workouts list showing the same two lines. Dark theme, example data.">
+<style>
+:root{color-scheme:dark;--canvas:#0D0C0B;--surface:#181615;--raised:#23201E;--div:#302C29;--ctl:#75706A;--t1:#F3EEE8;--t2:#B5ADA5;--acc:#EDE5DA;--on:#0D0C0B;--up:#5CC98A;--warn:#F2B84B;--page:#2B2724}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--page);color:var(--t1);font:16px/1.4 -apple-system,system-ui,"Segoe UI",sans-serif;padding-block:28px 48px;padding-left:max(3vw,16px,env(safe-area-inset-left,0px));padding-right:max(3vw,16px,env(safe-area-inset-right,0px))}
+main{max-width:900px;margin:auto}h1{font-size:32px;line-height:1.1;margin:0 0 8px}h2{font-size:28px;line-height:1.2;margin:0}h3{font-size:17px;margin:0}p{margin:0}
+.lead,.t2{color:var(--t2)}.lead{margin-bottom:18px;max-width:60ch}
+.phones{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:28px;align-items:start}
+.cap{font-weight:600;margin-bottom:10px}.ph{background:var(--canvas);border-radius:34px;padding:24px 16px;display:grid;gap:16px;max-width:420px}
+.c{background:var(--surface);border-radius:16px;padding:14px}.sp{display:flex;justify-content:space-between;align-items:center;gap:10px}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;min-height:44px;text-align:left}button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.sw{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:24px}.sw button{padding:0 16px;border-radius:12px;background:var(--canvas);color:var(--t2)}.sw [aria-pressed=true]{background:var(--acc);color:var(--on);font-weight:600}
+.st{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.st div{background:var(--surface);border-radius:12px;padding:12px}.st b{display:block;font-size:26px;line-height:1.2}
+.act{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:4px}.act button{padding:0 16px;border-radius:12px;font-weight:600}.go{background:var(--acc)!important;color:var(--on)}.act span{margin-right:auto;color:var(--up);font-weight:600}
+.link{color:var(--t2);font-weight:600}.more{border-top:1px solid var(--div);margin-top:4px;padding-top:12px;display:grid;gap:10px}
+.reps{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center}.reps div{display:flex;gap:6px}.reps i{font-style:normal;height:32px;border-radius:7px;display:grid;place-items:center;font-weight:600;color:var(--on)}
+.row{display:grid;gap:4px;padding:12px 0;border-top:1px solid var(--div)}.row:first-of-type{border-top:0;padding-top:0}.pill{justify-self:start;background:#15301F;color:var(--up);border-radius:99px;padding:2px 10px;font-size:15px;font-weight:600}
+.done{background:var(--acc);color:var(--on);border-radius:14px;text-align:center;font-weight:600;padding:13px}
+</style>
+<main><h1>A coach's word after every workout</h1><p class="lead">Two sentences, always in full. Example data, not yours.</p>
+<div class="sw" id="sw"></div>
+<div class="phones">
+<section><p class="cap">Summary, when you finish</p><div class="ph">
+<div><p style="color:var(--up)">Saved</p><h2>Push A done</h2><p class="t2">Mon 14 Dec</p></div>
+<div class="st"><div><b>65</b><span class="t2">min</span></div><div><b>12</b><span class="t2">sets</span></div><div><b>2.9</b><span class="t2">t volume</span></div></div>
+<div class="c" id="coach" aria-live="polite"></div>
+<div class="c"><h3>Highlights</h3><div class="sp" style="margin-top:8px"><span>Bench press</span><b style="color:var(--up)">85 kg × 6</b></div></div>
+<div class="c t2">Vs last time, Next time and How did it feel? stay as they are</div>
+<div class="done">Done</div></div></section>
+<section><p class="cap">Today, recent workouts</p><div class="ph"><h2>Recent</h2><div class="c" id="recent"></div></div></section>
+</div></main>
+<script>{
+const $=i=>document.getElementById(i);let st='Ready',open=false,ans='';
+const two='Best bench yet. Shoulder press ran out again after bench and dips, so do it second next time.';
+const bar=(r,c)=>r.map(n=>`<i style="width:${n*3.1}%;background:var(--${c})">${n}</i>`).join('');
+function coach(){let h='<h3>Coach</h3>';
+if(st=='Writing')h+='<p class="t2" style="margin-top:6px">Reviewing…</p>';
+else if(st=='Offline')h+='<div class="sp"><span class="t2">Not reviewed · Offline</span><button class="link" id="try">Try again</button></div>';
+else if(st=='Ordinary')h+='<p style="margin-top:6px">All sets done as planned, so keep the same workout next time.</p>';
+else{h+=`<p style="margin-top:6px">${two}</p><div class="act">${ans?`<span>${ans}</span><button id="undo">Undo</button>`:`<button class="link" id="mo" aria-expanded="${open}" style="margin-right:auto;padding-left:0">${open?'Less':'More'}</button><button id="skip">Skip</button><button class="go" id="ap">Move it to 2nd</button>`}</div>`;
+if(open)h+=`<div class="more"><b>Shoulder press, 30 kg</b><div class="reps"><span class="t2">Today, 3rd</span><div>${bar([7,5,4],'warn')}</div><span class="t2">5 Dec, 1st</span><div>${bar([10,10,10],'up')}</div></div><p>Same weight both days. When it comes first you get every rep, so it looks like the order rather than your strength. Leave bench alone: it's gone up 7.5 kg in five weeks.</p></div>`}
+$('coach').innerHTML=h;const on=(i,f)=>{if($(i))$(i).onclick=()=>{f();draw()}};on('mo',()=>open=!open);on('ap',()=>ans='Applied to Push A');on('skip',()=>ans='Skipped');on('undo',()=>ans='');on('try',()=>st='Ready')}
+function draw(){$('sw').innerHTML=['Ready','Ordinary','Writing','Offline'].map(x=>`<button aria-pressed="${x==st}">${x}</button>`).join('');[...$('sw').children].forEach(b=>b.onclick=()=>{st=b.textContent;open=false;ans='';draw()});coach();
+const line=st=='Ready'?two:st=='Ordinary'?'All sets done as planned, so keep the same workout next time.':st=='Writing'?'Reviewing…':'';
+$('recent').innerHTML=[['Push A','Mon 14 Dec · 65 min',st=='Ordinary'?'':'Bench press 85 kg × 6',line],['Legs','Thu 10 Dec · 66 min','','Squats felt harder again at 110 kg. Hold the weight next week and see if they ease off.'],['Pull A','Tue 8 Dec · 55 min','','All rows done at 62.5 kg with a little left. Ready for 65 kg next time.']].map(r=>`<div class="row"><b>${r[0]}</b><span class="t2">${r[1]}</span>${r[2]?`<span class="pill">${r[2]}</span>`:''}${r[3]?`<p>${r[3]}</p>`:''}</div>`).join('')}
+draw();
+}</script>
