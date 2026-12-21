@@ -58,7 +58,7 @@ $('c').innerHTML=sb+`<div class="top">${back}</div><div class="body" tabindex="0
 <h3>Effort</h3>${seg('eff',['Maintain','Standard','Push'])}
 <h3>Days</h3><div class="dy">${['M','T','W','T','F','S','S'].map((x,i)=>`<button data-d="${i}" aria-pressed="${!!s.days[i]}" aria-label="${['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'][i]}">${x}</button>`).join('')}</div>
 <h3>Time</h3>${st('min','Each workout',5,' min',15)}${st('wk','Length',1,' weeks',4)}
-<h3>More</h3>${st('abs','Weekly abs sets',2)}${l('Split','Push, pull, legs')}${l('Supersets','Yes')}${l('Gym','Main gym')}${l('Priorities','None')}${l('Exercises','7 set')}</div>
+<h3>More</h3>${st('abs','Abs a week',2,' sets')}${l('Split','Push, pull, legs')}${l('Supersets','Yes')}${l('Gym','Main gym')}${l('Priorities','None')}${l('Exercises','7 set')}</div>
 <div class="dock"><button class="pill n" ${D?'':'disabled'}>${D?`See plan, ${D} ${D==1?'day':'days'}`:'Pick a day'}</button></div>`;
 $('d').innerHTML=sb+`<div class="top">${back}</div><div class="body" tabindex="0" aria-label="Data and backup, scrollable"><h2 class="big">Backup</h2><p class="t2" style="margin-top:4px">Last backup today, 18:52</p>
 <div class="act"><button class="pill">Back up now</button><button class="q">Save to Files</button></div>
