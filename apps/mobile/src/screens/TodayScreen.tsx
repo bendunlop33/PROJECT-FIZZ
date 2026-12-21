@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BEHIND_COPY, BEHIND_LONGER_COPY, DEFAULT_TODAY_HEALTH_SHOWS, deriveId, discardCommand, discardConfirmation, formatDuration, groupFeedByDay, HISTORY_COPY, reasonsText, scoreText, sessionCheckInForSkip, TODAY_PICK_COPY, TODAY_V2_COPY, todayDayRows, todayRestDay, weekPickRows, toMs, type FeedItem, type ResumeRow, type TodayHealthLine, type TodayControls, type TodayMain, type WeekTile, type WorkoutMapView } from '@fizz/domain';
 import type { Activity, SessionAggregate, SessionCheckIn } from '@fizz/schemas';
+import { markLaunch } from '../diagnostics/launch-timing';
 import { activitySavedToast } from '../activity/activity-toast';
 import { ActivitySheet, type ActivitySaved } from './activity/ActivitySheet';
 
@@ -95,6 +96,10 @@ export function TodayScreen() {
     const [gym, view, banners, active, unlinked] = await Promise.all([s.yourData.currentGym(), s.today.view(), loadBanners(s, install), s.sessions.active(), s.checkIns.unlinked()]);
     return { gym, view, banners, active, unlinked };
   });
+  const drawn = data.state !== 'loading';
+  useEffect(() => {
+    if (drawn) markLaunch('today');
+  }, [drawn]);
   // Today's session loads on its own (review S1): Resume, stale and the banners never wait for it, and it isn't read
   // at all while a workout is open (the card is hidden then).
   const workoutOpen = data.state === 'ready' && data.value.active !== null;

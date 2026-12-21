@@ -7,6 +7,7 @@ import { latestVersion, MIGRATIONS } from '@fizz/persistence';
 import { toMs } from '@fizz/domain';
 
 import { clearLastError, readLastError } from '../../diagnostics/crash-capture';
+import { launchTimingLine } from '../../diagnostics/launch-timing';
 import { errorOutcome, errorStatusDetail, formatErrorReport } from '../../diagnostics/error-record';
 import { useDataChanged, useLaunchInfo, useScreenData, useServices } from '../../shell/context';
 import { useInstallStatus } from '../../shell/useInstallStatus';
@@ -54,6 +55,7 @@ export function AppStatusScreen() {
   });
   const now = services.now();
   const nowMs = toMs(now.utc);
+  const opening = launchTimingLine();
   const signing = signingStatus(install?.profileExpiresUtc ?? null, nowMs, now.tz);
 
   async function checkAll() {
@@ -133,6 +135,7 @@ export function AppStatusScreen() {
           text={`Database version ${String(launch.migration.to)} of ${String(latestVersion(MIGRATIONS))}`}
           detail={`SQLite ${launch.sqliteVersion}${launch.migration.applied.length > 0 ? ` · updated this launch from version ${String(launch.migration.from)}` : ''}`}
         />
+        {opening === null ? null : <StatusLine icon="timer" tone="info" text={`Opened in ${opening.total}`} detail={opening.steps} />}
       </View>
 
       <SectionHeader title="Last error" />

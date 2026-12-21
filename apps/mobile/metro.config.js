@@ -31,4 +31,9 @@ config.resolver.blockList = Array.isArray(existing)
     ? [existing, blockWorktrees]
     : [blockWorktrees];
 
+// Modules are evaluated on first use, not all at launch (Expo's default is off).
+config.transformer.getTransformOptions = async () => ({
+  transform: { experimentalImportSupport: true, inlineRequires: true },
+});
+
 module.exports = config;

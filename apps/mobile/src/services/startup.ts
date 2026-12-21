@@ -140,8 +140,6 @@ export async function startApp(deps: StartupDeps): Promise<StartupOutcome> {
     if (recovery && deps.restAlerts) void deps.restAlerts.reconcile(recovery.state, toMs(deps.now().utc));
     // Coach turns cut off by a force-close become interrupted before any sheet opens (ADR 0020 §7).
     await services.coach.recover().catch(() => 0);
-    // Coach drafts are kept 14 days (workout-builder BD4): expired ones close on launch (and on every read).
-    await services.coachDrafts.expire().catch(() => 0);
     // (Ben, 20 Oct) A paused plan whose `until` date has come is in use again from the first open on or after it.
     await services.plans.autoResume().catch(() => false);
     // (Ben, 30 Oct) A plan re-applied over its own running block (before the fix) gets the block's start back, once.
@@ -158,6 +156,8 @@ export async function startApp(deps: StartupDeps): Promise<StartupOutcome> {
     // Workouts past their 30 days in Recently deleted are purged after that check, silently,
     // never while a workout is unfinished (delete-workouts §6.4).
     const gate = (deps.backgroundGate?.() ?? Promise.resolve()).catch(() => undefined);
+    // Coach drafts are kept 14 days (workout-builder BD4): expired ones close after launch (and on every read).
+    void gate.then(() => services.coachDrafts.expire()).catch(() => 0);
     const workoutOpen = activeWorkout !== null || recovery?.state.session.status === 'active';
     if (recoveryError === null && !workoutOpen) {
       void gate

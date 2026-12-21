@@ -7,6 +7,7 @@ import { deriveId, lockScreenLogOf, toMs } from '@fizz/domain';
 import { readTextCoachState } from '@fizz/providers';
 
 import { coachConnectionPorts, deviceCredentials } from '../ai/coach-connection-ports';
+import { markLaunch } from '../diagnostics/launch-timing';
 import { clearDeliveredWorkoutAlerts, expoNotifier, onRestLogAction } from '../alerts/notifier';
 import { createPlanModelPort } from '../coach/plan-model-port';
 import { createRestAlertController } from '../alerts/rest-alerts';
@@ -163,8 +164,9 @@ function useForegroundAlerts(services: AppServices) {
     // between opens (newer history or a pain flag logged elsewhere) with none of `REPLAN_AFTER`'s
     // commands firing today. Worked out again here, once per open/resume — never on every read — the
     // same way `reviewFeed`/the weekly review above runs once on open rather than on every render.
-    // Best-effort and silent (`replanAfterCoach` never throws, never blocks); never awaited inline.
-    void readActive()
+    // Best-effort and silent (`replanAfterCoach` never throws), after the first screen's reads (ADR 0032).
+    void afterLaunch()
+      .then(readActive)
       .then((a) => (a === null ? null : services.workout.replanAfterCoach(a.session.id, deriveId(`replan-open:${a.session.id}:v${String(a.session.version)}`))))
       .catch(() => null);
     const sub = AppState.addEventListener('change', (state) => {
@@ -272,6 +274,7 @@ function Launch() {
     const timer = setTimeout(() => {
       if (alive) setSlow(true);
     }, TIMING.coverDelay);
+    markLaunch('app');
     void startApp({
       host: expoDatabaseHost(),
       newDatabaseName: () => `training-${newUuid()}.db`,
@@ -310,6 +313,7 @@ function Launch() {
     }).then((o) => {
       clearTimeout(timer);
       if (!alive) return;
+      markLaunch('data');
       // Prefs read before an interrupted delete finished are stale: never write them back (S2).
       if (o.kind === 'ready' && o.personalDataCleared) clearPrefs();
       setOutcome(o);

@@ -257,7 +257,8 @@ describe('launch guard: wiring (source checks; React Native isn’t run in Node)
     const nav = src('src/navigation/AppNavigator.tsx');
     expect(nav).toContain("const GuardedWorkout = withScreenBoundary(WorkoutScreen, 'workout');");
     expect(nav).toContain('<RootStack.Screen name="Workout" component={GuardedWorkout} ');
-    expect(nav).toContain('<RootStack.Screen name="Summary" component={GuardedSummary} ');
+    expect(nav).toContain('<RootStack.Screen name="Summary" getComponent={load.GuardedSummary}');
+    expect(nav).toContain("GuardedSummary: () => (guardedSummary ??= withScreenBoundary(SummaryScreen, 'summary'))");
     const capture = src('src/diagnostics/crash-capture.ts');
     expect(capture).toContain("const phase = held ? 'render_error' : inBackground ? currentPhase : (inFlight.at(-1) ?? currentPhase);");
     expect(src('src/diagnostics/launch-settle.ts')).toMatch(/frame: \(fn\) => \{\s*requestAnimationFrame/);

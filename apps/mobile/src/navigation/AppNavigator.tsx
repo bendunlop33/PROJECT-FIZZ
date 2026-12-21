@@ -97,7 +97,32 @@ import type { ImportQuestionKind, LibraryStackParams, ProfileStackParams, Progre
 
 /** The workout (a full-screen modal) contains its own render errors, as the Summary does (hang fix, 27 Oct; `screen-boundary.tsx`). */
 const GuardedWorkout = withScreenBoundary(WorkoutScreen, 'workout');
-const GuardedSummary = withScreenBoundary(SummaryScreen, 'summary');
+let guardedSummary: ReturnType<typeof withScreenBoundary> | null = null;
+
+/**
+ * Root screens load on first open, not at launch: Metro's `inlineRequires` (metro.config.js) turns each name below
+ * into a require at the point of use, which `component={…}` would reach as soon as the root stack renders.
+ */
+const load = {
+  AddGymScreen: () => AddGymScreen,
+  BlockReviewScreen: () => BlockReviewScreen,
+  BuilderSetupScreen: () => BuilderSetupScreen,
+  BuilderWorkoutScreen: () => BuilderWorkoutScreen,
+  CheckInScreen: () => CheckInScreen,
+  CoachSheetScreen: () => CoachSheetScreen,
+  EditSetScreen: () => EditSetScreen,
+  EditWorkoutScreen: () => EditWorkoutScreen,
+  ExerciseDetailScreen: () => ExerciseDetailScreen,
+  ExerciseFormScreen: () => ExerciseFormScreen,
+  ExerciseInfoScreen: () => ExerciseInfoScreen,
+  HistoryScreen: () => HistoryScreen,
+  PainFlagSheet: () => PainFlagSheet,
+  PasteWorkoutScreen: () => PasteWorkoutScreen,
+  PlanSetupScreen: () => PlanSetupScreen,
+  RecentlyDeletedScreen: () => RecentlyDeletedScreen,
+  RepeatScreen: () => RepeatScreen,
+  GuardedSummary: () => (guardedSummary ??= withScreenBoundary(SummaryScreen, 'summary')),
+};
 
 /**
  * How to is required on first open, not at launch (review S1): it keeps the
@@ -364,50 +389,50 @@ export function AppNavigator({ setupStep, setupUnit, openWorkout }: AppNavigator
               {/* Swipe-down = "not now": back to where Ben was, nothing started (check-in.md CI3). */}
               <RootStack.Screen
                 name="CheckIn"
-                component={CheckInScreen}
+                getComponent={load.CheckInScreen}
                 options={{ presentation: 'modal', contentStyle: { backgroundColor: theme.colors['bg.surface'] } }}
               />
               <RootStack.Screen name="HowTo" getComponent={loadHowToScreen} options={{ presentation: 'modal' }} />
               <RootStack.Screen
                 name="EditSet"
-                component={EditSetScreen}
+                getComponent={load.EditSetScreen}
                 options={{ presentation: 'modal', contentStyle: { backgroundColor: theme.colors['bg.surface'] } }}
               />
               {/* Medium detent; the workout keeps running underneath (active-workout §2.14.4). */}
               <RootStack.Screen
                 name="PainFlag"
-                component={PainFlagSheet}
+                getComponent={load.PainFlagSheet}
                 options={{ presentation: 'formSheet', sheetAllowedDetents: [0.55, 1.0], sheetGrabberVisible: true, contentStyle: { backgroundColor: theme.colors['bg.surface'] } }}
               />
               {/* No back navigation into a finished workout; corrections go through Edit (workout-summary §2). */}
               {/* Workout → Summary replaces with a 200 ms fade (motion.screenFade). */}
-              <RootStack.Screen name="Summary" component={GuardedSummary} options={{ presentation: 'fullScreenModal', gestureEnabled: false, ...screenAnimation('Summary', theme.a11y.reduceMotion) }} />
-              <RootStack.Screen name="AddGym" component={AddGymScreen} options={{ presentation: 'modal' }} />
-              <RootStack.Screen name="History" component={HistoryScreen} options={{ headerShown: true, title: HISTORY_COPY.title }} />
-              <RootStack.Screen name="RecentlyDeleted" component={RecentlyDeletedScreen} options={{ headerShown: true, title: 'Recently deleted' }} />
-              <RootStack.Screen name="Repeat" component={RepeatScreen} options={{ headerShown: true, title: 'Repeat' }} />
+              <RootStack.Screen name="Summary" getComponent={load.GuardedSummary} options={{ presentation: 'fullScreenModal', gestureEnabled: false, ...screenAnimation('Summary', theme.a11y.reduceMotion) }} />
+              <RootStack.Screen name="AddGym" getComponent={load.AddGymScreen} options={{ presentation: 'modal' }} />
+              <RootStack.Screen name="History" getComponent={load.HistoryScreen} options={{ headerShown: true, title: HISTORY_COPY.title }} />
+              <RootStack.Screen name="RecentlyDeleted" getComponent={load.RecentlyDeletedScreen} options={{ headerShown: true, title: 'Recently deleted' }} />
+              <RootStack.Screen name="Repeat" getComponent={load.RepeatScreen} options={{ headerShown: true, title: 'Repeat' }} />
               {/* (Ben, 23 Oct: one editor) A saved workout or plan day, New, Duplicate and Save-as are edited on Your workout's page (Cancel / Save), full-screen like it. */}
               <RootStack.Screen
                 name="WorkoutEditor"
-                component={EditWorkoutScreen}
+                getComponent={load.EditWorkoutScreen}
                 options={{ presentation: 'fullScreenModal', gestureEnabled: false, contentStyle: { backgroundColor: theme.colors['bg.canvas'] }, ...screenAnimation('Workout', theme.a11y.reduceMotion) }}
               />
               {/* A side door, not a step: swipe down closes it and nothing in the workout waits for it (coach-sheet §1). */}
               {/* Exercise detail over a past workout's Summary or the Workout overview (`History`); swipe down or Done closes it. */}
-              <RootStack.Screen name="ExerciseProgress" component={ExerciseDetailScreen} options={({ route }) => ({ presentation: 'modal', headerShown: true, title: route.params.name ?? '' })} />
+              <RootStack.Screen name="ExerciseProgress" getComponent={load.ExerciseDetailScreen} options={({ route }) => ({ presentation: 'modal', headerShown: true, title: route.params.name ?? '' })} />
               {/* The editor's `⋯` → `Exercise info` (read-only): over the editor; swipe down or back closes it. */}
-              <RootStack.Screen name="ExerciseInfo" component={ExerciseInfoScreen} options={({ route }) => ({ presentation: 'modal', headerShown: true, title: route.params.name ?? '' })} />
+              <RootStack.Screen name="ExerciseInfo" getComponent={load.ExerciseInfoScreen} options={({ route }) => ({ presentation: 'modal', headerShown: true, title: route.params.name ?? '' })} />
               {/* (19 Oct) Ben's own exercise: New, Edit, or the coach card's Edit; over Library or the coach sheet. */}
-              <RootStack.Screen name="ExerciseForm" component={ExerciseFormScreen} options={{ presentation: 'modal', contentStyle: { backgroundColor: theme.colors['bg.canvas'] } }} />
+              <RootStack.Screen name="ExerciseForm" getComponent={load.ExerciseFormScreen} options={{ presentation: 'modal', contentStyle: { backgroundColor: theme.colors['bg.canvas'] } }} />
               {/* (Ben, 11 Nov) `Paste` from Log a past workout: an Apple Notes workout, reviewed, then opened as a past log. */}
-              <RootStack.Screen name="PasteWorkout" component={PasteWorkoutScreen} options={{ presentation: 'modal', contentStyle: { backgroundColor: theme.colors['bg.canvas'] } }} />
+              <RootStack.Screen name="PasteWorkout" getComponent={load.PasteWorkoutScreen} options={{ presentation: 'modal', contentStyle: { backgroundColor: theme.colors['bg.canvas'] } }} />
               {/* The workout builder (workout-builder-v3 §2): Set up and Your workout, full-screen; the coach and the pop-ups are sheets over them. */}
-              <RootStack.Screen name="BuilderSetup" component={BuilderSetupScreen} options={{ presentation: 'fullScreenModal', contentStyle: { backgroundColor: theme.colors['bg.canvas'] }, ...screenAnimation('Workout', theme.a11y.reduceMotion) }} />
-              <RootStack.Screen name="BuilderWorkout" component={BuilderWorkoutScreen} options={{ presentation: 'fullScreenModal', gestureEnabled: false, contentStyle: { backgroundColor: theme.colors['bg.canvas'] }, ...screenAnimation('Workout', theme.a11y.reduceMotion) }} />
+              <RootStack.Screen name="BuilderSetup" getComponent={load.BuilderSetupScreen} options={{ presentation: 'fullScreenModal', contentStyle: { backgroundColor: theme.colors['bg.canvas'] }, ...screenAnimation('Workout', theme.a11y.reduceMotion) }} />
+              <RootStack.Screen name="BuilderWorkout" getComponent={load.BuilderWorkoutScreen} options={{ presentation: 'fullScreenModal', gestureEnabled: false, contentStyle: { backgroundColor: theme.colors['bg.canvas'] }, ...screenAnimation('Workout', theme.a11y.reduceMotion) }} />
               {/* (Plan builder, 23 Oct) Gym goals → Your week → Your plan, full-screen with its own one back control (D7). */}
-              <RootStack.Screen name="PlanSetup" component={PlanSetupScreen} options={{ presentation: 'fullScreenModal', gestureEnabled: false, contentStyle: { backgroundColor: theme.colors['bg.canvas'] }, ...screenAnimation('Workout', theme.a11y.reduceMotion) }} />
-              <RootStack.Screen name="BlockReview" component={BlockReviewScreen} options={{ presentation: 'modal', contentStyle: { backgroundColor: theme.colors['bg.canvas'] } }} />
-              <RootStack.Screen name="Coach" component={CoachSheetScreen} options={{ presentation: 'modal', contentStyle: { backgroundColor: theme.colors['bg.canvas'] } }} />
+              <RootStack.Screen name="PlanSetup" getComponent={load.PlanSetupScreen} options={{ presentation: 'fullScreenModal', gestureEnabled: false, contentStyle: { backgroundColor: theme.colors['bg.canvas'] }, ...screenAnimation('Workout', theme.a11y.reduceMotion) }} />
+              <RootStack.Screen name="BlockReview" getComponent={load.BlockReviewScreen} options={{ presentation: 'modal', contentStyle: { backgroundColor: theme.colors['bg.canvas'] } }} />
+              <RootStack.Screen name="Coach" getComponent={load.CoachSheetScreen} options={{ presentation: 'modal', contentStyle: { backgroundColor: theme.colors['bg.canvas'] } }} />
             </>
           ) : (
             <>
