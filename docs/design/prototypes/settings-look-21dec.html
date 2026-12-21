@@ -1,0 +1,73 @@
+<title>Settings and setup screens</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="Clickable mockup of four phone settings screens in a strength training app: Profile list, equipment editor, plan setup and data and backup, sharing one set of buttons, switches, steppers and choices. Dark theme, example data.">
+<style>
+:root{color-scheme:dark;--canvas:#0D0C0B;--raised:#1C1A18;--line:#282522;--t1:#F3EEE8;--t2:#A39B93;--acc:#EDE5DA;--on:#0D0C0B;--up:#6FCB93;--warn:#F2B84B;--page:#1F1C1A}
+*{box-sizing:border-box;min-width:0}body{background:var(--page);color:var(--t1);font:16px/1.45 -apple-system,system-ui,"Segoe UI",sans-serif;padding-block:32px 56px;padding-left:max(3vw,16px,env(safe-area-inset-left,0px));padding-right:max(3vw,16px,env(safe-area-inset-right,0px));-webkit-font-smoothing:antialiased}
+main{max-width:880px;margin:auto}h1{font-size:28px;line-height:1.15;font-weight:600;letter-spacing:-.02em;margin:0 0 6px}h2,h3,p{margin:0}.t2{color:var(--t2)}.n{font-variant-numeric:tabular-nums}
+.phones{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:32px;align-items:start}.cap{color:var(--t2);margin-bottom:12px}
+.ph{background:var(--canvas);border-radius:40px;padding:28px 24px;max-width:412px;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;min-height:44px;text-align:left}button:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:8px}
+.big{font-size:30px;line-height:1.14;font-weight:600;letter-spacing:-.025em;text-wrap:balance}
+.sec{border-top:1px solid var(--line);margin-top:24px;padding-top:20px}.sec h3{font-size:16px;font-weight:600}
+.fs path{fill:#3A3632}.fig{display:block}
+.act{display:flex;align-items:center;gap:20px;margin-top:16px}.pill{background:var(--acc);color:var(--on);border-radius:99px;padding:0 20px;font-weight:600}.q{color:var(--t2)}.ok{color:var(--up);margin-right:auto}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:8px;vertical-align:2px}
+
+main{max-width:1720px}.phones{grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:28px}
+.scr{background:var(--canvas);border-radius:40px;height:800px;max-width:412px;overflow:hidden;display:flex;flex-direction:column}
+.sb{display:flex;justify-content:space-between;padding:16px 30px 8px;font-weight:600;font-size:15px;flex:none}.body{flex:1;overflow-y:auto;padding:8px 24px 28px;scrollbar-width:none}.body::-webkit-scrollbar{display:none}
+.top{flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 12px;min-height:44px}.top button{padding:0 12px}.ic{width:44px;display:grid;place-items:center;padding:0!important}svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+h3{font-size:16px;font-weight:600;margin:28px 0 6px}
+.l{display:flex;align-items:center;gap:14px;width:100%;min-height:52px;padding:8px 0;border-top:1px solid var(--line)}h3+.l,.f{border-top:0}.l .v{margin-left:auto;color:var(--t2);text-align:right}.l>span:first-child{flex:none}.l.w>span:first-child{flex:1}.l.w>span small{display:block;font-size:14px;color:var(--t2)}.l svg{width:16px;height:16px;flex:none;color:#6E6760;margin-left:-6px}
+.sw{margin-left:auto;width:50px;height:30px;min-height:30px;border-radius:99px;background:#3A3632;position:relative;flex:none;transition:background .15s}.sw::before{content:"";position:absolute;inset:-7px}.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:var(--t1);transition:transform .15s}.sw[aria-checked=true]{background:var(--acc)}.sw[aria-checked=true]::after{transform:translateX(20px);background:var(--canvas)}
+.st{margin-left:auto;display:grid;grid-template-columns:44px 74px 44px;align-items:center;background:var(--raised);border-radius:12px;text-align:center;flex:none}.st button{text-align:center;font-size:21px}
+.seg{display:flex;background:var(--raised);border-radius:12px;padding:3px;margin:2px 0 10px}.seg button{flex:1 1 auto;text-align:center;border-radius:9px;color:var(--t2);font-size:15px;min-height:44px}.seg [aria-pressed=true]{background:#3A3530;color:var(--t1);font-weight:600}
+.dy{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:2px 0 10px}.dy button{text-align:center;border-radius:12px;background:#161412;color:var(--t2)}.dy [aria-pressed=true]{background:#3A3530;color:var(--t1);font-weight:600}
+.dock{flex:none;border-top:1px solid var(--line);padding:12px 24px 26px}.dock .pill{width:100%;text-align:center;min-height:52px;font-size:17px}.dock .pill:disabled{background:var(--raised);color:var(--t2);cursor:default}
+#c .l,#b .l{gap:8px}.act .pill,.act .q{white-space:nowrap}.act .q{font-size:15px}.act{gap:14px}.bad{color:#F0968F}.sheet{flex:none;background:var(--raised);border-radius:28px 28px 0 0;padding:24px}.sheet .act{margin-top:20px}.sheet .pill{background:#F0968F}
+.tabs{flex:none;display:grid;grid-template-columns:repeat(4,1fr);padding:6px 12px 18px;font-size:14px;border-top:1px solid var(--line)}.tabs button{text-align:center;color:var(--t2)}.tabs [aria-current]{color:var(--t1);font-weight:600}
+@media(prefers-reduced-motion:reduce){.sw,.sw::after{transition:none}}
+</style>
+<main><h1>Settings and setup screens</h1><p class="t2" style="margin-bottom:26px">Switches, steppers, choices, Save and Delete all respond. Example data, not yours.</p><div class="phones">
+<section><p class="cap">Profile</p><div class="scr" id="a"></div></section><section><p class="cap">Equipment</p><div class="scr" id="b"></div></section><section><p class="cap">Plan setup</p><div class="scr" id="c"></div></section><section><p class="cap">Data and backup</p><div class="scr" id="d"></div></section></div></main>
+<script>{
+const $=i=>document.getElementById(i),sb='<div class="sb n"><span>9:41</span><span aria-hidden="true">100%</span></div>',ch='<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>',back='<button class="ic" aria-label="Back"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>';
+const l=(n,v='')=>`<button class="l"><span>${n}</span><span class="v">${v}</span>${ch}</button>`;
+const s={reps:true,warm:true,hit:false,cols:true,bar:20,p25:4,p20:2,p15:2,p10:4,p5:4,p25s:4,p125:2,min:50,wk:6,abs:10,eff:'Standard',foc:'Balanced',sup:'Yes',days:[1,1,1,1,1,1,0],dirty:false,saved:false,ask:false,del:false,rem:''};
+const sw=(k,n)=>`<div class="l"><span>${n}</span><button class="sw" role="switch" aria-checked="${s[k]}" aria-label="${n}" data-t="${k}"></button></div>`;
+const st=(k,n,d,u='',lo=0)=>`<div class="l n"><span>${n}</span><div class="st"><button aria-label="Less, ${n}" data-s="${k},${-d},${lo}">−</button><span aria-live="polite">${s[k]}${u}</span><button aria-label="More, ${n}" data-s="${k},${d},${lo}">+</button></div></div>`;
+const seg=(k,o)=>`<div class="seg" role="group">${o.map(x=>`<button data-g="${k},${x}" aria-pressed="${s[k]==x}">${x}</button>`).join('')}</div>`;
+function R(){const keep={};for(const i of 'abcd')keep[i]=$(i).querySelector('.body')?.scrollTop||0;
+$('a').innerHTML=sb+`<div class="body" tabindex="0" aria-label="Profile, scrollable"><h2 class="big">Profile</h2>
+<h3>Gyms</h3>${l('Main gym','Default')}${l('Work gym','8 to check')}<button class="l"><span>Add gym</span></button>
+<h3>Training</h3>${l('Your details','Muscle, 82 kg')}${l('Split','From your plan')}${l('Rest','2:30 main lifts')}${l('Check-in','Every workout')}${l('Exercise likes','5 liked, 2 not')}${sw('warm','Simple warm-up weights')}${sw('hit','Show targets hit')}
+<h3>Coach</h3>${l('ChatGPT plan','Connected')}${l('Voice','Timer and sets')}${l('Morning reminder','07:30')}
+<h3>Your data</h3>${l('Backup','Today, 18:52')}${l('Apple Health','Connected')}${l('Memory','14')}${l('Pain flags','None')}
+<h3>Coaching knowledge</h3>${l('Playbook')}
+<h3>App</h3>${l('App status')}${l('Developer')}</div><div class="tabs">${['Today','Library','Progress','Profile'].map((x,i)=>`<button ${i==3?'aria-current="page"':''}>${x}</button>`).join('')}</div>`;
+const tot=[[25,'p25'],[20,'p20'],[15,'p15'],[10,'p10'],[5,'p5'],[2.5,'p25s'],[1.25,'p125']];const most=s.bar+tot.reduce((a,[m,k])=>a+m*2*Math.floor(s[k]/2),0);
+$('b').innerHTML=sb+`<div class="top">${back}</div><div class="body" tabindex="0" aria-label="Equipment, scrollable"><h2 class="big">Olympic barbell</h2><p class="t2 n" style="margin-top:4px">Main gym, up to ${most} kg</p>
+<div style="margin-top:18px">${st('bar','Bar',2.5,' kg',5).replace('class="l n"','class="l n f"')}${l('Heaviest you’ll load','Not set')}</div>
+<h3>Plates</h3>${tot.map(([m,k])=>st(k,m+' kg',1)).join('')}<button class="l"><span>Add plate size</span></button>
+<div style="margin-top:28px">${s.rem=='b'?'<p class="t2">Removed. <button data-x="rem," style="color:var(--t1)">Undo</button></p>':'<button class="l bad" data-x="rem,b"><span>Remove from this gym</span></button>'}</div></div>
+<div class="dock"><button class="pill" ${s.dirty?'':'disabled'} data-save>${s.dirty?'Save':s.saved?'Saved':'Save'}</button></div>`;
+const D=s.days.filter(Boolean).length;
+$('c').innerHTML=sb+`<div class="top">${back}</div><div class="body" tabindex="0" aria-label="Plan setup, scrollable"><h2 class="big">New plan</h2>
+<h3>Focus</h3>${seg('foc',['Strength','Muscle','Balanced','Fitness'])}
+<h3>Effort</h3>${seg('eff',['Maintain','Standard','Push'])}
+<h3>Days</h3><div class="dy">${['M','T','W','T','F','S','S'].map((x,i)=>`<button data-d="${i}" aria-pressed="${!!s.days[i]}" aria-label="${['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'][i]}">${x}</button>`).join('')}</div>
+<h3>Time</h3>${st('min','Each workout',5,' min',15)}${st('wk','Length',1,' weeks',4)}
+<h3>More</h3>${st('abs','Weekly abs sets',2)}${l('Split','Push, pull, legs')}${l('Supersets','Yes')}${l('Gym','Main gym')}${l('Priorities','None')}${l('Exercises','7 set')}</div>
+<div class="dock"><button class="pill n" ${D?'':'disabled'}>${D?`See plan, ${D} ${D==1?'day':'days'}`:'Pick a day'}</button></div>`;
+$('d').innerHTML=sb+`<div class="top">${back}</div><div class="body" tabindex="0" aria-label="Data and backup, scrollable"><h2 class="big">Backup</h2><p class="t2" style="margin-top:4px">Last backup today, 18:52</p>
+<div class="act"><button class="pill">Back up now</button><button class="q">Save to Files</button></div>
+<h3 style="margin-top:34px">On this phone</h3>${l('Keep','Last 14')}${l('Today, 18:52','214 workouts')}${l('Mon, 19:08','213 workouts')}<button class="l"><span>Show all</span></button>
+<h3>Move data</h3>${l('Restore')}${l('Import history')}${l('Export')}
+<div style="margin-top:28px"><button class="l bad" data-x="ask,1"><span>Delete my data</span></button></div></div>
+${s.ask?`<div class="sheet" role="alertdialog" aria-label="Delete all your data?"><h2 style="font-size:20px;font-weight:600">Delete all your data?</h2><p class="t2" style="margin-top:6px">214 workouts, gyms and memory. This can’t be undone.</p><div class="act"><button class="pill" data-x="ask,">Delete</button><button data-x="ask,">Cancel</button></div></div>`:''}`;
+for(const i of 'abcd')$(i).querySelector('.body').scrollTop=keep[i];if(s.ask)$('d').querySelector('.body').scrollTop=9999}
+document.querySelector('.phones').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,sel=['t','s','g','d','x'].find(k=>k in d),q=sel&&`#${b.closest('.scr').id} [data-${sel}="${d[sel]}"]`,inB=b.closest('#b');
+if(d.t)s[d.t]=!s[d.t];else if(d.s){const[k,n,lo]=d.s.split(',');s[k]=Math.max(+lo,s[k]+ +n)}else if(d.g){const[k,v]=d.g.split(',');s[k]=v}else if(d.d)s.days[d.d]=+!s.days[d.d];else if(d.x){const[k,v]=d.x.split(',');s[k]=v}else if('save'in d){s.dirty=false;s.saved=true}else return;
+if(inB&&(d.t||d.s)){s.dirty=true}R();if(q)document.querySelector(q)?.focus({preventScroll:true})};R();
+}</script>
