@@ -1553,3 +1553,5 @@ Ben, on Library › Plan › a week's day › Edit: "When I click edit a plan it
 - 2026-12-21 (Ben asked for the mockup; look not approved yet): **one quieter look for the app.** Today, the workout and the coach chat redrawn to match the new reviews: dividers instead of cards, fewer text sizes, no underlined links, coach suggestions as a now/suggested table, set name and last time in one column. Mockup: `docs/design/prototypes/app-look-21dec.html`; not built.
 
 - 2026-12-21 (Ben, on the app-look mockup): **keep** the green-shaded done days, the numbered exercise buttons (with supersets and `Workout`), the PR pill and workout minutes in Recent. **Change:** Today's next workout smaller and top-aligned; table numbers no bigger than the set name; plus and minus move out of the table to a `Just logged` bar above the rest timer. Not built.
+
+- 2026-12-21 (proposal, Ben: the PRs look a bit budget): **personal bests lose the emoji and the pill**: a thin gold line trophy, then the lift and weight in the same gold, used for nothing else. Replaces the "pill everywhere" choice of 16 Dec if approved. Not built.
