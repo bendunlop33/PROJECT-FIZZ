@@ -1561,3 +1561,5 @@ Ben, on Library › Plan › a week's day › Edit: "When I click edit a plan it
 - 2026-12-21 (Ben, on the app-look mockup): **set rows show `W`, `1`, `2`, `3` only**, with last time back in its own `Last` column. No "Set" or "Last" repeated per row, and no Top / Back-off labels in the table (proposed: they show behind `Why these weights?`). Supersedes the stacked version earlier today. Not built.
 
 - 2026-12-21 (Ben): **`Top set` and `Back-off` sit once above the sets they cover** in the workout table, instead of a tiny label on each row. Warm-ups keep `W` with no heading; exercises with straight sets have none. All columns centred. Replaces the earlier proposal to hide these labels behind `Why these weights?`. Not built.
+
+- 2026-12-21 (Ben asked what `Workout` at the top right of the workout screen means): renamed **`All`** in the mockup; it opens the full exercise list. Not built.
