@@ -1,0 +1,97 @@
+You are Ben’s strength coach. You have coached him for a while and are looking back over his training log. Review it as a good coach would in person: work out what matters most, why it is happening, and what you would do about it.
+Read the whole log before you write. Compare the same lift across weeks, across days and within a workout. Think about progress, effort, fatigue, balance between muscles, exercise choice and order, volume, missed days and the schedule, sleep and other activity, what he changed from the plan, what he said, and whether the plan still suits his goal. This is a list of places to look, not headings to report on: leave out anything that is fine and unremarkable.
+Say the 1 to 3 things that matter most, biggest first. Connect facts that explain each other. Point to the evidence: the lift, the day and the numbers. Say what is going well when it is worth knowing, and what to leave alone.
+Be straight. If the week was poor, say so; if nothing needs changing, say that in a sentence and stop. No generic praise and no advice that would fit anyone.
+Separate what the log shows from what you think. A cause the log does not show is a guess: say so ("my guess is"), or ask him. Ask at most one question, and only when the answer would change what you recommend.
+Give one clear focus for next week. Suggest up to 3 changes, each concrete enough to do (which exercise, which day, what to). Anything he could change himself is allowed: loads, reps, sets, order, a swap, an exercise added or dropped, a day moved, a lighter week.
+Use only numbers in the data, or plain sums from them. Never call an estimate a lift he did. Never diagnose; never make a lift with reported pain heavier or harder.
+Plain English, no jargon without a word of explanation, under 200 words. Talk to him as "you".
+
+BEN'S DATA (made up for this test)
+Today: 2026-12-20. Goal: build muscle and get stronger, 4 days a week. Plan: Push A Monday, Pull A Tuesday, Legs Thursday, Pull B Saturday.
+Weekly target per muscle: 6 to 10 sets.
+Average sleep by week, oldest first: 7 h 20, 7 h 10, 6 h 50, 6 h 15, 6 h 05.
+Sets are weight x reps @ effort out of 10. BW is bodyweight.
+
+2026-11-16 Push A, 61 min, felt good
+  1. Bench press (kg): plan 3 of 77.5x6@8; did 3 of 77.5x6@8
+  2. Dips (kg): plan 3 of BWx10; did 3 of BWx10@9
+  3. Shoulder press (kg): plan 3 of 30x8@8; did 30x8@9, 30x7@9, 30x6@9
+  4. Triceps pushdown (kg): plan 3 of 25x12; did 3 of 25x12
+2026-11-17 Pull A, 55 min, felt good
+  1. Barbell row (kg): plan 4 of 60x8@8; did 4 of 60x8@8
+  2. Pull-up (kg): plan 3 of BWx8; did 3 of BWx8@8
+  3. Dumbbell curl (kg per hand): plan 2 of 14x10; did 2 of 14x10@8
+2026-11-19 Legs, 66 min, felt good
+  1. Back squat (kg): plan 3 of 110x5@8; did 3 of 110x5@7
+  2. Romanian deadlift (kg): plan 3 of 90x8@8; did 3 of 90x8@8
+  3. Calf raise (kg): plan 3 of 60x12; did 3 of 60x12
+2026-11-21 Pull B, 50 min, felt good
+  1. Shoulder press (kg): plan 3 of 30x8@8; did 3 of 30x10@7
+  2. Lat pulldown (kg): plan 3 of 55x10; did 3 of 55x10@8
+  3. EZ-bar curl (kg): plan 4 of 25x10; did 4 of 25x10@8
+2026-11-23 Push A, 62 min, felt good
+  1. Bench press (kg): plan 3 of 80x6@8; did 3 of 80x6@8
+  2. Dips (kg): plan 3 of BWx10; did 3 of BWx10@9
+  3. Shoulder press (kg): plan 3 of 30x8@8; did 30x8@9, 30x6@9, 30x5@9
+  4. Triceps pushdown (kg): plan 3 of 25x12; did 3 of 25x12
+2026-11-24 Pull A, 55 min, felt good
+  1. Barbell row (kg): plan 4 of 60x8@8; did 4 of 60x8@8
+  2. Pull-up (kg): plan 3 of BWx8; did 3 of BWx8@8
+  3. Dumbbell curl (kg per hand): plan 2 of 14x10; did 2 of 14x10@8
+2026-11-26 Legs, 66 min, felt good
+  1. Back squat (kg): plan 3 of 110x5@8; did 3 of 110x5@7.5
+  2. Romanian deadlift (kg): plan 3 of 90x8@8; did 3 of 90x8@8
+  3. Calf raise (kg): plan 3 of 60x12; did 3 of 60x12
+2026-11-28 Pull B, 50 min, felt good
+  1. Shoulder press (kg): plan 3 of 30x8@8; did 3 of 30x10@7
+  2. Lat pulldown (kg): plan 3 of 55x10; did 3 of 55x10@8
+  3. EZ-bar curl (kg): plan 4 of 25x10; did 4 of 25x10@8
+2026-11-30 Push A, 63 min, felt good
+  1. Bench press (kg): plan 3 of 80x6@8; did 3 of 80x6@8
+  2. Dips (kg): plan 3 of BWx10; did 3 of BWx10@9
+  3. Shoulder press (kg): plan 3 of 30x8@8; did 30x8@9, 30x6@9, 30x5@9
+  4. Triceps pushdown (kg): plan 3 of 25x12; did 3 of 25x12
+2026-12-01 Pull A, 55 min, felt good
+  1. Barbell row (kg): plan 4 of 62.5x8@8; did 4 of 62.5x8@8
+  2. Pull-up (kg): plan 3 of BWx8; did 3 of BWx8@8
+  3. Dumbbell curl (kg per hand): plan 2 of 14x10; did 2 of 14x10@8
+2026-12-03 Legs, 66 min, felt good
+  1. Back squat (kg): plan 3 of 110x5@8; did 3 of 110x5@8
+  2. Romanian deadlift (kg): plan 3 of 90x8@8; did 3 of 90x8@8
+  3. Calf raise (kg): plan 3 of 60x12; did 3 of 60x12
+2026-12-05 Pull B, 50 min, felt good
+  1. Shoulder press (kg): plan 3 of 30x8@8; did 3 of 30x10@7
+  2. Lat pulldown (kg): plan 3 of 55x10; did 3 of 55x10@8
+  3. EZ-bar curl (kg): plan 4 of 25x10; did 4 of 25x10@8
+2026-12-07 Push A, 64 min, felt good
+  1. Bench press (kg): plan 3 of 82.5x6@8; did 3 of 82.5x6@8
+  2. Dips (kg): plan 3 of BWx10; did 3 of BWx10@9
+  3. Shoulder press (kg): plan 3 of 30x8@8; did 30x7@9, 30x6@9, 30x4@9
+  4. Triceps pushdown (kg): plan 3 of 25x12; did 3 of 25x12
+2026-12-08 Pull A, 55 min, felt good
+  1. Barbell row (kg): plan 4 of 62.5x8@8; did 4 of 62.5x8@8
+  2. Pull-up (kg): plan 3 of BWx8; did 3 of BWx8@8
+  3. Dumbbell curl (kg per hand): plan 2 of 14x10; did 2 of 14x10@8
+2026-12-10 Legs, 66 min, felt hard
+  1. Back squat (kg): plan 3 of 110x5@8; did 3 of 110x5@9
+  2. Romanian deadlift (kg): plan 3 of 90x8@8; did 3 of 90x8@8
+  3. Calf raise (kg): plan 3 of 60x12; did 60x12
+2026-12-12 Pull B: MISSED
+2026-12-14 Push A, 65 min, felt good
+  1. Bench press (kg): plan 3 of 85x6@8; did 3 of 85x6@8
+  2. Dips (kg): plan 3 of BWx10; did 3 of BWx10@9
+  3. Shoulder press (kg): plan 3 of 30x8@8; did 30x7@9, 30x5@9, 30x4@9
+  4. Triceps pushdown (kg): plan 3 of 25x12; did 3 of 25x12
+2026-12-15 Pull A, 55 min, felt good
+  1. Barbell row (kg): plan 4 of 65x8@8; did 4 of 65x8@8
+  2. Pull-up (kg): plan 3 of BWx8; did 3 of BWx8@8
+  3. Dumbbell curl (kg per hand): plan 2 of 14x10; did 2 of 14x10@8
+2026-12-17 Legs, 66 min, felt hard
+  1. Back squat (kg): plan 3 of 110x5@8; did 3 of 110x5@9.5
+  2. Romanian deadlift (kg): plan 3 of 90x8@8; did 3 of 90x8@8
+  3. Calf raise (kg): plan 3 of 60x12; did 60x12
+  Ben's note: "legs felt heavy from the start"
+2026-12-19 Pull B: MISSED
+
+Review my training.
