@@ -34,7 +34,7 @@ h3{font-size:16px;font-weight:600;margin:28px 0 6px}
 <script>{
 const $=i=>document.getElementById(i),sb='<div class="sb n"><span>9:41</span><span aria-hidden="true">100%</span></div>',ch='<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>',back='<button class="ic" aria-label="Back"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>';
 const l=(n,v='')=>`<button class="l"><span>${n}</span><span class="v">${v}</span>${ch}</button>`;
-const s={reps:true,warm:true,hit:false,cols:true,bar:20,p25:4,p20:2,p15:2,p10:4,p5:4,p25s:4,p125:2,min:50,wk:6,abs:10,eff:'Standard',foc:'Balanced',sup:'Yes',days:[1,1,1,1,1,1,0],dirty:false,saved:false,ask:false,del:false,rem:''};
+const s={reps:true,warm:true,hit:false,cols:true,bar:20,p25:0,p20:2,p15:0,p10:2,p5:2,p25s:1,p125:1,pl:'Full set',sm:'1.25 kg',min:50,wk:6,abs:10,eff:'Standard',foc:'Balanced',sup:'Yes',days:[1,1,1,1,1,1,0],dirty:false,saved:false,ask:false,del:false,rem:''};
 const sw=(k,n)=>`<div class="l"><span>${n}</span><button class="sw" role="switch" aria-checked="${s[k]}" aria-label="${n}" data-t="${k}"></button></div>`;
 const st=(k,n,d,u='',lo=0)=>`<div class="l n"><span>${n}</span><div class="st"><button aria-label="Less, ${n}" data-s="${k},${-d},${lo}">−</button><span aria-live="polite">${s[k]}${u}</span><button aria-label="More, ${n}" data-s="${k},${d},${lo}">+</button></div></div>`;
 const seg=(k,o)=>`<div class="seg" role="group">${o.map(x=>`<button data-g="${k},${x}" aria-pressed="${s[k]==x}">${x}</button>`).join('')}</div>`;
@@ -46,10 +46,10 @@ $('a').innerHTML=sb+`<div class="body" tabindex="0" aria-label="Profile, scrolla
 <h3>Your data</h3>${l('Backup','Today, 18:52')}${l('Apple Health','Connected')}${l('Memory','14')}${l('Pain flags','None')}
 <h3>Coaching knowledge</h3>${l('Playbook')}
 <h3>App</h3>${l('App status')}${l('Developer')}</div><div class="tabs">${['Today','Library','Progress','Profile'].map((x,i)=>`<button ${i==3?'aria-current="page"':''}>${x}</button>`).join('')}</div>`;
-const tot=[[25,'p25'],[20,'p20'],[15,'p15'],[10,'p10'],[5,'p5'],[2.5,'p25s'],[1.25,'p125']];const most=s.bar+tot.reduce((a,[m,k])=>a+m*2*Math.floor(s[k]/2),0);
-$('b').innerHTML=sb+`<div class="top">${back}</div><div class="body" tabindex="0" aria-label="Equipment, scrollable"><h2 class="big">Olympic barbell</h2><p class="t2 n" style="margin-top:4px">Main gym, up to ${most} kg</p>
-<div style="margin-top:18px">${st('bar','Bar',2.5,' kg',5).replace('class="l n"','class="l n f"')}${l('Heaviest you’ll load','Not set')}</div>
-<h3>Plates</h3>${tot.map(([m,k])=>st(k,m+' kg',1)).join('')}<button class="l"><span>Add plate size</span></button>
+const tot=[[25,'p25'],[20,'p20'],[15,'p15'],[10,'p10'],[5,'p5'],[2.5,'p25s'],[1.25,'p125']];const most=s.bar+tot.reduce((a,[m,k])=>a+m*2*s[k],0);
+$('b').innerHTML=sb+`<div class="top">${back}</div><div class="body" tabindex="0" aria-label="Equipment, scrollable"><h2 class="big">Olympic barbell</h2><p class="t2 n" style="margin-top:4px">${s.pl=='Limited'?`Up to ${most} kg`:`Goes up in ${2*parseFloat(s.sm)} kg steps`}</p>
+<div style="margin-top:18px">${st('bar','Bar',2.5,' kg',5).replace('class="l n"','class="l n f"')}</div>
+<h3>Plates</h3>${seg('pl',['Full set','Limited'])}${s.pl=='Limited'?`<h3>Pairs</h3>${tot.map(([m,k])=>st(k,m+' kg',1)).join('')}<button class="l"><span>Add plate size</span></button>`:`<h3>Smallest plate</h3>${seg('sm',['0.5 kg','1.25 kg','2.5 kg'])}`}
 <div style="margin-top:28px">${s.rem=='b'?'<p class="t2">Removed. <button data-x="rem," style="color:var(--t1)">Undo</button></p>':'<button class="l bad" data-x="rem,b"><span>Remove from this gym</span></button>'}</div></div>
 <div class="dock"><button class="pill" ${s.dirty?'':'disabled'} data-save>${s.dirty?'Save':s.saved?'Saved':'Save'}</button></div>`;
 const D=s.days.filter(Boolean).length;
@@ -69,5 +69,5 @@ ${s.ask?`<div class="sheet" role="alertdialog" aria-label="Delete all your data?
 for(const i of 'abcd')$(i).querySelector('.body').scrollTop=keep[i];if(s.ask)$('d').querySelector('.body').scrollTop=9999}
 document.querySelector('.phones').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,sel=['t','s','g','d','x'].find(k=>k in d),q=sel&&`#${b.closest('.scr').id} [data-${sel}="${d[sel]}"]`,inB=b.closest('#b');
 if(d.t)s[d.t]=!s[d.t];else if(d.s){const[k,n,lo]=d.s.split(',');s[k]=Math.max(+lo,s[k]+ +n)}else if(d.g){const[k,v]=d.g.split(',');s[k]=v}else if(d.d)s.days[d.d]=+!s.days[d.d];else if(d.x){const[k,v]=d.x.split(',');s[k]=v}else if('save'in d){s.dirty=false;s.saved=true}else return;
-if(inB&&(d.t||d.s)){s.dirty=true}R();if(q)document.querySelector(q)?.focus({preventScroll:true})};R();
+if(inB&&(d.t||d.s||d.g)){s.dirty=true}R();if(q)document.querySelector(q)?.focus({preventScroll:true})};R();
 }</script>
