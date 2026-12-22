@@ -8,11 +8,12 @@
  * (`renderActionResult`), never from the model's words (PM decision 10 Oct).
  */
 
-import { failureWhy, memoryTextKind, renderActionResult, type CoachTurnProgress, type ReplyItem } from '@fizz/coach';
+import { editOfferIn, failureWhy, memoryTextKind, renderActionResult, type CoachTurnProgress, type ReplyItem } from '@fizz/coach';
 import { customExerciseLine, cardioDistanceText, formatDuration, isInHistory, progressPeriodPhrase, rangeText, toMs } from '@fizz/domain';
 import type { ActionRecord, BenInput, CustomExerciseFields, CoachMessage, CoachTurn, CoachTurnError, CoachTurnFailure, GuardNote, ToolLogLine, WorkoutSession } from '@fizz/schemas';
 
 import type { CoachAvailability, CoachEntry, GymProposalState, MemoryCardState, ProposalCardState, ThreadData } from './coach-service';
+import { changeTable, type ChangeTable } from './change-table';
 import type { WorkoutPresence } from '../services/history-services';
 import type { RunningTurn } from './running-turns';
 
@@ -207,6 +208,10 @@ export interface CardView {
   /** VoiceOver prefix so app lines are never read as coach text. */
   accessibilityPrefix: string;
   canUndo: boolean;
+  /** (build-22dec S1) Set targets as `Now` against `Suggested` or `Changed to`; absent: the line says it. */
+  table?: ChangeTable;
+  /** The coach's offer this card holds, while it is the thread's last word: `Apply` accepts it (CA1), `Skip` leaves it. */
+  offer?: Extract<BenInput, { kind: 'accept_offer' }>;
   /** A structural proposal (ADR 0020 §3): before/after and its own buttons. */
   proposal?: ProposalView;
   /**
@@ -343,7 +348,7 @@ export function memoryCardView(r: ActionRecord, s: MemoryCardState): CardView | 
 
 /**
  * A structural proposal card (coach-sheet §2.6 `ChangeReviewCard`, ADR 0020
- * §3): one line per change, the plan before and after, `Not now` · `Apply`
+ * §3): one line per change, the plan before and after, `Skip` · `Apply`
  * while it is a live suggestion, `Undo` (of Ben's Apply) until the next
  * workout starts. App text only; the coach's reason is behind `Why?`.
  */
@@ -417,12 +422,14 @@ function statusOf(r: ActionRecord): CardView['status'] {
 
 export function cardView(r: ActionRecord): CardView {
   const rendered = renderActionResult(r, 'sheet');
+  const table = changeTable(r);
   return {
     actionId: r.actionId,
     status: statusOf(r),
     text: rendered.text,
     accessibilityPrefix: rendered.accessibilityPrefix,
     canUndo: r.status === 'committed' && r.undoneBy === null && r.detail.kind !== 'undo' && UNDOABLE.has(r.detail.kind),
+    ...(table === null ? {} : { table }),
     ...(r.detail.kind === 'build_workout' && r.status === 'committed' ? { draft: r } : {}),
     ...(r.detail.kind === 'build_plan' && r.status === 'committed' ? { plan: r } : {}),
     ...(r.detail.kind === 'propose_week' && r.status === 'proposed' ? { week: r } : {}),
@@ -610,7 +617,16 @@ export function threadRows(data: ThreadData & { nowUtc?: string; running?: (turn
   // (14 Oct) Only the latest message's offer can be accepted: anything Ben sent after it answers it.
   const last = data.messages.at(-1);
   if (last !== undefined && last.body.role === 'coach' && last.body.offer !== null && data.turns.get(last.turnId)?.status === 'completed') {
-    rows.push({ kind: 'offer', key: `${last.id}:offer`, input: { kind: 'accept_offer', offer: last.body.offer } });
+    const input = { kind: 'accept_offer' as const, offer: last.body.offer };
+    // (build-22dec S1) An offer whose exact change is saved (`editOfferIn`) is its card, under the reply: Apply and Skip
+    // sit with the values. One with no saved change keeps the plain row, where the coach works it out when asked.
+    const offered = last.body.offer === 'adjust_today' ? editOfferIn(data.actionsByTurn.get(last.turnId) ?? []) : null;
+    const at = offered === null ? -1 : rows.findIndex((x) => x.kind === 'card' && x.key === offered.actionId);
+    const held = rows[at];
+    if (held?.kind === 'card') {
+      rows.splice(at, 1);
+      rows.push({ ...held, card: { ...held.card, offer: input } });
+    } else rows.push({ kind: 'offer', key: `${last.id}:offer`, input });
   }
   return rows;
 }

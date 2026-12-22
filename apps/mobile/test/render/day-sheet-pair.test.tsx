@@ -55,7 +55,7 @@ describe('the day sheet’s Pair', () => {
     await withPlan(h, { launched, s, gymId }, { sessions: 4, schedule: 'set', days: [0, 2, 4, 5] });
     h.clockMs = Date.parse('2026-10-21T07:00:00.000Z');
 
-    const r = await renderScreen(h, launched, TodayScreen, { name: 'Today' }, (t) => t.includes('Up next'));
+    const r = await renderScreen(h, launched, TodayScreen, { name: 'Today' }, (t) => t.includes('Plan week'));
     await tapLabel(r, /^Monday 19: /);
     await r.waitFor((t) => t.includes('Strength') && t.includes('Pair'), 'the day sheet with Pair');
     expect(r.text()).toContain('22 sets');

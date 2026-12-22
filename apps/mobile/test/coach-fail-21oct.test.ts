@@ -111,8 +111,8 @@ describe('the transcript never draws under the status pill (E)', () => {
     expect(screen).toContain("style={{ flex: 1, borderTopWidth: theme.dividerWidth, borderTopColor: theme.colors['border.divider'] }}");
     expect(screen).toContain('scroll.current?.scrollTo({ y: followOffset(transcript.current), animated: false })');
     expect(screen).not.toContain('scrollToEnd');
-    // The pill keeps a gap below it and is shorter while the keyboard is up.
-    expect(screen).toContain("marginBottom: theme.space['1'], minHeight: keyboardUp ? 44 : 52");
+    // (build-22dec S1) The way back to the workout sits above the field, after the transcript, so nothing can run under it.
+    expect(screen.indexOf('Back to workout. ${workout.bar}')).toBeGreaterThan(screen.indexOf('</ScrollView>'));
   });
 
   it('the outcome line wraps; Why? and Try again move down when there is no room', () => {

@@ -122,6 +122,7 @@ export function CoachAskBar({ page, reach, compact = false, onOpen, onSubmit, sp
     });
   };
 
+  const plain = icons || round;
   const micButton = (
     <Pressable
       accessibilityRole="button"
@@ -136,13 +137,13 @@ export function CoachAskBar({ page, reach, compact = false, onOpen, onSubmit, sp
         alignItems: 'center',
         justifyContent: 'center',
         borderRadius: compact ? ICON_SIZE / 2 : theme.radius.md,
-        backgroundColor: listening ? theme.colors['status.danger'] : theme.colors['bg.raised'],
-        borderWidth: 1,
-        borderColor: listening ? theme.colors['status.danger'] : theme.colors['border.control'],
+        // (build-22dec) Beside a plain `✦` the mic is a plain icon too; red while it listens.
+        backgroundColor: listening ? theme.colors['status.danger'] : plain ? 'transparent' : theme.colors['bg.raised'],
+        ...(plain ? {} : { borderWidth: 1, borderColor: listening ? theme.colors['status.danger'] : theme.colors['border.control'] }),
         opacity: view.mic.disabled ? 0.6 : pressed ? 0.7 : 1,
       })}
     >
-      <Icon name={view.mic.glyph === '⊘' ? 'nosign' : view.mic.glyph} color={listening ? 'on.accent' : view.mic.glyph === '⊘' ? 'text.secondary' : 'text.primary'} size={18} />
+      <Icon name={view.mic.glyph === '⊘' ? 'nosign' : view.mic.glyph} color={listening ? 'on.accent' : view.mic.glyph === '⊘' ? 'text.secondary' : 'text.primary'} size={plain ? 22 : 18} />
     </Pressable>
   );
 
@@ -163,19 +164,19 @@ export function CoachAskBar({ page, reach, compact = false, onOpen, onSubmit, sp
             paddingHorizontal: theme.space['1'],
             alignItems: 'center',
             justifyContent: 'center',
-            borderRadius: theme.radius.md,
-            borderWidth: 1,
-            borderColor: theme.colors['border.control'],
-            backgroundColor: pressed ? theme.colors['bg.raised'] : 'transparent',
-            opacity: view.disabled ? 0.6 : 1,
+            opacity: view.disabled ? 0.6 : pressed ? 0.7 : 1,
           })}
         >
-          <AppText variant="callout" color={view.status === null ? 'accent' : 'text.secondary'} accessible={false} style={{ lineHeight: 18 }}>
-            ✦
-          </AppText>
-          <AppText variant="label" color="text.secondary" accessible={false} style={{ fontSize: 11, lineHeight: 14 }}>
-            {view.short}
-          </AppText>
+          {view.status === null ? (
+            <AppText variant="headline" color="accent" accessible={false} maxFontSizeMultiplier={COMPACT_MAX_SCALE}>
+              ✦
+            </AppText>
+          ) : (
+            // No coach: its state in words (rule 1), at a readable size.
+            <AppText variant="callout" color="text.secondary" accessible={false} maxFontSizeMultiplier={COMPACT_MAX_SCALE}>
+              {view.short}
+            </AppText>
+          )}
         </Pressable>
         {micButton}
       </View>
@@ -184,7 +185,7 @@ export function CoachAskBar({ page, reach, compact = false, onOpen, onSubmit, sp
 
   if (compact && !inline && round) {
     return (
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space['2'], flexShrink: 0 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', flexShrink: 0 }}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={listening ? `Listening. ${heard}` : view.accessibilityLabel}
@@ -198,10 +199,6 @@ export function CoachAskBar({ page, reach, compact = false, onOpen, onSubmit, sp
             height: ICON_SIZE,
             alignItems: 'center',
             justifyContent: 'center',
-            borderRadius: ICON_SIZE / 2,
-            backgroundColor: theme.colors['bg.surface'],
-            borderWidth: 1,
-            borderColor: theme.colors['border.control'],
             opacity: view.disabled ? 0.6 : pressed ? 0.7 : 1,
           })}
         >

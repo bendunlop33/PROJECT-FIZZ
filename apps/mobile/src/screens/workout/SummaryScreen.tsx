@@ -21,7 +21,7 @@ import type { RootStackParams } from '../../navigation/types';
 import type { WorkoutPresence } from '../../services/history-services';
 import { firstTime, useDataChanged, useScreenData, useServices } from '../../shell/context';
 import { finishMotion, listEnterMotion, shouldPlayFinish, TIMING, useTheme } from '../../theme';
-import { AppText, BottomBar, DelayedFade, FadeIn, RevealOnce, ChecklistRow, HeroHeader, Icon, LinkLine, PrimaryButton, SecondaryButton, SectionHeader, StatusLine, TextButton, TEXT_PRESSED_OPACITY, Toast } from '../../ui';
+import { AppText, BottomBar, DelayedFade, FadeIn, RevealOnce, ChecklistRow, HeroHeader, Icon, LinkLine, PrimaryButton, SecondaryButton, SectionHeader, StatusLine, TextButton, TEXT_PRESSED_OPACITY, Toast, Trophy } from '../../ui';
 import { summaryDoneRows, summaryMenu, summarySavedLine, summaryShownRows, type SummaryMenuId } from '../../workout/summary-view';
 import { createAfterDismiss } from '../../workout/after-dismiss';
 import { NameSheet } from '../routines/NameSheet';
@@ -552,7 +552,7 @@ export function SummaryScreen() {
         ) : null}
 
         {shownHighlights.length > 0 ? (
-          // (Ben, 22 Nov) New bests (green ring, Progress's definition) and anything cut short (amber dashed ring).
+          // (Ben, 22 Nov) New bests (gold trophy, Progress's definition) and anything cut short (amber dashed ring).
           <FadeIn motion={follow(1)}>
             <View style={{ gap: theme.space['1'] }}>
               <SectionHeader title="Highlights" />
@@ -1029,12 +1029,15 @@ function MoreLink({ label, onPress }: { label: string; onPress: () => void }) {
 /** A best's green ring (as on Progress) or a cut-short's amber dashed one. Never colour alone: the row says which. */
 function HighlightRing({ kind }: { kind: SummaryHighlight['ring'] }) {
   const theme = useTheme();
-  const colour = theme.colors[kind === 'best' ? 'status.done' : 'status.warning'];
-  return (
-    <View testID={`ring-${kind}`} importantForAccessibility="no-hide-descendants" style={{ width: 18, height: 18, borderRadius: 9, borderWidth: 2, borderColor: colour, borderStyle: kind === 'best' ? 'solid' : 'dashed', alignItems: 'center', justifyContent: 'center' }}>
-      {kind === 'best' ? <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: colour }} /> : null}
-    </View>
-  );
+  // (build-22dec) A best is the gold trophy, as everywhere; cut short stays an amber dashed ring.
+  if (kind === 'best') {
+    return (
+      <View testID="ring-best" importantForAccessibility="no-hide-descendants" style={{ width: 18, alignItems: 'center' }}>
+        <Trophy />
+      </View>
+    );
+  }
+  return <View testID={`ring-${kind}`} importantForAccessibility="no-hide-descendants" style={{ width: 18, height: 18, borderRadius: 9, borderWidth: 2, borderColor: theme.colors['status.warning'], borderStyle: 'dashed' }} />;
 }
 
 /** Name over a meta line on the left, the value on the right (Highlights, Vs last time). */

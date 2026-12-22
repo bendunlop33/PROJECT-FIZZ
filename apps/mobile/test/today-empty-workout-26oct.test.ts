@@ -66,28 +66,25 @@ describe('Today: the screen draws it and starts it the one way', () => {
     expect(card).toContain('<SecondaryButton label={TODAY_PICK_COPY.startEmpty} disabled={busy} onPress={onEmpty} />');
   });
 
-  it('(redesign v3 §A6) the dock: Start Plan Workout (primary) over Start Empty Workout (secondary), disabled while starting; no small link on the card', () => {
+  it('(redesign v3 §A6) the dock: Start Plan Workout (primary) then Empty workout (plain text), disabled while starting; no small link on the card', () => {
     const body = card.slice(card.indexOf('export function StartDock('));
     const startAt = body.indexOf('<PrimaryButton label={planLabel}');
-    const emptyAt = body.indexOf('<SecondaryButton label={TODAY_PICK_COPY.startEmptyShort}');
+    const emptyAt = body.indexOf('accessibilityLabel={TODAY_PICK_COPY.startEmpty}');
     expect(startAt).toBeGreaterThan(0);
     expect(emptyAt).toBeGreaterThan(startAt);
     expect(card).not.toContain('TODAY_V2_COPY.emptyWorkout');
     expect(read('ui/buttons.tsx')).toContain("minHeight: theme.target.min.height, justifyContent: 'center', opacity: pressed ? TEXT_PRESSED_OPACITY : 1");
   });
 
-  it('(Ben, 14 Dec) side by side when both show: an even split (flex 1 of 1), the empty button lined up at the same height; a lone Empty workout stays full width', () => {
-    const dock = card.slice(card.indexOf('export function StartDock('));
-    const bothAt = dock.indexOf("plan !== 'hidden' ? (");
-    const rowAt = dock.indexOf("flexDirection: 'row'");
-    const flex1At = dock.indexOf('flex: 1');
-    const growAt = dock.indexOf('<SecondaryButton label={TODAY_PICK_COPY.startEmptyShort} accessibilityLabel={TODAY_PICK_COPY.startEmpty} disabled={busy} onPress={onEmpty} grow size="primary" />');
-    expect(bothAt).toBeGreaterThan(0);
-    expect(rowAt).toBeGreaterThan(bothAt);
-    expect(flex1At).toBeGreaterThan(rowAt);
-    expect(growAt).toBeGreaterThan(flex1At);
-    // The lone-button (no plan day to start) branch is still the plain full-width SecondaryButton.
-    expect(dock.slice(dock.indexOf('</View>', growAt))).toContain('<SecondaryButton label={TODAY_PICK_COPY.startEmpty} disabled={busy} onPress={onEmpty} />');
+  it('(build-22dec S1) side by side: one filled button, Empty workout as plain text with a 44 pt target; stacked at accessibility sizes; alone, a full-width button', () => {
+    const dock = card.slice(card.indexOf('export function StartDock('), card.indexOf('// Your workout’s options') > 0 ? card.indexOf('// Your workout’s options') : undefined);
+    expect(dock).toContain("flexDirection: ax ? 'column' : 'row'");
+    expect(dock.match(/<PrimaryButton/g)).toHaveLength(1);
+    const empty = dock.slice(dock.indexOf('accessibilityLabel={TODAY_PICK_COPY.startEmpty}'), dock.indexOf('{TODAY_PICK_COPY.startEmptyShort}'));
+    expect(empty).toContain('minHeight: 44');
+    expect(empty).toContain('disabled={busy}');
+    expect(empty).not.toMatch(/borderWidth|backgroundColor/);
+    expect(dock).toContain('<SecondaryButton label={TODAY_PICK_COPY.startEmpty} disabled={busy} onPress={onEmpty} />');
   });
 
   it('Library › Workouts: on the top row (before the lists), hidden while a workout is open', () => {

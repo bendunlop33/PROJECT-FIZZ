@@ -2,6 +2,10 @@ import { describe, expect, it } from 'vitest';
 import type { SupersetCard, TableBlock, TableCard, TableRow, WorkoutTableView } from '@fizz/domain';
 
 import {
+  awayPill,
+  inProgressIndex,
+  lookingAway,
+  rowTapPart,
   bottomChrome,
   warmupAddAfter,
   buildRounds,
@@ -11,27 +15,20 @@ import {
   lastTimeText,
   overTimeText,
   overviewRows,
-  offRoundPill,
   overviewTitle,
   positionKey,
-  queueSelect,
-  resetsPick,
-  SELECT_IDLE,
-  selectLanded,
   roundPrimary,
   roundRows,
   roundStrip,
   revealOffset,
   revealSetId,
   rirCellText,
-  selectOnShow,
   setClockMs,
   setClockStartMs,
   shownRoundIndex,
   stepLabel,
   stepRound,
   timerBarMode,
-  timerRoundIndex,
   upNextText,
   whyView,
 } from '../src/workout/rounds';
@@ -186,9 +183,8 @@ describe('rows: numbering, set types and the RIR cell (§2)', () => {
     const both = [left, { ...right, state: 'done' as const }, row(), row()];
     const [ex2] = buildRounds(view([card('Split squat', both)]), works)[0]?.exercises ?? [];
     expect(ex2?.progressText).toBe('1/3');
-    // The pill names the right side as set 1.
-    const p = roundPrimary({ rounds: buildRounds(view([card('Split squat', rows)]), works), shown: 0, primary: { kind: 'log', label: 'Log 20 kg × 8' } });
-    expect(p).toEqual({ kind: 'step', label: 'Set 1 · Log 20 kg × 8' });
+        const p = roundPrimary({ rounds: buildRounds(view([card('Split squat', rows)]), works), shown: 0, primary: { kind: 'log', label: 'Log 20 kg × 8' } });
+    expect(p).toEqual({ kind: 'step', label: 'Log 20 kg × 8' });
   });
 
   it('a warm-up\'s other side stays a warm-up', () => {
@@ -296,11 +292,12 @@ describe('which round shows, and moving between them (§3)', () => {
     expect(shownRoundIndex([], null)).toBe(0);
   });
 
-  it('moving to a round with sets to do selects its first one (a set_active_set, never a log); a done round or the open round selects nothing', () => {
-    expect(selectOnShow(rounds[2])).toBe(rounds[2]?.firstPendingSetId);
-    expect(selectOnShow(rounds[1])).toBeNull();
-    expect(selectOnShow(rounds[0])).toBeNull();
-    expect(selectOnShow(undefined)).toBeNull();
+  it('(build-22dec S1) looking at another round never changes the one in progress; none open: none in progress', () => {
+    expect(inProgressIndex(rounds)).toBe(1);
+    expect(rounds.map((_, i) => lookingAway(rounds, i))).toEqual([true, false, true]);
+    const noOpen = buildRounds(view([card('A', [row({})]), card('B', [row({})])]), works);
+    expect(inProgressIndex(noOpen)).toBeNull();
+    expect(lookingAway(noOpen, 1)).toBe(false);
   });
 
   it('swipes stay within the rounds', () => {
@@ -310,15 +307,22 @@ describe('which round shows, and moving between them (§3)', () => {
     expect(stepRound(0, 'prev', 3)).toBeNull();
   });
 
-  it('the strip: ✓ on done rounds, a·b on supersets, the shown one marked; VoiceOver reads the round', () => {
+  it('the strip: ✓ on done rounds, a-b on supersets, the shown one marked, no dot while it is the one in progress', () => {
     const rs = buildRounds(view([card('Bench', [row({ state: 'done' })]), superset([{ name: 'Fly', rows: [row({ state: 'done' }), row({ state: 'open' })] }, { name: 'Crunch', rows: [row({ state: 'done' }), row({})] }])]), works);
     const chips = roundStrip(rs, 1);
     expect(chips.map((c) => [c.text, c.done, c.shown])).toEqual([
       ['✓ 1', true, false],
-      ['2a·b', false, true],
+      ['2a-b', false, true],
     ]);
-    expect(chips[1]?.accessibilityLabel).toBe('Round 2, superset, 2 of 4 sets done, showing');
-    expect(chips[0]?.accessibilityLabel).toBe('Round 1, Bench, 1 of 1 set done');
+    expect(chips[1]?.accessibilityLabel).toBe('Exercise 2, superset, Fly and Crunch, 2 of 4 sets done, showing');
+    expect(chips.map((c) => c.dot)).toEqual([false, false]);
+    expect(chips[0]?.accessibilityLabel).toBe('Exercise 1, Bench, 1 of 1 set done');
+  });
+
+  it('(build-22dec S1) looking at another exercise: a dot marks the one in progress, and VoiceOver says so', () => {
+    const chips = roundStrip(rounds, 2);
+    expect(chips.map((c) => [c.dot, c.shown])).toEqual([[false, false], [true, false], [false, true]]);
+    expect(chips[1]?.accessibilityLabel).toBe('Exercise 2, B, 0 of 2 sets done, in progress');
   });
 
   it('Up next: the next round with sets to do; a superset names both', () => {
@@ -328,15 +332,15 @@ describe('which round shows, and moving between them (§3)', () => {
   });
 });
 
-describe('the Log pill names the step (§1.6)', () => {
-  it('3a · Set 3 · Log …; Set 2 · Log …; Warm-up · Log …', () => {
-    expect(stepLabel({ member: '3a', stepName: 'Set 3', primary: 'Log 7.5 kg each × 12' })).toBe('3a · Set 3 · Log 7.5 kg each × 12');
-    expect(stepLabel({ member: null, stepName: 'Set 2', primary: 'Log 100 kg × 6' })).toBe('Set 2 · Log 100 kg × 6');
+describe('the Log pill names the side (§1.6; build-22dec: not the set, its row is highlighted)', () => {
+  it('3a · Log …; Log …', () => {
+    expect(stepLabel({ member: '3a', primary: 'Log 7.5 kg each × 12' })).toBe('3a · Log 7.5 kg each × 12');
+    expect(stepLabel({ member: null, primary: 'Log 100 kg × 6' })).toBe('Log 100 kg × 6');
     const rs = buildRounds(view([card('Bench', [row({ setType: 'warmup', state: 'open', effort: null }), row({})])]), works);
-    expect(roundPrimary({ rounds: rs, shown: 0, primary: { kind: 'log', label: 'Log 20 kg × 10' } })).toEqual({ kind: 'step', label: 'Warm-up · Log 20 kg × 10' });
+    expect(roundPrimary({ rounds: rs, shown: 0, primary: { kind: 'log', label: 'Log 20 kg × 10' } })).toEqual({ kind: 'step', label: 'Log 20 kg × 10' });
     const ss = buildRounds(view([superset([{ name: 'Fly', rows: [row({ state: 'done' }), row({ state: 'done' }), row({ state: 'open' })] }, { name: 'Crunch', rows: [row({ state: 'done' }), row({ state: 'done' }), row({})] }])]), works);
-    expect(roundPrimary({ rounds: ss, shown: 0, primary: { kind: 'log', label: 'Log 7.5 kg each × 12' } })).toEqual({ kind: 'step', label: '1a · Set 3 · Log 7.5 kg each × 12' });
-    expect(roundPrimary({ rounds: ss, shown: 0, primary: { kind: 'start_work', label: 'Start 0:45' } })).toEqual({ kind: 'step', label: '1a · Set 3 · Start 0:45' });
+    expect(roundPrimary({ rounds: ss, shown: 0, primary: { kind: 'log', label: 'Log 7.5 kg each × 12' } })).toEqual({ kind: 'step', label: '1a · Log 7.5 kg each × 12' });
+    expect(roundPrimary({ rounds: ss, shown: 0, primary: { kind: 'start_work', label: 'Start 0:45' } })).toEqual({ kind: 'step', label: '1a · Start 0:45' });
   });
 
   it('a done round reads Next round (to the next round with sets to do); all done falls back to the view (Finish)', () => {
@@ -347,7 +351,7 @@ describe('the Log pill names the step (§1.6)', () => {
     expect(roundPrimary({ rounds: rs, shown: 1, primary: { kind: 'resume', label: 'Resume' } })).toEqual({ kind: 'view' });
   });
 
-  it('while a select is in flight (the open row not on the shown round) the view label shows', () => {
+  it('a round that is not the one in progress never reads Log here (awayPill has its label)', () => {
     const rs = buildRounds(view([card('A', [row({ state: 'open' })]), card('B', [row({})])]), works);
     expect(roundPrimary({ rounds: rs, shown: 1, primary: { kind: 'log', label: 'Log 100 kg × 6' } })).toEqual({ kind: 'view' });
   });
@@ -482,61 +486,40 @@ describe('Why? sheet (§2)', () => {
   });
 });
 
-describe('round changes: one select at a time, no bounce, never a Log that only selects (spec S2, logic S1–S3)', () => {
-  it('fast swipes 2 → 3 → 4: the select for 4 waits for 3, then goes with its version; the page stays on 4', () => {
-    let q = SELECT_IDLE;
-    let out = queueSelect(q, 'r3');
-    expect(out.send).toBe('r3');
-    q = out.q;
-    out = queueSelect(q, 'r4');
-    expect(out.send).toBeNull();
-    q = out.q;
-    expect(q).toEqual({ inFlight: 'r3', queued: 'r4' });
-    // The select for 3 lands late: it doesn't reset Ben's pick (it was a round change's own select)…
-    const sent = new Set(['r3']);
-    expect(resetsPick('r3', sent)).toBe(false);
-    // …and 4's goes next.
-    const landed = selectLanded(q, true);
-    expect(landed.send).toBe('r4');
-    expect(selectLanded(landed.q, true)).toEqual({ q: SELECT_IDLE, send: null });
+describe('(build-22dec S1) the main button on an exercise Ben is only looking at: never Log', () => {
+  const plank = (state: 'open' | 'pending') => card('Plank', [row({ state, setId: 'plank-1' })]);
+  const rest = [
+    card('Bench', [row({ setType: 'warmup', state: 'pending', setId: 'w' }), row({ setId: 'b1' })]),
+    superset([
+      { name: 'Fly', rows: [row({ setId: 'f1' })] },
+      { name: 'Crunch', rows: [row({ setId: 'c1' })] },
+    ]),
+  ];
+
+  it('Return to the exercise in progress, from any round, done or not; null on it', () => {
+    const rs = buildRounds(view([plank('open'), ...rest, card('Curl', [row({ state: 'done' })])]), works);
+    expect(awayPill(rs, 0)).toBeNull();
+    for (const i of [1, 2, 3]) expect(awayPill(rs, i)).toEqual({ kind: 'return', label: 'Return to Plank', index: 0 });
   });
-  it('a pick with nothing to select (a done round) cancels the wait; a refused select drops it', () => {
-    let out = queueSelect(SELECT_IDLE, 'r3');
-    out = queueSelect(out.q, 'r4');
-    out = queueSelect(out.q, null);
-    expect(out.q).toEqual({ inFlight: 'r3', queued: null });
-    expect(selectLanded(out.q, true).send).toBeNull();
-    const again = queueSelect(queueSelect(SELECT_IDLE, 'r3').q, 'r4');
-    expect(selectLanded(again.q, false)).toEqual({ q: SELECT_IDLE, send: null });
-    expect(queueSelect(SELECT_IDLE, null)).toEqual({ q: SELECT_IDLE, send: null });
+
+  it('a superset in progress: the member whose set is next is named', () => {
+    const rs = buildRounds(view([plank('pending'), superset([{ name: 'Fly', rows: [row({ state: 'done' }), row({})] }, { name: 'Crunch', rows: [row({ state: 'open' }), row({})] }])]), works);
+    expect(awayPill(rs, 0)).toEqual({ kind: 'return', label: 'Return to Crunch', index: 1 });
   });
-  it('a log, untick, delete or relaunch brings the page back to the open row', () => {
-    expect(resetsPick('logged-next', new Set(['r3']))).toBe(true);
-    expect(resetsPick(null, new Set())).toBe(true);
+
+  it('nothing in progress: Go to the first set still to do, which makes it current; nothing left: null', () => {
+    const rs = buildRounds(view([plank('pending'), ...rest, card('Curl', [row({ state: 'done' })])]), works);
+    expect(awayPill(rs, 1)).toEqual({ kind: 'select', label: 'Go to Warm-up', setId: 'w' });
+    expect(awayPill(rs, 2)).toEqual({ kind: 'select', label: 'Go to 3a · Set 1', setId: 'f1' });
+    expect(awayPill(rs, 3)).toBeNull();
+    expect(awayPill([], 0)).toBeNull();
   });
-  it('the pill on a round not current yet never says Log: Go to Set 1 / Go to 3a · Set 1 / Back to round 2 while a work timer runs', () => {
-    const rs = buildRounds(
-      view([
-        card('Plank', [row({ state: 'open', setId: 'plank-1' })]),
-        card('Bench', [row({ setType: 'warmup', state: 'pending', setId: 'w' }), row({ setId: 'b1' })]),
-        superset([
-          { name: 'Fly', rows: [row({ setId: 'f1' })] },
-          { name: 'Crunch', rows: [row({ setId: 'c1' })] },
-        ]),
-      ]),
-      works,
-    );
-    const r = (i: number) => {
-      const x = rs[i];
-      if (x === undefined) throw new Error('no round');
-      return x;
-    };
-    expect(offRoundPill(r(1), { timerRound: null })).toEqual({ kind: 'select', label: 'Go to Warm-up' });
-    expect(offRoundPill(r(2), { timerRound: null })).toEqual({ kind: 'select', label: 'Go to 3a · Set 1' });
-    expect(timerRoundIndex(rs, { setId: 'plank-1', status: 'running' })).toBe(0);
-    expect(timerRoundIndex(rs, { setId: 'plank-1', status: 'stopped' })).toBeNull();
-    expect(timerRoundIndex(rs, null)).toBeNull();
-    expect(offRoundPill(r(1), { timerRound: 0 })).toEqual({ kind: 'back', label: 'Back to round 1', index: 0 });
+
+  it('a tap on a set makes it current only while looking away; a done or skipped set opens its sheet', () => {
+    expect(rowTapPart({ away: true, done: false, skipped: false })).toBe('marker');
+    expect(rowTapPart({ away: false, done: false, skipped: false })).toBe('row');
+    expect(rowTapPart({ away: true, done: true, skipped: false })).toBe('row');
+    expect(rowTapPart({ away: true, done: false, skipped: true })).toBe('row');
   });
 });
 

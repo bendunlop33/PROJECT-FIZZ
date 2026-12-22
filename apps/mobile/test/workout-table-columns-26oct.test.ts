@@ -67,19 +67,19 @@ describe('set table columns at 320 / 375 / 390 / 430 pt and every text size (Ben
     for (const width of [375, 430]) {
       const cols = setColumns({ windowWidth: width, fontScale: 1, hasLoad: true, texts: { previous: [`100${NBSP}×${NBSP}8`], load: ['100'], value: ['6–8'] } });
       expect(cols.stackPrevious).toBe(false);
-      expect(cols.valueFont).toBe(19);
-      expect(cols.previousFont).toBe(12);
+      expect(cols.valueFont).toBe(17);
+      expect(cols.previousFont).toBe(14);
     }
     // The longest case (`102.5 × 10`, `8–12`) shrinks a hair at 375 pt rather than clip; never at 430.
-    expect(setColumns({ windowWidth: 375, fontScale: 1, ...CASES.barbell }).valueFont).toBeGreaterThanOrEqual(18);
-    expect(setColumns({ windowWidth: 430, fontScale: 1, ...CASES.barbell }).valueFont).toBe(19);
+    expect(setColumns({ windowWidth: 375, fontScale: 1, ...CASES.barbell }).valueFont).toBeGreaterThanOrEqual(16);
+    expect(setColumns({ windowWidth: 430, fontScale: 1, ...CASES.barbell }).valueFont).toBe(17);
   });
 
   it('on a 320 pt window the fixed columns tighten; PREVIOUS shrinks before it ever stacks', () => {
     const narrow = setColumns({ windowWidth: 320, fontScale: 1, ...CASES.perHand });
-    expect([narrow.set, narrow.rir, narrow.tick, narrow.gap]).toEqual([34, 30, 36, 3]);
+    expect([narrow.set, narrow.rir, narrow.tick, narrow.gap]).toEqual([34, 32, 36, 3]);
     expect(narrow.stackPrevious).toBe(false);
-    expect(narrow.previousFont).toBeLessThanOrEqual(12);
+    expect(narrow.previousFont).toBe(14); // (build-22dec) no text under 14 pt
     expect(narrow.valueFont).toBeGreaterThanOrEqual(VALUE_FONT_FLOOR);
     // The very longest texts together (`102.5 × 10`, `102.5`, `8–12`) don't fit side by side: PREVIOUS stacks.
     expect(setColumns({ windowWidth: 320, fontScale: 1, ...CASES.barbell }).stackPrevious).toBe(true);
@@ -128,8 +128,8 @@ describe('the round page source (Ben, 26 Oct)', () => {
   const page = table.slice(table.indexOf('export function RoundPage'), table.indexOf('// The open row (the current set)'));
 
   it('columns: SET · PREVIOUS · KG · REPS · RIR · ✓; no RPE column; no last-time line under the rows', () => {
-    expect(page).toContain("label('SET', cols.set, 'left')");
-    expect(page).toContain("label('PREVIOUS', cols.previous, 'left')");
+    expect(page).toContain("label('Set', cols.set)");
+    expect(page).toContain("label('Last', cols.previous)");
     expect(page).toContain("label('RIR', cols.rir)");
     expect(table).not.toMatch(/label\('RPE'/);
     expect(table).not.toContain('function LastRow(');

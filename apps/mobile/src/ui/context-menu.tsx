@@ -56,7 +56,7 @@ export function ExerciseContextMenu(p: ExerciseContextMenuProps) {
       </AppText>
       <View style={{ flex: 1 }}>
         {item.detail !== undefined ? (
-          <AppText variant="callout" color="text.tertiary" numberOfLines={1} style={{ fontSize: 13 }}>
+          <AppText variant="callout" color="text.tertiary" numberOfLines={1} style={{ fontSize: 14 }}>
             {item.detail}
           </AppText>
         ) : null}
@@ -127,7 +127,7 @@ export function ExerciseContextMenu(p: ExerciseContextMenuProps) {
           {p.title}
         </AppText>
         {p.subtitle !== null ? (
-          <AppText variant="callout" color="text.secondary" numberOfLines={1} style={{ fontSize: 13, lineHeight: 18 }}>
+          <AppText variant="callout" color="text.secondary" numberOfLines={1} style={{ fontSize: 14, lineHeight: 19 }}>
             {p.subtitle}
           </AppText>
         ) : null}

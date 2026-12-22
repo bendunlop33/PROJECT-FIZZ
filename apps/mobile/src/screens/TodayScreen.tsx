@@ -4,7 +4,7 @@ import { Alert, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BEHIND_COPY, BEHIND_LONGER_COPY, DEFAULT_TODAY_HEALTH_SHOWS, deriveId, discardCommand, discardConfirmation, formatDuration, groupFeedByDay, HISTORY_COPY, reasonsText, scoreText, sessionCheckInForSkip, TODAY_PICK_COPY, TODAY_V2_COPY, todayDayRows, todayRestDay, weekPickRows, toMs, type FeedItem, type ResumeRow, type TodayHealthLine, type TodayControls, type TodayMain, type WeekTile, type WorkoutMapView } from '@fizz/domain';
-import type { Activity, SessionAggregate, SessionCheckIn } from '@fizz/schemas';
+import type { Activity, Exercise, SessionAggregate, SessionCheckIn } from '@fizz/schemas';
 import { markLaunch } from '../diagnostics/launch-timing';
 import { activitySavedToast } from '../activity/activity-toast';
 import { ActivitySheet, type ActivitySaved } from './activity/ActivitySheet';
@@ -18,14 +18,15 @@ import { PB_COPY } from '../plan-builder/plan-builder-view';
 import type { TabParams } from '../navigation/types';
 import { DeleteToastView } from '../history/DeleteToastView';
 import { useDeleteToast } from '../history/useDeleteToast';
-import { WorkoutThumbnail } from '../history/WorkoutThumbnail';
+import { TODAY_FIGURE_WIDTH, WorkoutFigure } from '../history/WorkoutThumbnail';
 import { TODAY_SESSION_COPY, type TodaySelection, type TodaySessionData } from '../services/today-session';
 import { firstTime, useDataChanged, useDataVersion, useLaunchInfo, useScreenData, useServices } from '../shell/context';
 import { loadBanners } from '../shell/system-banners';
 import { useInstallStatus } from '../shell/useInstallStatus';
 import { listEnterMotion, TIMING, useTheme } from '../theme';
 import { MovedByYou } from '../today/MovedByYou';
-import { behindChoicesView, behindOfferView, behindRowView, daySheetRows, daySheetTitle, doneCardRows, followLatestDraft, followUpNext, hasOwnDraftFor, missedDayNames, movedOffToday, plannedDayDetail, plannedOnOf, startPlanLabel, todayCardLabel, todayCardReducer, todayDateLine, todayRecentDays, todayStatusChip, todayTickMs, todayTitle, TODAY_SCREEN_COPY, type TodayCardState } from '../today/today-view';
+import { behindChoicesView, behindOfferView, behindRowView, daySheetRows, daySheetTitle, doneCardRows, followLatestDraft, followUpNext, hasOwnDraftFor, missedDayNames, movedOffToday, plannedDayDetail, plannedOnOf, recentWhen, startPlanLabel, todayCardLabel, todayCardReducer, todayDateLine, todayRecentDays, todayStatusChip, todayTickMs, todayTitle, TODAY_SCREEN_COPY, type TodayCardState } from '../today/today-view';
+import { plannedFigure } from '../today/planned-figure';
 import { applyBehindLonger } from '../today/behind-apply';
 import { takePlanDayToast } from '../workout/plan-day-edit';
 import { AppText, FadeIn, HeroHeader, Icon, LinkLine, PrimaryButton, RowText, SecondaryButton, StatusLine, TextButton, Toast, type SymbolName } from '../ui';
@@ -33,7 +34,7 @@ import { BannerList } from './BannerList';
 import { createAfterDismiss } from '../workout/after-dismiss';
 import { FinishSheet } from './workout/FinishSheet';
 import { DaySheetFlow } from './today/DaySheet';
-import { BehindChoiceSheet, BehindRow, BehindSheet, BlockDoneRow, BlockHighlightLine, DoneCard, HealthLine, OfferSheet, PlanActionSheet, PlanActionsList, RecentFeed, RestDayCard, SectionLabel, ShowOnTodaySheet, StartDock, TodayCard, TodayHeader, TodayPickSheet, TODAY_SPACING, WeekTiles } from './today/TodaySession';
+import { BehindChoiceSheet, BehindRow, BehindSheet, BlockDoneRow, BlockHighlightLine, DoneCard, HealthLine, OfferSheet, PlanActionSheet, PlanActionsList, RecentFeed, RestDayCard, Ruled, ShowOnTodaySheet, StartDock, TodayCard, TodayHeader, TodayPickSheet, TODAY_SPACING, WeekTiles } from './today/TodaySession';
 import { useDevicePrefs } from '../device/DevicePrefsContext';
 import type { PlanActionRow, PlanActionSheet as PlanActionSheetView, PlanBlockLineParts } from '@fizz/domain';
 import { LogPastWorkoutSheet } from './workout/LogPastWorkoutSheet';
@@ -919,6 +920,23 @@ export function TodayScreen() {
       live = false;
     };
   }, [services, planRunning, planBlockDone, dismissedPlanRows, dataVersion, session]);
+  // (build-22dec) The figure beside the next workout: general exercise knowledge, read after the card; none while unknown.
+  const [exerciseInfo, setExerciseInfo] = useState<ReadonlyMap<string, Exercise> | null>(null);
+  const nextIds = view === null ? '' : view.list.map((r) => r.exerciseId).join('|');
+  useEffect(() => {
+    if (nextIds === '') return undefined;
+    let live = true;
+    void services.coachingKnowledge
+      .exercises()
+      .then((xs) => {
+        if (live) setExerciseInfo(new Map(xs.map((x) => [x.id, x])));
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [services, nextIds]);
+  const nextFigure = useMemo(() => (exerciseInfo === null || nextIds === '' ? null : plannedFigure(nextIds.split('|'), (id) => exerciseInfo.get(id) ?? null)), [exerciseInfo, nextIds]);
   const blockDoneRow = planRows.find((r) => r.key === 'block_done') ?? null;
   const planListRows = planRows.filter((r) => r.key !== 'block_done');
   // (Dec, item 3) A condensed version of Library's lifts-up/stalled highlights, next to `Block done`.
@@ -1159,15 +1177,9 @@ export function TodayScreen() {
     if (session === null) {
       return sessionFailed ? <StatusLine icon="exclamationmark.triangle" tone="warning" text={TODAY_SCREEN_COPY.sessionFailed} action={<TextButton label="Try again" tone="secondary" onPress={reload} />} /> : null;
     }
-    const label = (text: string) => (
-      <View style={{ marginTop: TODAY_SPACING.aboveCardLabel, marginBottom: TODAY_SPACING.labelToContent - theme.space['3'] }}>
-        <SectionLabel title={text} />
-      </View>
-    );
     if (doneMain !== null) {
       return (
         <>
-          {label(TODAY_PICK_COPY.today)}
           <DoneCard
             title={doneMain.title}
             rows={doneCardRows(doneMain.activeMs, doneBests?.id === doneMain.sessionId ? doneBests.n : 0)}
@@ -1181,7 +1193,6 @@ export function TodayScreen() {
     if (restDay !== null) {
       return (
         <>
-          {label(TODAY_PICK_COPY.today)}
           <RestDayCard next={restDay.text} label={restDay.accessibilityLabel} />
         </>
       );
@@ -1239,9 +1250,10 @@ export function TodayScreen() {
         {behindRow !== null && view !== null ? <BehindRow row={behindRow} onAdjust={adjustBehind} onDismiss={dismissBehind} /> : null}
         {view !== null && selection !== null ? (
           <>
-            {label(todayCardLabel(selection.dayKey, session.status === 'paused' ? null : session.nextKey))}
             <TodayCard
               view={view}
+              label={todayCardLabel(selection.dayKey, session.status === 'paused' ? null : session.nextKey)}
+              figure={nextFigure === null ? null : <WorkoutFigure view={nextFigure} gender={session.gender} width={TODAY_FIGURE_WIDTH.next} />}
               open={exercisesOpen}
               why={selection.why}
               moved={moved}
@@ -1315,11 +1327,12 @@ export function TodayScreen() {
   const sheetRows = daySheet === null || session === null ? [] : daySheetRows(daySheet, session.week.feed, (name) => plannedDetailOf(session, name)).filter((r) => r.open?.kind !== 'plan_day');
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.colors['bg.canvas'] }}>
+    // (build-22dec) The page starts below the clock and Dynamic Island: the inset is outside the scroll view, so nothing scrolls under them.
+    <View style={{ flex: 1, backgroundColor: theme.colors['bg.canvas'], paddingTop: insets.top }}>
       <ScrollView
         contentInsetAdjustmentBehavior="never"
         // Re-renders keep the scroll position (a control, the Health line): the ScrollView stays mounted (§2.0.2).
-        contentContainerStyle={{ paddingHorizontal: theme.components.screenMargin, paddingTop: insets.top + theme.space['3'], paddingBottom: theme.space['6'], gap: theme.space['3'] }}
+        contentContainerStyle={{ paddingHorizontal: theme.components.screenMargin, paddingTop: theme.space['3'], paddingBottom: theme.space['6'], gap: theme.space['3'] }}
         onScroll={({ nativeEvent }) => {
           const { contentOffset, contentSize, layoutMeasurement } = nativeEvent;
           // Near the bottom (one screen height's slack): the next page of Recent's row list, then its thumbnails.
@@ -1360,16 +1373,13 @@ export function TodayScreen() {
         ) : null}
         {tiles.length > 0 ? (
           <View style={{ gap: TODAY_SPACING.labelToContent }}>
-            <SectionLabel
-              title={TODAY_PICK_COPY.thisWeek}
-              right={blockLine === null || blockLine.done ? null : TODAY_PICK_COPY.planWeek(blockLine.text)}
-              rightLabel={blockLine?.accessibilityLabel ?? ''}
-              onRight={() => {
-                // (Ben, 7 Dec) `Block done` is its own row above Up next; the week line opens Your plan.
-                openPlan();
-              }}
-            />
             <WeekTiles tiles={tiles} onDay={setDaySheet} />
+            {blockLine === null || blockLine.done ? null : (
+              // (Ben, 7 Dec) `Block done` is its own row above the workout; the week line opens Your plan.
+              <View style={{ alignSelf: 'flex-start', marginBottom: -theme.space['3'] }}>
+                <TextButton label={TODAY_PICK_COPY.planWeek(blockLine.text)} tone="secondary" accessibilityLabel={blockLine.accessibilityLabel} onPress={() => { openPlan(); }} />
+              </View>
+            )}
           </View>
         ) : null}
 
@@ -1441,12 +1451,14 @@ export function TodayScreen() {
         {/* (Today's Recent redesign) Date-grouped, scrollable (no cap), PR pills under their workout, reviews their
             own softer row — reusing History's feed grouping. Nothing done: no section. */}
         {recentDays.length > 0 ? (
-          <View style={{ gap: TODAY_SPACING.labelToContent, marginTop: TODAY_SPACING.aboveCardLabel }}>
-            <SectionLabel title={HISTORY_COPY.recent} />
+          <Ruled>
+            <AppText variant="headline" accessibilityRole="header" style={{ marginBottom: theme.space['3'] }}>
+              {HISTORY_COPY.recent}
+            </AppText>
             <RecentFeed
               days={recentDays.map((d) => ({
                 localDate: d.localDate,
-                when: d.when,
+                when: recentWhen(d.localDate, session?.localDate ?? d.localDate, d.when),
                 entries: d.entries.map((e) => {
                   if (e.kind === 'review') {
                     return {
@@ -1471,7 +1483,7 @@ export function TodayScreen() {
                     line: e.line,
                     accessibilityLabel: e.accessibilityLabel,
                     ...(session !== null && it.kind === 'workout' && recentThumbnails[it.sessionId] !== undefined
-                      ? { leading: <WorkoutThumbnail view={recentThumbnails[it.sessionId] as WorkoutMapView} gender={session.gender} /> }
+                      ? { leading: <WorkoutFigure view={recentThumbnails[it.sessionId] as WorkoutMapView} gender={session.gender} width={TODAY_FIGURE_WIDTH.recent} /> }
                       : {}),
                     prs: e.prs.map((pr) => ({
                       key: `${it.key}:${pr.exerciseId}`,
@@ -1490,7 +1502,7 @@ export function TodayScreen() {
                 }),
               }))}
             />
-          </View>
+          </Ruled>
         ) : null}
       </ScrollView>
       {!openWorkout ? <StartDock plan={dockPlan} planLabel={dockLabel} busy={starting} onPlan={onDockPlan} onEmpty={startEmptyNow} bottom={theme.space['2']} /> : null}

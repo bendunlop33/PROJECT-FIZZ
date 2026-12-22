@@ -38,7 +38,7 @@ describe('the day sheet', () => {
     // Set days Mon, Wed, Fri, Sat on a Monday.
     await withPlan(h, ben, { sessions: 4, schedule: 'set', days: [0, 2, 4, 5] });
     const wed = (await todayData(ben.s)).week.planned.find((d) => d.localDate === '2026-10-21')?.name ?? 'no day';
-    const r = await renderScreen(h, ben.launched, TodayScreen, { name: 'Today' }, (t) => t.includes('Up next'));
+    const r = await renderScreen(h, ben.launched, TodayScreen, { name: 'Today' }, (t) => t.includes('Plan week'));
     await tapLabel(r, /^Wednesday 21: /);
     await r.waitFor((t) => t.includes(`Wed · ${wed}`), 'the day sheet');
     const text = r.text();
@@ -57,7 +57,7 @@ describe('the day sheet', () => {
   it('Skip this week: the day is skipped with Undo; the sheet reads Skipped', async () => {
     const ben = await benWithHistory(h);
     await withPlan(h, ben, { sessions: 4, schedule: 'set', days: [0, 2, 4, 5] });
-    const r = await renderScreen(h, ben.launched, TodayScreen, { name: 'Today' }, (t) => t.includes('Up next'));
+    const r = await renderScreen(h, ben.launched, TodayScreen, { name: 'Today' }, (t) => t.includes('Plan week'));
     await tapLabel(r, /^Friday 23: /);
     await r.waitFor((t) => t.includes('Skip this week'), 'the day sheet');
     await r.press('Skip this week');
@@ -71,7 +71,7 @@ describe('the day sheet', () => {
   it('a rest day opens too: Rest, nothing to change', async () => {
     const ben = await benWithHistory(h);
     await withPlan(h, ben, { sessions: 4, schedule: 'set', days: [0, 2, 4, 5] });
-    const r = await renderScreen(h, ben.launched, TodayScreen, { name: 'Today' }, (t) => t.includes('Up next'));
+    const r = await renderScreen(h, ben.launched, TodayScreen, { name: 'Today' }, (t) => t.includes('Plan week'));
     await tapLabel(r, /^Tuesday 20$/);
     await r.waitFor((t) => t.includes('Tue 20 Oct') && t.includes('Rest'), 'the rest day sheet');
     expect(r.text()).not.toContain('Skip this week');
@@ -84,7 +84,7 @@ describe('the card picker', () => {
   it('`⌄` lists the week’s plan days with weekday and status: Up next today, the rest Planned on their weekdays', async () => {
     const ben = await benWithHistory(h);
     await withPlan(h, ben, { sessions: 4, schedule: 'set', days: [0, 2, 4, 5] });
-    const r = await renderScreen(h, ben.launched, TodayScreen, { name: 'Today' }, (t) => t.includes('Up next'));
+    const r = await renderScreen(h, ben.launched, TodayScreen, { name: 'Today' }, (t) => t.includes('Plan week'));
     await tapLabel(r, /\. Change today’s workout$/);
     await r.waitFor((t) => t.includes('Today’s workout'), 'the picker');
     const labels = r.all((n) => n.props.accessibilityRole === 'button' && typeof n.props.accessibilityLabel === 'string' && /^(Monday|Wednesday|Friday|Saturday), /.test(n.props.accessibilityLabel)).map((n) => n.props.accessibilityLabel as string);

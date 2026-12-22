@@ -591,7 +591,7 @@ export function HeroHeader({
           ))}
           {link !== null ? (
             <Pressable accessibilityRole="link" accessibilityLabel={link.accessibilityLabel} onPress={link.onPress} hitSlop={{ top: 12, bottom: 12 }} style={({ pressed }) => ({ alignSelf: 'flex-start', opacity: pressed ? 0.7 : 1 })}>
-              <AppText variant="callout" color="text.secondary" numeric style={{ textDecorationLine: 'underline', textDecorationColor: theme.colors['border.control'] }}>
+              <AppText variant="callout" color="text.secondary" numeric>
                 {`${link.text} ›`}
               </AppText>
             </Pressable>

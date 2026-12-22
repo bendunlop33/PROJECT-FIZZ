@@ -5,7 +5,7 @@ import { feedReviewOf, feedRecordsOf, type FeedItem } from '@fizz/domain';
 import { HistoryScreen } from '../../src/screens/history/HistoryScreen';
 import type { HistoryFeed } from '../../src/services/history-services';
 import type { Harness } from '../harness';
-import { expectHealthy, renderScreen } from './render-screen';
+import { expectHealthy, renderScreen, type Rendered } from './render-screen';
 import { benWithHistory, harness } from './seed';
 
 /**
@@ -37,6 +37,9 @@ async function seedFeedWithCards(h2: Harness, extra: { records?: FeedItem[]; rev
   return ben;
 }
 
+/** The gold trophies on screen (`BestLine`). */
+const trophies = (r: Rendered): number => r.all((n) => n.props.name === 'trophy' && n.type.includes('Symbol')).length;
+
 describe('History feed: record cards (pill-everywhere unify: trophy pill, no collapsing)', () => {
   it('one `New best` from the existing tracked-lift detector shows as a trophy pill, no "best so far" text; an untracked lift never appears', async () => {
     const [record] = feedRecordsOf([
@@ -47,12 +50,14 @@ describe('History feed: record cards (pill-everywhere unify: trophy pill, no col
     const r = await renderScreen(h, ben.launched, HistoryScreen, { name: 'ProgressHistory' }, (t) => t.includes('This week') || t.includes('Oct'));
     await r.waitFor((t) => t.includes('Bench press') && t.includes('82.5'), 'the record pill');
     // Pill everywhere (Ben's decision): trophy + exercise + result, never "best so far" text (the trophy carries it).
-    expect(r.text()).toContain('🏆');
+    // (build-22dec) The thin gold trophy, never the emoji.
+    expect(trophies(r)).toBe(1);
+    expect(r.text()).not.toContain('🏆');
     expect(r.text()).not.toContain('best so far');
     // The scope decision (Ben, 7 Dec): only the tracked-lift detector's own claims ever reach the feed. No
     // second, broader detector is wired in, so an exercise it didn't claim (here, Incline dumbbell press, logged
     // in the same history) never gets its own trophy pill (it may still appear in a workout's exercise list).
-    expect(r.text()).not.toContain('🏆 Incline dumbbell press');
+    expect(r.text()).not.toContain('Incline dumbbell press · ');
     expectHealthy(r);
     await r.unmount();
   });
@@ -93,11 +98,12 @@ describe('History feed: record pills attach to their workout (pill-everywhere un
     // Attached directly under the workout's own row (Today's Recent pattern): both pills follow the workout's
     // title text, never collapsed into one card.
     const titleAt = text.indexOf(workout.title);
-    const pill1At = text.indexOf('🏆 Bench press');
-    const pill2At = text.indexOf('🏆 Back squat');
+    const pill1At = text.indexOf('Bench press · 82.5');
+    const pill2At = text.indexOf('Back squat · 105');
     expect(titleAt).toBeGreaterThanOrEqual(0);
     expect(pill1At).toBeGreaterThan(titleAt);
     expect(pill2At).toBeGreaterThan(titleAt);
+    expect(trophies(r)).toBe(2);
     expect(text).not.toContain('2 records');
     expectHealthy(r);
     await r.unmount();

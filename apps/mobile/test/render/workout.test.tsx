@@ -40,10 +40,13 @@ describe('Workout', () => {
     const loaded = await ben.s.workout.load(sessionId);
     const dayName = loaded?.aggregate.session.routineName;
     if (dayName == null || (loaded?.aggregate.exercises.length ?? 0) === 0) throw new Error('no plan day');
-    const r = await renderScreen(h, ben.launched, WorkoutScreen, { name: 'Workout' }, (t) => t.includes(dayName) && t.includes('PREVIOUS'));
-    expect(r.firstText).not.toContain(dayName);
+    // (build-22dec S1) The header shows the day alone (`Lower A`); VoiceOver still reads the whole title.
+    const shortName = dayName.split(' · ')[0] ?? '';
+    const r = await renderScreen(h, ben.launched, WorkoutScreen, { name: 'Workout' }, (t) => t.includes(shortName) && t.includes('|Last|'));
+    expect(r.firstText).not.toContain(shortName);
+    expect(r.all((n) => n.props.accessibilityRole === 'header' && n.props.accessibilityLabel === dayName).length).toBeGreaterThan(0);
     expect(r.text()).not.toContain('No exercises yet');
-    expect(r.text()).toContain('＋ Set');
+    expect(r.text()).toContain('Add set');
     expectHealthy(r);
     await r.unmount();
   });

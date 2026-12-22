@@ -1,5 +1,5 @@
 import type { BuilderCoachReach } from '@fizz/coach';
-import { BEHIND_COPY, BEHIND_LONGER_COPY, behindOfferShown, clampMinutes, type FeedDayGroup, type FeedRecordEntry, localDateOf, prPillText, stepTodayMinutes, toMs, toggleTodayAbs, TODAY_PICK_COPY, TODAY_V2_COPY, weekdayIndexOfDate, withTodayControl, type FeedItem, type PlannedLinkChoice, type PlannedLinkState, planDayColourKey, type TodayControls, type TodayDay, type TodayMain, type WeekTile, type WeekTileMark } from '@fizz/domain';
+import { daysBetween, BEHIND_COPY, BEHIND_LONGER_COPY, behindOfferShown, clampMinutes, type FeedDayGroup, type FeedRecordEntry, localDateOf, prPillText, stepTodayMinutes, toMs, toggleTodayAbs, TODAY_PICK_COPY, TODAY_V2_COPY, weekdayIndexOfDate, withTodayControl, type FeedItem, type PlannedLinkChoice, type PlannedLinkState, planDayColourKey, type TodayControls, type TodayDay, type TodayMain, type WeekTile, type WeekTileMark } from '@fizz/domain';
 
 /**
  * Today (v2)'s screen rules (workout-builder-v3 §2.0, prototypes/today-v2.html), pure so they are tested
@@ -289,7 +289,7 @@ export function todayWeekStacked(widthPt: number, fontScale: number): boolean {
 // ---------------------------------------------------------------------------
 // Redesign v3 (Ben, 27 Oct): option C card rows, the day sheet, Recent, the section label
 
-/** The label above the card: `Up next` on the plan's next day, `Today` when Ben picked another (option C). */
+/** What the next workout is: `Up next` on the plan's next day, `Today` when Ben picked another. VoiceOver reads it before the name. */
 export function todayCardLabel(selectedKey: string | null, nextKey: string | null): string {
   return selectedKey !== null && nextKey !== null && selectedKey !== nextKey ? TODAY_PICK_COPY.today : TODAY_PICK_COPY.upNext;
 }
@@ -297,22 +297,35 @@ export function todayCardLabel(selectedKey: string | null, nextKey: string | nul
 export interface LabelValueRow {
   label: string;
   value: string;
-  /** A small secondary part after the value (`(1 left out)`), tappable when the row says so. */
-  note?: string;
 }
 
-/** The collapsed card's rows: `Main lift  Bench press`, `Exercises  5`, `Est. time  45 min` (the live estimate). */
-export function todayCardRows(v: { list: readonly { main: boolean; fullName: string }[]; exerciseCount: number; minutes: number; time: { minutes: number } | null; leftOut?: number }, gymName: string | null = null): LabelValueRow[] {
-  const main = v.list.find((r) => r.main)?.fullName ?? null;
-  const left = v.leftOut ?? 0;
-  return [
-    ...(main === null ? [] : [{ label: TODAY_PICK_COPY.mainLift, value: main }]),
-    // (Ben, 27 Oct) `Exercises  5 (1 left out)`: only when Time left something out; the note opens the fit with Undo.
-    { label: TODAY_PICK_COPY.exercises, value: String(v.exerciseCount), ...(left > 0 ? { note: TODAY_PICK_COPY.leftOut(left) } : {}) },
-    // (Ben, 7 Dec, Today A; rule 6) An estimate: `~45 min`.
-    { label: TODAY_PICK_COPY.estTime, value: `~${TODAY_V2_COPY.minutesValue(v.time?.minutes ?? v.minutes)}` },
-    ...(gymName === null ? [] : [{ label: TODAY_PICK_COPY.gym, value: gymName }]),
-  ];
+/** (build-22dec S1) The line over the next workout: `~45 min, Main Gym`. The time is the live estimate, so it carries a `~` (rule 6). */
+export function todayCardMeta(v: { minutes: number; time: { minutes: number } | null }, gymName: string): { text: string; accessibilityLabel: string } {
+  const minutes = TODAY_V2_COPY.minutesValue(v.time?.minutes ?? v.minutes);
+  return { text: `~${minutes}, ${gymName}`, accessibilityLabel: `${TODAY_PICK_COPY.gym}, ${gymName}. ${TODAY_PICK_COPY.estTime}, ${minutes}` };
+}
+
+export interface TodayPreviewRow {
+  key: string;
+  name: string;
+  /** `3 × 6–8, 107.5`; no target known: `3 × 6–8`. */
+  value: string;
+  held: boolean;
+  accessibilityLabel: string;
+}
+
+/** (build-22dec S1) The next workout at a glance: its first exercises, and how many more there are. */
+export function todayPreview(list: readonly { key: string; name: string; sets: string; target: string; held: boolean; accessibilityLabel: string }[], max = 3): { rows: TodayPreviewRow[]; more: number } {
+  const rows = list.slice(0, max).map((r) => ({ key: r.key, name: r.name, value: r.target === '' || r.target === '—' ? r.sets : `${r.sets}, ${r.target}`, held: r.held, accessibilityLabel: r.accessibilityLabel }));
+  return { rows, more: Math.max(0, list.length - rows.length) };
+}
+
+/** The day on a Recent row: `Today`, `Yesterday`, `Tue` within the last week, else the feed's own `Sat 13 Dec`. */
+export function recentWhen(localDate: string, today: string, when: string): string {
+  const days = daysBetween(localDate, today);
+  if (days === 0) return 'Today';
+  if (days === 1) return 'Yesterday';
+  return days > 1 && days < 7 ? (SHORT_DAYS[weekdayIndexOfDate(localDate)] ?? when) : when;
 }
 
 /** The done card's rows (`Time 47 min`, `New best 1`); a date-only workout has no time; no bests: no row. */

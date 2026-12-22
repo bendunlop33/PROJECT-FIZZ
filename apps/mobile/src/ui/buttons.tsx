@@ -50,7 +50,7 @@ export function PrimaryButton({ label, onPress, disabled = false, busy = false, 
           {`${lead} ·`}
         </AppText>
       ) : null}
-      <AppText variant="headline" color={disabled ? 'text.secondary' : 'on.accent'} align="center" style={lead !== null ? { flexShrink: 0, maxWidth: '100%' } : undefined}>
+      <AppText variant="headline" color={disabled ? 'text.secondary' : 'on.accent'} align="center" style={lead !== null ? { flexShrink: 0, maxWidth: '100%' } : { flexShrink: 1 }}>
         {label}
       </AppText>
     </Pressable>
@@ -155,8 +155,8 @@ export function SecondaryButton({
  */
 export function TextButton({ label, onPress, disabled = false, icon, tone = 'accent', accessibilityHint, accessibilityLabel }: ButtonProps & { icon?: SymbolName; tone?: 'accent' | 'secondary'; /** VoiceOver's name when the short label isn't enough (`Change` → `Change session`). */ accessibilityLabel?: string }) {
   const theme = useTheme();
-  if (theme.components.linkAffordance === 'underline') {
-    // D (D-Today): a 16pt underlined link; the underline, not colour, says it's tappable.
+  if (theme.components.linkAffordance === 'plain') {
+    // D (build-22dec): plain text, no underline; semibold for an action, regular secondary for a quiet one.
     const tint = disabled ? 'text.tertiary' : tone === 'accent' ? 'text.primary' : 'text.secondary';
     return (
       <Pressable
@@ -171,7 +171,7 @@ export function TextButton({ label, onPress, disabled = false, icon, tone = 'acc
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space['1'] }}>
           {icon ? <Icon name={icon} color={tint} size={16} /> : null}
-          <AppText variant="callout" color={tint} style={{ textDecorationLine: 'underline', textDecorationColor: theme.colors['border.control'] }}>
+          <AppText variant="callout" color={tint} style={{ fontWeight: tone === 'accent' ? '600' : '400' }}>
             {label}
           </AppText>
         </View>
@@ -193,7 +193,7 @@ export function TextButton({ label, onPress, disabled = false, icon, tone = 'acc
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space['1'] }}>
         {icon ? <Icon name={icon} color={color} size={18} /> : null}
-        <AppText variant="headline" color={color} style={showChevron ? { textDecorationLine: 'underline' } : undefined}>
+        <AppText variant="headline" color={color}>
           {label}
         </AppText>
         {showChevron ? <Icon name="chevron.right" color={color} size={14} /> : null}

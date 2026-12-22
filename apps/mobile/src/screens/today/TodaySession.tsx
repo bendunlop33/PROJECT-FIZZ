@@ -7,14 +7,14 @@ import { PLAN_ACTIONS_COPY, TODAY_PICK_COPY, type PlanActionRow as PlanActionRow
 import type { TodayOptionChange, TodayOptions } from '../../builder/builder-service';
 import type { TodayCardView } from '../../services/today-session';
 import { useTheme } from '../../theme';
-import { AppText, BottomCard, DeloadChip, Group, HighlightChip, Icon, PrimaryButton, SecondaryButton, TextButton } from '../../ui';
+import { AppText, BestLine, BottomCard, DeloadChip, Group, HighlightChip, Icon, PrimaryButton, SecondaryButton, TextButton } from '../../ui';
 import type { PlanBlockLineParts } from '@fizz/domain';
 import { WorkoutList } from '../../ui/workout-list';
 import { AX_FONT_SCALE } from '../../workout/screen-rules';
 import { markStyle, TILE_LAYOUT, tileStyle } from '../../today/tile-style';
-import { todayCardRows, TODAY_SCREEN_COPY, type BehindChoiceRow, type LabelValueRow } from '../../today/today-view';
+import { todayCardMeta, todayPreview, TODAY_SCREEN_COPY, type BehindChoiceRow, type LabelValueRow } from '../../today/today-view';
 import { PAST_LOG_COPY } from '../../workout/past-log-view';
-import { PrPill, type PrPillData } from '../../history/PrPill';
+import type { PrPillData } from '../../history/PrPill';
 
 /**
  * Today (redesign v3, Ben 27 Oct; options B and C; docs/design/redesign-27oct.md §A): the pieces only lay out what
@@ -37,15 +37,11 @@ export function TodayHeader({ title, date, coach, status = null }: { title: stri
   const theme = useTheme();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.space['2'] }}>
-      <View style={{ flexShrink: 1 }}>
-        <AppText variant="title1" accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
-          {title}
-        </AppText>
-        <AppText variant="callout" color="text.secondary" numeric>
-          {date}
-        </AppText>
-      </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space['2'], flexShrink: 0 }}>
+      {/* (build-22dec) The day name alone, as drawn: the tiles carry the dates, and VoiceOver still reads the full date. */}
+      <AppText variant="title1" accessibilityRole="header" accessibilityLabel={`${title}, ${date}`} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ flexShrink: 1 }}>
+        {title}
+      </AppText>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space['1'], flexShrink: 0, marginRight: -theme.space['2'] }}>
         {status === null ? null : <StatusChip word={status.word} accessibilityLabel={status.accessibilityLabel} />}
         {coach}
       </View>
@@ -53,15 +49,12 @@ export function TodayHeader({ title, date, coach, status = null }: { title: stri
   );
 }
 
-/** One word, informational (not a button): 16 pt, outlined, never colour alone. */
+/** One word, informational (not a button): 16 pt plain text, never colour alone. */
 export function StatusChip({ word, accessibilityLabel }: { word: string; accessibilityLabel: string }) {
-  const theme = useTheme();
   return (
-    <View accessible accessibilityRole="text" accessibilityLabel={accessibilityLabel} style={{ minHeight: 32, paddingHorizontal: theme.space['3'], justifyContent: 'center', borderRadius: theme.radius.pill, borderWidth: 1, borderColor: theme.colors['border.control'] }}>
-      <AppText variant="callout" color="text.secondary" accessible={false} maxFontSizeMultiplier={1.3} style={{ fontSize: 16, lineHeight: 20 }}>
-        {word}
-      </AppText>
-    </View>
+    <AppText variant="callout" color="text.secondary" accessibilityLabel={accessibilityLabel} maxFontSizeMultiplier={1.3} style={{ fontSize: 16, lineHeight: 20 }}>
+      {word}
+    </AppText>
   );
 }
 
@@ -282,49 +275,21 @@ export function TodayPickSheet({
 /** (Ben, 27 Oct; 7 Dec: the 16 pt floor, design-system §3) One text scale on the card: label/value rows and notes 16 pt (labels regular secondary, values semibold). */
 export const CARD_TEXT = { row: { fontSize: 16, lineHeight: 21 }, small: { fontSize: 16, lineHeight: 21 } } as const;
 
-function ValueRows({ rows, onNote, onValue }: { rows: readonly LabelValueRow[]; /** The row's small note (`(1 left out)`) was tapped. */ onNote?: () => void; /** Rows whose value is a control (`Gym  Main Gym ⌄`), by label. */ onValue?: Readonly<Record<string, { onPress: () => void; accessibilityLabel: string }>> }) {
+function ValueRows({ rows }: { rows: readonly LabelValueRow[] }) {
   const theme = useTheme();
   const ax = useAx();
   return (
     <View>
-      {rows.map((r) => {
-        const control = onValue?.[r.label];
-        const plain = control === undefined && r.note === undefined;
-        const label = (
+      {rows.map((r) => (
+        <View key={r.label} accessible accessibilityLabel={`${r.label}, ${r.value}`} style={{ flexDirection: ax ? 'column' : 'row', alignItems: ax ? 'flex-start' : 'center', minHeight: 28, gap: ax ? 0 : theme.space['2'] }}>
           <AppText variant="callout" color="text.secondary" accessible={false} style={{ ...CARD_TEXT.row, ...(ax ? {} : { width: TODAY_SPACING.labelColumn }) }}>
             {r.label}
           </AppText>
-        );
-        const value = (
-          <AppText variant="body" numeric accessible={false} style={{ ...CARD_TEXT.row, flexShrink: 1, fontWeight: '600' }}>
-            {control !== undefined ? `${r.value} ⌄` : r.value}
+          <AppText variant="body" numeric accessible={false} style={{ ...CARD_TEXT.row, flexShrink: 1 }}>
+            {r.value}
           </AppText>
-        );
-        const rowStyle = { flexDirection: ax ? ('column' as const) : ('row' as const), alignItems: ax ? ('flex-start' as const) : ('center' as const), minHeight: 28, gap: ax ? 0 : theme.space['2'] };
-        if (control !== undefined) {
-          return (
-            <Pressable key={r.label} accessibilityRole="button" accessibilityLabel={control.accessibilityLabel} onPress={control.onPress} style={({ pressed }) => ({ ...rowStyle, opacity: pressed ? 0.7 : 1 })}>
-              {label}
-              {value}
-            </Pressable>
-          );
-        }
-        return (
-          <View key={r.label} accessible={plain} accessibilityLabel={`${r.label}, ${r.value}`} style={rowStyle}>
-            {label}
-            <View accessible={!plain} accessibilityLabel={`${r.label}, ${r.value}`} style={{ flexShrink: 1 }}>
-              {value}
-            </View>
-            {r.note !== undefined ? (
-              <Pressable accessibilityRole="button" accessibilityLabel={`${r.note.replace(/[()]/g, '')}. Shows what changed to fit`} hitSlop={{ top: 10, bottom: 10, left: 6, right: 10 }} onPress={onNote} style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
-                <AppText variant="callout" color="text.secondary" numeric style={CARD_TEXT.small}>
-                  {r.note}
-                </AppText>
-              </Pressable>
-            ) : null}
-          </View>
-        );
-      })}
+        </View>
+      ))}
     </View>
   );
 }
@@ -340,20 +305,28 @@ function SmallLink({ label, onPress, accessibilityLabel, tone = 'text.secondary'
   );
 }
 
+/** (build-22dec) The day's content sits on the canvas, no box around it. */
 function CardShell({ children }: { children: ReactNode }) {
   const theme = useTheme();
-  return <View style={{ backgroundColor: theme.colors['bg.surface'], borderRadius: theme.radius.lg, padding: theme.space['4'], gap: theme.space['2'] }}>{children}</View>;
+  return <View style={{ gap: theme.space['2'] }}>{children}</View>;
+}
+
+/** Hairline above a section of the page (build-22dec: dividers instead of boxed cards). */
+export function Ruled({ children }: { children: ReactNode }) {
+  const theme = useTheme();
+  return <View style={{ borderTopWidth: theme.dividerWidth, borderTopColor: theme.colors['border.divider'], marginTop: theme.space['2'], paddingTop: theme.space['3'] }}>{children}</View>;
 }
 
 /**
- * Today's workout card (option C; Ben 27 Oct): `Push ⌄` (the day sheet), `Edit` top right, then `Main lift`,
- * `Exercises  5 (1 left out)` (the note opens the fit with Undo), `Est. time`, `Gym  Main Gym ⌄`. `Show exercises`
- * (remembered on this phone) and, when the coach has changes for today, `✦ 1 change` (the offer: Apply/Skip, rule 3).
- * Expanded: the moved / clash lines, `Back to plan day` on an edited card, the WorkoutList with the coach's value on its
- * row, `Why?`, and `Hide exercises` at the bottom. One text scale: rows, notes and links 16 pt.
+ * Today's next workout (build-22dec S1, as signed off): `~50 min, Main gym ⌄` with `Edit`; `Legs A ⌄` (the day sheet)
+ * over its first three exercises, the body figure beside them; `1 more exercise` opens the whole list (remembered on this
+ * phone) with the moved / clash lines, `Back to plan day`, `Why?` and the coach's value on its row. `1 left out` opens the
+ * fit with Undo; the coach's changes for today open its offer (Apply / Skip, rule 3).
  */
 export function TodayCard({
   view,
+  label,
+  figure = null,
   open,
   why,
   moved,
@@ -369,6 +342,10 @@ export function TodayCard({
   onWhy,
 }: {
   view: TodayCardView;
+  /** `Up next`, or `Today` for a day Ben picked; read by VoiceOver before the name. */
+  label: string;
+  /** The body figure of what the workout trains; null: not known. */
+  figure?: ReactNode;
   open: boolean;
   why: boolean;
   moved: string | null;
@@ -385,46 +362,79 @@ export function TodayCard({
   onWhy: () => void;
 }) {
   const theme = useTheme();
+  const ax = useAx();
   const time = view.time;
   const gymLabel = gymName ?? TODAY_PICK_COPY.addGym;
+  const preview = todayPreview(view.list);
+  const meta = todayCardMeta(view, gymLabel);
   const tag =
     view.coachChanges > 0 ? (
-      <Pressable accessibilityRole="button" accessibilityLabel={WORKOUT_LIST_COPY.changesLabel(view.coachChanges)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} onPress={onOffer} style={({ pressed }) => ({ minHeight: 30, paddingHorizontal: theme.space['3'], justifyContent: 'center', borderRadius: theme.radius.pill, borderWidth: 1, borderColor: theme.colors['border.control'], opacity: pressed ? 0.7 : 1 })}>
-        <AppText variant="callout" color="accent" style={CARD_TEXT.small}>
+      <Pressable accessibilityRole="button" accessibilityLabel={WORKOUT_LIST_COPY.changesLabel(view.coachChanges)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} onPress={onOffer} style={({ pressed }) => ({ minHeight: 30, justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
+        <AppText variant="callout" color="accent" style={{ ...CARD_TEXT.small, fontWeight: '600' }}>
           {WORKOUT_LIST_COPY.changes(view.coachChanges)}
         </AppText>
       </Pressable>
     ) : null;
   const toggleRow = (label: string) => (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.space['2'], minHeight: 36 }}>
-      <SmallLink label={label} onPress={onToggle} tone="accent" />
+      <SmallLink label={label} accessibilityLabel={open ? WORKOUT_LIST_COPY.hideExercises : WORKOUT_LIST_COPY.showExercises} onPress={onToggle} />
       {tag}
     </View>
   );
   return (
     <CardShell>
-      <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: theme.space['2'] }}>
-        <Pressable accessibilityRole="button" accessibilityLabel={`${view.title}. Change today’s workout`} onPress={onTitle} style={({ pressed }) => ({ flexShrink: 1, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: theme.space['1'], opacity: pressed ? 0.7 : 1 })}>
-          <AppText variant="title2" style={{ flexShrink: 1 }}>
-            {view.title}
-          </AppText>
-          <Icon name="chevron.down" size={16} color="text.secondary" />
-        </Pressable>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space['2'] }}>
-          {view.deload ? <DeloadChip /> : null}
-          <Pressable accessibilityRole="button" accessibilityLabel={`${TODAY_V2_COPY.edit} ${view.title}`} onPress={onEdit} style={({ pressed }) => ({ minHeight: 44, minWidth: 64, paddingHorizontal: theme.space['4'], alignItems: 'center', justifyContent: 'center', borderRadius: theme.radius.pill, borderWidth: 1, borderColor: theme.colors.accent, opacity: pressed ? 0.7 : 1 })}>
-            <AppText variant="callout" color="accent" accessible={false} style={{ fontSize: 16, lineHeight: 21, fontWeight: '600' }}>
-              {TODAY_V2_COPY.edit}
+      <View style={{ flexDirection: ax ? 'column' : 'row', alignItems: ax ? 'flex-start' : 'center', justifyContent: 'space-between', columnGap: theme.space['2'] }}>
+        <View style={{ flexShrink: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }}>
+          <Pressable accessibilityRole="button" accessibilityLabel={meta.accessibilityLabel} onPress={onGym} style={({ pressed }) => ({ flexShrink: 1, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: theme.space['1'], opacity: pressed ? 0.7 : 1 })}>
+            <AppText variant="callout" color="text.secondary" numeric accessible={false} style={{ ...CARD_TEXT.row, flexShrink: 1 }}>
+              {meta.text}
             </AppText>
+            <Icon name="chevron.down" size={12} color="text.secondary" />
           </Pressable>
+          {view.leftOut > 0 ? (
+            <Pressable accessibilityRole="button" accessibilityLabel={`${String(view.leftOut)} left out. Shows what changed to fit`} hitSlop={{ left: 4, right: 8 }} onPress={onTimeNote} style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', paddingLeft: theme.space['2'], opacity: pressed ? 0.7 : 1 })}>
+              <AppText variant="callout" color="text.secondary" numeric accessible={false} style={CARD_TEXT.small}>
+                {TODAY_PICK_COPY.leftOut(view.leftOut)}
+              </AppText>
+            </Pressable>
+          ) : null}
         </View>
+        <Pressable accessibilityRole="button" accessibilityLabel={`${TODAY_V2_COPY.edit} ${view.title}`} onPress={onEdit} style={({ pressed }) => ({ minHeight: 44, minWidth: 44, alignItems: ax ? 'flex-start' : 'flex-end', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
+          <AppText variant="callout" color="accent" accessible={false} style={{ fontSize: 16, lineHeight: 21, fontWeight: '600' }}>
+            {TODAY_V2_COPY.edit}
+          </AppText>
+        </Pressable>
+      </View>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: theme.space['5'] }}>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: theme.space['2'] }}>
+            <Pressable accessibilityRole="button" accessibilityLabel={`${label}, ${view.title}. Change today’s workout`} onPress={onTitle} style={({ pressed }) => ({ flexShrink: 1, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: theme.space['1'], opacity: pressed ? 0.7 : 1 })}>
+              <AppText variant="title2" accessible={false} style={{ flexShrink: 1, fontSize: 24, lineHeight: 30 }}>
+                {view.title}
+              </AppText>
+              <Icon name="chevron.down" size={14} color="text.secondary" />
+            </Pressable>
+            {view.deload ? <DeloadChip /> : null}
+          </View>
+          {open
+            ? null
+            : preview.rows.map((r) => (
+                <View key={r.key} accessible accessibilityLabel={r.accessibilityLabel} style={{ minHeight: 28, flexDirection: ax ? 'column' : 'row', alignItems: ax ? 'flex-start' : 'center', justifyContent: 'space-between', columnGap: theme.space['3'], paddingVertical: 3 }}>
+                  <View style={{ flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: theme.space['1'] }}>
+                    {r.held ? <Icon name="exclamationmark.triangle" size={14} color="status.warning" /> : null}
+                    <AppText variant="callout" accessible={false} {...(ax ? {} : { numberOfLines: 1 })} style={{ ...CARD_TEXT.row, flexShrink: 1 }}>
+                      {r.name}
+                    </AppText>
+                  </View>
+                  <AppText variant="callout" color="text.secondary" numeric accessible={false} {...(ax ? {} : { numberOfLines: 1 })} style={{ ...CARD_TEXT.row, flexShrink: 0 }}>
+                    {r.value}
+                  </AppText>
+                </View>
+              ))}
+        </View>
+        {figure === null || ax ? null : <View style={{ marginTop: theme.space['1'] }}>{figure}</View>}
       </View>
       {movedByYou}
-      <ValueRows
-        rows={todayCardRows(view, gymLabel)}
-        onNote={onTimeNote}
-        onValue={{ [TODAY_PICK_COPY.gym]: { onPress: onGym, accessibilityLabel: `${TODAY_PICK_COPY.gym}, ${gymLabel}` } }}
-      />
       {time?.overText != null ? (
         <AppText variant="callout" color="status.warning" numeric style={CARD_TEXT.small}>
           {time.overText}
@@ -457,7 +467,7 @@ export function TodayCard({
           {toggleRow(WORKOUT_LIST_COPY.hideExercises)}
         </View>
       ) : (
-        toggleRow(WORKOUT_LIST_COPY.showExercises)
+        toggleRow(preview.more > 0 ? `${String(preview.more)} more ${preview.more === 1 ? 'exercise' : 'exercises'}` : WORKOUT_LIST_COPY.showExercises)
       )}
     </CardShell>
   );
@@ -643,8 +653,7 @@ export function OfferSheet({ visible, offer, onClose }: { visible: boolean; offe
 }
 
 // ---------------------------------------------------------------------------
-// Recent (Today's Recent redesign, reusing History's feed grouping; Ben signed off): date-grouped, scrollable,
-// PR pills under their workout, reviews their own softer row.
+// Recent, reusing History's feed: scrollable, bests under their workout, reviews their own softer row.
 
 /** (Ben, 27 Oct) The week tiles' marker at the start of a row (Recent, a day's sheet), so rows align. */
 function RowMark({ mark }: { mark: WeekTileMark }) {
@@ -682,23 +691,26 @@ export type RecentFeedEntry =
 
 export interface RecentFeedDay {
   localDate: string;
-  /** `Sat 25 Dec`. */
+  /** `Tue`; older than a week `Sat 13 Dec` (`recentWhen`). */
   when: string;
   entries: readonly RecentFeedEntry[];
 }
 
-const ROW_STYLE = { minHeight: 56, paddingHorizontal: 16, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12 } as const;
+const ROW_STYLE = { minHeight: 56, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 18 } as const;
+/** The figure's column, so a row with a mark (an activity) lines up with one with a figure. */
+const FIGURE_COLUMN = 34;
 
 function RecentReviewRow({ e }: { e: Extract<RecentFeedEntry, { kind: 'review' }> }) {
-  const theme = useTheme();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={e.accessibilityLabel} onPress={e.onPress} style={({ pressed }) => ({ ...ROW_STYLE, paddingHorizontal: theme.space['4'], paddingVertical: theme.space['2'], backgroundColor: pressed ? theme.colors['bg.raised'] : 'transparent' })}>
-      <Icon name="chart.bar.fill" size={16} color="text.tertiary" />
+    <Pressable accessibilityRole="button" accessibilityLabel={e.accessibilityLabel} onPress={e.onPress} style={({ pressed }) => ({ ...ROW_STYLE, opacity: pressed ? 0.7 : 1 })}>
+      <View style={{ width: FIGURE_COLUMN, alignItems: 'center' }}>
+        <Icon name="chart.bar.fill" size={18} color="text.secondary" />
+      </View>
       <View style={{ flex: 1, minWidth: 0 }}>
-        <AppText variant="body" color="text.secondary" numberOfLines={1}>
+        <AppText variant="body" color="text.secondary">
           {e.title}
         </AppText>
-        <AppText variant="callout" color="text.tertiary" numeric>
+        <AppText variant="callout" color="text.secondary" numeric style={CARD_TEXT.small}>
           {e.value}
         </AppText>
       </View>
@@ -706,51 +718,51 @@ function RecentReviewRow({ e }: { e: Extract<RecentFeedEntry, { kind: 'review' }
   );
 }
 
-function RecentWorkoutRow({ e }: { e: Extract<RecentFeedEntry, { kind: 'row' }> }) {
+function RecentWorkoutRow({ e, when }: { e: Extract<RecentFeedEntry, { kind: 'row' }>; when: string }) {
   const theme = useTheme();
+  const prs = e.prs ?? [];
   return (
     <View>
-      <Pressable accessibilityRole="button" accessibilityLabel={e.accessibilityLabel} onPress={e.onPress} style={({ pressed }) => ({ ...ROW_STYLE, paddingHorizontal: theme.space['4'], paddingVertical: theme.space['2'], backgroundColor: pressed ? theme.colors['bg.raised'] : 'transparent' })}>
-        {e.leading ?? <RowMark mark={e.mark} />}
+      <Pressable accessibilityRole="button" accessibilityLabel={e.accessibilityLabel} onPress={e.onPress} style={({ pressed }) => ({ ...ROW_STYLE, ...(prs.length > 0 ? { paddingBottom: 0 } : {}), opacity: pressed ? 0.7 : 1 })}>
+        <View style={{ width: FIGURE_COLUMN, alignItems: 'center' }}>{e.leading ?? <RowMark mark={e.mark} />}</View>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <AppText variant="body" numberOfLines={1}>
+          <AppText variant="body" style={{ fontWeight: '600' }}>
             {e.title}
-            {e.health ? <AppText variant="callout" color="text.tertiary" style={CARD_TEXT.small}>{' ♥'}</AppText> : null}
+            {e.health ? <AppText variant="callout" color="text.secondary" style={CARD_TEXT.small}>{' ♥'}</AppText> : null}
           </AppText>
-          <AppText variant="callout" color="text.secondary" numeric>
-            {e.line}
+          <AppText variant="callout" color="text.secondary" numeric style={CARD_TEXT.small}>
+            {e.line === '' ? when : `${when} · ${e.line}`}
           </AppText>
         </View>
-        <Icon name="chevron.right" size={14} color="text.tertiary" />
       </Pressable>
-      {/* (Today's Recent redesign) Each PR of this workout its own pill underneath, never collapsed into a count; a
-          sibling of the row's own Pressable (not nested in it) so tapping a pill never also opens the workout. */}
-      {(e.prs ?? []).map((pr) => (
-        <PrPill key={pr.key} pr={pr} />
-      ))}
+      {/* Each best of this workout on its own gold line, never a count; a sibling of the row's Pressable so tapping one
+          never also opens the workout. */}
+      {prs.length === 0 ? null : (
+        <View style={{ paddingLeft: FIGURE_COLUMN + ROW_STYLE.gap, paddingBottom: theme.space['2'] }}>
+          {prs.map((pr) => (
+            <BestLine key={pr.key} text={pr.text} accessibilityLabel={pr.accessibilityLabel} onPress={pr.onPress} />
+          ))}
+        </View>
+      )}
     </View>
   );
 }
 
 /**
- * (Today's Recent redesign) Date-grouped, no cap: scrolls as far back as `days` has data. Reuses History's feed
- * grouping (`groupFeedByDay`) rather than a separate ad-hoc path. A PR belonging to a workout shown that day is a
- * small pill under that workout's row; a review is its own, visually softer row between date groups.
+ * Recent, no cap: scrolls as far back as `days` has data (`groupFeedByDay`, History's feed). (build-22dec) One plain list
+ * with hairlines; each row carries its own day, so there are no date headings.
  */
 export function RecentFeed({ days }: { days: readonly RecentFeedDay[] }) {
   const theme = useTheme();
   return (
-    <View style={{ gap: theme.space['4'] }}>
-      {days.map((d) => (
-        <View key={d.localDate} style={{ gap: theme.space['2'] }}>
-          <AppText variant="callout" color="text.secondary">
-            {d.when}
-          </AppText>
-          <Group>
-            {d.entries.map((e) => (e.kind === 'review' ? <RecentReviewRow key={e.key} e={e} /> : <RecentWorkoutRow key={e.key} e={e} />))}
-          </Group>
-        </View>
-      ))}
+    <View>
+      {days.flatMap((d) =>
+        d.entries.map((e) => (
+          <View key={`${d.localDate}:${e.key}`} style={{ borderTopWidth: theme.dividerWidth, borderTopColor: theme.colors['border.divider'] }}>
+            {e.kind === 'review' ? <RecentReviewRow e={e} /> : <RecentWorkoutRow e={e} when={d.when} />}
+          </View>
+        )),
+      )}
     </View>
   );
 }
@@ -759,22 +771,24 @@ export function RecentFeed({ days }: { days: readonly RecentFeedDay[] }) {
 // The pinned dock (redesign v3 §A6)
 
 /**
- * (Ben, 9 Dec, flex split evened up 14 Dec) Side by side when both start options show, so neither reads as a huge
- * stacked bar; the row splits evenly (`flex: 1` each, SecondaryButton's own `size="primary"` so the two line up at
- * the same height and shape). Its narrower column uses the shorter `Empty workout` label so it never wraps
- * (VoiceOver still reads the fuller `Start Empty Workout`). A lone `Start Empty Workout` (no plan day to start)
- * stays full width, as before, with its full label.
+ * (build-22dec) One filled button, `Empty workout` as plain text beside it (VoiceOver reads `Start Empty Workout`). At
+ * accessibility sizes they stack. With no plan day to start, `Start Empty Workout` is the one button.
  */
 export function StartDock({ plan, planLabel = TODAY_PICK_COPY.startPlan, onPlan, onEmpty, busy, bottom }: { plan: 'enabled' | 'disabled' | 'hidden'; /** (Ben, 7 Dec) `Start Upper B`. */ planLabel?: string; onPlan: () => void; onEmpty: () => void; busy: boolean; bottom: number }) {
   const theme = useTheme();
+  const ax = useAx();
   return (
-    <View style={{ paddingHorizontal: theme.components.screenMargin, paddingTop: theme.space['2'], paddingBottom: bottom, gap: theme.space['2'], backgroundColor: theme.colors['bg.canvas'], borderTopWidth: theme.dividerWidth, borderTopColor: theme.colors['border.divider'] }}>
+    <View style={{ paddingHorizontal: theme.components.screenMargin, paddingTop: theme.space['2'], paddingBottom: bottom, backgroundColor: theme.colors['bg.canvas'] }}>
       {plan !== 'hidden' ? (
-        <View style={{ flexDirection: 'row', gap: theme.space['2'] }}>
-          <View style={{ flex: 1 }}>
+        <View style={{ flexDirection: ax ? 'column' : 'row', alignItems: ax ? 'stretch' : 'center', gap: theme.space['4'] }}>
+          <View style={ax ? undefined : { flex: 1 }}>
             <PrimaryButton label={planLabel} busy={busy} disabled={plan === 'disabled'} onPress={onPlan} />
           </View>
-          <SecondaryButton label={TODAY_PICK_COPY.startEmptyShort} accessibilityLabel={TODAY_PICK_COPY.startEmpty} disabled={busy} onPress={onEmpty} grow size="primary" />
+          <Pressable accessibilityRole="button" accessibilityLabel={TODAY_PICK_COPY.startEmpty} accessibilityState={{ disabled: busy }} disabled={busy} onPress={onEmpty} style={({ pressed }) => ({ minHeight: 44, alignItems: 'center', justifyContent: 'center', opacity: busy ? 0.5 : pressed ? 0.7 : 1 })}>
+            <AppText variant="callout" color="text.secondary" accessible={false} style={CARD_TEXT.row}>
+              {TODAY_PICK_COPY.startEmptyShort}
+            </AppText>
+          </Pressable>
         </View>
       ) : (
         <SecondaryButton label={TODAY_PICK_COPY.startEmpty} disabled={busy} onPress={onEmpty} />
@@ -822,7 +836,7 @@ function ControlRow({ label, sub, children }: { label: string; sub?: string | nu
           {label}
         </AppText>
         {sub ? (
-          <AppText variant="callout" color="text.tertiary" style={{ fontSize: 12, lineHeight: 14 }}>
+          <AppText variant="callout" color="text.tertiary" style={{ fontSize: 14, lineHeight: 18 }}>
             {sub}
           </AppText>
         ) : null}
@@ -851,7 +865,7 @@ function ToggleRow({ label, sub, value, onChange }: { label: string; sub?: strin
           {label}
         </AppText>
         {sub ? (
-          <AppText variant="callout" color="text.tertiary" style={{ fontSize: 12, lineHeight: 14 }}>
+          <AppText variant="callout" color="text.tertiary" style={{ fontSize: 14, lineHeight: 18 }}>
             {sub}
           </AppText>
         ) : null}
@@ -931,12 +945,10 @@ export function BlockHighlightLine({ parts, onPress }: { parts: PlanBlockLinePar
 
 /** The rows below Up next: no cap, no `N more`. */
 export function PlanActionsList({ rows, onOpen, onDismiss }: { rows: readonly PlanActionRowView[]; onOpen: (row: PlanActionRowView) => void; onDismiss: (row: PlanActionRowView) => void }) {
-  const theme = useTheme();
   if (rows.length === 0) return null;
   return (
-    <View style={{ gap: TODAY_SPACING.labelToContent, marginTop: TODAY_SPACING.aboveCardLabel }}>
-      <SectionLabel title={PLAN_ACTIONS_HEAD} />
-      <View style={{ gap: theme.space['2'] }}>
+    <View accessibilityLabel={PLAN_ACTIONS_HEAD}>
+      <View>
         {rows.map((r) => (
           <PlanActionLine
             key={r.key}
@@ -954,14 +966,14 @@ export function PlanActionsList({ rows, onOpen, onDismiss }: { rows: readonly Pl
   );
 }
 
-const PLAN_ACTIONS_HEAD = 'PLAN';
+const PLAN_ACTIONS_HEAD = 'Plan';
 
 function PlanActionLine({ row, onPress, onDismiss }: { row: PlanActionRowView; onPress: () => void; onDismiss: (() => void) | null }) {
   const theme = useTheme();
   const ax = useAx();
   const icon = PLAN_ROW_ICON[row.key];
   return (
-    <View style={{ minHeight: 52, flexDirection: 'row', alignItems: 'center', backgroundColor: theme.colors['bg.surface'], borderRadius: theme.radius.lg }}>
+    <View style={{ minHeight: 52, flexDirection: 'row', alignItems: 'center', borderTopWidth: theme.dividerWidth, borderTopColor: theme.colors['border.divider'] }}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={row.accessibilityLabel}
@@ -970,7 +982,7 @@ function PlanActionLine({ row, onPress, onDismiss }: { row: PlanActionRowView; o
           if (e.nativeEvent.actionName === 'dismiss') onDismiss?.();
         }}
         onPress={onPress}
-        style={({ pressed }) => ({ flex: 1, minHeight: 52, flexDirection: ax ? 'column' : 'row', alignItems: ax ? 'flex-start' : 'center', justifyContent: ax ? 'center' : undefined, gap: ax ? 0 : theme.space['3'], paddingLeft: theme.space['4'], paddingVertical: ax ? theme.space['2'] : 0, opacity: pressed ? 0.7 : 1 })}
+        style={({ pressed }) => ({ flex: 1, minHeight: 52, flexDirection: ax ? 'column' : 'row', alignItems: ax ? 'flex-start' : 'center', justifyContent: ax ? 'center' : undefined, gap: ax ? 0 : theme.space['3'], paddingVertical: ax ? theme.space['2'] : 0, opacity: pressed ? 0.7 : 1 })}
       >
         <View accessible={false} style={{ flex: ax ? undefined : 1, flexDirection: 'row', alignItems: 'center', gap: theme.space['3'] }}>
           <Icon name={icon.name} size={16} color={icon.tone} />
@@ -978,7 +990,7 @@ function PlanActionLine({ row, onPress, onDismiss }: { row: PlanActionRowView; o
             {row.title}
           </AppText>
         </View>
-        <AppText variant="callout" color="accent" accessible={false} style={{ ...CARD_TEXT.row, fontWeight: '600', paddingRight: onDismiss === null ? theme.space['4'] : theme.space['1'] }}>
+        <AppText variant="callout" color="accent" accessible={false} style={{ ...CARD_TEXT.row, fontWeight: '600', paddingRight: onDismiss === null ? 0 : theme.space['1'] }}>
           {row.verb}
         </AppText>
       </Pressable>

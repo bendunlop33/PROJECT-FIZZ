@@ -46,7 +46,7 @@ describe('the day sheet lists a cardio row', () => {
     const added = await ben.s.plans.editDayEveryWeek({ routineId, expectedVersion: t.version, opId: h.ids(), edit: { kind: 'add', rowId: h.ids(), fromExerciseId: null, toExerciseId: BIKE, afterRowId: null, sets: 1, first: true, durationS: 480, warmup: true } });
     expect(added.ok).toBe(true);
 
-    const r = await renderScreen(h, ben.launched, TodayScreen, { name: 'Today' }, (x) => x.includes('Up next'));
+    const r = await renderScreen(h, ben.launched, TodayScreen, { name: 'Today' }, (x) => x.includes('Plan week'));
     await tapLabel(r, /^Wednesday 21: /);
     await r.waitFor((x) => x.includes(`Wed · ${wed.name}`) && x.includes('Exercise bike'), 'the day sheet with the bike');
     const text = r.text();

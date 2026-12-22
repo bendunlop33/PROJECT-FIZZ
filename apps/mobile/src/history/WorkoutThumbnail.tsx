@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import type { WorkoutMapView } from '@fizz/domain';
 
 import { BodyMap } from '../reviews/insight/BodyMap';
+import { figureSide } from '../today/planned-figure';
 
 /**
  * (docs/design/progress-visuals-7dec.md §7 "Workout" card type; Today's Recent redesign, Ben's Option B sign-off) The
@@ -16,6 +17,21 @@ import { BodyMap } from '../reviews/insight/BodyMap';
  */
 export const THUMBNAIL_SIZE = { width: 58, height: 80 } as const;
 const BOTH_SIZE = { width: 33, height: 71 } as const;
+
+/** (build-22dec) Today's sizes: one figure, the side the workout trains most. */
+export const TODAY_FIGURE_WIDTH = { recent: 34, next: 52 } as const;
+const FIGURE_RATIO = 360 / 168;
+
+/** One small figure `width` pt wide; decorative (the row's own label carries the words). */
+export function WorkoutFigure({ view, gender, width }: { view: WorkoutMapView; gender: 'male' | 'female' | undefined; width: number }) {
+  const muscles = view.muscles.map((m) => ({ group: m.group, step: m.fillStep, sets: null, range: null, accessibilityLabel: '', word: null }));
+  const size = { width, height: Math.round(width * FIGURE_RATIO) };
+  return (
+    <View accessible={false} importantForAccessibility="no-hide-descendants" style={size}>
+      <BodyMap muscles={muscles} side={figureSide(view)} gender={gender} onSelect={() => undefined} size={size} interactive={false} />
+    </View>
+  );
+}
 
 export function WorkoutThumbnail({ view, gender }: { view: WorkoutMapView; gender: 'male' | 'female' | undefined }) {
   const muscles = view.muscles.map((m) => ({ group: m.group, step: m.fillStep, sets: null, range: null, accessibilityLabel: '', word: null }));

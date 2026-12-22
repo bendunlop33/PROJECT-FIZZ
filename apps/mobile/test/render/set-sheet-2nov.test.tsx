@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { act } from 'react';
 import { ActionSheetIOS } from 'react-native';
+import type { TestInstance } from 'test-renderer';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { SessionAggregate } from '@fizz/schemas';
@@ -157,10 +158,10 @@ describe('a workout that isn’t live keeps the full sheet', () => {
 });
 
 describe('delete stays reachable in a live workout', () => {
-  it('a set row’s Delete (the swipe’s VoiceOver mirror) deletes it with Undo; the hold menu keeps Delete set', async () => {
+  it('a set row’s Delete (the hold menu’s VoiceOver mirror) deletes it with Undo; the hold menu keeps Delete set', async () => {
     const ben = await benWithHistory(h);
     const { sessionId, pending } = await liveBench(ben.s, ben.gymId);
-    const r = await renderScreen(h, ben.launched, WorkoutScreen, { name: 'Workout' }, (t) => t.includes('Bench press') && t.includes('＋ Set'));
+    const r = await renderScreen(h, ben.launched, WorkoutScreen, { name: 'Workout' }, (t) => t.includes('Bench press') && t.includes('Add set'));
     const rows = r.all((x) => Array.isArray(x.props.accessibilityActions) && (x.props.accessibilityActions as { name: string; label?: string }[]).some((a) => a.name === 'delete') && typeof x.props.onAccessibilityAction === 'function');
     expect(rows.length).toBeGreaterThan(0);
     // Every row's actions name the slim sheet, never `Edit set`.
@@ -184,132 +185,102 @@ describe('delete stays reachable in a live workout', () => {
   });
 });
 
-describe('Quick reps − / + on a done row, live (Ben, 9 Dec: "like the RIR button")', () => {
-  it('+ commits one versioned correction at once, with Undo (no cell editor, no keypad)', async () => {
-    const ben = await benWithHistory(h);
-    const { sessionId, done } = await liveBench(ben.s, ben.gymId);
-    const r = await renderScreen(h, ben.launched, WorkoutScreen, { name: 'Workout' }, (t) => t.includes('Bench press') && t.includes('＋ Set'));
-    const rows = r.all((x) => Array.isArray(x.props.accessibilityActions) && (x.props.accessibilityActions as { name: string }[]).some((a) => a.name === 'reps_up') && typeof x.props.onAccessibilityAction === 'function');
-    const row = rows.find((x) => String(x.props.accessibilityLabel).includes('Set 1'));
-    if (row === undefined) throw new Error(`no Set 1 row with reps_up: ${rows.map((x) => String(x.props.accessibilityLabel)).join(' / ')}`);
-
-    const before = (await aggregateOf(ben.s, sessionId)).sets.find((x) => x.id === done);
-    expect(before?.actual?.reps).toBe(8);
+/**
+ * (build-22dec S1) The − / + moved from the set row to the `Just logged` bar: the newest logged set only, weight and
+ * reps. The rules are the row's as before: one versioned correction a tap, Undo, clamped at 0, achievable loads only.
+ */
+describe('Just logged: − / + for the newest logged set only (Ben, 9 and 15 Dec; build-22dec)', () => {
+  const step = (r: Rendered, start: string) => r.all((x) => typeof x.props.accessibilityLabel === 'string' && x.props.accessibilityLabel.startsWith(start) && typeof x.props.onPress === 'function');
+  const press = async (n: TestInstance | undefined) => {
+    if (n === undefined) throw new Error('no button');
     await act(async () => {
-      (row.props.onAccessibilityAction as (e: unknown) => void)({ nativeEvent: { actionName: 'reps_up' } });
+      (n.props.onPress as () => void)();
       await Promise.resolve();
     });
-    await r.waitFor((t) => t.includes('Set 1 updated') && t.includes('Undo'), 'the reps-corrected toast with Undo');
-    const after = (await aggregateOf(ben.s, sessionId)).sets.find((x) => x.id === done);
+  };
+  const setOf = async (s: AppServices, sessionId: string, id: string) => (await aggregateOf(s, sessionId)).sets.find((x) => x.id === id);
+  const settled = async (done: () => Promise<boolean>) => {
+    for (let i = 0; i < 100 && !(await done()); i += 1) await act(async () => { await new Promise((res) => setTimeout(res, 10)); });
+  };
+
+  it('+ rep commits one versioned correction at once, with Undo; load untouched', async () => {
+    const ben = await benWithHistory(h);
+    const { sessionId, done } = await liveBench(ben.s, ben.gymId);
+    const r = await renderScreen(h, ben.launched, WorkoutScreen, { name: 'Workout' }, (t) => t.includes('Just logged · Bench press, set 1'));
+    const before = await setOf(ben.s, sessionId, done);
+    expect(before?.actual?.reps).toBe(8);
+    await press(step(r, 'One more rep')[0]);
+    await r.waitFor((t) => t.includes('Set 1 updated') && t.includes('Undo') && t.includes('|9 reps|'), 'the reps-corrected toast with Undo');
+    const after = await setOf(ben.s, sessionId, done);
     expect(after?.actual?.reps).toBe(9);
     expect(after?.version).toBe((before?.version ?? 0) + 1);
-    // Nothing else moved: it's the same one-field correction as RIR's.
     expect(after?.actual?.load).toEqual(before?.actual?.load);
-
     await r.press('Undo');
-    for (let i = 0; i < 50 && ((await aggregateOf(ben.s, sessionId)).sets.find((x) => x.id === done)?.actual?.reps ?? 9) !== 8; i += 1) {
-      await act(async () => {
-        await new Promise((res) => setTimeout(res, 10));
-      });
-    }
-    expect((await aggregateOf(ben.s, sessionId)).sets.find((x) => x.id === done)?.actual?.reps).toBe(8);
+    await settled(async () => (await setOf(ben.s, sessionId, done))?.actual?.reps === 8);
+    expect((await setOf(ben.s, sessionId, done))?.actual?.reps).toBe(8);
     expect(r.errors).toEqual([]);
     await r.unmount();
   });
 
-  it('− at 0 reps is disabled and a no-op: no write, no toast', async () => {
+  it('two quick taps are two steps, never a lost or refused one', async () => {
     const ben = await benWithHistory(h);
     const { sessionId, done } = await liveBench(ben.s, ben.gymId);
-    const zeroed = await ben.s.workout.dispatch(sessionId, { type: 'correct_set', at: h.now(), opId: h.ids(), setId: done, expectedSetVersion: (await aggregateOf(ben.s, sessionId)).sets.find((x) => x.id === done)?.version ?? 0, patch: { reps: 0 } });
+    const r = await renderScreen(h, ben.launched, WorkoutScreen, { name: 'Workout' }, (t) => t.includes('Just logged'));
+    const plus = step(r, 'One more rep')[0];
+    await press(plus);
+    await press(plus);
+    await settled(async () => (await setOf(ben.s, sessionId, done))?.actual?.reps === 10);
+    expect((await setOf(ben.s, sessionId, done))?.actual?.reps).toBe(10);
+    await r.waitFor((t) => t.includes('|10 reps|'), 'both steps on the bar');
+    expect(r.errors).toEqual([]);
+    await r.unmount();
+  });
+
+  it('− at 0 reps is off: no write, no toast', async () => {
+    const ben = await benWithHistory(h);
+    const { sessionId, done } = await liveBench(ben.s, ben.gymId);
+    const zeroed = await ben.s.workout.dispatch(sessionId, { type: 'correct_set', at: h.now(), opId: h.ids(), setId: done, expectedSetVersion: (await setOf(ben.s, sessionId, done))?.version ?? 0, patch: { reps: 0 } });
     if (!zeroed.ok) throw new Error(zeroed.error.message);
-    const r = await renderScreen(h, ben.launched, WorkoutScreen, { name: 'Workout' }, (t) => t.includes('Bench press') && t.includes('＋ Set'));
-
-    // The visible − button reads disabled at 0 reps.
-    const minus = r.all((x) => typeof x.props.accessibilityLabel === 'string' && x.props.accessibilityLabel.endsWith('one fewer rep') && typeof x.props.onPress === 'function')[0];
-    if (minus === undefined) throw new Error('no − button');
-    expect(minus.props.disabled).toBe(true);
-
-    const rows = r.all((x) => Array.isArray(x.props.accessibilityActions) && (x.props.accessibilityActions as { name: string }[]).some((a) => a.name === 'reps_down') && typeof x.props.onAccessibilityAction === 'function');
-    const row = rows.find((x) => String(x.props.accessibilityLabel).includes('Set 1'));
-    if (row === undefined) throw new Error('no Set 1 row with reps_down');
-    const before = (await aggregateOf(ben.s, sessionId)).sets.find((x) => x.id === done);
-    expect(before?.actual?.reps).toBe(0);
-    await act(async () => {
-      (row.props.onAccessibilityAction as (e: unknown) => void)({ nativeEvent: { actionName: 'reps_down' } });
-      await Promise.resolve();
-    });
-    // Clamped at 0 (same reps as before): `quickStepReps` sends nothing, so no version bump and no toast.
-    const after = (await aggregateOf(ben.s, sessionId)).sets.find((x) => x.id === done);
-    expect(after?.actual?.reps).toBe(0);
-    expect(after?.version).toBe(before?.version);
+    const r = await renderScreen(h, ben.launched, WorkoutScreen, { name: 'Workout' }, (t) => t.includes('Just logged') && t.includes('|0 reps|'));
+    const minus = step(r, 'One fewer rep')[0];
+    expect(minus?.props.disabled).toBe(true);
+    const before = await setOf(ben.s, sessionId, done);
+    // Even a press that got through sends nothing.
+    await press(minus);
+    await settled(() => Promise.resolve(false));
+    expect((await setOf(ben.s, sessionId, done))?.version).toBe(before?.version);
     expect(r.text()).not.toContain('updated|Undo');
     expect(r.errors).toEqual([]);
     await r.unmount();
   });
-});
 
-describe('Quick LOAD − / + alongside REPS, only on the exercise’s most recently logged set (Ben, 15 Dec)', () => {
-  it('both quick-adjusts show only on the latest done set; the load step matches the correction editor’s next achievable value, with Undo', async () => {
+  it('only the latest set has it; the weight steps to the gym’s next achievable load (rule 4), with Undo', async () => {
     const ben = await benWithHistory(h);
     const { sessionId, done, pending } = await liveBench(ben.s, ben.gymId);
-    const before1 = (await aggregateOf(ben.s, sessionId)).sets.find((x) => x.id === done);
-    if (!before1) throw new Error('no set');
-    // A second set logged on the same exercise: Set 2 is now the latest, so Set 1 loses its quick-adjust.
+    const first = await setOf(ben.s, sessionId, done);
     h.clockMs += 60_000;
-    const logged2 = await ben.s.workout.dispatch(sessionId, {
-      type: 'log_set',
-      at: h.now(),
-      opId: h.ids(),
-      setId: pending,
-      values: { load: before1.actual?.load ?? null, reps: 6, durationS: null, rpe: null, rir: null },
-      restTimerId: h.ids(),
-    });
+    const logged2 = await ben.s.workout.dispatch(sessionId, { type: 'log_set', at: h.now(), opId: h.ids(), setId: pending, values: { load: first?.actual?.load ?? null, reps: 6, durationS: null, rpe: null, rir: null }, restTimerId: h.ids() });
     if (!logged2.ok) throw new Error(logged2.error.message);
+    const r = await renderScreen(h, ben.launched, WorkoutScreen, { name: 'Workout' }, (t) => t.includes('Just logged · Bench press, set 2'));
+    expect(r.text()).not.toContain('Just logged · Bench press, set 1');
+    for (const x of ['One more rep', 'One fewer rep', 'Raise weight', 'Lower weight']) expect(step(r, x), x).toHaveLength(1);
 
-    const r = await renderScreen(h, ben.launched, WorkoutScreen, { name: 'Workout' }, (t) => t.includes('Bench press') && t.includes('＋ Set'));
-
-    const withAction = (name: string) => r.all((x) => Array.isArray(x.props.accessibilityActions) && (x.props.accessibilityActions as { name: string }[]).some((a) => a.name === name) && typeof x.props.onAccessibilityAction === 'function');
-
-    // Only Set 2 (the latest) offers reps_up/down and load_up/down; Set 1 no longer does.
-    for (const name of ['reps_up', 'reps_down', 'load_up', 'load_down']) {
-      const rows = withAction(name);
-      expect(rows, name).toHaveLength(1);
-      expect(String(rows[0]?.props.accessibilityLabel), name).toContain('Set 2');
-    }
-
-    // The visible − / + buttons mirror the VoiceOver actions: one load pair, labelled for Set 2 only.
-    const loadButtons = r.all((x) => typeof x.props.accessibilityLabel === 'string' && (x.props.accessibilityLabel.endsWith('load up') || x.props.accessibilityLabel.endsWith('load down')) && typeof x.props.onPress === 'function');
-    expect(loadButtons).toHaveLength(2);
-    for (const b of loadButtons) expect(String(b.props.accessibilityLabel)).toContain('Set 2');
-
-    // The load step is the same next-achievable value the correction editor's load field would offer (rule 4).
     const loaded = await ben.s.workout.load(sessionId);
     if (loaded === null) throw new Error('no session');
-    const view = ben.s.workout.editView(loaded, pending, null, null, undefined, null);
-    const nextUp = view?.loadField?.up;
+    const nextUp = ben.s.workout.editView(loaded, pending, null, null, undefined, null)?.loadField?.up;
     if (nextUp === undefined || !nextUp.enabled) throw new Error('no achievable load up for this gym’s barbell');
-
-    const loadRow = withAction('load_up')[0];
-    if (loadRow === undefined) throw new Error('no Set 2 row with load_up');
-    const beforeStep = (await aggregateOf(ben.s, sessionId)).sets.find((x) => x.id === pending);
-    await act(async () => {
-      (loadRow.props.onAccessibilityAction as (e: unknown) => void)({ nativeEvent: { actionName: 'load_up' } });
-      await Promise.resolve();
-    });
+    const before = await setOf(ben.s, sessionId, pending);
+    await press(step(r, 'Raise weight')[0]);
     await r.waitFor((t) => t.includes('Set 2 updated') && t.includes('Undo'), 'the load-corrected toast with Undo');
-    const afterStep = (await aggregateOf(ben.s, sessionId)).sets.find((x) => x.id === pending);
-    expect(afterStep?.actual?.load?.value).toBe(nextUp.value);
-    // Reps untouched: it's the same one-field correction as the reps step's.
-    expect(afterStep?.actual?.reps).toEqual(beforeStep?.actual?.reps);
-    expect(afterStep?.version).toBe((beforeStep?.version ?? 0) + 1);
-
+    const after = await setOf(ben.s, sessionId, pending);
+    expect(after?.actual?.load?.value).toBe(nextUp.value);
+    expect(after?.actual?.reps).toEqual(before?.actual?.reps);
+    expect(after?.version).toBe((before?.version ?? 0) + 1);
     await r.press('Undo');
-    for (let i = 0; i < 50 && ((await aggregateOf(ben.s, sessionId)).sets.find((x) => x.id === pending)?.actual?.load?.value ?? nextUp.value) !== beforeStep?.actual?.load?.value; i += 1) {
-      await act(async () => {
-        await new Promise((res) => setTimeout(res, 10));
-      });
-    }
-    expect((await aggregateOf(ben.s, sessionId)).sets.find((x) => x.id === pending)?.actual?.load?.value).toBe(beforeStep?.actual?.load?.value);
+    await settled(async () => (await setOf(ben.s, sessionId, pending))?.actual?.load?.value === before?.actual?.load?.value);
+    expect((await setOf(ben.s, sessionId, pending))?.actual?.load?.value).toBe(before?.actual?.load?.value);
+    // Set 1 was never touched.
+    expect((await setOf(ben.s, sessionId, done))?.version).toBe(first?.version);
     expect(r.errors).toEqual([]);
     await r.unmount();
   });
@@ -329,7 +300,7 @@ describe('Don’t count on a done set, live (Ben, 2 Nov)', () => {
   it('a done row’s VoiceOver Don’t count saves the exclusion as one versioned correction with Undo; rows have no separate Change type', async () => {
     const ben = await benWithHistory(h);
     const { sessionId, done } = await liveBench(ben.s, ben.gymId);
-    const r = await renderScreen(h, ben.launched, WorkoutScreen, { name: 'Workout' }, (t) => t.includes('Bench press') && t.includes('＋ Set'));
+    const r = await renderScreen(h, ben.launched, WorkoutScreen, { name: 'Workout' }, (t) => t.includes('Bench press') && t.includes('Add set'));
     const rows = r.all((x) => Array.isArray(x.props.accessibilityActions) && (x.props.accessibilityActions as { name: string }[]).some((a) => a.name === 'edit') && typeof x.props.onAccessibilityAction === 'function');
     expect(rows.length).toBeGreaterThan(0);
     for (const row of rows) expect((row.props.accessibilityActions as { name: string }[]).map((a) => a.name)).not.toContain('type');

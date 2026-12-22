@@ -135,7 +135,9 @@ describe('D3: Today with a plan is lean (V5: without a plan too)', () => {
     // controls are on Your workout (V5: no plan too); Start is the pinned dock's, Edit the card's link.
     const card = read('screens/today/TodaySession.tsx');
     const sc = card.slice(card.indexOf('export function TodayCard('), card.indexOf('/** A rest day on a Set days plan'));
-    expect(sc).toContain('todayCardRows(view, gymLabel)');
+    // (build-22dec S1) Time and gym on one line, the first exercises, then the whole list on demand.
+    expect(sc).toContain('todayCardMeta(view, gymLabel)');
+    expect(sc).toContain('todayPreview(view.list)');
     expect(sc).toContain('<WorkoutList rows={view.list}');
     for (const gone of ['TODAY_V2_COPY.mainLift', 'TODAY_V2_COPY.accessories', 'TODAY_V2_COPY.abs', 'TODAY_V2_COPY.supersets', 'TODAY_V2_COPY.breakdown']) expect(sc).not.toContain(gone);
     expect(card).toContain('<PrimaryButton label={planLabel}');

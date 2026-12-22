@@ -19,8 +19,11 @@
  */
 import { AX_FONT_SCALE } from './screen-rules';
 
-/** Page padding (2 × 16) and card padding (2 × 12) around the table. */
-export const TABLE_INSET = 56;
+/** The page's side margin; a row's raised band reaches `ROW_PAD` further out on each side. */
+export const PAGE_MARGIN = 20;
+export const ROW_PAD = 10;
+/** What the table gives up of the window's width (no card since build-22dec): the page margins. */
+export const TABLE_INSET = 2 * PAGE_MARGIN;
 export const SET_COL_W = 36;
 export const RIR_COL_W = 32;
 export const TICK_COL_W = 40;
@@ -29,16 +32,16 @@ export const COL_GAP = 4;
 const NARROW = { set: 34, rir: 28, tick: 36, gap: 3 } as const;
 
 /** `type.rowValue` 19 pt (max 3×), PREVIOUS 12 pt (max 1.3×); the floors before stacking. */
-export const VALUE_FONT = 19;
-export const PREVIOUS_FONT = 12;
+export const VALUE_FONT = 17;
+export const PREVIOUS_FONT = 14;
 export const PREVIOUS_MAX_SCALE = 1.3;
 export const VALUE_FONT_FLOOR = 14;
 /** SET (`10`, `W`) at callout 16 pt, up to 1.3×; RIR at 15 pt, up to 1.4×. */
 export const SET_FONT = 16;
 export const SET_MAX_SCALE = 1.3;
-export const RIR_FONT = 15;
+export const RIR_FONT = 16;
 export const RIR_MAX_SCALE = 1.4;
-export const PREVIOUS_FONT_FLOOR = 10;
+export const PREVIOUS_FONT_FLOOR = 14;
 /** A boxed cell's inner padding (2 × 4) plus its border. */
 const BOX_PAD = 11;
 

@@ -10,19 +10,20 @@ import { renderActionResult, type CoachTurnResult } from '@fizz/coach';
 import { coachUndoRefusal, type CoachTrigger } from '@fizz/domain';
 import type { ActionRecord, SessionAggregate } from '@fizz/schemas';
 
+import { changeTable, type ChangeTable } from './change-table';
 import type { CheckInLighterOffer, CoachAvailability, WorkoutOffer } from './coach-service';
 import { outcomeFor } from './sheet-view';
 
 export type SlotView =
   | { kind: 'pending'; title: string; cancel: true }
   /** `tag`: `Rule` when the built-in rule made the change (CA6 revised), else null (the coach's). */
-  | { kind: 'banner'; actionId: string; title: string; detail: string | null; notes: string[]; canUndo: boolean; tag: 'Rule' | null }
+  | { kind: 'banner'; actionId: string; title: string; detail: string | null; /** (build-22dec S1) The sets as `Now` / `Changed to`, in place of `detail`. */ table: ChangeTable | null; notes: string[]; canUndo: boolean; tag: 'Rule' | null }
   | { kind: 'outcome'; text: string; retry: boolean }
   /** `change`: the rule's concrete change (`Next sets: 57.5 kg × 3–6`), tagged `Rule`; null for the coach's offer. */
   | { kind: 'offer'; prompt: string; fact: string; triggerKind: CoachTrigger['kind']; change: string | null; tag: 'Rule' | null }
   /**
    * (Ben, 23 Oct) The lighter-session offer after a low check-in, in Ready before the first working set.
-   * `by: 'rule'`: the built-in change (`change`, tagged `Rule`), `Skip` / `Apply`. `coach`: `No thanks` / `Adjust`.
+   * `by: 'rule'`: the built-in change (`change`, tagged `Rule`), `Skip` / `Apply`. `coach`: `Skip` / `Adjust`.
    */
   | { kind: 'check_in_offer'; prompt: string; fact: string; change: string | null; tag: 'Rule' | null; by: 'coach' | 'rule' };
 
@@ -63,7 +64,7 @@ export function slotView(input: SlotInput): SlotView | null {
     const r = renderActionResult(a, 'slot');
     const byRule = a.author !== 'coach';
     if (a.undoneBy !== null) return { kind: 'outcome', text: byRule ? 'Change undone.' : 'Coach change undone.', retry: false };
-    return { kind: 'banner', actionId: a.actionId, title: r.text, detail: r.detail, notes: slotNotes(a.guardNotes), canUndo: input.workout == null || coachUndoRefusal(input.workout, a.actionId) === null, tag: byRule ? 'Rule' : null };
+    return { kind: 'banner', actionId: a.actionId, title: r.text, detail: r.detail, table: changeTable(a), notes: slotNotes(a.guardNotes), canUndo: input.workout == null || coachUndoRefusal(input.workout, a.actionId) === null, tag: byRule ? 'Rule' : null };
   }
   if (input.outcome !== null) return { kind: 'outcome', text: input.outcome.text, retry: input.outcome.retry };
   if (input.offer !== null) {

@@ -43,7 +43,7 @@ describe('superset through the domain: a → b with no rest, rest after b (logic
       [true, false],
     ]);
     const pill = roundPrimary({ rounds: rs, shown: 1, primary: buildActiveSetView(input(s, t + 1)).primary });
-    expect(pill.kind === 'step' ? pill.label : '').toMatch(/^2b · Set 1 · /);
+    expect(pill.kind === 'step' ? pill.label : '').toMatch(/^2b · /);
     // Log 2b: the rest after the round runs, and the open row is 2a's set 2.
     s = apply(s, logCmd(f1?.id ?? '', values(kg(20, 'stack'), 12), (t += 30)));
     expect(s.restTimer?.status).toBe('running');
@@ -124,7 +124,7 @@ describe('many warm-ups (logic S4, spec B1)', () => {
     expect(v.focus?.stepName).toBe('Set 2');
     expect(ex?.rows[ex.anchor]?.stepName).toBe(v.focus?.stepName);
     const pill = roundPrimary({ rounds: rs, shown: 0, primary: v.primary });
-    expect(pill.kind === 'step' ? plain(pill.label) : '').toMatch(/^Set 2 · Log 100 kg × /);
+    expect(pill.kind === 'step' ? plain(pill.label) : '').toMatch(/^Log 100 kg × /);
     // (Ben, 26 Oct) One scroll per round: the page brings the open row into view (not a per-exercise box).
     expect(revealSetId(rs[0])).toBe(ex?.rows[5]?.setId);
   });

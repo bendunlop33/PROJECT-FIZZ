@@ -324,68 +324,47 @@ export function shownRoundIndex(rounds: readonly Pick<Round, 'key' | 'current' |
 }
 
 /**
- * The set to make current when Ben moves to a round (§3: Log logs the shown
- * round's current set): its first set to do, unless the open row is already
- * there or nothing is left. A `set_active_set`, never a log.
+ * (build-22dec S1) The round holding the open row: the exercise in progress. Null when no set is open. Looking at
+ * another round never changes it; only a log, or making one of another round's sets current, does.
  */
-export function selectOnShow(round: Pick<Round, 'current' | 'firstPendingSetId'> | undefined): string | null {
-  if (round === undefined || round.current) return null;
-  return round.firstPendingSetId;
+export function inProgressIndex(rounds: readonly Pick<Round, 'current'>[]): number | null {
+  const i = rounds.findIndex((r) => r.current);
+  return i >= 0 ? i : null;
+}
+
+/** The round on screen isn't the one in progress: the main button returns to it and its number carries the dot. */
+export function lookingAway(rounds: readonly Pick<Round, 'current'>[], shown: number): boolean {
+  const at = inProgressIndex(rounds);
+  return at !== null && at !== shown;
 }
 
 /**
- * Round-change selects, one at a time (wo-v3 reviews spec S2, logic S1):
- * while one is in flight a later pick waits (replacing any earlier wait), and
- * is sent when the first lands, with the version it left. A pick with nothing
- * to select (a done round) cancels the wait. So swipes 2 → 3 → 4 end on 4.
+ * The main button on a round page that isn't the one in progress. It never says Log, since tapping it doesn't log.
+ * `return`: `Return to Back squat`, back to the open row's exercise. `select`: nothing is in progress but the shown
+ * round has sets to do (`Go to Set 1`), so its first one becomes current. Null: the shown round is the one in progress.
  */
-export interface SelectQueue {
-  inFlight: string | null;
-  queued: string | null;
-}
-
-export const SELECT_IDLE: SelectQueue = { inFlight: null, queued: null };
-
-export function queueSelect(q: SelectQueue, setId: string | null): { q: SelectQueue; send: string | null } {
-  if (q.inFlight === null) return setId === null ? { q, send: null } : { q: { inFlight: setId, queued: null }, send: setId };
-  return { q: { inFlight: q.inFlight, queued: setId === q.inFlight ? null : setId }, send: null };
-}
-
-/** The select in flight landed (or was refused: `ok` false drops the wait; the pill then offers `Go to …`). */
-export function selectLanded(q: SelectQueue, ok: boolean): { q: SelectQueue; send: string | null } {
-  if (!ok || q.queued === null) return { q: SELECT_IDLE, send: null };
-  return { q: { inFlight: q.queued, queued: null }, send: q.queued };
-}
-
-/**
- * Whether a change of the open row brings the page back to its round
- * (auto-advance, §3): yes on a log, untick, delete or relaunch; no when a
- * round change's own select made it (it would bounce Ben back mid-swipe).
- */
-export function resetsPick(activeSetId: string | null, roundSelects: ReadonlySet<string>): boolean {
-  return activeSetId === null || !roundSelects.has(activeSetId);
-}
-
-/**
- * The Log pill on a round that has sets to do but isn't current yet (a
- * select in flight or refused, or a work timer running on another round):
- * it never says Log, since tapping it doesn't log (logic S2). `Go to Set 1`
- * / `Go to 3a · Set 1` selects; with a work timer running, `Back to round 2`.
- */
-export function offRoundPill(round: Round, o: { timerRound: number | null }): { kind: 'select'; label: string } | { kind: 'back'; label: string; index: number } {
-  if (o.timerRound !== null) return { kind: 'back', label: `Back to round ${String(o.timerRound + 1)}`, index: o.timerRound };
+export function awayPill(rounds: readonly Round[], shown: number): { kind: 'return'; label: string; index: number } | { kind: 'select'; label: string; setId: string } | null {
+  const at = inProgressIndex(rounds);
+  if (at === shown) return null;
+  if (at !== null) {
+    const ex = rounds[at]?.exercises.find((e) => e.isCurrent) ?? rounds[at]?.exercises[0];
+    return { kind: 'return', label: `Return to ${ex?.name ?? 'workout'}`, index: at };
+  }
+  const round = rounds[shown];
+  if (round === undefined || round.firstPendingSetId === null) return null;
   for (const ex of round.exercises) {
     const row = ex.rows.find((r) => r.setId === round.firstPendingSetId);
-    if (row !== undefined) return { kind: 'select', label: `Go to ${round.superset ? `${ex.label} · ` : ''}${row.stepName}` };
+    if (row !== undefined) return { kind: 'select', label: `Go to ${round.superset ? `${ex.label} · ` : ''}${row.stepName}`, setId: row.setId };
   }
-  return { kind: 'select', label: `Go to round ${String(round.n)}` };
+  return null;
 }
 
-/** The round whose set has a work timer running or paused (it stays current until stopped), else null. */
-export function timerRoundIndex(rounds: readonly Pick<Round, 'exercises'>[], wi: { setId: string; status: string } | null): number | null {
-  if (wi === null || (wi.status !== 'running' && wi.status !== 'paused')) return null;
-  const i = rounds.findIndex((r) => r.exercises.some((e) => e.rows.some((x) => x.setId === wi.setId)));
-  return i >= 0 ? i : null;
+/**
+ * (build-22dec S1) What a tap on a set row's number does. In the exercise in progress it opens that set's sheet, as
+ * before; on an exercise Ben is only looking at, it makes that set current (the hold menu still has the sheet).
+ */
+export function rowTapPart(p: { away: boolean; done: boolean; skipped: boolean }): 'row' | 'marker' {
+  return p.away && !p.done && !p.skipped ? 'marker' : 'row';
 }
 
 /** A swipe (left: next, right: previous) or a VoiceOver action, kept within the rounds. */
@@ -400,22 +379,26 @@ export function stepRound(index: number, direction: 'next' | 'prev', count: numb
 export interface StripChip {
   key: string;
   index: number;
-  /** `✓ 1`, `3a·b`, `4`. */
+  /** `✓ 1`, `3a-b`, `4`. */
   text: string;
   done: boolean;
   shown: boolean;
+  /** The exercise in progress while Ben looks at another one: a dot under its number. */
+  dot: boolean;
   /** "Round 3, superset, 2 of 3 sets done". */
   accessibilityLabel: string;
 }
 
 export function roundStrip(rounds: readonly Round[], shown: number): StripChip[] {
+  const at = inProgressIndex(rounds);
   return rounds.map((r, i) => {
-    const letters = r.superset ? MEMBER_LETTERS.slice(0, r.exercises.length).split('').join('·') : '';
+    const letters = r.superset ? `${MEMBER_LETTERS[0] ?? ''}-${MEMBER_LETTERS[r.exercises.length - 1] ?? ''}` : '';
     const text = `${r.done ? '✓ ' : ''}${String(r.n)}${letters}`;
-    const a11y = [`Round ${String(r.n)}`, r.superset ? 'superset' : r.exercises[0]?.name ?? null, `${String(r.doneSets)} of ${String(r.totalSets)} ${r.totalSets === 1 ? 'set' : 'sets'} done`, i === shown ? 'showing' : null]
+    const dot = i === at && i !== shown;
+    const a11y = [`Exercise ${String(r.n)}`, r.superset ? `superset, ${r.exercises.map((e) => e.name).join(' and ')}` : (r.exercises[0]?.name ?? null), `${String(r.doneSets)} of ${String(r.totalSets)} ${r.totalSets === 1 ? 'set' : 'sets'} done`, dot ? 'in progress' : null, i === shown ? 'showing' : null]
       .filter((x): x is string => x !== null)
       .join(', ');
-    return { key: r.key, index: i, text, done: r.done, shown: i === shown, accessibilityLabel: a11y };
+    return { key: r.key, index: i, text, done: r.done, shown: i === shown, dot, accessibilityLabel: a11y };
   });
 }
 
@@ -430,7 +413,7 @@ export function upNextText(rounds: readonly Round[], shown: number): string | nu
 // The Log pill (§1.6)
 
 export type RoundPrimary =
-  /** The step: `3a · Set 3 · Log 7.5 kg each × 12`, from the active view's own label. */
+  /** `Log 100 kg × 6`, or `3a · Log 7.5 kg each × 12` in a superset, from the active view's own label. */
   | { kind: 'step'; label: string }
   /** The shown round is done: go to the next round with sets to do. */
   | { kind: 'next_round'; label: 'Next round'; index: number }
@@ -439,9 +422,8 @@ export type RoundPrimary =
 
 /**
  * The Log pill on the round page. `primary` is the active view's primary
- * (exactly what `log_set` saves); it gets the step in front when it names a
- * set (Log, Start, Enter). While the open row isn't on the shown round yet
- * (a select in flight) the view's own label shows.
+ * (exactly what `log_set` saves); in a superset it names the side (Log, Start,
+ * Enter). A round that isn't the one in progress is `awayPill`'s.
  */
 export function roundPrimary(p: { rounds: readonly Round[]; shown: number; primary: { kind: string; label: string } }): RoundPrimary {
   const round = p.rounds[p.shown];
@@ -455,14 +437,16 @@ export function roundPrimary(p: { rounds: readonly Round[]; shown: number; prima
   if (!named) return { kind: 'view' };
   for (const ex of round.exercises) {
     const row = ex.rows.find((r) => r.current);
-    if (row !== undefined) return { kind: 'step', label: stepLabel({ member: round.superset ? ex.label : null, stepName: row.stepName, primary: p.primary.label }) };
+    if (row !== undefined) return { kind: 'step', label: stepLabel({ member: round.superset ? ex.label : null, primary: p.primary.label }) };
   }
   return { kind: 'view' };
 }
 
-/** `3a · Set 3 · Log 7.5 kg each × 12`; `Set 2 · Log 100 kg × 6`; `Warm-up · Log 20 kg × 10`. */
-export function stepLabel(p: { member: string | null; stepName: string; primary: string }): string {
-  return [p.member, p.stepName, p.primary].filter((x): x is string => x !== null).join(' · ');
+/**
+ * `3a · Log 7.5 kg each × 12`; `Log 100 kg × 6`. (build-22dec S1) The set isn't named: its row is the highlighted one.
+ */
+export function stepLabel(p: { member: string | null; primary: string }): string {
+  return [p.member, p.primary].filter((x): x is string => x !== null).join(' · ');
 }
 
 // ---------------------------------------------------------------------------

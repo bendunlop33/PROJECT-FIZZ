@@ -78,7 +78,7 @@ const overviewRow = (r: Rendered, name: string): TestInstance | undefined =>
 
 /** A row of the Workout list: its VoiceOver action (the swipe's and the `⋯`'s mirror). */
 async function overviewAction(r: Rendered, name: string, action: string): Promise<void> {
-  if (overviewRow(r, name) === undefined) await tap(byLabel(r, 'Workout overview'));
+  if (overviewRow(r, name) === undefined) await tap(byLabel(r, 'All exercises'));
   await r.waitFor(() => overviewRow(r, name) !== undefined, 'the Workout list');
   const row = overviewRow(r, name);
   await act(async () => {
@@ -93,7 +93,7 @@ describe('the round page’s exercise menu (Ben, 1 Nov, A)', () => {
   it('on the current exercise with nothing logged: Later and Down; Plates for the barbell; Adjust; the former pop-up’s rows; Skip and Remove last; no Cancel', async () => {
     const ben = await benWithHistory(h);
     const sessionId = await workoutOf(ben.s, ben.gymId, ['Bench press', 'Incline dumbbell press', 'Lat pulldown']);
-    const r = await renderScreen(h, ben.launched, WorkoutScreen, { name: 'Workout' }, (t) => t.includes('Bench press') && t.includes('＋ Set'));
+    const r = await renderScreen(h, ben.launched, WorkoutScreen, { name: 'Workout' }, (t) => t.includes('Bench press') && t.includes('Add set'));
     expectHealthy(r);
 
     expect(await openMenu(r, 'Bench press')).toEqual(['Move to end', 'Move down', 'Swap exercise', 'Add set', 'History', 'Notes', 'Plates', 'Adjust', 'How to', 'Add warm-up', 'Rest, 3:00', 'Superset with next', 'Why this weight?', 'Skip exercise', 'Remove exercise']);
@@ -124,7 +124,7 @@ describe('the round page’s exercise menu (Ben, 1 Nov, A)', () => {
   it('a tap outside dismisses it; Swap opens the Swap sheet with Not at this gym', async () => {
     const ben = await benWithHistory(h);
     await workoutOf(ben.s, ben.gymId, ['Bench press', 'Lat pulldown']);
-    const r = await renderScreen(h, ben.launched, WorkoutScreen, { name: 'Workout' }, (t) => t.includes('Bench press') && t.includes('＋ Set'));
+    const r = await renderScreen(h, ben.launched, WorkoutScreen, { name: 'Workout' }, (t) => t.includes('Bench press') && t.includes('Add set'));
     await openMenu(r, 'Bench press');
     await tap(byLabel(r, 'Close menu'));
     await r.waitFor(() => menuItems(r, 'Bench press').length === 0, 'the menu gone');
@@ -150,7 +150,7 @@ describe('swipes in the Workout list (Ben, 1 Nov, C)', () => {
       const id = a.exercises.find((e) => e.exerciseName === name)?.id;
       return a.sets.filter((x) => x.status === 'pending' && x.sessionExerciseId === id).length;
     };
-    const r = await renderScreen(h, ben.launched, WorkoutScreen, { name: 'Workout' }, (t) => t.includes('Bench press') && t.includes('＋ Set'));
+    const r = await renderScreen(h, ben.launched, WorkoutScreen, { name: 'Workout' }, (t) => t.includes('Bench press') && t.includes('Add set'));
 
     await overviewAction(r, 'Incline dumbbell press', 'move_to_end');
     await r.waitFor((t) => t.includes('Incline dumbbell press moved to end'), 'the Later toast');
@@ -191,7 +191,7 @@ describe('the name’s pop-up moved into the menu (Ben, 2 Nov: "Yes move to menu
   it('a tap on the name opens nothing; VoiceOver has exactly the menu’s items on the header', async () => {
     const ben = await benWithHistory(h);
     await workoutOf(ben.s, ben.gymId, ['Bench press', 'Incline dumbbell press', 'Lat pulldown']);
-    const r = await renderScreen(h, ben.launched, WorkoutScreen, { name: 'Workout' }, (t) => t.includes('Bench press') && t.includes('＋ Set'));
+    const r = await renderScreen(h, ben.launched, WorkoutScreen, { name: 'Workout' }, (t) => t.includes('Bench press') && t.includes('Add set'));
     const head = header(r, 'Bench press');
     expect(head).toBeDefined();
     expect(head?.props.onPress).toBeUndefined();
@@ -209,12 +209,12 @@ describe('the name’s pop-up moved into the menu (Ben, 2 Nov: "Yes move to menu
     const sessionId = await workoutOf(ben.s, ben.gymId, ['Bench press', 'Incline dumbbell press', 'Lat pulldown']);
     const load = async () => (await ben.s.workout.load(sessionId))?.aggregate as SessionAggregate;
     const exOf = async (name: string) => (await load()).exercises.find((e) => e.exerciseName === name && e.removed === undefined);
-    const r = await renderScreen(h, ben.launched, WorkoutScreen, { name: 'Workout' }, (t) => t.includes('Bench press') && t.includes('＋ Set'));
+    const r = await renderScreen(h, ben.launched, WorkoutScreen, { name: 'Workout' }, (t) => t.includes('Bench press') && t.includes('Add set'));
 
     // Superset with next: Bench and Incline paired; then the menu offers Unlink instead, and it splits them.
     await openMenu(r, 'Bench press');
     await pick(r, 'Bench press', 'Superset with next');
-    await r.waitFor((t) => t.includes('|1a|Bench press|') && t.includes('|1b|Incline dumbbell press|'), 'the superset on the page');
+    await r.waitFor((t) => t.includes('|1a |Bench press|') && t.includes('|1b |Incline dumbbell press|') && t.includes('|1a-b|'), 'the superset on the page');
     expect((await exOf('Bench press'))?.supersetGroup).not.toBeNull();
     expect((await exOf('Incline dumbbell press'))?.supersetGroup).toBe((await exOf('Bench press'))?.supersetGroup);
     await r.waitFor(() => menuItems(r, 'Bench press').length === 0, 'the menu gone');

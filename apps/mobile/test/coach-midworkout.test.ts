@@ -68,7 +68,7 @@ describe('build 151 in the app: today-tools on every live turn', () => {
     expect(await pendingLoads(s, sessionId)).toEqual(before);
   });
 
-  it('unprompted: nothing changes; the thread ends with an Adjust offer whose tap applies exactly the offer, with no model call', async () => {
+  it('unprompted: nothing changes; the thread ends with the offer’s card whose Apply applies exactly the offer, with no model call', async () => {
     const { s, sessionId } = await benchWorkout();
     const before = await pendingLoads(s, sessionId);
     model = new StepModel([lowerPending('Looked hard.'), () => replyWith('That looked hard. Want me to adjust?')]);
@@ -81,7 +81,9 @@ describe('build 151 in the app: today-tools on every live turn', () => {
     const data = await s.coach.loadThread(r.threadId);
     if (data === null) throw new Error('no thread');
     const last = threadRows(data).at(-1);
-    expect(last).toMatchObject({ kind: 'offer', input: { kind: 'accept_offer', offer: 'adjust_today' } });
+    // (build-22dec S1) The offer is its card, last: Now / Suggested with Apply and Skip on it, and no separate row.
+    expect(last).toMatchObject({ kind: 'card', card: { offer: { kind: 'accept_offer', offer: 'adjust_today' }, table: { nextHeading: 'Suggested' } } });
+    expect(threadRows(data).filter((x) => x.kind === 'card')).toHaveLength(1);
 
     model = new StepModel([]);
     const accepted = await s.coach.send({ entry: { kind: 'workout', sessionId }, threadId: r.threadId, input: { kind: 'accept_offer', offer: 'adjust_today' }, turnId: h.ids() });
@@ -92,7 +94,8 @@ describe('build 151 in the app: today-tools on every live turn', () => {
     expect(await pendingLoads(s, sessionId)).not.toEqual(before);
     const after = await s.coach.loadThread(r.threadId);
     if (after === null) throw new Error('no thread');
-    expect(threadRows(after).some((x) => x.kind === 'offer')).toBe(false);
+    expect(threadRows(after).some((x) => x.kind === 'offer' || (x.kind === 'card' && x.card.offer !== undefined))).toBe(false);
+    expect(threadRows(after).some((x) => x.kind === 'card' && x.card.table?.nextHeading === 'Changed to')).toBe(true);
   });
 
   it('rename in an open-ended workout is refused honestly by the workout’s own rule; nothing changes', async () => {

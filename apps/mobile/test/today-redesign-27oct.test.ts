@@ -5,7 +5,7 @@ import { buildWeekTiles, NBSP, workoutListTargetLines, type FeedItem, type Worko
 import { progressPalette } from '../src/reviews/palette';
 import { PREMIUM_DIRECTION, resolveTheme } from '../src/theme/tokens';
 import { ACTIVITY_COLOUR, markStyle, PLAN_DAY_COLOURS, TILE_LAYOUT, tileStyle } from '../src/today/tile-style';
-import { daySheetRows, daySheetTitle, doneCardRows, plannedDayDetail, todayCardLabel, todayCardRows, todayDateLine, todayRecentDays, todayRecentRows } from '../src/today/today-view';
+import { daySheetRows, daySheetTitle, doneCardRows, plannedDayDetail, todayCardLabel, todayCardMeta, todayDateLine, todayRecentDays, todayRecentRows } from '../src/today/today-view';
 
 /**
  * Redesign v3 (Ben, 27 Oct; docs/design/redesign-27oct.md §A, options B and C): Today's pure view rules. The screen only
@@ -16,24 +16,16 @@ const plain = (t: string) => t.replaceAll(NBSP, ' ');
 const row = (over: Partial<WorkoutListRow>): WorkoutListRow => ({ key: 'k', exerciseId: 'e', name: 'Bench press', fullName: 'Bench press', main: false, sets: '3 × 8', target: '80', coach: null, superset: null, held: false, accessibilityLabel: '', ...over });
 
 describe('the card (option C)', () => {
-  const view = { list: [row({ main: true, fullName: 'Barbell bench press' }), row({})], exerciseCount: 5, minutes: 47, time: { minutes: 45 }, leftOut: 0 };
+  const view = { list: [row({ main: true, fullName: 'Barbell bench press' }), row({})], exerciseCount: 5, minutes: 47, time: { minutes: 45 } };
   it('`Up next` on the plan’s next day; `Today` when Ben picked another', () => {
     expect(todayCardLabel('push', 'push')).toBe('Up next');
     expect(todayCardLabel('pull', 'push')).toBe('Today');
     expect(todayCardLabel('push', null)).toBe('Up next');
   });
-  it('rows: Main lift, Exercises, Est. time (the live estimate), Gym', () => {
-    expect(todayCardRows(view, 'Main Gym').map((r) => [r.label, plain(r.value), r.note ?? null])).toEqual([
-      ['Main lift', 'Barbell bench press', null],
-      ['Exercises', '5', null],
-      ['Est. time', '~45 min', null],
-      ['Gym', 'Main Gym', null],
-    ]);
-  });
-  it('`Exercises  5 (1 left out)` only when Time left one out; no main lift: no row', () => {
-    const rows = todayCardRows({ ...view, list: [row({})], leftOut: 1 });
-    expect(rows.map((r) => r.label)).toEqual(['Exercises', 'Est. time']);
-    expect(rows[0]?.note).toBe('(1 left out)');
+  it('(build-22dec S1) one line: the live estimate and the gym; VoiceOver reads both in words', () => {
+    const m = todayCardMeta(view, 'Main Gym');
+    expect(plain(m.text)).toBe('~45 min, Main Gym');
+    expect(plain(m.accessibilityLabel)).toBe('Gym, Main Gym. Est. time, 45 min');
   });
   it('done card: Time and New best (none: no row; a date-only workout: no time)', () => {
     expect(doneCardRows(47 * 60_000, 1).map((r) => [r.label, plain(r.value)])).toEqual([

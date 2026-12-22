@@ -170,8 +170,8 @@ describe('the open row reads as a table row (1.5, 1.6)', () => {
     expect(flat(open)).toContain('</InlineEditor> </View> ) : null} {plates}');
   });
   it('the open row reads its round label (`1`, `W`, `2L`; v3 numbers working sets) and VoiceOver its full row', () => {
-    expect(table).toContain('createContext<{ row: RoundRow; loadHeader: string | null; cols: SetColumns; onCopyLast?: (() => void) | undefined; onRir?: (() => void) | undefined } | null>');
-    expect(open).toContain('<NumberCell row={ctx.row} current todayChange={f.adjustedBy} cols={cols} />');
+    expect(table).toContain('const OpenRowContext = createContext<{ row: RoundRow;');
+    expect(open).toContain('<NumberCell row={ctx.row} current cols={cols} />');
     expect(open).toContain('ctx?.row.accessibilityLabel');
   });
 });
@@ -194,7 +194,7 @@ describe('keypad-open chrome, header and sheets (1.7–1.10)', () => {
   it('the rest bar collapses to a slim one-line strip while the keypad is open (Ben, 20 Oct)', () => {
     expect(flat(screen)).toContain("<RestBar rest={rest} slim={keypadOpen || chrome.timer === 'rest_slim'}");
     expect(table).toContain('export const SLIM_REST_HEIGHT = 32;');
-    const slim = flat(table.slice(table.indexOf('if (slim) {'), table.indexOf('const pill = (')));
+    const slim = flat(table.slice(table.indexOf('if (slim) {'), table.indexOf('const action = (')));
     expect(slim).toContain('`Rest ${formatDuration(remainingS)}`');
     expect(slim).toContain('minHeight: SLIM_REST_HEIGHT');
     // No −30 / +30 / Skip pills in the strip; the drain keeps running.
@@ -204,7 +204,7 @@ describe('keypad-open chrome, header and sheets (1.7–1.10)', () => {
   it('a long gym name gives way to the workout name', () => {
     const chip = read('screens', 'workout', 'GymSwitch.tsx');
     expect(chip).toContain('flexShrink: 1,\n        minWidth: 0,\n        maxWidth: 120,');
-    expect(screen).toContain('style={{ flex: 1, minWidth: 64 }}');
+    expect(screen).toContain("numberOfLines={1} style={{ flexShrink: 1, fontWeight: '500' }}");
     expect(screen).not.toContain('`Paused · ${formatElapsed(view.elapsedMs)}`');
   });
   it('Adjust is always the one word; the coach state is an icon and the open row’s line', () => {

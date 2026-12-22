@@ -172,8 +172,8 @@ describe('Direction D (Premium)', () => {
     }
   });
 
-  it('answers its own risks: underlined links, pill buttons, Semibold titles, tracked caps labels', () => {
-    expect(PREMIUM_DIRECTION.components.linkAffordance).toBe('underline');
+  it('(build-22dec) links by colour and weight, never underlined; pill buttons, Semibold titles, tracked caps labels', () => {
+    expect(PREMIUM_DIRECTION.components.linkAffordance).toBe('plain');
     expect(PREMIUM_DIRECTION.components.primaryButtonRadius).toBe('pill');
     expect(PREMIUM_DIRECTION.type.title1.weight).toBe('600');
     const label = resolveTheme(PREMIUM_DIRECTION, 'light').type.sectionLabel;

@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { TILE_LAYOUT } from '../src/today/tile-style';
-import { behindRowView, missedDayNames, startPlanLabel, todayCardRows, todayStatusChip, type BehindRowInput } from '../src/today/today-view';
+import { behindRowView, missedDayNames, startPlanLabel, todayCardMeta, todayStatusChip, type BehindRowInput } from '../src/today/today-view';
 
 /**
  * (Ben, 7 Dec: Today option A, docs/design/options-7dec.md §3) The Start button names the day, the 16 pt floor, `~` on
@@ -46,8 +46,7 @@ describe('the 16 pt floor and the estimate', () => {
     expect(20 + 20 + (TILE_LAYOUT.missedIcon + 1) + 4).toBeLessThanOrEqual(TILE_LAYOUT.height);
   });
   it('Est. time carries a ~ (rule 6)', () => {
-    const rows = todayCardRows({ list: [], exerciseCount: 5, minutes: 55, time: null });
-    expect(rows.find((r) => r.label === 'Est. time')?.value.replace(/\s/g, ' ')).toBe('~55 min');
+    expect(todayCardMeta({ minutes: 55, time: null }, 'Main Gym').text.replace(/\s/g, ' ')).toBe('~55 min, Main Gym');
   });
 });
 

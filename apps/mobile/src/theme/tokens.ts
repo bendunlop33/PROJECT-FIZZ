@@ -40,6 +40,8 @@ export const BASE_COLOR_TOKENS = [
   'status.warning.subtle',
   'status.danger',
   'status.danger.subtle',
+  /** (build-22dec) Personal bests only, always with the thin-line trophy (`ui/trophy.tsx`); nothing else is gold. */
+  'status.best',
   'scrim',
 ] as const;
 export type BaseColorToken = (typeof BASE_COLOR_TOKENS)[number];
@@ -141,12 +143,12 @@ export interface ComponentShapes {
   primaryButtonRadius: RadiusToken;
   /**
    * How text links and text buttons show they're tappable. `chevron`: always
-   * add a trailing chevron or an icon. `underline`: D's approved mockups
-   * underline links (the accent is almost the same as body text, risk 1, so
-   * colour alone never says it). A uses its blue accent, so colour plus the
+   * add a trailing chevron or an icon. `plain`: D's
+   * look of 21 Dec: no underlines; a link is semibold primary text (or regular
+   * secondary for a quiet one) in its own place, never inside a sentence. A uses its blue accent, so colour plus the
    * spec's own chevrons is enough.
    */
-  linkAffordance: 'colour' | 'chevron' | 'underline';
+  linkAffordance: 'colour' | 'chevron' | 'plain';
   /**
    * Extra border on selected chips and cards (D risk 3: `accent.subtle` is
    * close to `bg.raised`). Selected chips show a check icon in every look.
@@ -205,6 +207,7 @@ export const NAVY_DIRECTION: ThemeDirection = {
       'status.warning.subtle': '#3A2C10',
       'status.danger': '#FF7B72',
       'status.danger.subtle': '#3A1A1A',
+      'status.best': '#DDBB7C',
       scrim: 'rgba(0, 0, 0, 0.5)',
     },
     light: {
@@ -226,6 +229,7 @@ export const NAVY_DIRECTION: ThemeDirection = {
       'status.warning.subtle': '#FBF0D9',
       'status.danger': '#B3261E',
       'status.danger.subtle': '#FBE4E2',
+      'status.best': '#7A5A12',
       scrim: 'rgba(15, 22, 32, 0.3)',
     },
   },
@@ -279,6 +283,7 @@ const STATUS_DARK = {
   'status.warning.subtle': '#3A2C10',
   'status.danger': '#FF7B72',
   'status.danger.subtle': '#3A1A1A',
+  'status.best': '#DDBB7C',
 } as const;
 const STATUS_LIGHT = {
   'status.done': '#1E7F45',
@@ -287,6 +292,7 @@ const STATUS_LIGHT = {
   'status.warning.subtle': '#FBF0D9',
   'status.danger': '#B3261E',
   'status.danger.subtle': '#FBE4E2',
+  'status.best': '#7A5A12',
 } as const;
 
 /**
@@ -306,7 +312,7 @@ export const PREMIUM_DIRECTION: ThemeDirection = {
   ...NAVY_DIRECTION,
   id: 'D',
   name: 'Premium',
-  components: { primaryButtonRadius: 'pill', linkAffordance: 'underline', selectedBorderWidth: 2, screenMargin: 20, cardBorderWidth: 0, secondaryButton: 'outline_pill', barOnCanvas: true, heroTitleSize: 40 },
+  components: { primaryButtonRadius: 'pill', linkAffordance: 'plain', selectedBorderWidth: 2, screenMargin: 20, cardBorderWidth: 0, secondaryButton: 'outline_pill', barOnCanvas: true, heroTitleSize: 40 },
   colors: {
     dark: {
       'bg.canvas': '#0D0C0B',

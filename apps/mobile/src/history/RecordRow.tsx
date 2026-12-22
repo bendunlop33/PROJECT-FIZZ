@@ -6,9 +6,9 @@ import { PrPill } from './PrPill';
 
 /**
  * (progress-visuals-7dec §7, pill-everywhere unify) A feed `record` card: a workout's `New best`s, from the
- * existing tracked-lift PR detector (`newBestClaims`) only. Each claim is its own pill (trophy + exercise + result,
- * no "best so far" text), never collapsed into "N records" — matching Today's Recent pill exactly (Ben's "pill
- * everywhere" decision). One pill opens that lift's Progress directly.
+ * existing tracked-lift PR detector (`newBestClaims`) only. Each claim is its own line (trophy + exercise + result,
+ * no "best so far" text), never collapsed into "N records" — matching Today’s Recent line exactly (Ben’s "pill
+ * everywhere" decision). One line opens that lift's Progress directly.
  */
 export function RecordRow({ item, onOpen }: { item: Extract<FeedItem, { kind: 'record' }>; onOpen: (exerciseId: string) => void }) {
   return (

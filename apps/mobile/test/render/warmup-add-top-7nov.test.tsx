@@ -47,7 +47,7 @@ describe('＋ Warm-up in the set table (Ben, 7 Nov)', () => {
     if (a === undefined || ex === undefined) throw new Error('no current exercise');
     expect(canAddWarmupNow(a, ex.id)).toBe(true);
     const name = ex.exerciseName;
-    const r = await renderScreen(h, ben.launched, WorkoutScreen, { name: 'Workout' }, (t) => t.includes('PREVIOUS') && t.includes('＋ Warm-up'));
+    const r = await renderScreen(h, ben.launched, WorkoutScreen, { name: 'Workout' }, (t) => t.includes('|Last|') && t.includes('Add warm-up'));
     const placed = (labels: string[]) => {
       const at = labels.indexOf(`Add warm-up to ${name}`);
       expect(at).toBeGreaterThanOrEqual(0);

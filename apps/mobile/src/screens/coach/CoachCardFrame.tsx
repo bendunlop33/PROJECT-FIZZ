@@ -5,23 +5,20 @@ import { useTheme } from '../../theme';
 
 /**
  * One frame for every card in the coach sheet (design pass, 20 Oct): action,
- * proposal, build, draft, question and plan cards. `bg.surface`, the theme's
- * card border (none in D), and the larger radius in D. With `label`, the card
- * reads as one VoiceOver element.
+ * proposal, build, draft, question and plan cards. (build-22dec) A block between
+ * two hairlines, no box. With `label`, the card reads as one VoiceOver element.
  */
 export function CoachCardFrame({ children, label }: { children: ReactNode; label?: string }) {
   const theme = useTheme();
-  const d = theme.components.cardBorderWidth === 0;
   return (
     <View
       accessible={label !== undefined}
       {...(label !== undefined ? { accessibilityLabel: label } : {})}
       style={{
-        backgroundColor: theme.colors['bg.surface'],
-        borderRadius: d ? theme.radius.lg : theme.radius.md,
-        borderWidth: theme.components.cardBorderWidth,
-        borderColor: theme.colors['border.control'],
-        padding: theme.space['3'],
+        borderTopWidth: theme.dividerWidth,
+        borderBottomWidth: theme.dividerWidth,
+        borderColor: theme.colors['border.divider'],
+        paddingVertical: theme.space['3'],
         gap: theme.space['2'],
       }}
     >

@@ -38,16 +38,17 @@ async function seedTodayWithCards(h2: Harness, extra: { records?: FeedItem[]; re
   return ben;
 }
 
-describe("Today's Recent redesign: date headers, no cap", () => {
-  it('shows a distinct date header for each day with something logged, not capped to a handful of rows', async () => {
+describe("Today's Recent redesign: each row carries its day, no cap", () => {
+  it('each workout’s row says its own day and minutes, with no date headings, not capped to a handful of rows', async () => {
     const ben = await benWithHistory(h);
     const r = await renderScreen(h, ben.launched, TodayScreen, { name: 'Today' }, (t) => t.includes('Recent'));
     await r.waitFor((t) => t.includes('Full body'), 'recent rows');
     const text = r.text();
-    // `benWithHistory` logs four workouts on four distinct days 12, 9, 5 and 2 days back: every one of their date
-    // headers should be visible (the old cap stopped at three rows total, well short of this).
-    const dateHeaders = text.match(/\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d{1,2}\u00a0?(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)/gu) ?? [];
-    expect(new Set(dateHeaders).size).toBeGreaterThanOrEqual(4);
+    // `benWithHistory` logs four workouts 12, 9, 5 and 2 days back: a weekday within the week, a date before that, and
+    // always the minutes (build-22dec S1).
+    const lines = text.split('|').filter((x) => / · \d+\s?min · /u.test(x));
+    expect(lines).toHaveLength(4);
+    expect(lines.map((x) => x.split(' · ')[0])).toEqual([expect.stringMatching(/^[A-Z][a-z]{2}$/), expect.stringMatching(/^[A-Z][a-z]{2}$/), expect.stringMatching(/^[A-Z][a-z]{2} \d/), expect.stringMatching(/^[A-Z][a-z]{2} \d/)]);
     expectHealthy(r);
     await r.unmount();
   });
@@ -68,11 +69,11 @@ describe("Today's Recent redesign: PR pill", () => {
       return { ...base, recent: sortFeed([...base.recent, record]) };
     };
     const r = await renderScreen(h, ben.launched, TodayScreen, { name: 'Today' }, (t) => t.includes('Recent'));
-    await r.waitFor((t) => t.includes('🏆') && t.includes('Bench press'), 'the PR pill');
+    await r.waitFor((t) => t.includes('Bench press · 82.5'), 'the PR pill');
     expect(r.text()).toContain('82.5');
     // The pill text itself never carries a "best so far" suffix: the trophy alone says it (rule: UI copy is minimal).
     const pillTexts = r.all((n) => n.type === 'Text').map((n) => n.children.filter((c): c is string => typeof c === 'string').join(''));
-    const pill = pillTexts.find((t) => t.includes('🏆'));
+    const pill = pillTexts.find((t) => t.includes('Bench press · 82.5'));
     expect(pill).toBeDefined();
     expect(pill).not.toContain('best so far');
     expect(pill).not.toContain('N records');

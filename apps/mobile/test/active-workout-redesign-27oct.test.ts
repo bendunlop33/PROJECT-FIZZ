@@ -49,13 +49,13 @@ describe('Finish always in the top bar', () => {
 });
 
 describe('Empty workout: the same table', () => {
-  it('Table view: the round strip’s one chip, the column header, `No exercises yet`, `＋ Add exercise`; Focus view keeps its own', () => {
+  it('Table view: the round strip’s one chip, the column header, `No exercises yet`, `Add exercise`; Focus view keeps its own', () => {
     const table = read('screens/workout/WorkoutTable.tsx');
     const page = table.slice(table.indexOf('export function EmptyRoundPage'), table.indexOf('// Timer bar (§1.5), Chat'));
     expect(page).toContain('<RoundStrip');
     expect(page).toContain('<ColumnLabels');
     expect(page).toContain('No exercises yet');
-    expect(page).toContain('label="＋ Add exercise"');
+    expect(page).toContain('label="Add exercise"');
     expect(page).toContain('onWorkout={null}');
     const screen = read('screens/workout/WorkoutScreen.tsx');
     expect(screen).toContain("const emptyTable = mode === 'table' && view.phase === 'empty';");

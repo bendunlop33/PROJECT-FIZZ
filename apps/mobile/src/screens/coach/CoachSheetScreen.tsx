@@ -168,6 +168,8 @@ function ThreadCoachSheet({ entry, focus = false, build: buildParam, draft: draf
   const [readOverride, setReadOverride] = useState<boolean | null>(null);
   /** A workout in progress, however the sheet was opened. */
   const [sessionActive, setSessionActive] = useState(false);
+  /** The offer card Ben skipped on this visit (nothing is written: an offer changes nothing until Apply). */
+  const [skipped, setSkipped] = useState<string | null>(null);
   /** The sheet is showing (focused and mounted). */
   const sheetOpen = useRef(false);
   const typedText = useRef(text);
@@ -724,23 +726,6 @@ function ThreadCoachSheet({ entry, focus = false, build: buildParam, draft: draf
   return (
     <SheetKeyboardAvoidingView style={{ flex: 1, backgroundColor: theme.colors['bg.canvas'], paddingTop: theme.space['2'] }}>
       {header}
-      {workout?.active === true ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Back to workout. ${workout.bar}`}
-          onPress={() => { navigation.goBack(); }}
-          // 21 Oct: shorter while the keyboard is up, and a gap below it so the transcript never starts flush under it.
-          style={{ marginHorizontal: theme.components.screenMargin, marginBottom: theme.space['1'], minHeight: keyboardUp ? 44 : 52, flexDirection: 'row', alignItems: 'center', gap: theme.space['2'], paddingHorizontal: theme.space['3'], backgroundColor: theme.colors['bg.surface'], borderRadius: theme.radius.md }}
-        >
-          <Icon name="timer" size={18} />
-          <AppText variant="callout" numeric style={{ flex: 1 }}>
-            {workout.bar}
-          </AppText>
-          <AppText variant="callout" color="accent">
-            Back to workout ›
-          </AppText>
-        </Pressable>
-      ) : null}
       {status?.word ? (
         <View style={{ marginHorizontal: theme.components.screenMargin, marginTop: theme.space['2'], gap: theme.space['1'] }}>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: theme.space['2'] }}>
@@ -820,6 +805,12 @@ function ThreadCoachSheet({ entry, focus = false, build: buildParam, draft: draf
             onMemory={(id, v, d) => void decideMemory(id, v, d)}
             onNewExercise={(id, tap) => void tapNewExercise(id, tap)}
             onRetry={() => r.kind === 'outcome' && r.input !== null && void retry(r.input)}
+            onOffer={(tap) => {
+              if (r.kind !== 'card' || r.card.offer === undefined || live !== null) return;
+              if (tap === 'apply') void send(r.card.offer);
+              else setSkipped(r.key);
+            }}
+            skipped={skipped === r.key}
             onAccept={() => r.kind === 'offer' && live === null && void send(r.input)}
             onDraft={{ gymId: buildGym?.id ?? null, open: openDraft, openRoutine: openRoutine, openSetup, changed: () => { changed(); void loadRows(threadId ?? null); } }}
             stamped={stamps.has(r.key)}
@@ -865,6 +856,17 @@ function ThreadCoachSheet({ entry, focus = false, build: buildParam, draft: draf
       {/* Design pass 4.2: with the keyboard up, the footer sits on it (no home-indicator room), the Sees chip hides
           and the route line is a short label (still visible, rule 7). */}
       <View style={{ paddingHorizontal: theme.components.screenMargin, paddingBottom: keyboardUp ? theme.space['2'] : insets.bottom + theme.space['2'], gap: theme.space['2'] }}>
+        {workout?.active === true ? (
+          // (build-22dec) The rest that's running, and the way back, just above the field; no box.
+          <Pressable accessibilityRole="button" accessibilityLabel={`Back to workout. ${workout.bar}`} onPress={() => { navigation.goBack(); }} style={({ pressed }) => ({ minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.space['2'], opacity: pressed ? 0.7 : 1 })}>
+            <AppText variant="callout" color="text.secondary" numeric accessible={false} style={{ flexShrink: 1 }}>
+              {workout.bar}
+            </AppText>
+            <AppText variant="callout" color="accent" accessible={false} style={{ fontWeight: '600' }}>
+              Back to workout
+            </AppText>
+          </Pressable>
+        ) : null}
         {keyboardUp ? null : (
         <SeesChip
           label={seesLabel(entry, workout?.title ?? null, workout?.active === true, workout?.out ?? null, profileToday ?? localDateOf(toMs(services.now().utc), services.now().tz))}
@@ -919,6 +921,8 @@ function Row({
   onNewExercise,
   onRetry,
   onAccept,
+  onOffer,
+  skipped = false,
   onDraft,
   onQuestion,
   stamped = true,
@@ -935,6 +939,9 @@ function Row({
   onRetry: () => void;
   /** `Adjust` on the coach's offer (CA1). */
   onAccept: () => void;
+  /** Apply or Skip on the offer its card holds; `skipped`: Ben left it, so its buttons go. */
+  onOffer?: (tap: 'apply' | 'skip') => void;
+  skipped?: boolean;
   /** A coach draft's card (workout-builder §4.2): `Open ›` closes the sheet and opens its overview; the sheet never opens it by itself. */
   onDraft?: { gymId: string | null; open: (draftId: string) => void; openRoutine: (routineId: string) => void; changed: () => void; /** ADR 0039: Set up filled from Ben's words. */ openSetup: () => void };
   /** (v2, §4.2) The coach's question card: tap answers, `Skip`, and Undo on a saved main lift. */
@@ -944,8 +951,8 @@ function Row({
   switch (row.kind) {
     case 'ben':
       return (
-        <View style={{ alignSelf: 'flex-end', maxWidth: '80%', gap: theme.space['1'] }}>
-          <View style={{ backgroundColor: theme.colors['bg.raised'], borderRadius: theme.radius.md, padding: theme.space['3'] }}>
+        <View style={{ alignSelf: 'flex-end', maxWidth: '82%', gap: theme.space['1'] }}>
+          <View style={{ backgroundColor: theme.colors['bg.raised'], borderRadius: 20, paddingHorizontal: theme.space['4'], paddingVertical: theme.space['3'] }}>
             <AppText variant="body">{row.text}</AppText>
           </View>
           {stamped ? (
@@ -1023,7 +1030,7 @@ function Row({
           </View>
         );
       }
-      return <CoachCard card={row.card.canUndo && undoBlocked(row.card.actionId) ? { ...row.card, canUndo: false } : row.card} onUndo={onUndo} onProposal={onProposal} onGymChange={onGymChange} onMemory={onMemory} onNewExercise={onNewExercise} />;
+      return <CoachCard card={row.card.canUndo && undoBlocked(row.card.actionId) ? { ...row.card, canUndo: false } : row.card} {...(onOffer === undefined || skipped ? {} : { onOffer })} onUndo={onUndo} onProposal={onProposal} onGymChange={onGymChange} onMemory={onMemory} onNewExercise={onNewExercise} />;
     case 'note':
       return (
         <View style={{ flexDirection: 'row', gap: theme.space['2'], alignItems: 'center' }}>
@@ -1083,7 +1090,7 @@ function LiveRows({ live, now }: { live: LiveTurn; now: number }) {
   return (
     <View style={{ gap: theme.space['3'] }}>
       {live.benText !== null ? (
-        <View style={{ alignSelf: 'flex-end', maxWidth: '80%', backgroundColor: theme.colors['bg.raised'], borderRadius: theme.radius.md, padding: theme.space['3'] }}>
+        <View style={{ alignSelf: 'flex-end', maxWidth: '82%', backgroundColor: theme.colors['bg.raised'], borderRadius: 20, paddingHorizontal: theme.space['4'], paddingVertical: theme.space['3'] }}>
           <AppText variant="body">{live.benText}</AppText>
         </View>
       ) : null}

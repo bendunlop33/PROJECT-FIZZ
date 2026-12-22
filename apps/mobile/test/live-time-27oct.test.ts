@@ -265,7 +265,7 @@ describe('the screens show the service’s live number (no estimate of their own
     expect(page).toContain('over={v.time.over}');
     // (Redesign v3) Today's card shows the live estimate (`Est. time`) and the warning; its steps are Your workout's.
     const card = read('screens/today/TodaySession.tsx');
-    expect(card).toContain('todayCardRows(view, gymLabel)');
+    expect(card).toContain('todayCardMeta(view, gymLabel)');
     expect(card).toContain('time?.overText != null');
     expect(read('today/today-view.ts')).toContain('TODAY_V2_COPY.minutesValue(v.time?.minutes ?? v.minutes)');
     const editor = read('screens/builder/EditWorkoutScreen.tsx');

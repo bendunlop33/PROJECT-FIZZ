@@ -26,7 +26,7 @@ describe('Today', () => {
     // (Ben, 31 Oct) Up next is the least recently trained type of the days left (not always day 1).
     const data = await todayData(ben.s);
     const day = data.days.find((d) => d.key === data.nextKey)?.name ?? 'no day';
-    const r = await renderScreen(h, ben.launched, TodayScreen, { name: 'Today' }, (t) => t.includes('Up next') && t.includes(day));
+    const r = await renderScreen(h, ben.launched, TodayScreen, { name: 'Today' }, (t) => t.includes('Plan week') && t.includes(day));
     expect(r.text()).toContain(`Start ${day}`);
     // (Ben, 7 Dec) No AI connected in this harness: the header says so in one word, and Start is there regardless.
     expect(r.text()).toContain('AI off');
@@ -36,27 +36,14 @@ describe('Today', () => {
     expect(r.text()).not.toContain('Start Empty Workout');
     const buttons = r.all((n) => n.props.accessibilityRole === 'button' && (n.props.accessibilityLabel === `Start ${day}` || n.props.accessibilityLabel === 'Start Empty Workout'));
     expect(buttons).toHaveLength(2);
-    const styles = buttons.map((n) => n.props.style as { minHeight?: number; borderRadius?: number });
-    // Same button family side by side: identical height and corner radius, only their widths (flex) differ.
-    expect(styles[0]?.minHeight).toBeTypeOf('number');
-    expect(styles[0]?.minHeight).toBe(styles[1]?.minHeight);
-    expect(styles[0]?.borderRadius).toBe(styles[1]?.borderRadius);
-    // (Ben, 14 Dec) Start <day> and Empty workout split the row evenly, not 2:1.
-    const flexIn = (style: unknown): number | undefined => {
-      if (Array.isArray(style)) return style.map(flexIn).find((f) => f !== undefined);
-      return (style as { flex?: number } | null | undefined)?.flex;
-    };
-    const flexOf = (n: (typeof buttons)[number]) => {
-      let p: typeof n.parent = n.parent;
-      while (p !== null && flexIn(p.props.style) === undefined) p = p.parent;
-      return p === null ? undefined : flexIn(p.props.style);
-    };
-    const [planButton, emptyButton] = buttons;
-    if (planButton === undefined || emptyButton === undefined) throw new Error('expected both buttons');
-    expect(flexOf(planButton)).toBe(1);
-    expect(flexOf(emptyButton)).toBe(1);
-    // (Ben, 14 Dec) The label wraps rather than truncates if it doesn't fit (no numberOfLines cap): with the even
-    // split it fits on one line at a normal device width, but a larger Dynamic Type size can still wrap it.
+    // (build-22dec S1) One filled button; `Empty workout` is plain text beside it, still a 44 pt target.
+    const [planButton, emptyButton] = buttons.map((n) => n.props.style as { minHeight?: number; backgroundColor?: string; borderWidth?: number });
+    expect(planButton?.backgroundColor).toBeTypeOf('string');
+    expect(emptyButton?.backgroundColor).toBeUndefined();
+    expect(emptyButton?.borderWidth).toBeUndefined();
+    expect(emptyButton?.minHeight).toBeGreaterThanOrEqual(44);
+    // (Ben, 14 Dec) The label wraps rather than truncates if it doesn't fit (no numberOfLines cap): 
+    // it fits on one line at a normal device width, but a larger Dynamic Type size can still wrap it.
     const emptyLabel = r.all((n) => n.props.children === 'Empty workout')[0];
     expect(emptyLabel?.props.numberOfLines).toBeUndefined();
     expectHealthy(r);
@@ -79,7 +66,7 @@ describe('Today', () => {
     await withPlan(h, ben);
     const data = await todayData(ben.s);
     expect(data.days.find((d) => d.key === data.nextKey)?.name).toBe('Lower A');
-    const r = await renderScreen(h, ben.launched, TodayScreen, { name: 'Today' }, (t) => t.includes('Up next'));
+    const r = await renderScreen(h, ben.launched, TodayScreen, { name: 'Today' }, (t) => t.includes('Plan week'));
     const labels = r.all((n) => n.props.accessibilityRole === 'button' && typeof n.props.accessibilityLabel === 'string' && /^(Today, )?(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday) \d+(: .*)?$/.test(n.props.accessibilityLabel)).map((n) => n.props.accessibilityLabel as string);
     const tiles = [...new Set(labels)];
     expect(tiles).toHaveLength(7);
@@ -101,7 +88,7 @@ describe('Today', () => {
     // Set days Mon, Tue, Thu, Fri; Monday's plan day started.
     await withPlan(h, ben, { sessions: 4, schedule: 'set', days: [0, 1, 3, 4] });
     await startPlanDay(h, ben);
-    const r = await renderScreen(h, ben.launched, TodayScreen, { name: 'Today' }, (t) => t.includes('Resume') && t.includes('This week'));
+    const r = await renderScreen(h, ben.launched, TodayScreen, { name: 'Today' }, (t) => t.includes('Resume') && t.includes('Plan week'));
     const labels = r.all((n) => n.props.accessibilityRole === 'button' && typeof n.props.accessibilityLabel === 'string' && /^(Today, )?(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday) \d+(: .*)?$/.test(n.props.accessibilityLabel)).map((n) => n.props.accessibilityLabel as string);
     const tiles = [...new Set(labels)];
     expect(tiles).toHaveLength(7);
@@ -120,7 +107,7 @@ describe('Today', () => {
     await withPlan(h, ben);
     await doPlanDay(h, ben);
     const r = await renderScreen(h, ben.launched, TodayScreen, { name: 'Today' }, (t) => t.includes('Summary ›'));
-    expect(r.text()).not.toContain('Up next');
+    expect(r.text()).not.toContain('more exercises');
     expectHealthy(r);
     await r.unmount();
   });

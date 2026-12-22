@@ -5,7 +5,8 @@ import type { CardView, WhyView } from '../../coach/sheet-view';
 import { whyView } from '../../coach/sheet-view';
 import { useServices } from '../../shell/context';
 import { useTheme } from '../../theme';
-import { AppText, Icon, SecondaryButton, TextButton } from '../../ui';
+import { AppText, Icon, PrimaryButton, SecondaryButton, TextButton } from '../../ui';
+import { ChangeTableView } from './ChangeTable';
 import { CardActions, CoachCardFrame } from './CoachCardFrame';
 
 /**
@@ -20,9 +21,12 @@ export function CoachCard({
   onMemory,
   onNewExercise,
   onGymChange,
+  onOffer,
 }: {
   card: CardView;
-  /** (20 Oct, ADR 0029) The coach's gym suggestion: Apply saves exactly what the card shows; Not now closes it. */
+  /** (build-22dec S1) Ben's answer to the offer this card holds: Apply accepts exactly what it shows. */
+  onOffer?: (tap: 'apply' | 'skip') => void;
+  /** (20 Oct, ADR 0029) The coach's gym suggestion: Apply saves exactly what the card shows; Skip closes it. */
   onGymChange?: (proposalId: string, tap: 'apply' | 'not_now') => void;
   /** (19 Oct) The coach's new-exercise card: Add (saved only now, rule 3) or Edit (the form, prefilled). */
   onNewExercise?: (actionId: string, tap: 'add' | 'edit') => void;
@@ -40,19 +44,20 @@ export function CoachCard({
   return (
     <CoachCardFrame>
       {/* The status word and the card's line are one VoiceOver element, read once (design pass nit). */}
-      <View accessible accessibilityLabel={`${card.accessibilityPrefix} ${card.status.word}. ${p === undefined ? card.text : p.title}`} style={{ gap: theme.space['2'] }}>
+      <View accessible accessibilityLabel={`${card.accessibilityPrefix} ${card.status.word}. ${p !== undefined ? p.title : card.table !== undefined ? card.table.blocks.map((b) => b.title).join('. ') : card.text}`} style={{ gap: theme.space['2'] }}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: theme.space['2'] }}>
           <Icon name={card.status.icon} color={toneColor} size={18} />
           <AppText variant="label" color="text.secondary" style={{ flexGrow: 1, flexShrink: 1 }}>
             {card.status.word}
           </AppText>
         </View>
-        {p === undefined ? (
+        {p === undefined && card.table === undefined ? (
           <AppText variant="callout" numeric>
             {card.text}
           </AppText>
         ) : null}
       </View>
+      {card.table !== undefined ? <ChangeTableView table={card.table} /> : null}
       {p === undefined ? null : (
         <View style={{ gap: theme.space['1'] }}>
           <AppText variant="headline">{p.title}</AppText>
@@ -66,6 +71,22 @@ export function CoachCard({
         </View>
       )}
       <CardActions>
+        {card.offer !== undefined && onOffer !== undefined ? (
+          <>
+            <PrimaryButton
+              label="Apply"
+              disabled={busy}
+              onPress={() => {
+                setBusy(true);
+                setTimeout(() => {
+                  setBusy(false);
+                }, 1000);
+                onOffer('apply');
+              }}
+            />
+            <TextButton label="Skip" tone="secondary" onPress={() => { onOffer('skip'); }} />
+          </>
+        ) : null}
         <TextButton
           label={why === null ? 'Why?' : 'Hide'}
           tone="secondary"
@@ -90,7 +111,7 @@ export function CoachCard({
         {p?.canApply === true && onProposal !== undefined ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: theme.space['3'], rowGap: theme.space['1'] }}>
             <TextButton
-              label="Not now"
+              label="Skip"
               tone="secondary"
               onPress={() => {
                 onProposal(p.proposalId, 'not_now');
@@ -120,7 +141,7 @@ export function CoachCard({
         {card.gymChange?.canApply === true && onGymChange !== undefined ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: theme.space['3'], rowGap: theme.space['1'] }}>
             <TextButton
-              label="Not now"
+              label="Skip"
               tone="secondary"
               onPress={() => {
                 if (card.gymChange) onGymChange(card.gymChange.proposalId, 'not_now');
@@ -164,7 +185,7 @@ export function CoachCard({
         {card.memoryChoice !== undefined && !card.memoryChoice.split && onMemory !== undefined ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: theme.space['3'], rowGap: theme.space['1'] }}>
             <TextButton
-              label="Not now"
+              label="Skip"
               tone="secondary"
               onPress={() => {
                 if (card.memoryChoice) onMemory(card.memoryChoice.memoryId, card.memoryChoice.version, 'not_now');
@@ -198,7 +219,7 @@ export function CoachCard({
             [
               ['Save as a memory about me', 'save'],
               ['Add to playbook', 'playbook'],
-              ['Not now', 'not_now'],
+              ['Skip', 'not_now'],
             ] as const
           ).map(([label, decision]) => (
             <TextButton

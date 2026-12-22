@@ -1,31 +1,33 @@
 import { createContext, memo, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode, type Ref, type RefObject } from 'react';
-import { AccessibilityInfo, Animated, Keyboard, PanResponder, Pressable, ScrollView, useWindowDimensions, View, type TextInput } from 'react-native';
+import { AccessibilityInfo, Animated, Keyboard, Pressable, ScrollView, useWindowDimensions, View, type TextInput } from 'react-native';
 
 import { formatDuration, NBSP, type FocusView, type LoadField, type RestView, type SetLast, type StepTarget } from '@fizz/domain';
 import type { SetSide } from '@fizz/schemas';
 
 import { haptic } from '../../device/haptics';
 import { useTheme } from '../../theme';
-import { AppText, Chip, ChipRow, Icon, LinkLine, NumberStepper, StatusLine, StepperTileRow, TextButton, TEXT_PRESSED_OPACITY, type SymbolName } from '../../ui';
+import { AppText, Chip, ChipRow, Icon, LinkLine, NumberStepper, StatusLine, StepperTileRow, TextButton, TEXT_PRESSED_OPACITY, Trophy, type SymbolName } from '../../ui';
 import { CARDIO_TIME_FORMAT } from '../../ui/number-text';
 import { cellInputA11y, editsInPlace, loadCellA11y, runRowTap, valueCellA11y, type CellField, type RowPart, type RowTap, type TileId } from '../../workout/table';
-import { REVEAL_CONTEXT, REVEAL_MARGIN, revealOffset, revealSetId, warmupAddAfter, type Round, type RoundExercise, type RoundRow } from '../../workout/rounds';
-import { setColumns, widestText, type SetColumns } from '../../workout/set-columns';
-import { claimsDrag, swipeIntent } from '../../workout/set-pager';
+import { REVEAL_CONTEXT, REVEAL_MARGIN, revealOffset, revealSetId, rowTapPart, warmupAddAfter, type Round, type RoundExercise, type RoundRow, type StripChip } from '../../workout/rounds';
+import { headerWord, setHeadings } from '../../workout/round-view';
+import { PAGE_MARGIN, ROW_PAD, setColumns, widestText, type SetColumns } from '../../workout/set-columns';
 import { DONT_COUNT_LABEL, setSheetMenuLabel } from '../../workout/set-edit';
 import { workTimerText } from '../../workout/cues';
 import { cardioPairTiles, openRowWidth } from '../../workout/tile-fit';
 import { ROUND_TABLE_KEYBOARD } from '../../workout/keyboard';
 import type { MenuAnchor } from '../../workout/exercise-menu';
 import { SnapNote } from './GymSwitch';
+import { RoundSwiper } from './RoundSwiper';
 import { DragItem, DragList, useDragHandle } from '../../ui/drag-list';
 import { dropIndex } from '../../ui/drag-logic';
 
 /**
  * The active workout's round page (workout-table-v3.md §1–§3; prototype
  * `docs/design/prototypes/workout-active-v3.html`): one round per page, a
- * superset's `3a` / `3b` stacked without a box, each exercise's sets in a
- * per-set table `SET · PREVIOUS · KG · REPS · RIR · ✓` (Ben, 26 Oct). The
+ * superset's `3a` / `3b` stacked, each exercise's sets in a table
+ * `Set · Last · kg · Reps · RIR · ✓` with hairlines and no card, the open row
+ * raised, `Top set` / `Back-off` headings over their rows (build-22dec S1). The
  * whole round is one scroll view (Ben, 26 Oct: smoother than the 20 Oct
  * per-exercise boxes); it moves on its own only to bring the current set into
  * view when it's off-screen. Every value comes from `buildWorkoutTableView` /
@@ -35,9 +37,6 @@ import { dropIndex } from '../../ui/drag-logic';
  */
 
 const plainSpaces = (s: string) => s.replaceAll(NBSP, ' ');
-
-/** Swipe this far left on a row to delete it (§2). */
-const DELETE_DX = 96;
 
 // ---------------------------------------------------------------------------
 // The round page
@@ -77,7 +76,7 @@ export interface RoundPageProps {
   onCellTap: (tap: Extract<RowTap, { kind: 'plan_edit' | 'correct' }>) => void;
   /** A done row's ✓: undo that log (the domain refuses anything but the latest). */
   onUntick: (setId: string) => void;
-  /** Swipe left on a row (or VoiceOver's Delete): delete with Undo. */
+  /** VoiceOver's Delete (the hold menu has it too): delete with Undo. */
   onDeleteSet: (setId: string, name: string) => void;
   /** A tap on the card outside the rows: closes any cell editor. */
   onTapElsewhere: () => void;
@@ -119,22 +118,11 @@ export interface RoundPageProps {
   onCopyLast?: (setId: string) => void;
   /** (Ben, 26 Oct) A tap on a row's RIR cell (or its menu / VoiceOver action): enter reps in reserve for that set. */
   onRir?: (setId: string) => void;
-  /**
-   * (Ben, 9 Dec) The most recently logged set's REPS − / + (no cell editor, no keypad): nudges its
-   * logged rep count by one, committed at once like RIR. (Ben, 15 Dec) Shown only on that one set,
-   * alongside the matching LOAD − / + (`onLoadStep`), not on every done set.
-   */
-  onRepsStep?: (setId: string, delta: 1 | -1) => void;
-  /**
-   * (Ben, 15 Dec) The most recently logged set's LOAD − / + alongside `onRepsStep`: the next
-   * equipment-achievable value (rule 4), committed at once, same row as the reps step.
-   */
-  onLoadStep?: (setId: string, delta: 1 | -1) => void;
-  /** Whether `onLoadStep`'s − / + are currently achievable for this set (its equipment's min/max). */
-  loadStepEnabled?: (setId: string) => { down: boolean; up: boolean };
   /** (Ben, 2 Nov) A done set's `Don't count` (its VoiceOver action; the hold menu has it too). */
   onDontCount?: (setId: string) => void;
-  /** (Ben, 26 Oct) Done sets that are a new best (Summary's `New best` definition): a small `PB` on the row. */
+  /** Ben is looking at an exercise that isn't in progress: a tap on a set's number makes it current (`rowTapPart`). */
+  away?: boolean;
+  /** (Ben, 26 Oct) Done sets that are a new best (Summary's `New best` definition): the gold trophy on the row. */
   pbSetIds?: ReadonlySet<string>;
 }
 
@@ -147,15 +135,24 @@ interface RowActions {
   del: (r: RoundRow) => void;
   copyLast: (setId: string) => void;
   rir: (setId: string) => void;
-  repsStep: (setId: string, delta: 1 | -1) => void;
-  loadStep: (setId: string, delta: 1 | -1) => void;
   dontCount: (setId: string) => void;
   move: (setId: string, dir: 'up' | 'down') => void;
   menu: (setId: string) => void;
 }
 
-/** Keyed by the round (`key={round.key}`), so a new round starts at its top (or its current set). */
+/** The round on screen in its swipe (`RoundSwiper`); each round's page is its own, so a new one starts at its current set. */
 export function RoundPage(props: RoundPageProps) {
+  /** A set row is being dragged (§7): the page holds still, up and down and sideways. */
+  const [dragging, setDragging] = useState(false);
+  const { width } = useWindowDimensions();
+  return (
+    <RoundSwiper pageKey={props.round.key} width={width} canPrev={props.canPrev} canNext={props.canNext} enabled={!dragging} reduceMotion={props.reduceMotion} onRound={props.onRound}>
+      {(swiping) => <RoundBody key={props.round.key} {...props} still={dragging || swiping} onDragging={setDragging} />}
+    </RoundSwiper>
+  );
+}
+
+function RoundBody(props: RoundPageProps & { still: boolean; onDragging: (active: boolean) => void }) {
   const theme = useTheme();
   const { round } = props;
   const latest = useRef(props);
@@ -282,7 +279,7 @@ export function RoundPage(props: RoundPageProps) {
               p.onUntick(setId);
             },
           },
-          part,
+          part === 'row' ? rowTapPart({ away: p.away === true, done: r.done, skipped: r.skipped }) : part,
         );
       },
       del: (r) => {
@@ -293,12 +290,6 @@ export function RoundPage(props: RoundPageProps) {
       },
       rir: (setId) => {
         latest.current.onRir?.(setId);
-      },
-      repsStep: (setId, delta) => {
-        latest.current.onRepsStep?.(setId, delta);
-      },
-      loadStep: (setId, delta) => {
-        latest.current.onLoadStep?.(setId, delta);
       },
       dontCount: (setId) => {
         latest.current.onDontCount?.(setId);
@@ -312,15 +303,6 @@ export function RoundPage(props: RoundPageProps) {
     }),
     [],
   );
-
-  /** A set row is being dragged (§7): the page holds still. */
-  const [dragging, setDragging] = useState(false);
-  const swipe = useSwipe((d) => {
-    if (d === 'next' ? props.canNext : props.canPrev) {
-      haptic('step');
-      props.onRound(d);
-    }
-  });
 
   return (
     <View
@@ -336,20 +318,20 @@ export function RoundPage(props: RoundPageProps) {
     >
       <ScrollView
         ref={page}
-        scrollEnabled={!dragging}
+        scrollEnabled={!props.still}
         scrollEventThrottle={32}
         onScroll={(e) => {
           view.current.y = e.nativeEvent.contentOffset.y;
         }}
         onContentSizeChange={flush}
         {...ROUND_TABLE_KEYBOARD}
-        contentContainerStyle={{ paddingHorizontal: theme.space['4'], paddingBottom: theme.space['4'], gap: theme.space['2'] }}
+        contentContainerStyle={{ paddingBottom: theme.space['4'], gap: theme.space['2'] }}
       >
         <View ref={content} collapsable={false} style={{ gap: theme.space['2'] }}>
-          <View {...swipe.panHandlers}>
-            <Pressable accessible={false} onPress={props.onTapElsewhere} style={{ backgroundColor: theme.colors['bg.surface'], borderRadius: theme.radius.lg, padding: theme.space['3'], gap: theme.space['3'] }}>
+          <View>
+            <Pressable accessible={false} onPress={props.onTapElsewhere} style={{ gap: theme.space['4'] }}>
               {round.exercises.map((ex, i) => (
-                <View key={ex.sessionExerciseId} style={i > 0 ? { borderTopWidth: theme.dividerWidth, borderTopColor: theme.colors['border.divider'], paddingTop: theme.space['3'] } : undefined}>
+                <View key={ex.sessionExerciseId}>
                   <ExerciseBlock
                     ex={ex}
                     index={i}
@@ -357,7 +339,7 @@ export function RoundPage(props: RoundPageProps) {
                     page={props}
                     actions={actions}
                     outer={outer}
-                    onDragChange={setDragging}
+                    onDragChange={props.onDragging}
                     rowRef={(setId, v) => {
                       rowViews.current.set(setId, v);
                     }}
@@ -368,13 +350,13 @@ export function RoundPage(props: RoundPageProps) {
             </Pressable>
           </View>
           {props.onAddExercise != null ? (
-            <View style={{ alignItems: 'flex-start' }}>
-              <TextButton label="＋ Add exercise" onPress={props.onAddExercise} />
+            <View style={{ alignItems: 'flex-start', paddingHorizontal: PAGE_MARGIN }}>
+              <TextButton label="Add exercise" onPress={props.onAddExercise} />
             </View>
           ) : null}
-          {props.afterSet}
+          {props.afterSet !== null && props.afterSet !== undefined ? <View style={{ paddingHorizontal: PAGE_MARGIN }}>{props.afterSet}</View> : null}
           {props.upNext !== null ? (
-            <View style={{ paddingHorizontal: theme.space['1'] }}>
+            <View style={{ paddingHorizontal: PAGE_MARGIN }}>
               <AppText variant="callout" color="text.secondary" numberOfLines={props.ax ? 3 : 1}>
                 {'Up next: '}
                 <AppText variant="callout" style={{ fontWeight: '600' }}>
@@ -386,24 +368,6 @@ export function RoundPage(props: RoundPageProps) {
         </View>
       </ScrollView>
     </View>
-  );
-}
-
-/** Horizontal swipes on the card (§3): next / previous round. Set rows claim their own swipes first (Delete). */
-function useSwipe(onSwipe: (d: 'prev' | 'next') => void) {
-  const latest = useRef(onSwipe);
-  latest.current = onSwipe;
-  return useMemo(
-    () =>
-      PanResponder.create({
-        onMoveShouldSetPanResponder: (_e, g) => claimsDrag(g.dx, g.dy),
-        onPanResponderTerminationRequest: () => true,
-        onPanResponderRelease: (_e, g) => {
-          const d = swipeIntent(g.dx, g.dy);
-          if (d !== null) latest.current(d);
-        },
-      }),
-    [],
   );
 }
 
@@ -421,6 +385,9 @@ function useColumns(ex: RoundExercise): SetColumns {
   const value = widestText(ex.rows.map((r) => r.row.cells.value));
   return useMemo(() => setColumns({ windowWidth: width, fontScale, hasLoad, hasRir, texts: { previous: [previous], load: hasLoad ? [load] : [], value: [value] } }), [width, fontScale, hasLoad, hasRir, previous, load, value]);
 }
+
+/** A set row's height at the default text size (at least 44 pt to tap). */
+const SET_ROW_H = 46;
 
 /** Lets the open row (drawn by the screen) line up with its exercise's columns. */
 const ColumnsContext = createContext<SetColumns | null>(null);
@@ -453,14 +420,14 @@ function ExerciseBlock({
   const onAddWarmup = p.onAddWarmup;
   const warmupRow = onAddWarmup !== undefined && p.canAddWarmup?.(ex.sessionExerciseId) === true ? <AddWarmupRow key="add-warmup" name={ex.name} onPress={() => { onAddWarmup(ex.sessionExerciseId); }} /> : null;
   const warmupAfter = warmupRow === null ? null : warmupAddAfter(ex.rows);
-  // (Ben, 15 Dec) The quick REPS/LOAD − / + sit only on this exercise's own most recently logged set
-  // (done sets keep their logged order, so the last one in the row list is the latest), not every done row.
-  const lastDoneSetId = [...ex.rows].reverse().find((r) => r.done && !r.skipped)?.setId ?? null;
+  const headings = setHeadings(ex.rows);
   return (
-    <View style={{ opacity: ex.dim ? 0.55 : 1 }}>
-      <ExerciseHeader ex={ex} superset={superset} page={p} />
-      {ex.isCurrent ? p.warmUp : null}
-      {ex.isCurrent ? p.adjustRow : null}
+    <View>
+      <View style={{ paddingHorizontal: PAGE_MARGIN }}>
+        <ExerciseHeader ex={ex} superset={superset} page={p} />
+        {ex.isCurrent ? p.warmUp : null}
+        {ex.isCurrent ? p.adjustRow : null}
+      </View>
       {blockRows ? null : <ColumnLabels cols={cols} loadHeader={ex.loadHeader} valueHeader={ex.valueHeader} />}
       <ColumnsContext.Provider value={cols}>
         {/* §7: press and hold a set not done yet, then drag it among those (done sets keep their logged order). */}
@@ -476,7 +443,8 @@ function ExerciseBlock({
           viewport={outer}
         >
           {warmupRow !== null && warmupAfter === null ? warmupRow : null}
-          {ex.rows.flatMap((r) => [
+          {ex.rows.flatMap((r, i) => [
+            headings.has(r.setId) ? <SetHeading key={`h:${r.setId}`} text={headings.get(r.setId) ?? ''} rule={i > 0 && !blockRows} /> : null,
             r.current ? (
               <View
                 key={r.setId}
@@ -487,9 +455,7 @@ function ExerciseBlock({
                 onLayout={onRowLaidOut}
               >
                 <DragItem dragKey={r.setId} draggable={movable.includes(r.setId)}>
-                  <SwipeRow enabled onDelete={() => { actions.del(r); }}>
-                    <OpenRowContext.Provider value={{ row: r, loadHeader: ex.loadHeader, cols, onCopyLast: p.onCopyLast === undefined ? undefined : () => { actions.copyLast(r.setId); }, onRir: p.onRir === undefined ? undefined : () => { actions.rir(r.setId); } }}>{p.openRow}</OpenRowContext.Provider>
-                  </SwipeRow>
+                    <OpenRowContext.Provider value={{ row: r, rule: i > 0 && !headings.has(r.setId), loadHeader: ex.loadHeader, cols, onCopyLast: p.onCopyLast === undefined ? undefined : () => { actions.copyLast(r.setId); }, onRir: p.onRir === undefined ? undefined : () => { actions.rir(r.setId); } }}>{p.openRow}</OpenRowContext.Provider>
                 </DragItem>
               </View>
             ) : (
@@ -505,8 +471,7 @@ function ExerciseBlock({
                 pb={p.pbSetIds?.has(r.setId) === true}
                 canCopy={p.onCopyLast !== undefined && !r.done}
                 canRir={p.onRir !== undefined}
-                canRepsStep={p.onRepsStep !== undefined && r.setId === lastDoneSetId}
-                loadStep={p.onLoadStep !== undefined && r.setId === lastDoneSetId ? (p.loadStepEnabled?.(r.setId) ?? { down: true, up: true }) : null}
+                rule={i > 0 && !headings.has(r.setId) && ex.rows[i - 1]?.current !== true}
                 canDontCount={p.onDontCount !== undefined}
                 highlight={p.highlightSetId === r.setId}
                 reduceMotion={p.reduceMotion}
@@ -536,9 +501,8 @@ interface ShellProps {
   pb: boolean;
   canCopy: boolean;
   canRir: boolean;
-  canRepsStep: boolean;
-  /** `onLoadStep`'s current achievability for this row; null when this row isn't the latest done set, or there's no `onLoadStep`. */
-  loadStep: { down: boolean; up: boolean } | null;
+  /** A hairline over the row (none over the first, under a heading or under the raised open row). */
+  rule: boolean;
   canDontCount: boolean;
   highlight: boolean;
   reduceMotion: boolean;
@@ -552,7 +516,7 @@ interface ShellProps {
  * Whether a set row needs drawing again (Ben, 26 Oct: smoother scrolling): only when what it shows changed
  * (its `renderKey`, columns, editor, marks). Callbacks are stable (`RowActions`), so a timer tick redraws none.
  */
-export function sameShell(a: Pick<ShellProps, 'r' | 'cols' | 'hasLoad' | 'blockRows' | 'draggable' | 'editing' | 'rowEditor' | 'pb' | 'canCopy' | 'canRir' | 'canRepsStep' | 'loadStep' | 'canDontCount' | 'highlight' | 'reduceMotion' | 'moves'>, b: typeof a): boolean {
+export function sameShell(a: Pick<ShellProps, 'r' | 'cols' | 'hasLoad' | 'blockRows' | 'draggable' | 'editing' | 'rowEditor' | 'pb' | 'canCopy' | 'canRir' | 'rule' | 'canDontCount' | 'highlight' | 'reduceMotion' | 'moves'>, b: typeof a): boolean {
   return (
     a.r.renderKey === b.r.renderKey &&
     a.cols === b.cols &&
@@ -565,10 +529,7 @@ export function sameShell(a: Pick<ShellProps, 'r' | 'cols' | 'hasLoad' | 'blockR
     a.pb === b.pb &&
     a.canCopy === b.canCopy &&
     a.canRir === b.canRir &&
-    a.canRepsStep === b.canRepsStep &&
-    a.loadStep?.down === b.loadStep?.down &&
-    a.loadStep?.up === b.loadStep?.up &&
-    (a.loadStep === null) === (b.loadStep === null) &&
+    a.rule === b.rule &&
     a.canDontCount === b.canDontCount &&
     a.highlight === b.highlight &&
     a.reduceMotion === b.reduceMotion &&
@@ -577,7 +538,7 @@ export function sameShell(a: Pick<ShellProps, 'r' | 'cols' | 'hasLoad' | 'blockR
   );
 }
 
-/** One set row with its drag, swipe-to-delete and `＋ Set` flash; drawn again only when `sameShell` says so. */
+/** One set row with its drag (and hold menu, where Delete is) and `＋ Set` flash; drawn again only when `sameShell` says so. */
 const SetRowShell = memo(function SetRowShell(s: ShellProps) {
   const { r, actions } = s;
   const inCell = s.rowEditor !== null && s.rowEditor.inCell && !s.blockRows;
@@ -590,12 +551,6 @@ const SetRowShell = memo(function SetRowShell(s: ShellProps) {
       onLayout={s.onLaidOut}
     >
       <DragItem dragKey={r.setId} draggable={s.draggable}>
-        <SwipeRow
-          enabled={!r.skipped}
-          onDelete={() => {
-            actions.del(r);
-          }}
-        >
           <Flash on={s.highlight} reduceMotion={s.reduceMotion}>
             <TableSetRow
               row={r}
@@ -606,8 +561,7 @@ const SetRowShell = memo(function SetRowShell(s: ShellProps) {
               pb={s.pb}
               {...(s.canCopy ? { onCopyLast: () => { actions.copyLast(r.setId); } } : {})}
               {...(s.canRir && !r.warmup && !r.skipped && r.row.columns.valueLabel === 'REPS' ? { onRir: () => { actions.rir(r.setId); } } : {})}
-              {...(s.canRepsStep && r.done && !r.skipped && r.row.columns.valueLabel === 'REPS' ? { onRepsStep: (delta: 1 | -1) => { actions.repsStep(r.setId, delta); } } : {})}
-              {...(s.loadStep !== null && r.done && !r.skipped && r.row.columns.loadLabel !== null ? { onLoadStep: (delta: 1 | -1) => { actions.loadStep(r.setId, delta); }, loadStepEnabled: s.loadStep } : {})}
+              rule={s.rule}
               {...(s.canDontCount && r.done && !r.skipped ? { onDontCount: () => { actions.dontCount(r.setId); } } : {})}
               cellEditor={inCell ? (s.rowEditor?.node ?? null) : null}
               onDelete={() => {
@@ -626,7 +580,6 @@ const SetRowShell = memo(function SetRowShell(s: ShellProps) {
               }}
             />
           </Flash>
-        </SwipeRow>
         {/* At AX sizes (and cardio's pair) the correction sits under its row. */}
         {s.rowEditor !== null && !inCell ? <View>{s.rowEditor.node}</View> : null}
       </DragItem>
@@ -636,7 +589,8 @@ const SetRowShell = memo(function SetRowShell(s: ShellProps) {
 
 /**
  * (Ben, 26 Oct) The exercise header on its own full-width row: `1  Dumbbell shoulder press` (wraps), the works
- * line under it (`Front delts`), and on the right only `0/2` and `⋯` (Adjust is in `⋯`). The rep range is in the
+ * line under it (`Front delts`), and on the right only `⋯` (Adjust is in `⋯`; sets done are the
+ * ticks, and in `All`). (build-22dec) Only a superset's members carry their number. The rep range is in the
  * REPS cells and the target in the RIR cells, so the header doesn't repeat them.
  */
 function ExerciseHeader({ ex, superset, page: p }: { ex: RoundExercise; superset: boolean; page: RoundPageProps }) {
@@ -678,17 +632,19 @@ function ExerciseHeader({ ex, superset, page: p }: { ex: RoundExercise; superset
             haptic('step');
             openMenu();
           }}
-          style={{ flex: 1, flexDirection: 'row', gap: theme.space['2'], paddingTop: theme.space['1'] }}
+          style={{ flex: 1, paddingTop: theme.space['1'] }}
         >
-          <AppText variant="headline" numeric style={{ minWidth: 22 }} importantForAccessibility="no" accessibilityElementsHidden>
-            {ex.label}
-          </AppText>
           <View style={{ flex: 1 }}>
-            <AppText variant="headline" numberOfLines={p.ax ? 4 : 3}>
+            <AppText variant="title2" numberOfLines={p.ax ? 4 : 3} style={{ fontSize: 24, lineHeight: 30 }}>
+              {superset ? (
+                <AppText variant="title2" color="text.secondary" style={{ fontSize: 24, lineHeight: 30 }}>
+                  {`${ex.label} `}
+                </AppText>
+              ) : null}
               {ex.name}
             </AppText>
             {ex.subline !== null ? (
-              <AppText variant="callout" color="text.secondary" numberOfLines={p.ax ? 3 : 1} style={{ fontSize: 13, lineHeight: 18 }}>
+              <AppText variant="callout" color="text.secondary" numberOfLines={p.ax ? 3 : 1}>
                 {ex.subline}
               </AppText>
             ) : null}
@@ -701,9 +657,6 @@ function ExerciseHeader({ ex, superset, page: p }: { ex: RoundExercise; superset
             }}
           />
         ) : null}
-        <AppText variant="callout" color="text.secondary" numeric style={{ paddingTop: theme.space['1'] + 2 }} importantForAccessibility="no" accessibilityElementsHidden>
-          {ex.progressText}
-        </AppText>
         <MenuButton label={`${superset ? `${ex.label} ` : ''}${ex.name} menu`} onPress={openMenu} />
       </View>
       {ex.pinned !== null ? (
@@ -740,9 +693,8 @@ function ExerciseHeader({ ex, superset, page: p }: { ex: RoundExercise; superset
   );
 }
 
-/** (Ben, 7 Nov) `＋ Warm-up`: a quiet text row in the warm-up block, no outline (it isn't a set). */
+/** (Ben, 7 Nov) `Add warm-up`: a quiet text row in the warm-up block, no outline (it isn't a set). */
 function AddWarmupRow({ name, onPress }: { name: string; onPress: () => void }) {
-  const theme = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
@@ -752,20 +704,20 @@ function AddWarmupRow({ name, onPress }: { name: string; onPress: () => void }) 
         haptic('step');
         onPress();
       }}
-      style={({ pressed }) => ({ minHeight: 30, alignSelf: 'flex-start', paddingHorizontal: theme.space['1'], justifyContent: 'center', opacity: pressed ? TEXT_PRESSED_OPACITY : 1 })}
+      style={({ pressed }) => ({ minHeight: 32, alignSelf: 'flex-start', paddingHorizontal: PAGE_MARGIN, justifyContent: 'center', opacity: pressed ? TEXT_PRESSED_OPACITY : 1 })}
     >
-      <AppText variant="callout" color="text.tertiary" style={{ fontSize: 13, lineHeight: 18 }}>
-        ＋ Warm-up
+      <AppText variant="callout" color="text.tertiary" style={{ fontSize: 14, lineHeight: 20 }}>
+        Add warm-up
       </AppText>
     </Pressable>
   );
 }
 
-/** `＋ Set` (small outlined pill) on the left, the underlined `Why?` text on the right (§2); both 44 pt targets. */
+/** `Add set` on the left, `Why?` on the right, both plain text and 44 pt targets (build-22dec). */
 function CompactRow({ ex, index, page: p }: { ex: RoundExercise; index: number; page: RoundPageProps }) {
   const theme = useTheme();
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: theme.space['1'] }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: PAGE_MARGIN }}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`Add set to ${ex.name}`}
@@ -774,10 +726,10 @@ function CompactRow({ ex, index, page: p }: { ex: RoundExercise; index: number; 
           haptic('step');
           p.onAddSet(ex.sessionExerciseId);
         }}
-        style={({ pressed }) => ({ minHeight: 30, paddingHorizontal: theme.space['3'], borderRadius: theme.radius.pill, borderWidth: 1.5, borderColor: theme.colors['border.divider'], justifyContent: 'center', opacity: pressed ? TEXT_PRESSED_OPACITY : 1 })}
+        style={({ pressed }) => ({ minHeight: theme.target.min.height, minWidth: theme.target.min.width, justifyContent: 'center', opacity: pressed ? TEXT_PRESSED_OPACITY : 1 })}
       >
-        <AppText variant="callout" color="text.secondary" style={{ fontSize: 13, lineHeight: 18 }}>
-          ＋ Set
+        <AppText variant="callout" color="text.secondary">
+          Add set
         </AppText>
       </Pressable>
       <Pressable
@@ -787,9 +739,9 @@ function CompactRow({ ex, index, page: p }: { ex: RoundExercise; index: number; 
         onPress={() => {
           p.onWhy(index);
         }}
-        style={({ pressed }) => ({ minHeight: 30, justifyContent: 'center', opacity: pressed ? TEXT_PRESSED_OPACITY : 1 })}
+        style={({ pressed }) => ({ minHeight: theme.target.min.height, minWidth: theme.target.min.width, alignItems: 'flex-end', justifyContent: 'center', opacity: pressed ? TEXT_PRESSED_OPACITY : 1 })}
       >
-        <AppText variant="callout" color="text.secondary" style={{ fontSize: 13, lineHeight: 18, textDecorationLine: 'underline', textDecorationColor: theme.colors['text.tertiary'] }}>
+        <AppText variant="callout" color="text.secondary">
           Why?
         </AppText>
       </Pressable>
@@ -797,24 +749,42 @@ function CompactRow({ ex, index, page: p }: { ex: RoundExercise; index: number; 
   );
 }
 
-/** `SET · PREVIOUS · KG · REPS · RIR · ✓` (Ben, 26 Oct): the unit once, in the header (§2). */
+/** `Set · Last · kg · Reps · RIR` (build-22dec): centred over their columns, the unit once, here (§2). */
 function ColumnLabels({ cols, loadHeader, valueHeader }: { cols: SetColumns; loadHeader: string | null; valueHeader: string }) {
   const theme = useTheme();
-  const label = (t: string, width: number, align: 'left' | 'center' = 'center') => (
-    <AppText variant="label" color="text.tertiary" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ width, fontSize: 11, lineHeight: 14, letterSpacing: 0.6, textAlign: align }} maxFontSizeMultiplier={1.4}>
+  const label = (t: string, width: number) => (
+    <AppText variant="label" color="text.secondary" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ width, fontSize: 14, lineHeight: 20, fontWeight: '400', textAlign: 'center' }} maxFontSizeMultiplier={1.3}>
       {t}
     </AppText>
   );
   return (
-    <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ flexDirection: 'row', alignItems: 'center', gap: cols.gap, paddingTop: theme.space['2'], paddingBottom: theme.space['1'] }}>
-      {label('SET', cols.set, 'left')}
-      {cols.stackPrevious ? null : label('PREVIOUS', cols.previous, 'left')}
-      {loadHeader !== null ? label(loadHeader, cols.load) : null}
-      {label(valueHeader, cols.value)}
+    <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ flexDirection: 'row', alignItems: 'center', gap: cols.gap, marginHorizontal: PAGE_MARGIN, paddingTop: theme.space['2'], paddingBottom: theme.space['1'], borderBottomWidth: theme.dividerWidth, borderBottomColor: theme.colors['border.divider'] }}>
+      {label('Set', cols.set)}
+      {cols.stackPrevious ? null : label('Last', cols.previous)}
+      {loadHeader !== null ? label(headerWord(loadHeader), cols.load) : null}
+      {label(headerWord(valueHeader), cols.value)}
       {cols.rir > 0 ? label('RIR', cols.rir) : null}
-      {label('✓', cols.tick)}
+      <View style={{ width: cols.tick }} />
     </View>
   );
+}
+
+/** `Top set` / `Back-off` / `Drop set` over the rows it covers (`setHeadings`), so the rows keep only their numbers. */
+function SetHeading({ text, rule }: { text: string; rule: boolean }) {
+  const theme = useTheme();
+  return (
+    <View style={{ marginHorizontal: PAGE_MARGIN, paddingTop: theme.space['2'], borderTopWidth: rule ? theme.dividerWidth : 0, borderTopColor: theme.colors['border.divider'] }}>
+      <AppText variant="label" color="text.secondary" accessible={false} importantForAccessibility="no" style={{ fontSize: 14, lineHeight: 20, fontWeight: '400' }}>
+        {text}
+      </AppText>
+    </View>
+  );
+}
+
+/** A set row's band: the page's margin less the row's own padding, so its columns line up with the header's. */
+function useRowBand(rule: boolean) {
+  const theme = useTheme();
+  return { marginHorizontal: PAGE_MARGIN - ROW_PAD, paddingHorizontal: ROW_PAD, ...(rule ? { rule: <View pointerEvents="none" style={{ position: 'absolute', left: ROW_PAD, right: ROW_PAD, top: 0, height: theme.dividerWidth, backgroundColor: theme.colors['border.divider'] }} /> } : { rule: null }) };
 }
 
 function PainBadge({ onPress }: { onPress: () => void }) {
@@ -838,12 +808,15 @@ function MenuButton({ label, onPress }: { label: string; onPress: () => void }) 
   );
 }
 
+/** A row button's hold (`useDragHandle`): arms the drag, or opens the set's menu. */
+type Hold = ReturnType<typeof useDragHandle>;
+
 /**
- * (Ben, 26 Oct) The PREVIOUS cell: last time's comparable set (`100 × 8`, `22.5 × 10` per hand) in secondary
+ * (Ben, 26 Oct) The `Last` cell: last time's comparable set (`100 × 8`, `22.5 × 10` per hand) in secondary
  * ink, or `—` (rule 6). On a set not done yet a tap copies it into that row (a draft, never a log).
  * `stacked`: a small line under the row instead, when the column can't fit it.
  */
-function PreviousCell({ last, cols, stacked = false, onPress }: { last: SetLast | null; cols: SetColumns; stacked?: boolean; onPress?: (() => void) | undefined }) {
+function PreviousCell({ last, cols, stacked = false, onPress, hold = {} }: { last: SetLast | null; cols: SetColumns; stacked?: boolean; onPress?: (() => void) | undefined; hold?: Hold }) {
   const theme = useTheme();
   const tappable = onPress !== undefined && last !== null;
   const text = last === null ? '—' : plainSpaces(last.text);
@@ -852,7 +825,7 @@ function PreviousCell({ last, cols, stacked = false, onPress }: { last: SetLast 
       accessibilityRole={tappable ? 'button' : 'text'}
       accessibilityLabel={last === null ? 'No previous' : last.accessibilityLabel.replace(/^Last time/, 'Previous')}
       accessibilityHint={tappable ? 'Copies it into this set' : undefined}
-      disabled={!tappable}
+      {...(tappable ? hold : { disabled: true })}
       hitSlop={stacked ? { top: 10, bottom: 10, left: 4, right: 4 } : { top: 4, bottom: 4 }}
       onPress={() => {
         if (!tappable) return;
@@ -861,7 +834,7 @@ function PreviousCell({ last, cols, stacked = false, onPress }: { last: SetLast 
       }}
       style={({ pressed }) => ({ width: stacked ? undefined : cols.previous, minHeight: stacked ? undefined : theme.target.min.height, justifyContent: 'center', paddingLeft: stacked ? cols.set + cols.gap : 0, opacity: pressed ? TEXT_PRESSED_OPACITY : 1 })}
     >
-      <AppText variant="label" color="text.secondary" numeric numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} allowFontScaling={false} style={{ fontSize: cols.previousFont, lineHeight: Math.round(cols.previousFont * 1.3), fontWeight: '400' }}>
+      <AppText variant="label" color="text.secondary" numeric numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} allowFontScaling={false} style={{ textAlign: stacked ? 'left' : 'center', fontSize: cols.previousFont, lineHeight: Math.round(cols.previousFont * 1.3), fontWeight: '400' }}>
         {text}
       </AppText>
     </Pressable>
@@ -869,11 +842,11 @@ function PreviousCell({ last, cols, stacked = false, onPress }: { last: SetLast 
 }
 
 /**
- * (Ben, 26 Oct: RIR replaces RPE in the UI) The narrow RIR box after REPS: the target RIR dimmed on a set not
- * done yet, what Ben entered in full ink; on a done row what he logged (green, no box). A tap enters it.
+ * (Ben, 26 Oct: RIR replaces RPE in the UI) The narrow RIR cell after Reps: the target RIR in secondary ink on a
+ * set not done yet, what Ben entered or logged in full ink. A tap enters it.
  * Warm-ups have none (an empty, inert cell).
  */
-function RirCell({ text, target, done, cols, stepName, onPress }: { text: string | null; target: boolean; done: boolean; cols: SetColumns; stepName: string; onPress?: (() => void) | undefined }) {
+function RirCell({ text, target, done, cols, stepName, onPress, hold = {} }: { text: string | null; target: boolean; done: boolean; cols: SetColumns; stepName: string; onPress?: (() => void) | undefined; hold?: Hold }) {
   const theme = useTheme();
   if (cols.rir <= 0) return null;
   if (onPress === undefined) return <View style={{ width: cols.rir }} />;
@@ -887,99 +860,14 @@ function RirCell({ text, target, done, cols, stepName, onPress }: { text: string
         haptic('step');
         onPress();
       }}
+      {...hold}
       hitSlop={{ top: 4, bottom: 4, left: 2, right: 2 }}
       style={({ pressed }) => ({ width: cols.rir, minHeight: theme.target.min.height, justifyContent: 'center', opacity: pressed ? TEXT_PRESSED_OPACITY : 1 })}
     >
-      {done ? (
-        <AppText variant="rowValue" color="status.done" numeric numberOfLines={1} allowFontScaling={false} style={{ fontSize: cols.rirFont, lineHeight: Math.round(cols.rirFont * 1.3), textAlign: 'center' }}>
-          {text ?? ''}
-        </AppText>
-      ) : (
-        <View style={{ minHeight: 32, borderRadius: 8, backgroundColor: theme.colors['bg.raised'], alignItems: 'center', justifyContent: 'center' }}>
-          <AppText variant="rowValue" color={target || text === null ? 'text.tertiary' : 'text.primary'} numeric numberOfLines={1} adjustsFontSizeToFit allowFontScaling={false} style={{ fontSize: cols.rirFont, lineHeight: Math.round(cols.rirFont * 1.3) }}>
-            {text ?? ''}
-          </AppText>
-        </View>
-      )}
-    </Pressable>
-  );
-}
-
-/**
- * A done set's quick reps nudge (Ben, 9 Dec: "like the RIR button" — no cell
- * editor, no keypad): `− 10 +`, each tap committed at once, as `correctRir`
- * already commits RIR. Shown under the row so the fixed set-table columns
- * (`setColumns`) stay untouched.
- */
-function RepsStepRow({
-  text,
-  stepName,
-  cols,
-  onStep,
-  load,
-}: {
-  text: string;
-  stepName: string;
-  cols: SetColumns;
-  /** Absent when this row's only quick-adjust is the load step (its value column isn't REPS). */
-  onStep?: (delta: 1 | -1) => void;
-  /** (Ben, 15 Dec) The matching LOAD − / + beside REPS, on the one most-recently-logged set. */
-  load?: { text: string; enabled: { down: boolean; up: boolean }; onStep: (delta: 1 | -1) => void };
-}) {
-  const theme = useTheme();
-  const n = Number.parseInt(plainSpaces(text), 10);
-  const current = Number.isFinite(n) ? n : null;
-  const step = (glyph: '−' | '+', delta: 1 | -1, enabled: boolean, label: string, fire: (delta: 1 | -1) => void) => (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      disabled={!enabled}
-      hitSlop={6}
-      onPress={() => {
-        haptic('step');
-        fire(delta);
-      }}
-      style={({ pressed }) => ({
-        width: 32,
-        height: 32,
-        borderRadius: theme.radius.sm,
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: pressed ? theme.colors['accent.subtle'] : theme.colors['bg.raised'],
-        opacity: enabled ? 1 : 0.4,
-      })}
-    >
-      <AppText variant="body" color="text.primary" numeric>
-        {glyph}
+      <AppText variant="rowValue" color={done || !(target || text === null) ? 'text.primary' : 'text.secondary'} numeric numberOfLines={1} adjustsFontSizeToFit allowFontScaling={false} style={{ fontSize: cols.rirFont, lineHeight: Math.round(cols.rirFont * 1.3), textAlign: 'center' }}>
+        {text ?? (done ? '' : '—')}
       </AppText>
     </Pressable>
-  );
-  // The same left offset `ColumnLabels`/`TableSetRow` use to reach LOAD, then another
-  // column-gap to reach VALUE, so each stepper pair centers under its own column.
-  const offsetToLoad = cols.set + cols.gap + (cols.stackPrevious ? 0 : cols.previous + cols.gap);
-  const offsetToValue = offsetToLoad + cols.load + cols.gap;
-  const groupGap = theme.space['2'];
-  const groupWidth = 32 * 2 + groupGap;
-  const group = (colStart: number, colWidth: number, left: ReturnType<typeof step>, right: ReturnType<typeof step>) => (
-    <View style={{ position: 'absolute', left: colStart + colWidth / 2 - groupWidth / 2, top: 0, flexDirection: 'row', alignItems: 'center', gap: groupGap }}>
-      {left}
-      {right}
-    </View>
-  );
-  return (
-    <View style={{ width: cols.width, height: 32, position: 'relative', marginBottom: theme.space['1'] }}>
-      {load !== undefined
-        ? group(offsetToLoad, cols.load, step('−', -1, load.enabled.down, `${stepName}, load down`, load.onStep), step('+', 1, load.enabled.up, `${stepName}, load up`, load.onStep))
-        : null}
-      {onStep !== undefined
-        ? group(
-            offsetToValue,
-            cols.value,
-            step('−', -1, current !== null && current > 0, `${stepName}, one fewer rep`, onStep),
-            step('+', 1, true, `${stepName}, one more rep`, onStep)
-          )
-        : null}
-    </View>
   );
 }
 
@@ -1000,95 +888,30 @@ function Flash({ on, reduceMotion, children }: { on: boolean; reduceMotion: bool
   );
 }
 
-/**
- * Swipe left on a set row = Delete, with Undo (§2). The row claims every
- * sideways drag, so a swipe that starts on a row never changes the round.
- */
-function SwipeRow({ enabled, onDelete, children }: { enabled: boolean; onDelete: () => void; children: ReactNode }) {
-  const theme = useTheme();
-  const x = useRef(new Animated.Value(0)).current;
-  const latest = useRef(onDelete);
-  latest.current = onDelete;
-  const on = useRef(enabled);
-  on.current = enabled;
-  const responder = useMemo(
-    () =>
-      PanResponder.create({
-        onMoveShouldSetPanResponder: (_e, g) => on.current && claimsDrag(g.dx, g.dy),
-        onPanResponderMove: (_e, g) => {
-          x.setValue(Math.min(0, g.dx));
-        },
-        onPanResponderTerminationRequest: () => false,
-        onPanResponderRelease: (_e, g) => {
-          if (g.dx <= -DELETE_DX) {
-            haptic('step');
-            Animated.timing(x, { toValue: -400, duration: 160, useNativeDriver: true }).start(() => {
-              latest.current();
-              x.setValue(0);
-            });
-            return;
-          }
-          Animated.spring(x, { toValue: 0, useNativeDriver: true }).start();
-        },
-        onPanResponderTerminate: () => {
-          Animated.spring(x, { toValue: 0, useNativeDriver: true }).start();
-        },
-      }),
-    [x],
-  );
-  return (
-    <View {...responder.panHandlers}>
-      <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderRadius: theme.radius.sm, backgroundColor: theme.colors['status.danger'], alignItems: 'flex-end', justifyContent: 'center', paddingRight: theme.space['4'] }}>
-        <AppText variant="label" color="on.accent">
-          Delete
-        </AppText>
-      </View>
-      <Animated.View style={{ transform: [{ translateX: x }], backgroundColor: theme.colors['bg.surface'] }}>{children}</Animated.View>
-    </View>
-  );
-}
-
 // ---------------------------------------------------------------------------
 // Rows
 
-/** The SET cell: bold on the current set, `W` on a warm-up, the set type (or today's change) under it, `PB` beside it. */
-function NumberCell({ row, current, todayChange, pb = false, cols }: { row: RoundRow; current: boolean; todayChange: 'coach' | 'rule' | null; pb?: boolean; cols: SetColumns }) {
-  const sub = [row.typeLabel, todayChange === 'coach' ? 'Coach' : todayChange === 'rule' ? 'Rule' : null].filter((x): x is string => x !== null);
+/** The set's number (`W` on a warm-up), nothing else (build-22dec); a new best adds the gold trophy (never colour alone: the row's label says it). */
+function NumberCell({ row, current, pb = false, cols }: { row: RoundRow; current: boolean; pb?: boolean; cols: SetColumns }) {
   return (
-    <View>
-      {/* (Ben, 26 Oct) A new best (Summary's definition, rule 6): a small `PB` beside the number, never colour alone. */}
-      <AppText variant="callout" numeric numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} allowFontScaling={false} color={current ? 'text.primary' : row.warmup ? 'text.tertiary' : 'text.secondary'} style={{ fontSize: cols.setFont, lineHeight: Math.round(cols.setFont * 1.35), ...(current ? { fontWeight: '700' } : {}) }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2 }}>
+      <AppText variant="callout" numeric numberOfLines={1} allowFontScaling={false} color={row.warmup && !current ? 'text.secondary' : 'text.primary'} style={{ fontSize: cols.setFont, lineHeight: Math.round(cols.setFont * 1.35), fontWeight: current ? '700' : '500' }}>
         {row.label}
-        {pb ? (
-          <AppText variant="label" color="status.done" allowFontScaling={false} style={{ fontSize: Math.round(cols.setFont * 0.6), fontWeight: '700' }}>
-            {' PB'}
-          </AppText>
-        ) : null}
       </AppText>
-      {sub.map((s) => (
-        // Mixed case like the prototype (`Back-off`): shrinks to fit the SET column, never truncated (spec S4).
-        <AppText key={s} variant="label" color="text.tertiary" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ fontSize: 10, lineHeight: 12 }} maxFontSizeMultiplier={1.3}>
-          {s}
-        </AppText>
-      ))}
+      {pb ? <Trophy size={13} /> : null}
     </View>
   );
 }
 
-/** A value cell. `dim`: a set that isn't current shows its target in secondary ink (Ben, 23 Oct); the current set's cells are full ink. */
-function CellBox({ text, done, warmup, on, dim = false, font }: { text: string; done: boolean; warmup: boolean; on: boolean; dim?: boolean; font: number }) {
+/** Today's change on a set (`Coach` / `Rule`), in the quiet line under its row; null for none. */
+const changeWord = (c: 'coach' | 'rule' | null): string | null => (c === 'coach' ? 'Coach' : c === 'rule' ? 'Rule' : null);
+
+/** A value cell, centred. Done and current: full ink; a set not done yet: secondary. `on`: its editor is open under the row. */
+function CellBox({ text, on, dim = false, font }: { text: string; on: boolean; dim?: boolean; font: number }) {
   const theme = useTheme();
-  const size = { fontSize: font, lineHeight: Math.round(font * 1.27) };
-  if (done) {
-    return (
-      <AppText variant="rowValue" color="status.done" numeric numberOfLines={1} adjustsFontSizeToFit allowFontScaling={false} style={{ textAlign: 'center', ...size }}>
-        {text}
-      </AppText>
-    );
-  }
   return (
-    <View style={{ minHeight: 36, borderRadius: 9, backgroundColor: theme.colors['bg.raised'], opacity: warmup ? 0.75 : 1, borderWidth: 1.5, borderColor: on ? theme.colors.accent : 'transparent', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}>
-      <AppText variant="rowValue" color={warmup || (dim && !on) ? 'text.secondary' : 'text.primary'} numeric numberOfLines={1} adjustsFontSizeToFit allowFontScaling={false} style={size}>
+    <View style={{ minHeight: 36, borderRadius: 9, borderWidth: 1.5, borderColor: on ? theme.colors.accent : 'transparent', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}>
+      <AppText variant="rowValue" color={dim && !on ? 'text.secondary' : 'text.primary'} numeric numberOfLines={1} adjustsFontSizeToFit allowFontScaling={false} style={{ fontSize: font, lineHeight: Math.round(font * 1.3), fontWeight: '500' }}>
         {text}
       </AppText>
     </View>
@@ -1096,13 +919,12 @@ function CellBox({ text, done, warmup, on, dim = false, font }: { text: string; 
 }
 
 /**
- * A set row (§2; Ben, 26 Oct): `SET · PREVIOUS · KG · REPS · RIR · ✓`. Done:
- * green values without boxes and a filled ✓ (tap = untick); a value tap
- * corrects it in place (versioned, Undo). Not done: boxed values (tap =
- * select and edit in place), an open ring (tap = make current, never a log).
- * PREVIOUS copies last time into a set not done yet. RIR enters reps in
- * reserve. The set number (or a long-press) opens Edit set. VoiceOver
- * actions mirror every tap and swipe.
+ * A set row (§2; Ben, 26 Oct): `Set · Last · kg · Reps · RIR · ✓`. Done: a
+ * green ✓ (tap = untick); a value tap corrects it in place (versioned, Undo).
+ * Not done: secondary values (tap = edit in place), an open ring (tap = make
+ * current, never a log). `Last` copies last time into a set not done yet. RIR
+ * enters reps in reserve. The set number opens Edit set; press and hold opens
+ * the set's menu, where Delete is. VoiceOver actions mirror every tap.
  */
 export function TableSetRow({
   row: r,
@@ -1118,9 +940,7 @@ export function TableSetRow({
   pb = false,
   onCopyLast,
   onRir,
-  onRepsStep,
-  onLoadStep,
-  loadStepEnabled,
+  rule = false,
   onDontCount,
 }: {
   row: RoundRow;
@@ -1135,22 +955,19 @@ export function TableSetRow({
   /** v3 §7: VoiceOver Move up / Move down (sets not done yet). The type is in the set sheet (`edit`; Ben, 2 Nov). */
   moves?: { up: boolean; down: boolean };
   onMoveSet?: (dir: 'up' | 'down') => void;
-  /** (Ben, 26 Oct) A new best by Summary's definition: `PB` beside the set number. */
+  /** (Ben, 26 Oct) A new best by Summary's definition: the gold trophy beside the set number. */
   pb?: boolean;
   /** (Ben, 26 Oct) Copies last time's set into this row (sets not done yet only). */
   onCopyLast?: () => void;
   /** (Ben, 26 Oct) Enters reps in reserve for this set (rows with an RIR cell only). */
   onRir?: () => void;
-  /** (Ben, 9 Dec) Nudges this done set's logged reps by one, committed at once (no cell editor, no keypad). */
-  onRepsStep?: (delta: 1 | -1) => void;
-  /** (Ben, 15 Dec) Nudges this done set's logged load to the next equipment-achievable value, committed at once. */
-  onLoadStep?: (delta: 1 | -1) => void;
-  /** Whether `onLoadStep`'s − / + are each currently achievable (equipment min/max); both true when absent. */
-  loadStepEnabled?: { down: boolean; up: boolean };
+  /** A hairline over the row. */
+  rule?: boolean;
   /** (Ben, 2 Nov) A done set's `Don't count` picker. */
   onDontCount?: () => void;
 }) {
   const theme = useTheme();
+  const { rule: line, ...band } = useRowBand(rule);
   // §7: a hold arms the row's drag (inside the round's `DragList`); elsewhere it opens Edit set, as before.
   const hold = useDragHandle(() => {
     onPress('row');
@@ -1158,7 +975,7 @@ export function TableSetRow({
   const row = r.row;
   const done = r.done;
   const skipped = r.skipped;
-  const second = done ? [row.pace !== null ? plainSpaces(row.pace) : null, row.notCounted, row.note, row.gymCaption, row.edited ? 'Edited' : null].filter((x): x is string => x !== null) : [];
+  const second = [changeWord(row.todayChange), ...(done ? [row.pace !== null ? plainSpaces(row.pace) : null, row.notCounted, row.note, row.gymCaption, row.edited ? 'Edited' : null] : [])].filter((x): x is string => x !== null);
   const valueName = row.columns.valueLabel === 'REPS' ? 'reps' : row.columns.valueLabel === 'TIME' ? 'time' : row.columns.valueLabel === 'TIME · DIST' ? 'time and distance' : 'distance';
   const rowActions = [
     { name: 'activate' },
@@ -1168,8 +985,6 @@ export function TableSetRow({
     ...(row.columns.loadLabel !== null ? [{ name: 'load', label: 'Edit load here' }] : []),
     { name: 'value', label: `Edit ${valueName} here` },
     ...(onRir !== undefined ? [{ name: 'rir', label: 'Reps in reserve' }] : []),
-    ...(onRepsStep !== undefined ? [{ name: 'reps_down', label: 'One fewer rep' }, { name: 'reps_up', label: 'One more rep' }] : []),
-    ...(onLoadStep !== undefined ? [{ name: 'load_down', label: 'Load down one step' }, { name: 'load_up', label: 'Load up one step' }] : []),
     ...(onDontCount !== undefined ? [{ name: 'dont_count', label: DONT_COUNT_LABEL }] : []),
     ...(moves?.up === true ? [{ name: 'move_up', label: 'Move up' }] : []),
     ...(moves?.down === true ? [{ name: 'move_down', label: 'Move down' }] : []),
@@ -1179,10 +994,6 @@ export function TableSetRow({
   const onAction = (a: string) => {
     if (a === 'copy_last') onCopyLast?.();
     else if (a === 'rir') onRir?.();
-    else if (a === 'reps_down') onRepsStep?.(-1);
-    else if (a === 'reps_up') onRepsStep?.(1);
-    else if (a === 'load_down') onLoadStep?.(-1);
-    else if (a === 'load_up') onLoadStep?.(1);
     else if (a === 'delete') onDelete();
     else if (a === 'dont_count') onDontCount?.();
     else if (a === 'move_up' || a === 'move_down') onMoveSet?.(a === 'move_up' ? 'up' : 'down');
@@ -1198,7 +1009,7 @@ export function TableSetRow({
       }}
       style={{ width: cols.tick, minHeight: theme.target.min.height, alignItems: 'center', justifyContent: 'center' }}
     >
-      <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: theme.colors['status.done'], alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: theme.colors['status.done'], alignItems: 'center', justifyContent: 'center' }}>
         <Icon name="checkmark" color="on.accent" size={14} />
       </View>
     </Pressable>
@@ -1217,9 +1028,7 @@ export function TableSetRow({
       }}
       style={{ width: cols.tick, minHeight: theme.target.min.height, alignItems: 'center', justifyContent: 'center' }}
     >
-      <View style={{ width: 30, height: 30, borderRadius: 15, borderWidth: 1.5, borderColor: theme.colors['text.tertiary'], alignItems: 'center', justifyContent: 'center' }}>
-        <Icon name="checkmark" color="text.tertiary" size={14} />
-      </View>
+      <View style={{ width: 28, height: 28, borderRadius: 14, borderWidth: 1, borderColor: theme.colors['border.control'] }} />
     </Pressable>
   );
 
@@ -1240,14 +1049,18 @@ export function TableSetRow({
         onPress={() => {
           onPress('row');
         }}
-        style={({ pressed }) => ({ minHeight: theme.target.min.height, borderTopWidth: theme.dividerWidth, borderTopColor: theme.colors['border.divider'], backgroundColor: pressed ? theme.colors['bg.raised'] : 'transparent', justifyContent: 'center', paddingVertical: theme.space['1'] })}
+        {...(skipped ? {} : hold)}
+        style={({ pressed }) => ({ minHeight: theme.target.min.height, marginHorizontal: PAGE_MARGIN, borderTopWidth: theme.dividerWidth, borderTopColor: theme.colors['border.divider'], backgroundColor: pressed ? theme.colors['bg.raised'] : 'transparent', justifyContent: 'center', paddingVertical: theme.space['1'] })}
       >
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: theme.space['3'], paddingVertical: theme.space['2'] }}>
           <View style={{ flex: 1, gap: theme.space['1'] }}>
-            <AppText variant="headline" color={done ? 'text.primary' : 'text.secondary'}>
-              {[r.stepName, r.typeLabel, pb ? 'PB' : null].filter((x): x is string => x !== null).join(' · ')}
-            </AppText>
-            <AppText variant="body" color={done ? 'status.done' : 'text.secondary'} numeric>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space['2'] }}>
+              <AppText variant="headline" color={done ? 'text.primary' : 'text.secondary'}>
+                {r.stepName}
+              </AppText>
+              {pb ? <Trophy /> : null}
+            </View>
+            <AppText variant="body" color={done ? 'text.primary' : 'text.secondary'} numeric>
               {[row.cells.load !== null && hasLoad ? plainSpaces(row.cells.load) : null, plainSpaces(row.cells.value), r.rir === null ? null : `RIR ${r.rir}`].filter((x): x is string => x !== null).join(' · ')}
             </AppText>
             {second.map((x) => (
@@ -1257,7 +1070,7 @@ export function TableSetRow({
             ))}
             {skipped ? null : (
               <AppText variant="callout" color="text.secondary" numeric>
-                {`Previous ${row.last === null ? '—' : plainSpaces(row.last.text)}`}
+                {`Last ${row.last === null ? '—' : plainSpaces(row.last.text)}`}
               </AppText>
             )}
           </View>
@@ -1285,13 +1098,14 @@ export function TableSetRow({
         {...hold}
         style={({ pressed }) => ({ width, minHeight: theme.target.min.height, justifyContent: 'center', opacity: pressed ? TEXT_PRESSED_OPACITY : 1 })}
       >
-        <CellBox text={text} done={done} warmup={r.warmup} on={on} dim font={cols.valueFont} />
+        <CellBox text={text} on={on} dim={!done} font={cols.valueFont} />
       </Pressable>
     );
   };
 
   return (
-    <View style={{ minHeight: theme.target.min.height, borderTopWidth: theme.dividerWidth, borderTopColor: theme.colors['border.divider'], justifyContent: 'center' }}>
+    <View style={{ ...band, minHeight: SET_ROW_H, justifyContent: 'center' }}>
+      {line}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: cols.gap }}>
         <Pressable
           accessibilityRole="button"
@@ -1307,27 +1121,18 @@ export function TableSetRow({
           {...hold}
           style={({ pressed }) => ({ width: cols.set, minHeight: theme.target.min.height, justifyContent: 'center', opacity: pressed ? TEXT_PRESSED_OPACITY : 1 })}
         >
-          <NumberCell row={r} current={false} todayChange={row.todayChange} pb={pb} cols={cols} />
+          <NumberCell row={r} current={false} pb={pb} cols={cols} />
         </Pressable>
-        {cols.stackPrevious ? null : <PreviousCell last={row.last} cols={cols} onPress={onCopyLast} />}
+        {cols.stackPrevious ? null : <PreviousCell last={row.last} cols={cols} onPress={onCopyLast} hold={hold} />}
         {/* Each row's own columns (review B2): a mixed part keeps its load cell. */}
         {hasLoad ? (row.columns.loadLabel !== null ? cell('load', cols.load, plainSpaces(row.cells.load ?? '—'), loadCellA11y(row.columns.loadLabel, row.cells.load)) : <View style={{ width: cols.load }} />) : null}
         {cell('value', cols.value, plainSpaces(row.cells.value), valueCellA11y(row.columns.valueLabel, row.cells.value))}
-        <RirCell text={r.rir} target={r.rirTarget} done={done} cols={cols} stepName={r.stepName} onPress={onRir} />
+        <RirCell text={r.rir} target={r.rirTarget} done={done} cols={cols} stepName={r.stepName} onPress={onRir} hold={hold} />
         {marker}
       </View>
-      {cols.stackPrevious ? <PreviousCell last={row.last} cols={cols} stacked onPress={onCopyLast} /> : null}
-      {onRepsStep !== undefined || onLoadStep !== undefined ? (
-        <RepsStepRow
-          text={row.cells.value}
-          stepName={r.stepName}
-          cols={cols}
-          {...(onRepsStep !== undefined ? { onStep: onRepsStep } : {})}
-          {...(onLoadStep !== undefined ? { load: { text: row.cells.load ?? '—', enabled: loadStepEnabled ?? { down: true, up: true }, onStep: onLoadStep } } : {})}
-        />
-      ) : null}
+      {cols.stackPrevious ? <PreviousCell last={row.last} cols={cols} stacked onPress={onCopyLast} hold={hold} /> : null}
       {second.length > 0 ? (
-        <AppText variant="callout" color="text.secondary" style={{ paddingLeft: cols.set + cols.gap, paddingBottom: theme.space['1'], fontSize: 13 }}>
+        <AppText variant="callout" color="text.secondary" style={{ paddingLeft: cols.set + cols.gap, paddingBottom: theme.space['1'], fontSize: 14, lineHeight: 19 }}>
           {second.join(' · ')}
         </AppText>
       ) : null}
@@ -1375,7 +1180,7 @@ export interface OpenSetRowProps {
   onGymLearn?: (yes: boolean) => void;
   /** A cell's field took focus (the keypad is opening on it): the keypad bar follows it. */
   onTileFocus: (tile: TileId) => void;
-  /** VoiceOver's Delete (the swipe's mirror, §6). */
+  /** VoiceOver's Delete (the hold menu's, §6). */
   onDelete?: () => void;
   /** v3 §7: VoiceOver Move up / Move down and Change type, as on every set row. */
   moves?: { up: boolean; down: boolean };
@@ -1384,12 +1189,12 @@ export interface OpenSetRowProps {
 }
 
 /** The open row's round row, its exercise's load header and columns, from the round page, so its cells line up with the header. */
-const OpenRowContext = createContext<{ row: RoundRow; loadHeader: string | null; cols: SetColumns; onCopyLast?: (() => void) | undefined; onRir?: (() => void) | undefined } | null>(null);
+const OpenRowContext = createContext<{ row: RoundRow; /** A hairline over the row (none over the first, or under a heading). */ rule: boolean; loadHeader: string | null; cols: SetColumns; onCopyLast?: (() => void) | undefined; onRir?: (() => void) | undefined } | null>(null);
 
 /**
- * `OpenSetRow` (v3 §2): the current set reads like every pending row (the
- * same boxed cells, no row highlight), marked by its bold set number and an
- * accent-outlined ✓ that logs it on the one Log path. A tap on a value cell
+ * `OpenSetRow` (v3 §2): the current set reads like every pending row on a
+ * raised band (build-22dec), with a bold set number and an accent-outlined ✓
+ * that logs it on the one Log path. A tap on a value cell
  * makes that cell the field (Ben, 20 Oct); its − / +, `Next ›` and `Done`
  * are on the keypad bar (steps from `buildActiveSetView`). Cardio's
  * time-and-distance cell keeps its pair under the row. Only what matters
@@ -1398,6 +1203,7 @@ const OpenRowContext = createContext<{ row: RoundRow; loadHeader: string | null;
  */
 export function OpenSetRow(p: OpenSetRowProps) {
   const theme = useTheme();
+  const band = { marginHorizontal: PAGE_MARGIN - ROW_PAD, paddingHorizontal: ROW_PAD };
   // §7: a hold arms the drag (inside the round's `DragList`); its menu (or, elsewhere, the hold itself) is `onMore`.
   const hold = useDragHandle(p.onMore);
   const f = p.focus;
@@ -1457,7 +1263,7 @@ export function OpenSetRow(p: OpenSetRowProps) {
         {...hold}
         style={({ pressed }) => ({ width, minHeight: theme.target.min.height, justifyContent: 'center', opacity: pressed ? TEXT_PRESSED_OPACITY : 1 })}
       >
-        <CellBox text={text} done={false} warmup={ctx?.row.warmup ?? false} on={on} font={cols.valueFont} />
+        <CellBox text={text} on={on} font={cols.valueFont} />
       </Pressable>
     );
   };
@@ -1494,14 +1300,14 @@ export function OpenSetRow(p: OpenSetRowProps) {
     </Pressable>
   );
   const plates = f.plateLine !== null && p.editing === 'load' ? (
-    <AppText variant="callout" color="text.tertiary" numeric accessibilityLabel={`Plates: ${f.plateLine}`} style={{ paddingLeft: cols.set + cols.gap, paddingBottom: theme.space['1'], fontSize: 13 }}>
+    <AppText variant="callout" color="text.tertiary" numeric accessibilityLabel={`Plates: ${f.plateLine}`} style={{ paddingLeft: cols.set + cols.gap, paddingBottom: theme.space['1'], fontSize: 14 }}>
       {plainSpaces(f.plateLine)}
     </AppText>
   ) : null;
   const links = [p.workAction ? link(p.workAction.label, `${p.workAction.label} the timer`, p.workAction.onPress) : null, p.timedLogLabel !== null ? link(plainSpaces(p.timedLogLabel), `${stepName}, ${plainSpaces(p.timedLogLabel)}`, p.onLog) : null].filter((x) => x !== null);
 
   return (
-    <View style={{ minHeight: theme.target.min.height, borderTopWidth: theme.dividerWidth, borderTopColor: theme.colors['border.divider'] }}>
+    <View style={{ ...band, minHeight: SET_ROW_H, justifyContent: 'center', borderRadius: 14, backgroundColor: theme.colors['bg.surface'] }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: cols.gap }}>
         <Pressable
           ref={p.headerRef}
@@ -1531,17 +1337,17 @@ export function OpenSetRow(p: OpenSetRowProps) {
           style={{ width: cols.set, minHeight: theme.target.min.height, justifyContent: 'center' }}
         >
           {ctx !== null ? (
-            <NumberCell row={ctx.row} current todayChange={f.adjustedBy} cols={cols} />
+            <NumberCell row={ctx.row} current cols={cols} />
           ) : (
             <AppText variant="callout" numeric style={{ fontWeight: '700' }}>
               {setLabel}
             </AppText>
           )}
         </Pressable>
-        {ctx !== null && !stackPrevious ? <PreviousCell last={ctx.row.row.last} cols={cols} onPress={ctx.onCopyLast} /> : null}
+        {ctx !== null && !stackPrevious ? <PreviousCell last={ctx.row.row.last} cols={cols} onPress={ctx.onCopyLast} hold={hold} /> : null}
         {hasLoadColumn ? cell(f.loadField ? 'load' : null, cols.load, plainSpaces(f.cells.load ?? '—'), loadA11y) : null}
         {cell(working && !cardio ? null : valueField, cols.value, valueText, valueA11y)}
-        {ctx !== null ? <RirCell text={ctx.row.rir} target={ctx.row.rirTarget} done={false} cols={cols} stepName={stepName} onPress={ctx.row.rir === null && ctx.row.warmup ? undefined : ctx.onRir} /> : null}
+        {ctx !== null ? <RirCell text={ctx.row.rir} target={ctx.row.rirTarget} done={false} cols={cols} stepName={stepName} onPress={ctx.row.rir === null && ctx.row.warmup ? undefined : ctx.onRir} hold={hold} /> : null}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`${stepName}, ${plainSpaces(p.timedLogLabel ?? f.logLabel ?? 'Log')}`}
@@ -1551,12 +1357,12 @@ export function OpenSetRow(p: OpenSetRowProps) {
           hitSlop={6}
           style={({ pressed }) => ({ width: cols.tick, minHeight: theme.target.min.height, alignItems: 'center', justifyContent: 'center', opacity: !p.canLog ? 0.4 : pressed ? TEXT_PRESSED_OPACITY : 1 })}
         >
-          <View style={{ width: 30, height: 30, borderRadius: 15, borderWidth: 2, borderColor: theme.colors.accent, alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ width: 28, height: 28, borderRadius: 14, borderWidth: 2, borderColor: theme.colors.accent, alignItems: 'center', justifyContent: 'center' }}>
             <Icon name="checkmark" color="accent" size={14} />
           </View>
         </Pressable>
       </View>
-      {ctx !== null && stackPrevious ? <PreviousCell last={ctx.row.row.last} cols={cols} stacked onPress={ctx.onCopyLast} /> : null}
+      {ctx !== null && stackPrevious ? <PreviousCell last={ctx.row.row.last} cols={cols} stacked onPress={ctx.onCopyLast} hold={hold} /> : null}
       {editor !== null ? (
         <View>
           <InlineEditor
@@ -1573,14 +1379,19 @@ export function OpenSetRow(p: OpenSetRowProps) {
       ) : null}
       {plates}
       {links.length > 0 ? <View style={{ flexDirection: 'row', columnGap: theme.space['4'], paddingLeft: cols.set + cols.gap }}>{links}</View> : null}
+      {changeWord(f.adjustedBy) !== null ? (
+        <AppText variant="callout" color="text.secondary" style={{ paddingLeft: cols.set + cols.gap, paddingBottom: theme.space['1'], fontSize: 14, lineHeight: 19 }}>
+          {changeWord(f.adjustedBy)}
+        </AppText>
+      ) : null}
       {f.targetEstimate ? (
         // Rule 6: an estimated target says so, in the shortest word.
-        <AppText variant="callout" color="text.tertiary" style={{ paddingLeft: cols.set + cols.gap, fontSize: 13 }} accessibilityLabel="Target is an estimate">
+        <AppText variant="callout" color="text.tertiary" style={{ paddingLeft: cols.set + cols.gap, fontSize: 14 }} accessibilityLabel="Target is an estimate">
           est.
         </AppText>
       ) : null}
       {f.planWas !== null ? (
-        <AppText variant="callout" color="text.secondary" numeric style={{ paddingLeft: cols.set + cols.gap, fontSize: 13 }}>
+        <AppText variant="callout" color="text.secondary" numeric style={{ paddingLeft: cols.set + cols.gap, fontSize: 14 }}>
           {plainSpaces(f.planWas)}
         </AppText>
       ) : null}
@@ -1599,7 +1410,7 @@ export function OpenSetRow(p: OpenSetRowProps) {
         </ChipRow>
       ) : null}
       {p.caption !== null ? (
-        <AppText variant="callout" color="text.secondary" style={{ paddingLeft: cols.set + cols.gap, fontSize: 13 }}>
+        <AppText variant="callout" color="text.secondary" style={{ paddingLeft: cols.set + cols.gap, fontSize: 14 }}>
           {p.caption}
         </AppText>
       ) : null}
@@ -1747,7 +1558,7 @@ function NoteLink({ icon, text, accessibilityLabel, onPress }: { icon: SymbolNam
 // ---------------------------------------------------------------------------
 // Round strip (§1.2)
 
-export function RoundStrip({ chips, onPick, onWorkout }: { chips: readonly { key: string; index: number; text: string; done: boolean; shown: boolean; accessibilityLabel: string }[]; onPick: (index: number) => void; /** Null: nothing to overview yet (an empty workout): `Workout` shows dimmed and isn't a button. */ onWorkout: (() => void) | null }) {
+export function RoundStrip({ chips, onPick, onWorkout }: { chips: readonly StripChip[]; onPick: (index: number) => void; /** Null: nothing to list yet (an empty workout): `All` shows dimmed and isn't a button. */ onWorkout: (() => void) | null }) {
   const theme = useTheme();
   const strip = useRef<ScrollView>(null);
   const x = useRef(new Map<number, number>());
@@ -1757,8 +1568,8 @@ export function RoundStrip({ chips, onPick, onWorkout }: { chips: readonly { key
     if (at !== undefined) strip.current?.scrollTo({ x: Math.max(0, at - 60), animated: true });
   }, [shown]);
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: theme.space['4'], gap: theme.space['2'], paddingBottom: theme.space['2'] }}>
-      <ScrollView ref={strip} horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ gap: 6, alignItems: 'center', paddingVertical: 2 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: PAGE_MARGIN, paddingRight: theme.space['2'], gap: theme.space['2'], paddingBottom: theme.space['1'] }}>
+      <ScrollView ref={strip} horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ gap: 6, alignItems: 'flex-start', paddingTop: 4 }}>
         {chips.map((c) => (
           <Pressable
             key={c.key}
@@ -1772,47 +1583,52 @@ export function RoundStrip({ chips, onPick, onWorkout }: { chips: readonly { key
               haptic('step');
               onPick(c.index);
             }}
-            hitSlop={{ top: 7, bottom: 7 }}
-            style={({ pressed }) => ({
-              // 44 pt wide, 30 + 2 × 7 pt slop tall (spec S5).
-              minWidth: 44,
-              height: 30,
-              paddingHorizontal: theme.space['2'],
-              borderRadius: 9,
-              alignItems: 'center',
-              justifyContent: 'center',
-              backgroundColor: c.done ? theme.colors['status.done.subtle'] : theme.colors['bg.surface'],
-              borderWidth: 1.5,
-              borderColor: c.shown ? theme.colors.accent : 'transparent',
-              opacity: pressed ? TEXT_PRESSED_OPACITY : 1,
-            })}
+            // 44 pt tall with the dot's room under it.
+            style={({ pressed }) => ({ minWidth: 44, minHeight: 46, alignItems: 'center', opacity: pressed ? TEXT_PRESSED_OPACITY : 1 })}
           >
-            <AppText variant="label" numeric color={c.done ? 'status.done' : c.shown ? 'text.primary' : 'text.tertiary'} style={{ fontSize: 13, lineHeight: 16, fontWeight: '600' }} maxFontSizeMultiplier={1.6}>
-              {c.text}
-            </AppText>
+            <View
+              style={{
+                minWidth: 44,
+                height: 36,
+                paddingHorizontal: theme.space['3'],
+                borderRadius: 10,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: c.done ? theme.colors['status.done.subtle'] : theme.colors['bg.surface'],
+                borderWidth: 1.5,
+                borderColor: c.shown ? theme.colors.accent : 'transparent',
+              }}
+            >
+              <AppText variant="label" numeric color={c.done ? 'status.done' : c.shown ? 'text.primary' : 'text.secondary'} style={{ fontSize: 16, lineHeight: 20, fontWeight: c.shown ? '600' : '500' }} maxFontSizeMultiplier={1.3}>
+                {c.text}
+              </AppText>
+            </View>
+            {/* The exercise in progress while Ben looks at another; VoiceOver hears `in progress`. */}
+            {c.dot ? <View testID="in-progress-dot" pointerEvents="none" style={{ marginTop: 3, width: 5, height: 5, borderRadius: 2.5, backgroundColor: theme.colors.accent }} /> : null}
           </Pressable>
         ))}
       </ScrollView>
-      {onWorkout === null ? (
-        <View style={{ minHeight: 30, justifyContent: 'center' }} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-          <AppText variant="callout" color="text.tertiary" style={{ fontSize: 14 }}>
-            Workout
-          </AppText>
-        </View>
-      ) : (
-        <Pressable accessibilityRole="button" accessibilityLabel="Workout overview" onPress={onWorkout} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} style={({ pressed }) => ({ minHeight: 30, justifyContent: 'center', opacity: pressed ? TEXT_PRESSED_OPACITY : 1 })}>
-          <AppText variant="callout" style={{ fontSize: 14, textDecorationLine: 'underline', textDecorationColor: theme.colors['text.tertiary'] }}>
-            Workout
-          </AppText>
-        </Pressable>
-      )}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="All exercises"
+        accessibilityState={{ disabled: onWorkout === null }}
+        disabled={onWorkout === null}
+        onPress={() => {
+          onWorkout?.();
+        }}
+        style={({ pressed }) => ({ minHeight: theme.target.min.height, minWidth: 48, alignItems: 'center', justifyContent: 'center', opacity: pressed ? TEXT_PRESSED_OPACITY : 1 })}
+      >
+        <AppText variant="callout" color={onWorkout === null ? 'text.tertiary' : 'text.primary'} maxFontSizeMultiplier={1.4}>
+          All
+        </AppText>
+      </Pressable>
     </View>
   );
 }
 
 /**
  * (Ben, 27 Oct; redesign §E1) An empty workout uses the same table: the round strip's one chip, the table's column
- * header over `No exercises yet`, and `＋ Add exercise` under it (the dock's primary adds one too). Nothing is logged
+ * header over `No exercises yet`, and `Add exercise` under it (the dock's primary adds one too). Nothing is logged
  * or invented here.
  */
 export function EmptyRoundPage({ unitHeader, ax, top, onAddExercise }: { unitHeader: string; ax: boolean; top?: ReactNode; onAddExercise: () => void }) {
@@ -1821,19 +1637,19 @@ export function EmptyRoundPage({ unitHeader, ax, top, onAddExercise }: { unitHea
   const cols = useMemo(() => setColumns({ windowWidth: width, fontScale, hasLoad: true, hasRir: true, texts: { previous: [], load: ['100'], value: ['10'] } }), [width, fontScale]);
   return (
     <View style={{ flex: 1 }}>
-      <RoundStrip chips={[{ key: 'empty', index: 0, text: '1', done: false, shown: true, accessibilityLabel: 'Round 1 of 1, no exercises yet' }]} onPick={() => undefined} onWorkout={null} />
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: theme.space['4'], paddingBottom: theme.space['4'], gap: theme.space['3'] }}>
-        {top}
-        <View style={{ backgroundColor: theme.colors['bg.surface'], borderRadius: theme.radius.lg, padding: theme.space['3'], gap: theme.space['1'] }}>
+      <RoundStrip chips={[{ key: 'empty', index: 0, text: '1', done: false, shown: true, dot: false, accessibilityLabel: 'No exercises yet' }]} onPick={() => undefined} onWorkout={null} />
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: theme.space['4'], gap: theme.space['3'] }}>
+        {top !== undefined && top !== null ? <View style={{ paddingHorizontal: PAGE_MARGIN }}>{top}</View> : null}
+        <View>
           {ax || cols.blockRows ? null : <ColumnLabels cols={cols} loadHeader={unitHeader} valueHeader="REPS" />}
-          <View style={{ alignItems: 'center', paddingTop: theme.space['6'], paddingBottom: theme.space['5'], borderTopWidth: ax || cols.blockRows ? 0 : theme.dividerWidth, borderTopColor: theme.colors['border.divider'] }}>
+          <View style={{ alignItems: 'center', paddingTop: theme.space['6'], paddingBottom: theme.space['5'] }}>
             <AppText variant="headline" accessibilityRole="header">
               No exercises yet
             </AppText>
           </View>
         </View>
-        <View style={{ alignItems: 'flex-start' }}>
-          <TextButton label="＋ Add exercise" onPress={onAddExercise} />
+        <View style={{ alignItems: 'flex-start', paddingHorizontal: PAGE_MARGIN }}>
+          <TextButton label="Add exercise" onPress={onAddExercise} />
         </View>
       </ScrollView>
     </View>
@@ -1847,9 +1663,9 @@ export function EmptyRoundPage({ unitHeader, ax, top, onAddExercise }: { unitHea
 export const SLIM_REST_HEIGHT = 32;
 
 /**
- * `RestBar` (§9.80, v3 §1.5): `REST 1:29` (about 36 pt numerals) from the
- * stored deadline, `−30` `+30` `Skip`, and a 3 pt drain drawn at its current
- * length each second. Paused: frozen. Slim (keypad open): one line.
+ * `RestBar` (§9.80; build-22dec): `Rest 1:29` (34 pt numerals) from the
+ * stored deadline, `−30` `+30` `Skip` as plain text, and a 2 pt line on top
+ * drawn at the length left each second. Paused: frozen. Slim (keypad open): one line.
  */
 export function RestBar({ rest, slim = false, onAdjust, onSkip, onOpen }: { rest: RestView; slim?: boolean; onAdjust: (deltaS: number) => void; onSkip: () => void; onOpen: () => void }) {
   const theme = useTheme();
@@ -1877,55 +1693,53 @@ export function RestBar({ rest, slim = false, onAdjust, onSkip, onOpen }: { rest
       </View>
     );
   }
-  const pill = (label: string, a11y: string, onPress: () => void) => (
+  const action = (label: string, a11y: string, onPress: () => void) => (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={a11y}
-      accessibilityState={{ disabled: paused || ended }}
-      disabled={paused || ended}
+      accessibilityState={{ disabled: paused }}
+      disabled={paused}
       onPress={() => {
         haptic('step');
         onPress();
       }}
       style={({ pressed }) => ({ minHeight: theme.target.min.height, minWidth: 48, justifyContent: 'center', alignItems: 'center', opacity: paused ? 0.4 : pressed ? TEXT_PRESSED_OPACITY : 1 })}
     >
-      <View style={{ height: 40, minWidth: 48, paddingHorizontal: theme.space['3'], borderRadius: theme.radius.pill, borderWidth: 1.5, borderColor: theme.colors['text.tertiary'], alignItems: 'center', justifyContent: 'center' }}>
-        <AppText variant="label" numeric style={{ fontSize: 14 }}>
-          {label}
-        </AppText>
-      </View>
+      <AppText variant="callout" numeric maxFontSizeMultiplier={1.4} style={{ fontWeight: '500' }}>
+        {label}
+      </AppText>
     </Pressable>
   );
   return (
-    <View style={{ marginHorizontal: theme.space['3'], marginBottom: theme.space['2'], minHeight: 64, borderRadius: theme.radius.md, backgroundColor: theme.colors['bg.surface'], overflow: 'hidden', justifyContent: 'center' }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: theme.space['3'], gap: theme.space['2'] }}>
+    <View style={{ marginHorizontal: PAGE_MARGIN, minHeight: 60, justifyContent: 'center' }}>
+      <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: theme.dividerWidth, backgroundColor: theme.colors['border.divider'] }} />
+      {rest.kind === 'running' ? <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, height: 2, width: `${Math.round(fraction * 1000) / 10}%`, backgroundColor: theme.colors.accent }} /> : null}
+      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={ended ? `Rest done${rested !== null ? `, rested ${rested}` : ''}` : `Rest${paused ? ', paused' : ''}, ${formatDuration(remainingS)} left. Opens the rest screen.`}
           onPress={onOpen}
-          style={({ pressed }) => ({ flex: 1, minHeight: theme.target.min.height, flexDirection: 'row', alignItems: 'center', gap: theme.space['2'], opacity: pressed ? TEXT_PRESSED_OPACITY : 1 })}
+          style={({ pressed }) => ({ flex: 1, minHeight: theme.target.min.height, flexDirection: 'row', alignItems: 'baseline', gap: theme.space['1'], opacity: pressed ? TEXT_PRESSED_OPACITY : 1 })}
         >
-          {paused ? <Icon name="pause.circle.fill" color="status.warning" size={16} /> : null}
-          {/* Below 390 pt wide the eyebrow drops (the countdown and pills need the room); paused keeps its word. */}
+          {/* Below 390 pt wide the word drops (the countdown and actions need the room); paused keeps its word. */}
           {!narrow || paused ? (
-            <AppText variant="label" color={paused ? 'status.warning' : 'text.secondary'} numberOfLines={1} style={{ fontSize: 11, letterSpacing: 1.3 }}>
-              {paused ? (narrow ? 'PAUSED' : 'REST · PAUSED') : 'REST'}
+            <AppText variant="callout" color={paused ? 'status.warning' : 'text.secondary'} numberOfLines={1} maxFontSizeMultiplier={1.3}>
+              {paused ? 'Paused' : 'Rest'}
             </AppText>
           ) : null}
-          <AppText variant="headline" numeric color={paused ? 'text.tertiary' : 'text.primary'} style={{ fontSize: 36, lineHeight: 42 }} maxFontSizeMultiplier={1.4}>
+          <AppText variant="headline" numeric color={paused ? 'text.tertiary' : 'text.primary'} style={{ fontSize: 34, lineHeight: 42, fontWeight: '500' }} maxFontSizeMultiplier={1.4}>
             {formatDuration(remainingS)}
           </AppText>
         </Pressable>
-        {!ended ? pill('−30', 'Rest 30 seconds shorter', () => { onAdjust(-30); }) : null}
-        {!ended ? pill('+30', 'Rest 30 seconds longer', () => { onAdjust(30); }) : null}
-        {!ended ? pill('Skip', 'Skip rest', onSkip) : null}
+        {!ended ? action('−30', 'Rest 30 seconds shorter', () => { onAdjust(-30); }) : null}
+        {!ended ? action('+30', 'Rest 30 seconds longer', () => { onAdjust(30); }) : null}
+        {!ended ? action('Skip', 'Skip rest', onSkip) : null}
       </View>
-      {rest.kind === 'running' ? <View style={{ position: 'absolute', left: 0, bottom: 0, height: 3, width: `${Math.round(fraction * 1000) / 10}%`, backgroundColor: theme.colors.accent }} /> : null}
     </View>
   );
 }
 
-/** The timer bar when not resting (v3 §1.5): `SET 0:25`, counting up since the rest ended or the last log, in secondary ink. */
+/** The timer bar when not resting (v3 §1.5): `Set 0:25`, counting up since the rest ended or the last log, in secondary ink. */
 export function SetClockBar({ text, paused, slim = false }: { text: string; paused: boolean; slim?: boolean }) {
   const theme = useTheme();
   const label = `${paused ? 'Paused, ' : ''}set time ${text}`;
@@ -1937,15 +1751,13 @@ export function SetClockBar({ text, paused, slim = false }: { text: string; paus
     );
   }
   return (
-    <View accessible accessibilityRole="timer" accessibilityLabel={label} style={{ marginHorizontal: theme.space['3'], marginBottom: theme.space['2'], minHeight: 64, borderRadius: theme.radius.md, backgroundColor: theme.colors['bg.surface'], flexDirection: 'row', alignItems: 'center', gap: theme.space['2'], paddingHorizontal: theme.space['3'] }}>
-      {paused ? <Icon name="pause.circle.fill" color="status.warning" size={16} /> : null}
-      <AppText variant="label" color="text.secondary" style={{ fontSize: 11, letterSpacing: 1.3 }}>
-        SET
+    <View accessible accessibilityRole="timer" accessibilityLabel={label} style={{ marginHorizontal: PAGE_MARGIN, minHeight: 60, borderTopWidth: theme.dividerWidth, borderTopColor: theme.colors['border.divider'], flexDirection: 'row', alignItems: 'baseline', gap: theme.space['1'], paddingTop: 9 }}>
+      <AppText variant="callout" color={paused ? 'status.warning' : 'text.secondary'} maxFontSizeMultiplier={1.3}>
+        {paused ? 'Paused' : 'Set'}
       </AppText>
-      <AppText variant="headline" numeric color="text.secondary" style={{ fontSize: 36, lineHeight: 42 }} maxFontSizeMultiplier={1.4}>
+      <AppText variant="headline" numeric color="text.secondary" style={{ fontSize: 34, lineHeight: 42, fontWeight: '500' }} maxFontSizeMultiplier={1.4}>
         {text}
       </AppText>
     </View>
   );
 }
-

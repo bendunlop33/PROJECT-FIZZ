@@ -13,6 +13,7 @@ import { newUuid } from '../../device/runtime';
 import { useServices } from '../../shell/context';
 import { useTheme } from '../../theme';
 import { AppText, Chip, Icon, Tag, TextButton } from '../../ui';
+import { ChangeTableView } from '../coach/ChangeTable';
 import { WhyPanel } from '../coach/CoachCard';
 
 /**
@@ -53,7 +54,7 @@ export interface WorkoutCoach {
   refreshCheckInOffer: (aggregate: SessionAggregate) => void;
   /** `Apply` (the built-in lighter session, with Undo) or `Adjust` (asks the coach). */
   acceptCheckInOffer: () => void;
-  /** `Skip` / `No thanks`: nothing changes; it won't come back for this check-in. */
+  /** `Skip`: nothing changes; it won't come back for this check-in. */
   skipCheckInOffer: () => void;
 }
 
@@ -399,7 +400,9 @@ export function CoachSlotContent({ coach }: { coach: WorkoutCoach }) {
             </AppText>
             {s.tag !== null ? <Tag text={s.tag} /> : null}
           </View>
-          {s.detail !== null ? (
+          {s.table !== null ? (
+            <ChangeTableView table={s.table} />
+          ) : s.detail !== null ? (
             <AppText variant="body" numeric>
               {s.detail}
             </AppText>
@@ -449,8 +452,8 @@ export function CoachSlotContent({ coach }: { coach: WorkoutCoach }) {
             </View>
           ) : null}
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            <TextButton label="No thanks" tone="secondary" onPress={coach.dismissOffer} />
-            <TextButton label="Adjust" onPress={coach.acceptOffer} />
+            <TextButton label="Skip" tone="secondary" onPress={coach.dismissOffer} />
+            <TextButton label={s.change === null ? 'Adjust' : 'Apply'} onPress={coach.acceptOffer} />
           </View>
         </View>
       );
@@ -470,7 +473,7 @@ export function CoachSlotContent({ coach }: { coach: WorkoutCoach }) {
             </View>
           ) : null}
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            <TextButton label={s.by === 'rule' ? 'Skip' : 'No thanks'} tone="secondary" onPress={coach.skipCheckInOffer} />
+            <TextButton label="Skip" tone="secondary" onPress={coach.skipCheckInOffer} />
             <TextButton label={s.by === 'rule' ? 'Apply' : 'Adjust'} onPress={coach.acceptCheckInOffer} />
           </View>
         </View>

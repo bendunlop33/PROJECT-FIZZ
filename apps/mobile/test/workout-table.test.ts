@@ -8,7 +8,7 @@ import type { SessionCommand } from '@fizz/schemas';
 
 import type { AppServices } from '../src/services/app-services';
 import { cellEditReducer, correctionPatch, doneRowEditing, keypadCommitKey, keypadNextAction, laterDraftCommand, laterEditorFields, laterEditsAfter, laterRowEditing, laterSavePatch, loadCellA11y, valueCellA11y, openRowEditing, runRowTap, rowTap, selectCommand, selectRowFlow, workoutMenu, workoutViewOf, type SelectOutcome } from '../src/workout/table';
-import { buildRounds, queueSelect, resetsPick, roundPrimary, roundStrip, SELECT_IDLE, selectLanded, selectOnShow, shownRoundIndex } from '../src/workout/rounds';
+import { awayPill, buildRounds, inProgressIndex, roundPrimary, roundStrip, shownRoundIndex } from '../src/workout/rounds';
 import { createHarness, setUpGym, type Harness } from './harness';
 
 /**
@@ -461,7 +461,7 @@ describe('the v3 round page end to end, offline (workout-table-v3 §1–§3)', (
     expect(r[0]?.exercises[0]?.subline).toMatch(/chest/i);
     const step = roundPrimary({ rounds: r, shown, primary: s.workout.view(d, h.clockMs, null).primary });
     expect(step.kind).toBe('step');
-    expect(step.kind === 'step' ? step.label : '').toMatch(/^(Warm-up|Set 1) · (Log|Enter) /);
+    expect(step.kind === 'step' ? step.label : '').toMatch(/^(Log|Enter) /);
 
     // Log every bench set: the page follows the open row into round 2 by itself.
     const loggedIds: string[] = [];
@@ -478,8 +478,8 @@ describe('the v3 round page end to end, offline (workout-table-v3 §1–§3)', (
     expect(r[0]?.done).toBe(true);
     expect(shown).toBe(1);
     expect(roundStrip(r, shown).map((c) => c.text)).toEqual(['✓ 1', '2']);
-    // Back on the done round: nothing to select, and Log reads Next round.
-    expect(selectOnShow(r[0])).toBeNull();
+    // Looking back at the done round: the next exercise stays the one in progress.
+    expect(awayPill(r, 0)).toMatchObject({ kind: 'return', index: 1 });
     expect(roundPrimary({ rounds: r, shown: 0, primary: s.workout.view(d, h.clockMs, null).primary })).toEqual({ kind: 'next_round', label: 'Next round', index: 1 });
 
     // A done row's ✓: only the latest log unticks; an older one is corrected instead.
@@ -570,7 +570,7 @@ describe('the v3 round page over real SQLite: supersets, relaunch, round change 
     expect(r2[0]?.exercises.flatMap((e) => e.rows).find((x) => x.current)?.setId).toBe(openBefore);
   });
 
-  it('a round change selects (never logs), the next Log lands on the shown round\'s set, a relaunch keeps it; replayed opIds are no-ops', async () => {
+  it('looking at another exercise writes nothing; tapping its set makes it current (never logs), the next Log lands on it, a relaunch keeps it; replayed opIds are no-ops', async () => {
     const { services: s } = await h.launch();
     const sessionId = await benchWorkout(s);
     const picks = await s.workout.pickerExercises(sessionId, 'Lat pulldown');
@@ -580,15 +580,14 @@ describe('the v3 round page over real SQLite: supersets, relaunch, round change 
     let { d, r } = await roundsNow(s);
     expect(shownRoundIndex(r, null)).toBe(0);
     const doneBefore = d.aggregate.sets.filter((x) => x.status === 'completed').length;
-    // Swipe to round 2: one set_active_set through the queue.
-    const { q, send } = queueSelect(SELECT_IDLE, selectOnShow(r[1]));
-    expect(send).toBe(r[1]?.firstPendingSetId);
-    const sel = selectCommand(send ?? '', d.aggregate.session.version, h.now(), 'round-sel-1');
+    // (build-22dec S1) Showing round 2 is only a view: round 1 stays in progress, and the button leads back to it.
+    expect(shownRoundIndex(r, r[1]?.key ?? '')).toBe(1);
+    expect(inProgressIndex(r)).toBe(0);
+    expect(awayPill(r, 1)).toMatchObject({ kind: 'return', index: 0 });
+    // Tapping its set: one set_active_set.
+    const sel = selectCommand(r[1]?.firstPendingSetId ?? '', d.aggregate.session.version, h.now(), 'round-sel-1');
     const out = await s.workout.dispatch(sessionId, sel);
     expect(out.ok).toBe(true);
-    expect(selectLanded(q, true).send).toBeNull();
-    // The select doesn't reset the pick: the page stays on round 2.
-    expect(resetsPick(send, new Set([send ?? '']))).toBe(false);
     ({ d, r } = await roundsNow(s));
     expect(d.aggregate.sets.filter((x) => x.status === 'completed')).toHaveLength(doneBefore);
     expect(shownRoundIndex(r, null)).toBe(1);
@@ -597,7 +596,7 @@ describe('the v3 round page over real SQLite: supersets, relaunch, round change 
     expect(replay.ok ? replay.aggregate.session.version : -1).toBe(d.aggregate.session.version);
     // Log: it lands on round 2's set.
     const logged = await logOpen(s, sessionId);
-    expect(logged.setId).toBe(send);
+    expect(logged.setId).toBe(r[1]?.firstPendingSetId);
     // Relaunch: still round 2.
     const { services: s2 } = await h.launch();
     expect(shownRoundIndex((await roundsNow(s2)).r, null)).toBe(1);

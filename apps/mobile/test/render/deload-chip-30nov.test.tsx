@@ -56,7 +56,7 @@ describe('the Deload chip', () => {
 
   const card = (deload: boolean) => {
     const view = { title: 'Pull A', deload, coachChanges: 0, list: [], listTarget: 'Target kg', why: [], edited: null, clashLine: null, time: null, leftOut: 0, summary: '', rows: [], minutes: 45, exerciseCount: 5 } as unknown as TodayCardView;
-    return <TodayCard view={view} open={false} why={false} moved={null} gymName="Main Gym" onGym={noop} onTitle={noop} onEdit={noop} onToggle={noop} onOffer={noop} onTimeNote={noop} onBackToPlan={noop} onWhy={noop} />;
+    return <TodayCard view={view} label="Up next" open={false} why={false} moved={null} gymName="Main Gym" onGym={noop} onTitle={noop} onEdit={noop} onToggle={noop} onOffer={noop} onTimeNote={noop} onBackToPlan={noop} onWhy={noop} />;
   };
 
   it("Today's card shows it in a deload week only", async () => {

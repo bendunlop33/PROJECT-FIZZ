@@ -37,6 +37,7 @@ import {
   Eyebrow,
   HeroHeader,
   Icon,
+  BestLine,
   LinkLine,
   EffortHeading,
   DeloadChip,
@@ -92,7 +93,9 @@ import { whyPanelReducer, type WhyEvent, type WhyPanel } from '../../workout/tar
 import { AX_FONT_SCALE } from '../../workout/screen-rules';
 import { createDraftSaver } from '../../workout/draft-saver';
 import { cellEditReducer, cellKeypadBar, correctionPatch, keypadCommitKey, focusKeypadPrimary, doneRowEditing, editsInPlace, keypadNextAction, laterDraftCommand, laterEditorFields, laterEditsAfter, laterRowEditing, laterSavePatch, mergeCorrection, openCellTap, openRowEditing, selectRowFlow, workoutMenu, workoutViewOf, type CellEdit, type CellEditEvent, type CellField, type KeypadNextAction, type LaterValue, type RowTap } from '../../workout/table';
-import { bottomChrome, buildRounds, clockText, lastLogMs, offRoundPill, overTimeText, overviewRows, overviewTitle, positionKey, queueSelect, resetsPick, roundPrimary, roundStrip, SELECT_IDLE, selectLanded, selectOnShow, setClockMs, setClockStartMs, shownRoundIndex, stepRound, timerRoundIndex, upNextText, whyView, type SelectQueue } from '../../workout/rounds';
+import { awayPill, bottomChrome, buildRounds, clockText, lastLogMs, lookingAway, overTimeText, overviewRows, overviewTitle, positionKey, roundPrimary, roundStrip, setClockMs, setClockStartMs, shownRoundIndex, stepRound, upNextText, whyView } from '../../workout/rounds';
+import { justLoggedView } from '../../workout/round-view';
+import { JustLoggedBar } from './JustLoggedBar';
 import { CorrectionEditor, EmptyRoundPage, OpenSetRow, RestBar, RoundPage, RoundStrip, SetClockBar } from './WorkoutTable';
 import { WorkoutRoundsSheet, WhySheet } from './RoundSheets';
 import { useWorkoutEdits, type WorkoutEditsInput } from './WorkoutEdits';
@@ -175,16 +178,13 @@ export function WorkoutScreen() {
   modeRef.current = mode;
   const { fontScale, width: windowWidth } = useWindowDimensions();
   const ax = fontScale >= AX_FONT_SCALE;
-  // v3 (workout-table-v3 §1, §3): the round on screen. Null follows the open row (auto-advance); a key is one Ben picked.
+  // v3 (workout-table-v3 §1, §3): the round on screen. Null follows the open row (auto-advance); a key is one Ben is
+  // looking at (build-22dec S1): looking never changes which set is current.
   const [pickedRound, setPickedRound] = useState<string | null>(null);
   /** (Ben, 1 Nov, A) The round page's exercise menu while open: next to its header, a pick runs once it has closed. */
   const [contextMenu, setContextMenu] = useState<{ open: boolean; title: string; subtitle: string | null; anchor: MenuAnchor | null; model: ContextMenuModel; pick: (action: ExerciseMenuAction) => void } | null>(null);
-  /** A select sent by a round change is in flight: Log waits for it (it logs the shown round's set). */
-  const [selecting, setSelecting] = useState(false);
-  /** Round-change selects go one at a time; the latest pick waits (reviews spec S2, logic S1). */
-  const selectQ = useRef<SelectQueue>(SELECT_IDLE);
-  /** Sets a round change made current: that change keeps Ben's pick (no bounce back mid-swipe). */
-  const roundSelects = useRef(new Set<string>());
+  /** `Just logged` steps, one at a time. */
+  const stepTurn = useRef<Promise<void>>(Promise.resolve());
   const [overviewOpen, setOverviewOpen] = useState(false);
   /** `Why?` under an exercise (§2): the round and the exercise in it. */
   const [whyFor, setWhyFor] = useState<{ roundKey: string; index: number } | null>(null);
@@ -630,14 +630,9 @@ export function WorkoutScreen() {
     () => (table === null ? [] : buildRounds(table, (id) => worksLines?.[id] ?? null, latestLogged, (id) => { const n = pinnedNotes?.[id]; return n === undefined ? null : { text: n.text, gymOnly: n.gymId !== null }; })),
     [table, worksLines, latestLogged, pinnedNotes],
   );
-  const timerRound = timerRoundIndex(rounds, data === 'loading' || data === null ? null : data.aggregate.workInterval);
-  // A change of the open row (a log, an untick, a delete, a row select) brings the page back to its round (auto-advance, §3);
-  // one a round change's own select made keeps the round Ben is on, even when an earlier select lands late.
+  // A change of the open row (a log, an untick, a delete, a set made current) brings the page to its round (auto-advance, §3).
   useEffect(() => {
-    if (resetsPick(activeSetId, roundSelects.current)) {
-      roundSelects.current.clear();
-      setPickedRound(null);
-    }
+    setPickedRound(null);
   }, [activeSetId]);
 
   // Edits belong to one set; when the active set changes, they are dropped (they were saved as a draft).
@@ -1557,17 +1552,16 @@ export function WorkoutScreen() {
   }
 
   /** A non-current row (or its ring) only becomes the open row: `set_active_set`, never a log (Ben, decision 4). */
-  async function selectRow(setId: string, o: { keepAfterSet?: boolean; version?: number; onLanded?: (version: number) => void } = {}): Promise<boolean> {
-    if (o.keepAfterSet !== true) setAfterSetFor(null);
+  async function selectRow(setId: string): Promise<boolean> {
+    setAfterSetFor(null);
     if (correction !== null) void saveCorrection();
     if (laterEdit !== null) void saveLater();
     editCell({ kind: 'selected' });
     // The open row keeps its unsaved edit: saved now, not left to the 300 ms debounce the select would cancel.
-    // A queued round select (`o.version`) goes after one that already saved it.
     const r = await selectRowFlow({
       setId,
-      version: o.version ?? session.version,
-      draft: edits !== null && o.version === undefined ? saveDraftCommand(edits, services.now()) : null,
+      version: session.version,
+      draft: edits !== null ? saveDraftCommand(edits, services.now()) : null,
       at: services.now(),
       opId: newUuid(),
       save: (cmd) => services.workout.dispatch(session.id, cmd),
@@ -1578,11 +1572,7 @@ export function WorkoutScreen() {
         const live = reconcileDraftEdits(edits, d.aggregate);
         return { version: d.aggregate.session.version, draft: live === null ? null : saveDraftCommand(live, services.now()) };
       },
-      select: async (cmd) => {
-        const out = await run(cmd);
-        if (out.ok) o.onLanded?.(out.aggregate.session.version);
-        return out;
-      },
+      select: run,
     });
     if (!r.ok && !r.quiet) showToast({ icon: 'info.circle', text: refusalText(r.code, r.message) });
     return r.ok;
@@ -1594,40 +1584,16 @@ export function WorkoutScreen() {
   }
 
   /**
-   * A round change (v3 §3: strip, swipe, overview, `Next round`): it shows at
-   * once, and when it has sets to do and the open row is elsewhere its first
-   * one becomes current (`set_active_set`, never a log), so Log logs the
-   * shown round's set. The set just saved keeps its effort chips.
+   * A round change (strip, swipe, overview, `Return to …`): it only shows that round (build-22dec S1). The set in
+   * progress, its unsaved values, the rest and Log are untouched, and nothing is written; a log, or making one of the
+   * round's sets current (`selectRow`), is what changes the exercise in progress.
    */
   function goToRound(index: number) {
     const target = rounds[index];
     if (target === undefined) return;
+    Keyboard.dismiss();
     closeCellEditors();
-    setPickedRound(target.key);
-    // A running work timer keeps its set current: the round only shows (logic S3; the domain refuses the select too).
-    if (timerRound !== null) return;
-    const { q, send } = queueSelect(selectQ.current, selectOnShow(target));
-    selectQ.current = q;
-    if (send !== null) sendRoundSelect(send, undefined);
-  }
-
-  /** One round-change select; when it lands, the pick that waited meanwhile goes next with the version it left. */
-  function sendRoundSelect(setId: string, version: number | undefined) {
-    roundSelects.current.add(setId);
-    setSelecting(true);
-    let landed: number | undefined;
-    void selectRow(setId, { keepAfterSet: true, ...(version !== undefined ? { version } : {}), onLanded: (v) => (landed = v) }).then(
-      (ok) => {
-        const next = selectLanded(selectQ.current, ok && landed !== undefined);
-        selectQ.current = next.q;
-        if (next.send !== null) sendRoundSelect(next.send, landed);
-        else setSelecting(false);
-      },
-      () => {
-        selectQ.current = SELECT_IDLE;
-        setSelecting(false);
-      },
-    );
+    setPickedRound(target.current ? null : target.key);
   }
 
   /**
@@ -1698,7 +1664,7 @@ export function WorkoutScreen() {
     });
   }
 
-  /** Swipe left on a row (v3 §2): delete at once with Undo; a done set's delete is a versioned, audited change too. */
+  /** Delete from a set's hold menu or VoiceOver (build-22dec; never a swipe): delete at once with Undo; a done set's delete is a versioned, audited change too. */
   function deleteRow(setId: string, name: string) {
     const set = loaded.aggregate.sets.find((x) => x.id === setId);
     if (set === undefined) return;
@@ -1787,67 +1753,39 @@ export function WorkoutScreen() {
   }
 
   /**
-   * (Ben, 9 Dec) A done set's REPS − / + (table row, no cell editor): nudges the logged rep count by one and
-   * commits it at once, the same versioned `correctSet` as `correctRir`, so there's nothing to open or dismiss.
+   * `Just logged` − / + (Ben, 9 and 15 Dec; build-22dec S1): one step on the newest logged set's reps, or its weight to
+   * the next load this gym has (`editView`, rule 4), each one versioned `correctSet` with Undo (rule 2). Quick taps go
+   * one at a time, each from the state the one before it left, so three taps are three steps.
    */
-  async function quickStepReps(setId: string, delta: 1 | -1) {
-    const set = loaded.aggregate.sets.find((x) => x.id === setId);
-    if (set === undefined || set.status !== 'completed' || set.actual === null) return;
-    const current = set.actual.reps;
-    if (current === null) return;
-    const next = Math.max(0, current + delta);
-    if (next === current) return;
-    const opId = newUuid();
-    const stepName = setStepName(loaded.aggregate, setId) ?? 'Set';
-    const r = await services.workout.correctSet({ sessionId: session.id, setId, expectedSetVersion: set.version, patch: { reps: next }, opId });
-    changed();
-    if (!r.ok) {
-      showToast({ icon: 'info.circle', text: r.message });
-      void reload();
-      return;
-    }
-    if (!r.duplicate) toastUndoOp(UNDO_TOAST.correctedNamed(stepName), opId, session.id);
-    // F4: a corrected rep count runs the same offer check as a log.
-    void reload().then((d) => {
-      const id = correctedSetToCheck({ setId }, d?.aggregate);
-      if (d && id !== null) coach.afterLog(d.aggregate, id);
-    });
+  function stepLogged(setId: string, field: 'load' | 'reps', delta: 1 | -1) {
+    stepTurn.current = stepTurn.current.then(() => stepLoggedOnce(setId, field, delta)).catch(() => undefined);
   }
 
-  /**
-   * (Ben, 15 Dec) The most recently logged set's LOAD − / + (table row, next to REPS): the same
-   * equipment-aware next-achievable value as the correction editor's load field
-   * (`buildSetEditView`'s `loadField.down`/`up`, rule 4 — never a naive ±1 nudge), committed at
-   * once like `quickStepReps`.
-   */
-  function loadStepTargets(setId: string): { down: boolean; up: boolean } {
-    const v = services.workout.editView(loaded, setId, null, null, undefined, null);
-    return { down: v?.loadField?.down.enabled ?? false, up: v?.loadField?.up.enabled ?? false };
-  }
-
-  async function quickStepLoad(setId: string, delta: 1 | -1) {
-    const set = loaded.aggregate.sets.find((x) => x.id === setId);
-    if (set === undefined || set.status !== 'completed' || set.actual === null) return;
-    const v = services.workout.editView(loaded, setId, null, null, undefined, null);
-    const target = delta === 1 ? v?.loadField?.up : v?.loadField?.down;
+  async function stepLoggedOnce(setId: string, field: 'load' | 'reps', delta: 1 | -1) {
+    // Read again from the store: the screen may not have drawn the last step yet.
+    const d = await services.workout.load();
+    if (d === null || d.aggregate.session.id !== session.id) return;
+    const set = d.aggregate.sets.find((x) => x.id === setId);
+    const ex = d.aggregate.exercises.find((e) => e.id === set?.sessionExerciseId);
+    if (set === undefined || ex === undefined || set.status !== 'completed' || set.actual === null) return;
+    const v = services.workout.editView(d, setId, null, null, undefined, null);
+    const steps = field === 'load' ? v?.loadField : v?.reps;
+    const target = delta === 1 ? steps?.up : steps?.down;
     if (v === null || target === undefined || !target.enabled) return;
     const opId = newUuid();
-    const stepName = setStepName(loaded.aggregate, setId) ?? 'Set';
-    const ex = loaded.aggregate.exercises.find((e) => e.id === set.sessionExerciseId);
-    if (ex === undefined) return;
-    const r = await services.workout.correctSet({ sessionId: session.id, setId, expectedSetVersion: set.version, patch: { load: { value: target.value, unit: ex.unit, convention: v.convention } }, opId });
+    const patch = field === 'load' ? { load: { value: target.value, unit: ex.unit, convention: v.convention } } : { reps: target.value };
+    const r = await services.workout.correctSet({ sessionId: session.id, setId, expectedSetVersion: set.version, patch, opId });
     changed();
     if (!r.ok) {
       showToast({ icon: 'info.circle', text: r.message });
-      void reload();
+      await reload();
       return;
     }
-    if (!r.duplicate) toastUndoOp(UNDO_TOAST.correctedNamed(stepName), opId, session.id);
-    // F4: a corrected load runs the same offer check as a log.
-    void reload().then((d) => {
-      const id = correctedSetToCheck({ setId }, d?.aggregate);
-      if (d && id !== null) coach.afterLog(d.aggregate, id);
-    });
+    if (!r.duplicate) toastUndoOp(UNDO_TOAST.correctedNamed(v.stepName), opId, session.id);
+    // F4: a corrected set runs the same offer check as a log.
+    const after = await reload();
+    const id = correctedSetToCheck({ setId }, after?.aggregate);
+    if (after && id !== null) coach.afterLog(after.aggregate, id);
   }
 
   /**
@@ -2542,14 +2480,9 @@ export function WorkoutScreen() {
 
   const recordLine =
     record !== null && view.justSaved?.setId === record.setId ? (
-      <View accessible accessibilityLabel={record.accessibilityLabel} style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space['2'] }}>
-        <PulseOnce key={record.setId}>
-          <Icon name="star" color="text.secondary" size={16} />
-        </PulseOnce>
-        <AppText variant="callout" style={{ flex: 1 }}>
-          {record.text}
-        </AppText>
-      </View>
+      <PulseOnce key={record.setId}>
+        <BestLine text={record.text} accessibilityLabel={record.accessibilityLabel} />
+      </PulseOnce>
     ) : null;
 
   const savedLine = view.justSaved ? (
@@ -2918,7 +2851,7 @@ export function WorkoutScreen() {
             >
               <AppText variant="callout" color="text.secondary" numeric>
                 {`${targetLineText(focus.target, focus.targetEstimate) ?? 'No target'} · Rest after `}
-                <AppText variant="callout" numeric style={{ textDecorationLine: 'underline', textDecorationColor: theme.colors['border.control'] }}>
+                <AppText variant="callout" numeric style={{ fontWeight: '600' }}>
                   {formatDuration(focus.restAfterS)}
                 </AppText>
               </AppText>
@@ -3097,24 +3030,38 @@ export function WorkoutScreen() {
   const chrome = bottomChrome({ tableMode, keypadUp: chromeKeypad, rest });
   const shown = shownRoundIndex(rounds, pickedRound);
   const shownRound = rounds[shown];
-  // §1.6: Log names the step; a done round reads `Next round`. A round whose open row isn't there yet (a select in flight or
-  // refused) never logs another round's set unseen: Log selects its first set instead.
+  // §1.6: Log saves the open row; in a superset it names the side. On a round Ben is only looking at it never says Log:
+  // `Return to Back squat` (build-22dec S1), or `Go to Set 1` when nothing is in progress.
   const roundStep = tableMode ? roundPrimary({ rounds, shown, primary: view.primary }) : { kind: 'view' as const };
-  const offRound = tableMode && shownRound !== undefined && shownRound.hasPending && !shownRound.current;
-  // Never `Log …` for a set that tapping won't log (logic S2): `Go to Set 1`, or `Back to round 2` while a work timer runs there.
-  const offPill = offRound ? offRoundPill(shownRound, { timerRound }) : null;
+  const awayFrom = tableMode && lookingAway(rounds, shown);
+  const pill = tableMode ? awayPill(rounds, shown) : null;
   const barPrimary =
     back.kind === 'back' || !tableMode
       ? primary
-      : offPill !== null
-        ? offPill.kind === 'back'
-          ? { label: offPill.label, onPress: () => { goToRound(offPill.index); } }
-          : { label: offPill.label, busy: selecting, onPress: () => { goToRound(shown); } }
+      : pill !== null
+        ? pill.kind === 'return'
+          ? { label: pill.label, onPress: () => { goToRound(pill.index); } }
+          : { label: pill.label, onPress: () => void selectRow(pill.setId) }
         : roundStep.kind === 'step'
           ? { ...primary, label: roundStep.label }
           : roundStep.kind === 'next_round'
             ? { label: roundStep.label, onPress: () => { goToRound(roundStep.index); } }
             : primary;
+  // `Just logged` (build-22dec S1): the newest logged set only, over the rest timer; its steps are the edit view's.
+  const justLogged = tableMode && latestLogged !== null ? justLoggedView(services.workout.editView(loaded, latestLogged, null, null, undefined, null)) : null;
+  const justLoggedBar =
+    justLogged === null ? null : (
+      <JustLoggedBar
+        view={justLogged}
+        stacked={ax}
+        onLoad={(delta) => {
+          stepLogged(justLogged.setId, 'load', delta);
+        }}
+        onReps={(delta) => {
+          stepLogged(justLogged.setId, 'reps', delta);
+        }}
+      />
+    );
   // (Ben, 6 Dec) Focus view: with the keyboard up the primary reads `Done` (closes it, keeps the typed value); Log is back after.
   const kbPrimary = focusKeypadPrimary({ tableMode, keypadOpen });
   const barPrimaryShown = kbPrimary === null ? barPrimary : { label: kbPrimary.label, onPress: () => { Keyboard.dismiss(); closeCellEditors(); } };
@@ -3127,14 +3074,15 @@ export function WorkoutScreen() {
   const afterSetSaved = view.justSaved !== null && view.justSaved.setId === afterSetFor ? view.justSaved : null;
   const effortHere = afterSetSaved !== null && effortScale !== 'off';
   const afterSetNode =
-    tableMode && (effortHere || coach.slot !== null || switchSlot !== null || recordLine !== null) ? (
+    tableMode && (effortHere || coach.slot !== null || switchSlot !== null || recordLine !== null || (ax && justLoggedBar !== null)) ? (
       <View style={{ gap: theme.space['3'], paddingVertical: theme.space['3'] }}>
         {switchSlot}
+        {ax && justLoggedBar !== null ? <View style={{ marginHorizontal: -theme.components.screenMargin }}>{justLoggedBar}</View> : null}
         {effortHere ? (
           <View style={{ gap: theme.space['2'] }}>
             <EffortHeading scale={effortScale}>
               <AppText variant="label" color="text.tertiary" style={{ flexShrink: 1 }}>
-                {`${afterSetSaved.exerciseName !== focus?.exerciseName ? `${afterSetSaved.exerciseName.toUpperCase()} · ` : ''}${afterSetSaved.stepName.toUpperCase()} REPS IN RESERVE`}
+                {`${afterSetSaved.exerciseName !== focus?.exerciseName ? `${afterSetSaved.exerciseName} · ` : ''}${afterSetSaved.stepName}, reps in reserve`}
               </AppText>
             </EffortHeading>
             {effortChips}
@@ -3402,8 +3350,10 @@ export function WorkoutScreen() {
       <View style={{ paddingTop: insets.top, backgroundColor: theme.colors['bg.canvas'] }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 52, paddingHorizontal: theme.space['2'], gap: theme.space['1'] }}>
           <IconButton icon="chevron.down" label="Minimise workout" onPress={close} />
-          <AppText variant="sectionLabel" color="text.secondary" numberOfLines={1} style={{ flex: 1, minWidth: 64 }} accessibilityRole="header">
-            {view.title}
+          {/* (build-22dec) The name and the time together, in the middle: `Legs A 6:01`. */}
+          <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: theme.space['2'] }}>
+          <AppText variant="callout" numberOfLines={1} style={{ flexShrink: 1, fontWeight: '500' }} accessibilityRole="header" accessibilityLabel={view.title}>
+            {view.title.split(' · ')[0]}
           </AppText>
           {session.deload !== undefined ? <DeloadChip /> : null}
           {/* (Ben, 27 Oct; redesign §E1) The gym is in ⋯ (`Gym: Main Gym ›`), so Finish fits beside it at every size. */}
@@ -3432,11 +3382,12 @@ export function WorkoutScreen() {
               {formatElapsed(view.elapsedMs)}
             </AppText>
             {overTime !== null ? (
-              <AppText variant="label" numeric color="status.warning" style={{ fontSize: 13 }}>
+              <AppText variant="label" numeric color="status.warning" style={{ fontSize: 14 }}>
                 {overTime}
               </AppText>
             ) : null}
           </Pressable>}
+          </View>
           {alertsOff(permission, prefs.alertsAsk) ? <IconButton icon="bell.slash" tint="text.secondary" label={alertsOffLabel(permission)} onPress={openAlertSettings} /> : null}
           <IconButton icon="ellipsis.circle" label="Workout menu" onPress={topMenu} />
           {/* (Ben, 27 Oct; redesign §E1) Finish is always here; the sheet says how many sets are done and offers Keep going. */}
@@ -3495,7 +3446,6 @@ export function WorkoutScreen() {
                 }}
               />
               <RoundPage
-                key={shownRound.key}
                 round={shownRound}
                 ax={ax}
                 reduceMotion={theme.a11y.reduceMotion}
@@ -3560,9 +3510,7 @@ export function WorkoutScreen() {
                 onAddExercise={shown === rounds.length - 1 ? () => { workoutEdits.openAdd(); } : null}
                 onCopyLast={(setId) => void copyRowLast(setId)}
                 onRir={enterRir}
-                onRepsStep={(setId, delta) => void quickStepReps(setId, delta)}
-                onLoadStep={(setId, delta) => void quickStepLoad(setId, delta)}
-                loadStepEnabled={loadStepTargets}
+                away={awayFrom}
                 onDontCount={pickDontCount}
                 pbSetIds={pbSetIds}
                 onNote={(sessionExerciseId, exerciseName, note, pinnedOpen) => {
@@ -3676,6 +3624,8 @@ export function WorkoutScreen() {
           setChromeHeight(e.nativeEvent.layout.height);
         }}
       >
+        {/* build-22dec: `Just logged` over the timer; at large text it's in the page instead (`afterSet`), so the table keeps its room. */}
+        {!ax && chrome.actionBar && !keypadOpen ? justLoggedBar : null}
         {/* v3 §1.5: the timer bar: REST while resting, else the SET clock; with the pad up only a slim REST (`bottomChrome`, 23 Oct). */}
         {chrome.timer !== null && chrome.timer !== 'set' && rest !== null ? (
           <RestBar

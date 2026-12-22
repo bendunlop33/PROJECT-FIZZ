@@ -36,7 +36,7 @@ describe('the day sheet’s Edit: Make main lift', () => {
     const ben = await benWithHistory(h);
     await withPlan(h, ben, { sessions: 4, schedule: 'set', days: [0, 2, 4, 5] });
     const wed = (await todayData(ben.s)).week.planned.find((d) => d.localDate === '2026-10-21')?.name ?? 'no day';
-    const r = await renderScreen(h, ben.launched, TodayScreen, { name: 'Today' }, (t) => t.includes('Up next'));
+    const r = await renderScreen(h, ben.launched, TodayScreen, { name: 'Today' }, (t) => t.includes('Plan week'));
     await tapLabel(r, /^Wednesday 21: /);
     await r.waitFor((t) => t.includes(`Wed · ${wed}`), 'the day sheet');
     await tapLabel(r, /^Edit$/, true);
