@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "machine-seated-leg-curl",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 3100,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"seat","type":"cushion","x":-0.06,"y":0.352,"length":0.23,"angleDeg":0},
+    {"id":"seatLeg","type":"frame","points":[[0.055,0.302],[0.055,0.006]]},
+    {"id":"back","type":"cushion","x":-0.1497,"y":0.7971,"length":0.38,"angleDeg":-78},
+    {"id":"backPost","type":"frame","points":[[-0.1707,0.7271],[-0.1797,0.006],[0.1,0.006]]},
+    {"id":"post","type":"frame","points":[[0.245,0.4243],[0.365,0.2],[0.365,0.008],[-0.1,0.008]]},
+    {"id":"thighPad","type":"pad","x":0.195,"y":0.4903,"w":0.07,"h":0.045,"front":true},
+    {"id":"padArm","type":"frame","points":[[0.245,0.4243],[0.265,0.4903],[0.195,0.4903]],"width":0.012},
+    {"id":"arm","type":"lever","pivotX":0.245,"pivotY":0.4243,"end":{"kind":"limb","segment":"shankNear","at":0.88,"front":-0.048},"tip":"roller","tipR":0.03}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Start","caption":"Legs almost straight, roller above the heels","root":{"x":0,"y":0.42,"pelvisDeg":-12},"joints":{"neck":4,"hipNear":79,"kneeNear":8,"ankleNear":5,"hipFar":79,"kneeFar":8,"ankleFar":5},"ik":{"handNear":{"x":0.06,"y":0.42,"bend":"cw"},"handFar":{"x":0.06,"y":0.42,"bend":"cw"}},"ease":"smooth"},
+    {"t":0.1159,"pass":true,"joints":{"kneeNear":32.25,"kneeFar":32.25},"ease":"smooth"},
+    {"t":0.1613,"pass":true,"joints":{"kneeNear":56.5,"kneeFar":56.5},"ease":"smooth"},
+    {"t":0.2066,"pass":true,"joints":{"kneeNear":80.75,"kneeFar":80.75},"ease":"smooth"},
+    {"t":0.3226,"label":"Curl","caption":"Knees past 90°, heels under the seat","holdMs":300,"joints":{"kneeNear":105,"kneeFar":105},"ease":"smooth"},
+    {"t":0.6281,"sameAs":3,"ease":"smooth"},
+    {"t":0.7097,"sameAs":2,"caption":"Return slowly, thighs under the pad","ease":"smooth"},
+    {"t":0.7913,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "focus": {"workPhase":[{"from":0,"to":0.3226}]},
+  "checks": {"planted":[],"besideProps":["armNear","armFar"],"rests":[{"part":"trunk","on":"back"},{"part":"trunk","on":"seat"},{"part":"legNear","on":"seat"}],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, seated in a leg curl machine with the back on the pad, a pad over the thighs and a roller under the lower calves. Curl the heels down and back under the seat until the knees pass 90 degrees, pause, then return slowly."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

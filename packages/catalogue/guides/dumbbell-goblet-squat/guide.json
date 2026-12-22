@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "dumbbell-goblet-squat",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 2700,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"db","type":"dumbbell","size":"large","seen":"upright","anchor":{"kind":"segment","segment":"thorax","at":0.56,"front":0.098}}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Start","caption":"Stand tall, dumbbell against the chest","root":{"x":-0.0041,"y":0.5268,"pelvisDeg":-2.03},"joints":{"shoulderNear":16.45,"elbowNear":151.72,"shoulderFar":16.45,"elbowFar":151.72,"neck":1.01},"ik":{"footNear":{"x":0,"y":0,"planted":true},"footFar":{"x":-0.006,"y":0,"planted":true}},"projection":{"armNear":0.9952,"armFar":0.9952,"forearmNear":0.8576,"forearmFar":0.8576},"ease":"smooth"},
+    {"t":0.1997,"pass":true,"root":{"x":-0.0507,"y":0.4793,"pelvisDeg":8.17},"joints":{"neck":-4.09},"ease":"smooth"},
+    {"t":0.2778,"pass":true,"root":{"x":-0.086,"y":0.4069,"pelvisDeg":16.68},"joints":{"neck":-8.34},"ease":"smooth"},
+    {"t":0.3559,"pass":true,"root":{"x":-0.1047,"y":0.324,"pelvisDeg":21.35},"joints":{"neck":-10.68},"ease":"smooth"},
+    {"t":0.4024,"pass":true,"root":{"x":-0.1069,"y":0.2831,"pelvisDeg":21.72},"joints":{"neck":-10.86},"ease":"smooth"},
+    {"t":0.5556,"label":"Bottom","caption":"Hips just below the knees, heels down, torso tall","holdMs":200,"root":{"x":-0.1039,"y":0.2362,"pelvisDeg":20.52},"joints":{"neck":-10.26},"ease":"smooth"},
+    {"t":0.7318,"sameAs":4,"ease":"smooth"},
+    {"t":0.7628,"sameAs":3,"ease":"smooth"},
+    {"t":0.8148,"sameAs":2,"caption":"Stand up, chest tall","ease":"smooth"},
+    {"t":0.8669,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "overlays": [{"type":"path","of":"db","showIn":["static"]}],
+  "focus": {"workPhase":[{"from":0.6296,"to":1}]},
+  "checks": {"planted":["footNear","footFar"],"barProp":"db","barDriftMax":0.03,"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, facing right, standing tall with one dumbbell held upright against the chest. Sit down with the knees over the toes until the hips are just below the knees, heels flat and torso tall, then stand up. The dumbbell stays against the chest."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

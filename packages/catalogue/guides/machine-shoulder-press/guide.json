@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "machine-shoulder-press",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 2800,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"seat","type":"cushion","x":-0.07,"y":0.232,"length":0.27,"angleDeg":0},
+    {"id":"seatLeg","type":"frame","points":[[0.065,0.182],[0.065,0.006]]},
+    {"id":"back","type":"cushion","x":-0.1026,"y":0.6926,"length":0.38,"angleDeg":-85},
+    {"id":"backPost","type":"frame","points":[[-0.1264,0.6226],[-0.1326,0.006],[0.1,0.006]]},
+    {"id":"mast","type":"frame","points":[[-0.4981,0.01],[-0.4981,0.6921]],"width":0.024},
+    {"id":"mastFoot","type":"frame","points":[[-0.5781,0.008],[-0.1,0.008]]},
+    {"id":"arm","type":"lever","pivotX":-0.4981,"pivotY":0.6921,"end":{"kind":"hand","hand":"near"},"tip":"handle"}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Start","caption":"Handles at shoulder height, elbows under the hands","root":{"x":0,"y":0.3,"pelvisDeg":-5},"joints":{"neck":0},"ik":{"footNear":{"x":0.262,"y":0,"planted":true},"footFar":{"x":0.25,"y":0,"planted":true},"handNear":{"x":0.0719,"y":0.6176,"bend":"cw"},"handFar":{"x":0.0719,"y":0.6176,"bend":"cw"}},"projection":{"armNear":0.9226,"armFar":0.9226,"forearmNear":0.9976,"forearmFar":0.9976},"ease":"smooth"},
+    {"t":0.1215,"pass":true,"ik":{"handNear":{"x":0.0767,"y":0.692},"handFar":{"x":0.0767,"y":0.692}},"projection":{"armNear":0.7708,"armFar":0.7708,"forearmNear":0.9777,"forearmFar":0.9777},"ease":"smooth"},
+    {"t":0.1786,"pass":true,"ik":{"handNear":{"x":0.0689,"y":0.7866},"handFar":{"x":0.0689,"y":0.7866}},"projection":{"armNear":0.7214,"armFar":0.7214,"forearmNear":0.9514,"forearmFar":0.9514},"ease":"smooth"},
+    {"t":0.2288,"pass":true,"ik":{"handNear":{"x":0.0489,"y":0.869},"handFar":{"x":0.0489,"y":0.869}},"projection":{"armNear":0.7923,"armFar":0.7923,"forearmNear":0.9637,"forearmFar":0.9637},"ease":"smooth"},
+    {"t":0.3571,"label":"Top","caption":"Arms almost straight overhead, back on the pad","holdMs":200,"ik":{"handNear":{"x":0.0169,"y":0.9476},"handFar":{"x":0.0169,"y":0.9476}},"projection":{"armNear":0.941,"armFar":0.941,"forearmNear":0.9991,"forearmFar":0.9991},"ease":"smooth"},
+    {"t":0.634,"sameAs":3,"ease":"smooth"},
+    {"t":0.7143,"sameAs":2,"caption":"Lower slowly to shoulder height","ease":"smooth"},
+    {"t":0.8057,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "overlays": [{"type":"path","of":"arm","showIn":["static"]}],
+  "focus": {"workPhase":[{"from":0,"to":0.3571}]},
+  "checks": {"planted":["footNear","footFar"],"besideProps":["armNear","armFar"],"rests":[{"part":"trunk","on":"back"},{"part":"trunk","on":"seat"}],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, seated in a shoulder press machine with the back on the pad and feet flat. Press the handles from shoulder height until the arms are almost straight overhead, then lower slowly. The back stays on the pad."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

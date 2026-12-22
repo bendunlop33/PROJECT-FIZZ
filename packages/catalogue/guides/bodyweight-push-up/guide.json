@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "bodyweight-push-up",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 2700,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"mat","type":"block","x":-0.1,"y":-0.014,"w":1.15,"h":0.014,"solid":false}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Top","caption":"Straight arms, head, hips and heels in one line","root":{"x":0.4515,"y":0.2551,"pelvisDeg":70.67},"joints":{"neck":-6},"ik":{"footNear":{"x":0,"y":0,"soleDeg":58.67,"pivot":"ball","planted":true},"footFar":{"x":0,"y":0,"soleDeg":58.67,"pivot":"ball","planted":true},"handNear":{"x":0.7619,"y":0,"contact":"palm","bend":"cw"},"handFar":{"x":0.7619,"y":0,"contact":"palm","bend":"cw"}},"projection":{"armNear":0.9585,"armFar":0.9585,"forearmNear":0.9999,"forearmFar":0.9999},"ease":"smooth"},
+    {"t":0.1997,"pass":true,"root":{"x":0.4646,"y":0.2305,"pelvisDeg":73.75},"ik":{"footNear":{"soleDeg":61.75},"footFar":{"soleDeg":61.75}},"projection":{"armNear":0.8984,"armFar":0.8984,"forearmNear":0.9832,"forearmFar":0.9832},"ease":"smooth"},
+    {"t":0.2778,"pass":true,"root":{"x":0.4763,"y":0.2051,"pelvisDeg":76.83},"ik":{"footNear":{"soleDeg":64.83},"footFar":{"soleDeg":64.83}},"projection":{"armNear":0.8551,"armFar":0.8551,"forearmNear":0.9589,"forearmFar":0.9589},"ease":"smooth"},
+    {"t":0.3559,"pass":true,"root":{"x":0.4866,"y":0.1792,"pelvisDeg":79.92},"ik":{"footNear":{"soleDeg":67.92},"footFar":{"soleDeg":67.92}},"projection":{"armNear":0.8224,"armFar":0.8224,"forearmNear":0.9375,"forearmFar":0.9375},"ease":"smooth"},
+    {"t":0.5556,"label":"Bottom","caption":"Chest just above the floor, body in one line","holdMs":200,"root":{"x":0.4956,"y":0.1528,"pelvisDeg":83},"ik":{"footNear":{"soleDeg":71},"footFar":{"soleDeg":71}},"projection":{"armNear":0.8012,"armFar":0.8012,"forearmNear":0.9226,"forearmFar":0.9226},"ease":"smooth"},
+    {"t":0.7628,"sameAs":3,"ease":"smooth"},
+    {"t":0.8148,"sameAs":2,"caption":"Push the floor away, body as one piece","ease":"smooth"},
+    {"t":0.8669,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "focus": {"workPhase":[{"from":0.6296,"to":1}],"adjust":{"chest":{"s":[0.2,0.86],"d":0.8}}},
+  "checks": {"planted":["footNear","footFar"],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, head on the right, hands under the shoulders and the body in a straight line to the feet. Lower the chest to just above the floor with the elbows pointing back and out, then push back up to straight arms as one piece."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

@@ -398,6 +398,13 @@ export const DEFINITION_FOLD_TEXT = [{ view: 'side', groups: ['abs', 'obliques']
   region: string;
 }[];
 
+/**
+ * Front leg shading for guides with `legGroove: "wide"` (standing legs): the
+ * adductors 0.08 shallower than §4.11.3, so the groove to the quads stays, and
+ * no slivers beside the shins, which keeps the added ops under 20 (§4.11 budget).
+ */
+export const WIDE_GROOVE_LEGS: Partial<Record<DefinitionGroup, readonly RegionSpec[]>> = { adductors: parseCell(['thigh.med 0.02–0.55 d0.32']) ?? [], calves: [] };
+
 export interface DefinitionFold {
   view: FocusView;
   groups: readonly DefinitionGroup[];

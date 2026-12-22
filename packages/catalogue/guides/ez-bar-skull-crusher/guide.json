@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "ez-bar-skull-crusher",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 3000,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"bench","type":"bench","x":-0.45,"length":0.7,"height":0.24},
+    {"id":"bar","type":"barbell","plates":"small","anchor":{"kind":"hand","hand":"near"},"bar":"ez"}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Start","caption":"Arms straight up, bar above the face","root":{"x":0.12,"y":0.308,"pelvisDeg":-90},"joints":{"neck":-10,"shoulderNear":94,"elbowNear":4,"shoulderFar":94,"elbowFar":4},"ik":{"footNear":{"x":0.337,"y":0,"planted":true},"footFar":{"x":0.325,"y":0,"planted":true}},"ease":"smooth"},
+    {"t":0.2157,"pass":true,"joints":{"shoulderNear":95,"elbowNear":30,"shoulderFar":95,"elbowFar":30},"ease":"smooth"},
+    {"t":0.3,"pass":true,"joints":{"shoulderNear":96,"elbowNear":56,"shoulderFar":96,"elbowFar":56},"ease":"smooth"},
+    {"t":0.3843,"pass":true,"joints":{"shoulderNear":97,"elbowNear":82,"shoulderFar":97,"elbowFar":82},"ease":"smooth"},
+    {"t":0.6,"label":"Bottom","caption":"Bar just above the forehead, elbows pointing up","holdMs":200,"joints":{"shoulderNear":98,"elbowNear":108,"shoulderFar":98,"elbowFar":108},"ease":"smooth"},
+    {"t":0.7865,"sameAs":3,"ease":"smooth"},
+    {"t":0.8333,"sameAs":2,"caption":"Straighten the arms; upper arms stay still","ease":"smooth"},
+    {"t":0.8802,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "overlays": [{"type":"path","of":"bar","showIn":["static"]}],
+  "focus": {"workPhase":[{"from":0.6667,"to":1}]},
+  "checks": {"planted":["footNear","footFar"],"besideProps":["armNear","armFar"],"rests":[{"part":"trunk","on":"bench"},{"part":"head","on":"bench"}],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, lying on a flat bench with the head on the left, feet flat, holding an EZ bar on straight arms. Bend only the elbows to lower the bar to just above the forehead, then straighten the arms. The upper arms stay close to vertical."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

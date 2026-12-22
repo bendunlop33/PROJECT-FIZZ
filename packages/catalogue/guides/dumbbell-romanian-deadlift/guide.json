@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "dumbbell-romanian-deadlift",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 3000,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"dbFar","type":"dumbbell","size":"large","seen":"end","anchor":{"kind":"hand","hand":"far"}},
+    {"id":"dbNear","type":"dumbbell","size":"large","seen":"end","anchor":{"kind":"hand","hand":"near"}}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Start","caption":"Stand tall, dumbbells at the front of the thighs","root":{"x":-0.0127,"y":0.5267,"pelvisDeg":0},"joints":{"neck":0,"shoulderNear":4.12,"elbowNear":8,"shoulderFar":4.12,"elbowFar":8},"ik":{"footNear":{"x":0,"y":0,"planted":true},"footFar":{"x":-0.012,"y":0,"planted":true}},"ease":"smooth"},
+    {"t":0.1917,"pass":true,"root":{"x":-0.0363,"y":0.5238,"pelvisDeg":28.74},"joints":{"neck":-3.99,"shoulderNear":15.39,"shoulderFar":15.39},"ease":"smooth"},
+    {"t":0.2667,"pass":true,"root":{"x":-0.05,"y":0.5213,"pelvisDeg":45.61},"joints":{"neck":-6.34,"shoulderNear":24.14,"shoulderFar":24.14},"ease":"smooth"},
+    {"t":0.3416,"pass":true,"root":{"x":-0.0612,"y":0.5189,"pelvisDeg":59.49},"joints":{"neck":-8.26,"shoulderNear":33.31,"shoulderFar":33.31},"ease":"smooth"},
+    {"t":0.5333,"label":"Bottom","caption":"Back flat, dumbbells just below the knees","holdMs":200,"root":{"x":-0.0712,"y":0.5165,"pelvisDeg":72},"joints":{"neck":-10,"shoulderNear":43.59,"shoulderFar":43.59},"ease":"smooth"},
+    {"t":0.7438,"sameAs":3,"ease":"smooth"},
+    {"t":0.8,"sameAs":2,"caption":"Drive the hips forward to stand","ease":"smooth"},
+    {"t":0.8562,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "overlays": [{"type":"path","of":"dbNear","showIn":["static"]}],
+  "focus": {"workPhase":[{"from":0.6,"to":1}]},
+  "checks": {"planted":["footNear","footFar"],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, facing right, standing tall with a dumbbell in each hand at the front of the thighs. Push the hips back with softly bent knees and a flat back until the dumbbells are just below the knees, then drive the hips forward to stand."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

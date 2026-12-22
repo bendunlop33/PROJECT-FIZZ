@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "barbell-bent-over-row",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 2700,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"bar","type":"barbell","plates":"large","anchor":{"kind":"keyframed"}}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Start","caption":"Hinged, back flat, bar hanging on straight arms","root":{"x":-0.0624,"y":0.5143,"pelvisDeg":60},"joints":{"neck":-14},"ik":{"footNear":{"x":0,"y":0,"planted":true},"footFar":{"x":-0.012,"y":0,"planted":true},"handNear":{"prop":"bar","bend":"cw"},"handFar":{"prop":"bar","bend":"cw"}},"props":{"bar":{"x":0.11,"y":0.2899}},"projection":{"armNear":0.9723,"armFar":0.9723,"forearmNear":0.9982,"forearmFar":0.9982},"ease":"smooth"},
+    {"t":0.1331,"pass":true,"props":{"bar":{"x":0.1093,"y":0.3451}},"projection":{"armNear":0.9106,"armFar":0.9106,"forearmNear":0.9934,"forearmFar":0.9934},"ease":"smooth"},
+    {"t":0.1852,"pass":true,"props":{"bar":{"x":0.1086,"y":0.4002}},"projection":{"armNear":0.8721,"armFar":0.8721,"forearmNear":0.9821,"forearmFar":0.9821},"ease":"smooth"},
+    {"t":0.2372,"pass":true,"props":{"bar":{"x":0.1079,"y":0.4554}},"projection":{"armNear":0.852,"armFar":0.852,"forearmNear":0.9751,"forearmFar":0.9751},"ease":"smooth"},
+    {"t":0.3704,"label":"Top","caption":"Bar to the upper stomach, shoulder blades back","holdMs":300,"props":{"bar":{"x":0.1072,"y":0.5106}},"projection":{"armNear":0.8573,"armFar":0.8573,"forearmNear":0.977,"forearmFar":0.977},"ease":"smooth"},
+    {"t":0.6679,"sameAs":3,"ease":"smooth"},
+    {"t":0.7407,"sameAs":2,"caption":"Lower to straight arms, torso still","ease":"smooth"},
+    {"t":0.8136,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "overlays": [{"type":"path","of":"bar","showIn":["static"]}],
+  "focus": {"workPhase":[{"from":0,"to":0.3704}]},
+  "checks": {"barProp":"bar","barDriftMax":0.12,"planted":["footNear","footFar"],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, facing right, hinged well forward at the hips with a flat back and soft knees, the bar hanging on straight arms. Pull the bar to the upper stomach with the elbows driving back, hold briefly, then lower to straight arms. The torso stays still."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

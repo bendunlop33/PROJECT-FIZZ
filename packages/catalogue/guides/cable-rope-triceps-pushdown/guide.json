@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "cable-rope-triceps-pushdown",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 2600,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"cable","type":"cable_stack","x":0.35,"pulleyY":1.12,"hand":"near","handle":"rope","restLength":0.4}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Start","caption":"Upper arms by the ribs, hands at chest height","root":{"x":0.0001,"y":0.5281,"pelvisDeg":10},"joints":{"neck":-6,"shoulderNear":11,"elbowNear":106,"shoulderFar":11,"elbowFar":106},"ik":{"footNear":{"x":0,"y":0,"planted":true},"footFar":{"x":-0.012,"y":0,"planted":true}},"ease":"smooth"},
+    {"t":0.1244,"pass":true,"joints":{"elbowNear":80.25,"elbowFar":80.25},"ease":"smooth"},
+    {"t":0.1731,"pass":true,"joints":{"elbowNear":54.5,"elbowFar":54.5},"ease":"smooth"},
+    {"t":0.2217,"pass":true,"joints":{"elbowNear":28.75,"elbowFar":28.75},"ease":"smooth"},
+    {"t":0.3462,"label":"Bottom","caption":"Arms straight, rope ends beside the thighs","holdMs":300,"joints":{"elbowNear":3,"elbowFar":3},"ease":"smooth"},
+    {"t":0.6551,"sameAs":3,"ease":"smooth"},
+    {"t":0.7308,"sameAs":2,"caption":"Let the rope rise slowly, elbows still","ease":"smooth"},
+    {"t":0.8065,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "focus": {"workPhase":[{"from":0,"to":0.3462}]},
+  "checks": {"planted":["footNear","footFar"],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, facing a high cable with a slight forward lean and the upper arms beside the ribs. Push the rope down by straightening only the elbows until the arms are straight, pause, then let it rise slowly to chest height."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

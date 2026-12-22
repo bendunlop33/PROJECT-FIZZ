@@ -69,6 +69,8 @@ export interface BodyFoot {
 export interface FigureBody {
   view: 'side' | 'front';
   seenFrom: SeenFrom;
+  /** The guide's `legGroove: "wide"`: lighter leg shading (front view). */
+  wideLegGroove?: boolean;
   segments: BodySegment[];
   hands: BodyHand[];
   feet: BodyFoot[];

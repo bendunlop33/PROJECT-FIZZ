@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "barbell-front-squat",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 2900,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"bar","type":"barbell","plates":"large","anchor":{"kind":"segment","segment":"thorax","at":0.93,"front":0.082}}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Start","caption":"Bar on the front of the shoulders, elbows high","root":{"x":-0.0041,"y":0.5268,"pelvisDeg":-4.32},"joints":{"shoulderNear":66.78,"elbowNear":160.48,"shoulderFar":66.78,"elbowFar":160.48,"neck":2.16},"ik":{"footNear":{"x":0,"y":0,"planted":true},"footFar":{"x":-0.006,"y":0,"planted":true}},"projection":{"armNear":0.9132,"armFar":0.9132,"forearmNear":0.6138,"forearmFar":0.6138},"ease":"smooth"},
+    {"t":0.1983,"pass":true,"root":{"x":-0.0531,"y":0.4778,"pelvisDeg":4.39},"joints":{"neck":-2.19},"ease":"smooth"},
+    {"t":0.2759,"pass":true,"label":"Halfway","caption":"Sit down, elbows still high","root":{"x":-0.0889,"y":0.4032,"pelvisDeg":11.06},"joints":{"neck":-5.53},"ease":"smooth"},
+    {"t":0.3886,"pass":true,"root":{"x":-0.1081,"y":0.2847,"pelvisDeg":14.47},"joints":{"neck":-7.23},"ease":"smooth"},
+    {"t":0.5517,"label":"Bottom","caption":"Hips just below the knees, heels down, torso tall","holdMs":200,"root":{"x":-0.1036,"y":0.2277,"pelvisDeg":13.24},"joints":{"neck":-6.62},"ease":"smooth"},
+    {"t":0.7329,"sameAs":3,"ease":"smooth"},
+    {"t":0.8103,"sameAs":2,"caption":"Drive up, elbows high","ease":"smooth"},
+    {"t":0.8637,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "overlays": [{"type":"path","of":"bar","showIn":["static"]}],
+  "focus": {"workPhase":[{"from":0.6207,"to":1}]},
+  "checks": {"planted":["footNear","footFar"],"barProp":"bar","barDriftMax":0.03,"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, facing right, with the bar resting on the front of the shoulders and the elbows high. Sit down until the hips are just below the knees with the heels flat and the torso tall, then drive back up. The bar stays over mid-foot."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

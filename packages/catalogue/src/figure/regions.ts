@@ -7,7 +7,7 @@
 import { add, bounds, dist, pointInPolygon, pointSegmentDistance, polygonGap, scale, sub, v, type Vec } from './math';
 import { chainOutline, edgeCurve, frameAt, handContours, segmentPoint, trunkSegments, widthsAt, type BodyGroup, type BodySegment, type FigureBody } from './body';
 import { profileRange, type SegmentName } from './profiles';
-import { DEFINITION_FOLDS, DEFINITION_MAP, type DefinitionGroup, type FocusView, type MuscleLevel, type RegionEnds, type RegionSpec, type ResolvedFocus } from './muscle-map';
+import { DEFINITION_FOLDS, DEFINITION_MAP, WIDE_GROOVE_LEGS, type DefinitionGroup, type FocusView, type MuscleLevel, type RegionEnds, type RegionSpec, type ResolvedFocus } from './muscle-map';
 import { counterClockwise, signedArea } from './paths';
 import type { Muscle } from '../vocab';
 
@@ -421,6 +421,8 @@ export function definitionShapes(body: FigureBody, groups: readonly DefinitionGr
   const folds = DEFINITION_FOLDS.filter((f) => f.view === view && f.groups.every((g) => groups.includes(g)));
   const specsOf = (g: DefinitionGroup): readonly RegionSpec[] => {
     const fold = folds.find((f) => f.groups.includes(g));
+    const wide = body.wideLegGroove === true && view === 'front' ? WIDE_GROOVE_LEGS[g] : undefined;
+    if (wide !== undefined) return wide;
     if (fold === undefined) return DEFINITION_MAP[g][view] ?? [];
     return fold.groups[0] === g ? [fold.region] : [];
   };

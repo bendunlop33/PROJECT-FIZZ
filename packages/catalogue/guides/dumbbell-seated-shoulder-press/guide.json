@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "dumbbell-seated-shoulder-press",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "front",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 2700,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "projection": {"legNear":0.2,"legFar":0.2,"shankNear":1,"shankFar":1},
+  "props": [
+    {"id":"backPad","type":"pad","x":0,"y":0.47,"w":0.2,"h":0.46},
+    {"id":"seat","type":"bench","x":-0.13,"length":0.26,"height":0.25},
+    {"id":"dbFar","type":"dumbbell","size":"large","seen":"side","anchor":{"kind":"hand","hand":"far"}},
+    {"id":"dbNear","type":"dumbbell","size":"large","seen":"side","anchor":{"kind":"hand","hand":"near"}}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Start","caption":"Dumbbells at shoulder height, forearms vertical","root":{"x":0,"y":0.317,"pelvisDeg":0},"joints":{},"ik":{"footNear":{"x":0.125,"y":0,"planted":true,"bend":"ccw"},"footFar":{"x":-0.125,"y":0,"planted":true,"bend":"ccw"},"handNear":{"x":0.23,"y":0.6496,"bend":"cw"},"handFar":{"x":-0.23,"y":0.6496,"bend":"cw"}},"projection":{"armNear":0.9499,"armFar":0.9499,"forearmNear":0.9891,"forearmFar":0.9891},"ease":"smooth"},
+    {"t":0.1331,"pass":true,"ik":{"handNear":{"x":0.2088,"y":0.7296},"handFar":{"x":-0.2088,"y":0.7296}},"projection":{"armNear":0.9071,"armFar":0.9071,"forearmNear":0.9675,"forearmFar":0.9675},"ease":"smooth"},
+    {"t":0.1852,"pass":true,"label":"Halfway","caption":"Elbows out, forearms still vertical","ik":{"handNear":{"x":0.1875,"y":0.8096},"handFar":{"x":-0.1875,"y":0.8096}},"projection":{"armNear":0.8885,"armFar":0.8885,"forearmNear":0.9571,"forearmFar":0.9571},"ease":"smooth"},
+    {"t":0.2372,"pass":true,"ik":{"handNear":{"x":0.1663,"y":0.8896},"handFar":{"x":-0.1663,"y":0.8896}},"projection":{"armNear":0.9107,"armFar":0.9107,"forearmNear":0.9695,"forearmFar":0.9695},"ease":"smooth"},
+    {"t":0.3704,"label":"Top","caption":"Arms straight, dumbbells above the shoulders","holdMs":200,"ik":{"handNear":{"x":0.145,"y":0.9696},"handFar":{"x":-0.145,"y":0.9696}},"projection":{"armNear":0.9785,"armFar":0.9785,"forearmNear":0.999,"forearmFar":0.999},"ease":"smooth"},
+    {"t":0.6441,"sameAs":3,"ease":"smooth"},
+    {"t":0.7222,"sameAs":2,"caption":"Lower slowly to shoulder height","ease":"smooth"},
+    {"t":0.8003,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "overlays": [{"type":"path","of":"dbNear","showIn":["static"]}],
+  "focus": {"workPhase":[{"from":0,"to":0.3704}]},
+  "checks": {"planted":["footNear","footFar"],"besideProps":["legNear","legFar"],"romProfile":"adult-default"},
+  "a11y": {"summary":"Front view, seated upright against a bench with a dumbbell in each hand at shoulder height, palms forward. Press both up and slightly in until the arms are straight above the shoulders, then lower slowly. The forearms stay vertical."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

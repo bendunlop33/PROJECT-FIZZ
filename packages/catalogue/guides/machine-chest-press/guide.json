@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "machine-chest-press",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 2800,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"seat","type":"cushion","x":-0.07,"y":0.232,"length":0.27,"angleDeg":0},
+    {"id":"seatLeg","type":"frame","points":[[0.065,0.182],[0.065,0.006]]},
+    {"id":"back","type":"cushion","x":-0.1486,"y":0.7511,"length":0.45,"angleDeg":-80},
+    {"id":"backPost","type":"frame","points":[[-0.1697,0.6811],[-0.1786,0.006],[0.1,0.006]]},
+    {"id":"mast","type":"frame","points":[[-0.26,0.01],[-0.26,1.1716],[0.1266,1.1716]],"width":0.024},
+    {"id":"arm","type":"lever","pivotX":0.1266,"pivotY":1.1716,"end":{"kind":"hand","hand":"near"},"tip":"handle"}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Start","caption":"Handles level with the mid-chest","root":{"x":0,"y":0.3,"pelvisDeg":-10},"joints":{"neck":0},"ik":{"footNear":{"x":0.262,"y":0,"planted":true},"footFar":{"x":0.25,"y":0,"planted":true},"handNear":{"x":0.0383,"y":0.5434,"bend":"cw"},"handFar":{"x":0.0383,"y":0.5434,"bend":"cw"}},"projection":{"armNear":0.732,"armFar":0.732,"forearmNear":0.9861,"forearmFar":0.9861},"ease":"smooth"},
+    {"t":0.1444,"pass":true,"ik":{"handNear":{"x":0.1262,"y":0.5372},"handFar":{"x":0.1262,"y":0.5372}},"projection":{"armNear":0.5316,"armFar":0.5316,"forearmNear":0.903,"forearmFar":0.903},"ease":"smooth"},
+    {"t":0.1786,"pass":true,"ik":{"handNear":{"x":0.1737,"y":0.5389},"handFar":{"x":0.1737,"y":0.5389}},"projection":{"armNear":0.5856,"armFar":0.5856,"forearmNear":0.8935,"forearmFar":0.8935},"ease":"smooth"},
+    {"t":0.2288,"pass":true,"ik":{"handNear":{"x":0.2409,"y":0.5476},"handFar":{"x":0.2409,"y":0.5476}},"projection":{"armNear":0.7368,"armFar":0.7368,"forearmNear":0.918,"forearmFar":0.918},"ease":"smooth"},
+    {"t":0.3571,"label":"Press","caption":"Arms almost straight, back on the pad","holdMs":200,"ik":{"handNear":{"x":0.3069,"y":0.5634},"handFar":{"x":0.3069,"y":0.5634}},"projection":{"armNear":0.9058,"armFar":0.9058,"forearmNear":0.9734,"forearmFar":0.9734},"ease":"smooth"},
+    {"t":0.634,"sameAs":3,"ease":"smooth"},
+    {"t":0.7143,"sameAs":2,"caption":"Let the handles come back slowly","ease":"smooth"},
+    {"t":0.7689,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "overlays": [{"type":"path","of":"arm","showIn":["static"]}],
+  "focus": {"workPhase":[{"from":0,"to":0.3571}]},
+  "checks": {"planted":["footNear","footFar"],"besideProps":["armNear","armFar"],"rests":[{"part":"trunk","on":"back"},{"part":"trunk","on":"seat"}],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, seated in a chest press machine with the back on the pad and feet flat. Press the handles forward from the mid-chest until the arms are almost straight, then let them come back slowly. The back stays on the pad."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

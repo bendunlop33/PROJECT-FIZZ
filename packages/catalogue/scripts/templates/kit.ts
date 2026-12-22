@@ -65,6 +65,8 @@ export interface GuideSpec {
   /** Which half is the effort. */
   work: 'out' | 'back';
   drive?: Guide['drive'];
+  /** Front view standing: see `legGroove` in the guide schema. */
+  legGroove?: 'wide';
   projection?: Projection;
   focus?: Omit<NonNullable<Guide['focus']>, 'workPhase'>;
   /** Prop whose path is drawn on the still key positions. */
@@ -191,6 +193,7 @@ function coordinates(f: Frame): Record<string, number> {
     const x = q?.[n];
     if (typeof x === 'number') out[`${id}.${n}`] = x;
   }
+  for (const [id, q] of Object.entries(f.ik ?? {})) if (q != null && 'soleDeg' in q && typeof q.soleDeg === 'number') out[`${id}.sole`] = q.soleDeg / 100;
   return out;
 }
 
@@ -208,6 +211,24 @@ export function withTurns(move: (p: number) => Frame, samples: readonly number[]
     }
   }
   return [...samples.filter((p) => p === fixed || !turns.some((q) => Math.abs(q - p) < 0.1)), ...turns].sort((x, y) => x - y);
+}
+
+/** The circle through `a` and `b` whose centre is `d` to the left (or, negative, the right) of a → b, and the short arc along it. */
+export function arcBetween(a: Vec, b: Vec, d: number): { pivot: Vec; at: (p: number) => Vec } {
+  const l = Math.hypot(b.x - a.x, b.y - a.y);
+  const u = v((b.x - a.x) / l, (b.y - a.y) / l);
+  const pivot = add(mix(a, b, 0.5), v(-u.y * d, u.x * d));
+  const ang = (q: Vec): number => (Math.atan2(q.y - pivot.y, q.x - pivot.x) * 180) / Math.PI;
+  const [r, a0] = [Math.hypot(a.x - pivot.x, a.y - pivot.y), ang(a)];
+  const turn = wrapDeg(ang(b) - a0);
+  return { pivot, at: (p) => polar(pivot, r, a0 + turn * p) };
+}
+
+/** Centre of the circle through three points. */
+export function circleThrough(a: Vec, b: Vec, c: Vec): Vec {
+  const d = 2 * (a.x * (b.y - c.y) + b.x * (c.y - a.y) + c.x * (a.y - b.y));
+  const sq = (q: Vec): number => q.x * q.x + q.y * q.y;
+  return v((sq(a) * (b.y - c.y) + sq(b) * (c.y - a.y) + sq(c) * (a.y - b.y)) / d, (sq(a) * (c.x - b.x) + sq(b) * (a.x - c.x) + sq(c) * (b.x - a.x)) / d);
 }
 
 /* ---------- Spec → guide.json ---------- */
@@ -287,6 +308,7 @@ export function buildGuide(s: GuideSpec): Record<string, unknown> {
     ground: { y: 0, scrollPerCycle: 0 },
     ...(s.projection === undefined ? {} : { projection: s.projection }),
     ...(s.seenFrom === undefined ? {} : { seenFrom: s.seenFrom }),
+    ...(s.legGroove === undefined ? {} : { legGroove: s.legGroove }),
     props: s.props,
     keyframes: keys,
     ...(s.trace === undefined ? {} : { overlays: [{ type: 'path', of: s.trace, showIn: ['static'] }] }),

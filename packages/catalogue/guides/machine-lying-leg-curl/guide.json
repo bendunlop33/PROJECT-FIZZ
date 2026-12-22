@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "machine-lying-leg-curl",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "left",
+  "units": "bodyHeight",
+  "durationMs": 3200,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"bench","type":"cushion","x":-0.2,"y":0.4,"length":0.49,"angleDeg":0},
+    {"id":"legA","type":"frame","points":[[0.2,0.35],[0.2,0.008]]},
+    {"id":"legB","type":"frame","points":[[-0.2447,0.4562],[-0.2447,0.008]]},
+    {"id":"foot","type":"frame","points":[[-0.3247,0.008],[0.3,0.008]]},
+    {"id":"grab","type":"frame","points":[[0.2,0.24],[0.3776,0.24]],"width":0.014},
+    {"id":"arm","type":"lever","pivotX":-0.2447,"pivotY":0.4562,"end":{"kind":"limb","segment":"shankNear","at":0.92,"front":-0.048},"tip":"roller","tipR":0.03}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Start","caption":"Legs almost straight, pad above the heels","root":{"x":0,"y":0.469,"pelvisDeg":90},"joints":{"neck":-6,"hipNear":3,"kneeNear":9,"ankleNear":-8,"hipFar":3,"kneeFar":9,"ankleFar":-8},"ik":{"handNear":{"x":0.3576,"y":0.24,"bend":"cw"},"handFar":{"x":0.3576,"y":0.24,"bend":"cw"}},"ease":"smooth"},
+    {"t":0.1123,"pass":true,"joints":{"kneeNear":34.25,"kneeFar":34.25},"ease":"smooth"},
+    {"t":0.1563,"pass":true,"joints":{"kneeNear":59.5,"kneeFar":59.5},"ease":"smooth"},
+    {"t":0.2002,"pass":true,"joints":{"kneeNear":84.75,"kneeFar":84.75},"ease":"smooth"},
+    {"t":0.3125,"label":"Top","caption":"Heels towards the glutes, hips pressed down","holdMs":400,"joints":{"kneeNear":110,"kneeFar":110},"ease":"smooth"},
+    {"t":0.6397,"sameAs":3,"ease":"smooth"},
+    {"t":0.7188,"sameAs":2,"caption":"Lower slowly until almost straight","ease":"smooth"},
+    {"t":0.7978,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "focus": {"workPhase":[{"from":0,"to":0.3125}]},
+  "checks": {"planted":[],"besideProps":["armNear","armFar"],"rests":[{"part":"trunk","on":"bench"}],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, lying face down on a leg curl machine with the head on the left and the pad above the heels. Curl both heels towards the glutes, squeeze, then lower slowly until the legs are almost straight. The hips stay down."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

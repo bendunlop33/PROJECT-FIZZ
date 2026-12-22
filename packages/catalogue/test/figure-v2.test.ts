@@ -292,7 +292,7 @@ describe('muscle focus (§4)', () => {
   });
 
   // About 3.5 s alone; under the full parallel suite it ran past vitest's 5 s default.
-  it('regions lie inside the silhouette at every frame of every guide (§12.1 #6)', { timeout: 20_000 }, () => {
+  it('regions lie inside the silhouette at every frame of every guide (§12.1 #6)', { timeout: 90_000 }, () => {
     const inside = (p: Vec, polys: readonly (readonly Vec[])[]): boolean =>
       polys.some((poly) => pointInPolygon(p, poly)) ||
       polys.some((poly) => poly.some((a, i) => pointSegmentDistance(p, a, poly[(i + 1) % poly.length] ?? a) < MUSCLE_INSET * 0.5));

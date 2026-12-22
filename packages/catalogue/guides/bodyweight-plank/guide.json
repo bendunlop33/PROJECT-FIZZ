@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "bodyweight-plank",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 5200,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"mat","type":"block","x":-0.85,"y":-0.014,"w":1.15,"h":0.014,"solid":false}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Set up","caption":"On the forearms, knees down, toes tucked","holdMs":200,"root":{"x":-0.3158,"y":0.1796,"pelvisDeg":82.4},"joints":{"neck":-4,"shoulderNear":91.4,"elbowNear":81,"shoulderFar":91.4,"elbowFar":81},"ik":{"footNear":{"x":-0.7812,"y":0,"soleDeg":82,"pivot":"ball","planted":true},"footFar":{"x":-0.7812,"y":0,"soleDeg":82,"pivot":"ball","planted":true}},"ease":"smooth"},
+    {"t":0.0886,"pass":true,"root":{"x":-0.3114,"y":0.1795,"pelvisDeg":82.26},"joints":{"shoulderNear":89.91,"elbowNear":82.35,"shoulderFar":89.91,"elbowFar":82.35},"ik":{"footNear":{"soleDeg":78.22},"footFar":{"soleDeg":78.22}},"ease":"smooth"},
+    {"t":0.1079,"pass":true,"root":{"x":-0.3064,"y":0.1793,"pelvisDeg":82.11},"joints":{"shoulderNear":88.23,"elbowNear":83.88,"shoulderFar":88.23,"elbowFar":83.88},"ik":{"footNear":{"soleDeg":75.06},"footFar":{"soleDeg":75.06}},"ease":"smooth"},
+    {"t":0.125,"pass":true,"root":{"x":-0.301,"y":0.179,"pelvisDeg":81.94},"joints":{"shoulderNear":86.44,"elbowNear":85.5,"shoulderFar":86.44,"elbowFar":85.5},"ik":{"footNear":{"soleDeg":72.91},"footFar":{"soleDeg":72.91}},"ease":"smooth"},
+    {"t":0.1474,"pass":true,"root":{"x":-0.2941,"y":0.1783,"pelvisDeg":81.73},"joints":{"shoulderNear":84.14,"elbowNear":87.59,"shoulderFar":84.14,"elbowFar":87.59},"ik":{"footNear":{"soleDeg":71.91},"footFar":{"soleDeg":71.91}},"ease":"smooth"},
+    {"t":0.1614,"pass":true,"root":{"x":-0.2907,"y":0.1779,"pelvisDeg":81.62},"joints":{"shoulderNear":82.97,"elbowNear":88.65,"shoulderFar":82.97,"elbowFar":88.65},"ik":{"footNear":{"soleDeg":72.16},"footFar":{"soleDeg":72.16}},"ease":"smooth"},
+    {"t":0.2115,"label":"Hold","caption":"One straight line from head to heels","holdMs":3200,"root":{"x":-0.2862,"y":0.1773,"pelvisDeg":81.48},"joints":{"shoulderNear":81.48,"elbowNear":90,"shoulderFar":81.48,"elbowFar":90},"ik":{"footNear":{"soleDeg":73.22},"footFar":{"soleDeg":73.22}},"ease":"smooth"},
+    {"t":0.8771,"sameAs":5,"ease":"smooth"},
+    {"t":0.891,"sameAs":4,"ease":"smooth"},
+    {"t":0.9135,"sameAs":3,"caption":"Lower the knees to rest","ease":"smooth"},
+    {"t":0.9305,"sameAs":2,"ease":"smooth"},
+    {"t":0.9498,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "focus": {"workPhase":[{"from":0.0385,"to":0.2115}]},
+  "checks": {"planted":["footNear","footFar"],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, on the forearms with the elbows under the shoulders, head on the right. Lift the knees so the head, shoulders, hips and heels make one straight line, hold still, then lower the knees to rest."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

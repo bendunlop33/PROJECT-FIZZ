@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "bodyweight-chin-up",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 3300,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"post","type":"frame","points":[[-0.34,0.01],[-0.34,1.3],[0.05,1.3]],"width":0.024},
+    {"id":"foot","type":"frame","points":[[-0.48,0.008],[-0.12,0.008]]},
+    {"id":"bar","type":"barbell","plates":"none","anchor":{"kind":"fixed","x":0.05,"y":1.3}}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Hang","caption":"Straight arms, palms towards you","root":{"x":0.033,"y":0.6422,"pelvisDeg":-2},"joints":{"neck":-6,"hipNear":6,"kneeNear":20,"ankleNear":-25,"hipFar":3,"kneeFar":22,"ankleFar":-25},"ik":{"handNear":{"prop":"bar","bend":"cw"},"handFar":{"prop":"bar","bend":"cw"}},"projection":{"armNear":0.999,"armFar":0.999,"forearmNear":0.9999,"forearmFar":0.9999},"ease":"smooth"},
+    {"t":0.1307,"pass":true,"root":{"x":0.0156,"y":0.7223,"pelvisDeg":-4},"joints":{"neck":-5},"projection":{"armNear":0.9952,"armFar":0.9952,"forearmNear":0.9976,"forearmFar":0.9976},"ease":"smooth"},
+    {"t":0.1818,"pass":true,"root":{"x":-0.0019,"y":0.8027,"pelvisDeg":-6},"joints":{"neck":-4},"projection":{"armNear":0.995,"armFar":0.995,"forearmNear":0.9975,"forearmFar":0.9975},"ease":"smooth"},
+    {"t":0.2329,"pass":true,"root":{"x":-0.0194,"y":0.8835,"pelvisDeg":-8},"joints":{"neck":-3},"projection":{"armNear":0.9966,"armFar":0.9966,"forearmNear":0.9985,"forearmFar":0.9985},"ease":"smooth"},
+    {"t":0.3636,"label":"Top","caption":"Chin over the bar, elbows in front of the ribs","holdMs":300,"root":{"x":-0.0369,"y":0.9647,"pelvisDeg":-10},"joints":{"neck":-2},"projection":{"armNear":0.9983,"armFar":0.9983,"forearmNear":0.9995,"forearmFar":0.9995},"ease":"smooth"},
+    {"t":0.6506,"sameAs":3,"ease":"smooth"},
+    {"t":0.7273,"sameAs":2,"caption":"Lower all the way to straight arms","ease":"smooth"},
+    {"t":0.8039,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "focus": {"workPhase":[{"from":0,"to":0.3636}]},
+  "checks": {"planted":[],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, facing right, hanging from a bar with straight arms and the palms towards the body. Drive the elbows down in front of the ribs until the chin is over the bar, pause, then lower all the way to straight arms. The legs stay still."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "barbell-incline-bench-press",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 2700,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"upright","type":"frame","points":[[-0.3287,0.01],[-0.3287,0.86]],"width":0.022,"faint":true},
+    {"id":"seat","type":"cushion","x":-0.05,"y":0.232,"length":0.25,"angleDeg":0},
+    {"id":"seatLeg","type":"frame","points":[[0.075,0.182],[0.075,0.006]]},
+    {"id":"back","type":"cushion","x":-0.4486,"y":0.5311,"length":0.5,"angleDeg":-35},
+    {"id":"backPost","type":"frame","points":[[-0.4517,0.4611],[-0.4786,0.006],[0.1,0.006]]},
+    {"id":"bar","type":"barbell","plates":"large","anchor":{"kind":"keyframed"}}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Start","caption":"Arms straight, bar over the shoulders","root":{"x":0,"y":0.3,"pelvisDeg":-55},"joints":{"neck":0},"ik":{"footNear":{"x":0.262,"y":0,"planted":true},"footFar":{"x":0.25,"y":0,"planted":true},"handNear":{"prop":"bar","bend":"cw"},"handFar":{"prop":"bar","bend":"cw"}},"props":{"bar":{"x":-0.2287,"y":0.8343}},"projection":{"armNear":0.917,"armFar":0.917,"forearmNear":0.9984,"forearmFar":0.9984},"ease":"smooth"},
+    {"t":0.1472,"pass":true,"props":{"bar":{"x":-0.22,"y":0.7966}},"projection":{"armNear":0.7803,"armFar":0.7803,"forearmNear":0.9865,"forearmFar":0.9865},"ease":"smooth"},
+    {"t":0.2099,"pass":true,"props":{"bar":{"x":-0.2083,"y":0.7464}},"projection":{"armNear":0.6469,"armFar":0.6469,"forearmNear":0.9547,"forearmFar":0.9547},"ease":"smooth"},
+    {"t":0.2778,"pass":true,"props":{"bar":{"x":-0.1923,"y":0.6773}},"projection":{"armNear":0.5518,"armFar":0.5518,"forearmNear":0.9302,"forearmFar":0.9302},"ease":"smooth"},
+    {"t":0.3559,"pass":true,"props":{"bar":{"x":-0.1741,"y":0.5988}},"projection":{"armNear":0.6423,"armFar":0.6423,"forearmNear":0.9535,"forearmFar":0.9535},"ease":"smooth"},
+    {"t":0.5556,"label":"Bottom","caption":"Light touch on the upper chest","holdMs":200,"props":{"bar":{"x":-0.1559,"y":0.5202}},"projection":{"armNear":0.8895,"armFar":0.8895,"forearmNear":1,"forearmFar":1},"ease":"smooth"},
+    {"t":0.7628,"sameAs":4,"ease":"smooth"},
+    {"t":0.8148,"sameAs":3,"caption":"Press up, back and hips on the pad","ease":"smooth"},
+    {"t":0.86,"sameAs":2,"ease":"smooth"},
+    {"t":0.9018,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "overlays": [{"type":"path","of":"bar","showIn":["static"]}],
+  "focus": {"workPhase":[{"from":0.6296,"to":1}],"adjust":{"upper_chest":{"s":[0.55,0.95],"d":0.7}}},
+  "checks": {"planted":["footNear","footFar"],"besideProps":["armNear","armFar"],"rests":[{"part":"trunk","on":"back"},{"part":"trunk","on":"seat"}],"barProp":"bar","barDriftMax":0.09,"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, lying back on an incline bench with the head on the left and feet flat. Lower the bar from over the shoulders to a light touch on the upper chest with the forearms close to vertical, then press it back up. The back and hips stay on the pad."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

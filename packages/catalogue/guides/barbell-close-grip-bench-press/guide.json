@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "barbell-close-grip-bench-press",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 2700,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"bench","type":"bench","x":-0.45,"length":0.7,"height":0.24},
+    {"id":"bar","type":"barbell","plates":"large","anchor":{"kind":"keyframed"}}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Start","caption":"Hands shoulder width, bar over the shoulders","root":{"x":0.12,"y":0.308,"pelvisDeg":-90},"joints":{"neck":-10},"ik":{"footNear":{"x":0.337,"y":0,"planted":true},"footFar":{"x":0.325,"y":0,"planted":true},"handNear":{"prop":"bar","bend":"cw"},"handFar":{"prop":"bar","bend":"cw"}},"props":{"bar":{"x":-0.1676,"y":0.6893}},"projection":{"armNear":0.9933,"armFar":0.9933,"forearmNear":0.9982,"forearmFar":0.9982},"ease":"smooth"},
+    {"t":0.1997,"pass":true,"props":{"bar":{"x":-0.1445,"y":0.6165}},"projection":{"armNear":0.9657,"armFar":0.9657,"forearmNear":0.9797,"forearmFar":0.9797},"ease":"smooth"},
+    {"t":0.2778,"pass":true,"props":{"bar":{"x":-0.1214,"y":0.5437}},"projection":{"armNear":0.962,"armFar":0.962,"forearmNear":0.9769,"forearmFar":0.9769},"ease":"smooth"},
+    {"t":0.3559,"pass":true,"props":{"bar":{"x":-0.0983,"y":0.4708}},"projection":{"armNear":0.9712,"armFar":0.9712,"forearmNear":0.9837,"forearmFar":0.9837},"ease":"smooth"},
+    {"t":0.5556,"label":"Chest touch","caption":"Light touch on the lower chest, wrists straight","holdMs":200,"props":{"bar":{"x":-0.0752,"y":0.398}},"projection":{"armNear":0.9846,"armFar":0.9846,"forearmNear":0.993,"forearmFar":0.993},"ease":"smooth"},
+    {"t":0.7628,"sameAs":3,"ease":"smooth"},
+    {"t":0.8148,"sameAs":2,"caption":"Press back up over the shoulders","ease":"smooth"},
+    {"t":0.8669,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "overlays": [{"type":"path","of":"bar","showIn":["static"]}],
+  "focus": {"workPhase":[{"from":0.6296,"to":1}],"adjust":{"chest":{"s":[0.2,0.86],"d":0.8}}},
+  "checks": {"planted":["footNear","footFar"],"besideProps":["armNear","armFar"],"rests":[{"part":"trunk","on":"bench"},{"part":"head","on":"bench"}],"barProp":"bar","barDriftMax":0.16,"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, lying on a flat bench with the head on the left, feet flat and hands shoulder width on the bar. Lower the bar to a light touch on the lower chest with the elbows close to the ribs, then press it back over the shoulders."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

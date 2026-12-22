@@ -194,7 +194,7 @@ describe('geometry (§4.11.3, D2)', () => {
     polys.some((poly) => pointInPolygon(p, poly)) || polys.some((poly) => poly.some((a, i) => pointSegmentDistance(p, a, poly[(i + 1) % poly.length] ?? a) < MUSCLE_INSET * 0.5));
 
   // Every group of the view (the no-entry case), a superset of any guide's faint groups.
-  it('at every key frame of every guide, faint shapes sit inside the silhouette and keep a groove within each body group', { timeout: 20_000 }, () => {
+  it('at every key frame of every guide, faint shapes sit inside the silhouette and keep a groove within each body group', { timeout: 90_000 }, () => {
     for (const key of GUIDE_KEYS) {
       const { prepared } = loaded(key);
       for (const stop of keyFrameStops(prepared)) {
@@ -234,7 +234,7 @@ describe('geometry (§4.11.3, D2)', () => {
     expect(definitionShapes(straight, ['forearm']).map((s) => s.contour)).toEqual([forearmRegion(straight)]);
   });
 
-  it('no faint shape pops (D16, fix review S3): every shape changes by at most DEFINITION_FADE_STEP of its peak a frame, with the entry\'s muscles and with every group drawn', () => {
+  it('no faint shape pops (D16, fix review S3): every shape changes by at most DEFINITION_FADE_STEP of its peak a frame, with the entry\'s muscles and with every group drawn', { timeout: 120_000 }, () => {
     for (const key of GUIDE_KEYS) {
       const { prepared } = loaded(key);
       const view = focusViewOf(prepared.guide);

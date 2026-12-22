@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "dumbbell-curl",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 3000,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"dbFar","type":"dumbbell","size":"medium","seen":"end","anchor":{"kind":"hand","hand":"far"}},
+    {"id":"dbNear","type":"dumbbell","size":"medium","seen":"end","anchor":{"kind":"hand","hand":"near"}}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Start","caption":"Arms straight, palms forward","root":{"x":-0.0042,"y":0.5291,"pelvisDeg":0},"joints":{"neck":0,"shoulderNear":2,"elbowNear":6,"shoulderFar":2,"elbowFar":6},"ik":{"footNear":{"x":0,"y":0,"planted":true},"footFar":{"x":-0.012,"y":0,"planted":true}},"ease":"smooth"},
+    {"t":0.1198,"pass":true,"joints":{"shoulderNear":3,"elbowNear":37,"shoulderFar":3,"elbowFar":37},"ease":"smooth"},
+    {"t":0.1667,"pass":true,"joints":{"shoulderNear":4,"elbowNear":68,"shoulderFar":4,"elbowFar":68},"ease":"smooth"},
+    {"t":0.2135,"pass":true,"joints":{"shoulderNear":5,"elbowNear":99,"shoulderFar":5,"elbowFar":99},"ease":"smooth"},
+    {"t":0.3333,"label":"Top","caption":"Dumbbells near the front of the shoulders","holdMs":300,"joints":{"shoulderNear":6,"elbowNear":130,"shoulderFar":6,"elbowFar":130},"ease":"smooth"},
+    {"t":0.637,"sameAs":3,"ease":"smooth"},
+    {"t":0.7167,"sameAs":2,"caption":"Lower slowly to straight arms","ease":"smooth"},
+    {"t":0.7963,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "overlays": [{"type":"path","of":"dbNear","showIn":["static"]}],
+  "focus": {"workPhase":[{"from":0,"to":0.3333}]},
+  "checks": {"planted":["footNear","footFar"],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, facing right, standing tall with the arms straight and a dumbbell in each hand, palms forward. Bend only the elbows to curl the dumbbells up near the shoulders, pause, then lower slowly to straight arms. The body stays still."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

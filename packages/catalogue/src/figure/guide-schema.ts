@@ -83,8 +83,9 @@ export const PropSchema = z.discriminatedUnion('type', [
     /**
      * `end` (default): handle pointing at the camera, seen as one disc.
      * `side`: handle across the picture (a neutral grip seen from the side), both heads visible.
+     * `upright`: handle vertical (a goblet hold).
      */
-    seen: z.enum(['end', 'side']).optional(),
+    seen: z.enum(['end', 'side', 'upright']).optional(),
     /** `seen: "side"` in a hand, side view only: the handle turns with the forearm (square to it, as a neutral grip holds it) instead of staying level. */
     turns: z.boolean().optional(),
   }),
@@ -172,6 +173,10 @@ export const PropSchema = z.discriminatedUnion('type', [
     angleDeg: num.min(-180).max(180),
     thickness: num.min(0.015).max(0.12).optional(),
     layer: layer.optional(),
+    /** The pad rides with the hips (a hack squat sled): `x`, `y` hold when the hip is at this point, and the pad moves as the hip does. */
+    ridesFrom: z.tuple([coord, coord]).optional(),
+    /** `false`: drawn only, for a pad beside the body (a shoulder pad next to the neck). */
+    solid: z.boolean().optional(),
   }),
   z.strictObject({
     ...base,
@@ -215,7 +220,8 @@ export const PropSchema = z.discriminatedUnion('type', [
     bow: num.min(-0.4).max(0.4).optional(),
     /** Weight plates on a horn at this share of the arm. */
     plates: z.enum(['none', 'small', 'medium', 'large']).optional(),
-    platesAt: num.min(-0.6).max(1).optional(),
+    /** Above 1 the bar runs on past the hands to its plates (a T-bar or landmine). */
+    platesAt: num.min(-0.6).max(1.5).optional(),
     layer: layer.optional(),
   }),
   z.strictObject({
@@ -224,6 +230,8 @@ export const PropSchema = z.discriminatedUnion('type', [
     /** A resistance band (or strap) from a fixed point or a limb to a hand or limb. */
     from: AnchorSchema,
     to: AnchorSchema,
+    /** Draw a thin machine cable (to an ankle cuff) instead of a band. */
+    cable: z.boolean().optional(),
   }),
   z.strictObject({ ...base, type: z.literal('kettlebell'), size: z.enum(['small', 'medium', 'large']), anchor: AnchorSchema }),
   z.strictObject({ ...base, type: z.literal('ball'), r: num.min(0.03).max(0.25), anchor: AnchorSchema }),
@@ -433,6 +441,12 @@ export const GuideSchema = z
      * key already holds the fixed camera below.
      */
     seenFrom: z.enum(['front', 'back']).optional(),
+    /**
+     * Front view, opt-in: a wider gap between the thigh's quads and adductors
+     * shading, for a figure standing with its legs in the picture plane.
+     * Guides without it draw exactly as before.
+     */
+    legGroove: z.literal('wide').optional(),
     focus: FocusSchema.optional(),
     /**
      * Interpolation model (ADR 0015). `channels` (default): each channel is a
@@ -498,6 +512,7 @@ export const GuideSchema = z
     review: z.strictObject({ status: z.enum(['draft', 'checked', 'approved']), renderedWith: text(60) }),
   })
   .superRefine((g, ctx) => {
+    if (g.legGroove !== undefined && g.view !== 'front') ctx.addIssue({ code: 'custom', path: ['legGroove'], message: 'legGroove is for front-view guides' });
     const ids = g.props.map((p) => p.id);
     if (new Set(ids).size !== ids.length) ctx.addIssue({ code: 'custom', message: 'Prop ids must be unique', path: ['props'] });
     const known = new Set(ids);

@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "barbell-deadlift",
+  "format": "fizz-figure-guide@1",
+  "rig": "adult-v1",
+  "view": "side",
+  "durationMs": 3200,
+  "keyframes": 13,
+  "renderFps": 30,
+  "frames": 96,
+  "guideBytes": 2536,
+  "attribution": "Original figure animation made for Fizz; no third-party media.",
+  "reviewStatus": "draft",
+  "check": {
+    "status": "pass",
+    "failed": [],
+    "warnings": []
+  },
+  "focus": [
+    {
+      "muscle": "glutes",
+      "level": "strong",
+      "shown": true
+    },
+    {
+      "muscle": "hamstrings",
+      "level": "strong",
+      "shown": true
+    },
+    {
+      "muscle": "spinal_erectors",
+      "level": "strong",
+      "shown": true
+    },
+    {
+      "muscle": "quads",
+      "level": "soft",
+      "shown": true
+    },
+    {
+      "muscle": "adductors",
+      "level": "soft",
+      "shown": false
+    },
+    {
+      "muscle": "upper_back",
+      "level": "soft",
+      "shown": true
+    },
+    {
+      "muscle": "traps",
+      "level": "soft",
+      "shown": true
+    },
+    {
+      "muscle": "lats",
+      "level": "soft",
+      "shown": true
+    },
+    {
+      "muscle": "grip",
+      "level": "soft",
+      "shown": true
+    },
+    {
+      "muscle": "core",
+      "level": "soft",
+      "shown": true
+    }
+  ],
+  "faintGroups": [
+    "chest",
+    "deltoid",
+    "frontArm",
+    "triceps",
+    "calves"
+  ]
+}

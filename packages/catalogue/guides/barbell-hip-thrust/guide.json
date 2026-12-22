@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "barbell-hip-thrust",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 2800,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"bench","type":"cushion","x":-0.16,"y":0.24,"length":0.18,"angleDeg":0},
+    {"id":"benchLeg","type":"frame","points":[[-0.07,0.19],[-0.07,0.008]]},
+    {"id":"benchFoot","type":"frame","points":[[-0.14,0.008],[0,0.008]]},
+    {"id":"bar","type":"barbell","plates":"large","anchor":{"kind":"segment","segment":"pelvis","at":0.15,"front":0.08}}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Bottom","caption":"Upper back on the bench, bar in the hip crease","root":{"x":0.222,"y":0.1528,"pelvisDeg":-52},"joints":{"neck":26},"ik":{"footNear":{"x":0.4698,"y":0,"planted":true},"footFar":{"x":0.4578,"y":0,"planted":true},"handNear":{"prop":"bar","bend":"cw"},"handFar":{"prop":"bar","bend":"cw"}},"projection":{"armNear":0.597,"armFar":0.597,"forearmNear":0.9418,"forearmFar":0.9418},"ease":"smooth"},
+    {"t":0.1155,"pass":true,"root":{"x":0.2271,"y":0.1941,"pelvisDeg":-61.5},"joints":{"neck":27},"projection":{"armNear":0.5991,"armFar":0.5991,"forearmNear":0.9423,"forearmFar":0.9423},"ease":"smooth"},
+    {"t":0.1684,"pass":true,"root":{"x":0.229,"y":0.2399,"pelvisDeg":-72.71},"joints":{"neck":28.18},"projection":{"armNear":0.6,"armFar":0.6,"forearmNear":0.9426,"forearmFar":0.9426},"ease":"smooth"},
+    {"t":0.2059,"pass":true,"root":{"x":0.2281,"y":0.2708,"pelvisDeg":-80.5},"joints":{"neck":29},"projection":{"armNear":0.5994,"armFar":0.5994,"forearmNear":0.9424,"forearmFar":0.9424},"ease":"smooth"},
+    {"t":0.3214,"label":"Top","caption":"Shoulders, hips and knees level, shins vertical","holdMs":500,"root":{"x":0.2248,"y":0.308,"pelvisDeg":-90},"joints":{"neck":30},"projection":{"armNear":0.5976,"armFar":0.5976,"forearmNear":0.9419,"forearmFar":0.9419},"ease":"smooth"},
+    {"t":0.6797,"sameAs":3,"ease":"smooth"},
+    {"t":0.738,"sameAs":2,"caption":"Lower the hips under control","ease":"smooth"},
+    {"t":0.8203,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "overlays": [{"type":"path","of":"bar","showIn":["static"]}],
+  "focus": {"workPhase":[{"from":0,"to":0.3214}]},
+  "checks": {"barProp":"bar","planted":["footNear","footFar"],"rests":[{"part":"trunk","on":"bench"}],"romProfile":"adult-inclined"},
+  "a11y": {"summary":"Side view, upper back on the edge of a bench on the left, knees bent, feet flat and a barbell in the hip crease. Drive the hips up until the shoulders, hips and knees are level and the shins are vertical, squeeze, then lower under control."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

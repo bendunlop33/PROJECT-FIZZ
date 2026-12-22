@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "machine-hack-squat",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 3000,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"rail","type":"frame","points":[[0.184,0.0204],[-0.5924,0.7968]],"width":0.02},
+    {"id":"legA","type":"frame","points":[[-0.5624,0.7668],[-0.5624,0.008],[0.46,0.008]]},
+    {"id":"legB","type":"frame","points":[[0.41,0.008],[0.41,0.19]]},
+    {"id":"plate","type":"cushion","x":0.3048,"y":0.1269,"length":0.25,"angleDeg":38,"thickness":0.02},
+    {"id":"back","type":"cushion","x":-0.4743,"y":0.7735,"length":0.55,"angleDeg":-45,"ridesFrom":[-0.0727,0.468]},
+    {"id":"shoulderPad","type":"cushion","x":-0.2294,"y":0.7689,"length":0.12,"angleDeg":-135,"thickness":0.035,"layer":"front","solid":false,"ridesFrom":[-0.0727,0.468]}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Top","caption":"Back flat on the pad, legs almost straight","root":{"x":-0.0727,"y":0.468,"pelvisDeg":-45},"joints":{"neck":6},"ik":{"footNear":{"x":0.36,"y":0.17,"soleDeg":-38,"planted":true},"footFar":{"x":0.36,"y":0.17,"soleDeg":-38,"planted":true},"handNear":{"x":-0.2322,"y":0.7859,"bend":"cw"},"handFar":{"x":-0.2322,"y":0.7859,"bend":"cw"}},"projection":{"armNear":0.9535,"armFar":0.9535,"forearmNear":0.9766,"forearmFar":0.9766},"ease":"smooth"},
+    {"t":0.1643,"pass":true,"root":{"x":-0.0557,"y":0.451},"ik":{"handNear":{"x":-0.2152,"y":0.7689},"handFar":{"x":-0.2152,"y":0.7689}},"ease":"smooth"},
+    {"t":0.2275,"pass":true,"root":{"x":-0.0336,"y":0.4289},"ik":{"handNear":{"x":-0.1932,"y":0.7469},"handFar":{"x":-0.1932,"y":0.7469}},"ease":"smooth"},
+    {"t":0.2833,"pass":true,"root":{"x":-0.0092,"y":0.4045},"ik":{"handNear":{"x":-0.1687,"y":0.7224},"handFar":{"x":-0.1687,"y":0.7224}},"ease":"smooth"},
+    {"t":0.3392,"pass":true,"root":{"x":0.0158,"y":0.3795},"ik":{"handNear":{"x":-0.1437,"y":0.6974},"handFar":{"x":-0.1437,"y":0.6974}},"ease":"smooth"},
+    {"t":0.4024,"pass":true,"root":{"x":0.0397,"y":0.3556},"ik":{"handNear":{"x":-0.1198,"y":0.6735},"handFar":{"x":-0.1198,"y":0.6735}},"ease":"smooth"},
+    {"t":0.5667,"label":"Bottom","caption":"Knees just past 90°, heels flat, hips on the pad","holdMs":200,"root":{"x":0.061,"y":0.3343},"ik":{"handNear":{"x":-0.0985,"y":0.6522},"handFar":{"x":-0.0985,"y":0.6522}},"ease":"smooth"},
+    {"t":0.7396,"sameAs":5,"ease":"smooth"},
+    {"t":0.7805,"sameAs":4,"ease":"smooth"},
+    {"t":0.8167,"sameAs":3,"caption":"Push the plate away, heels down","ease":"smooth"},
+    {"t":0.8528,"sameAs":2,"ease":"smooth"},
+    {"t":0.8937,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "focus": {"workPhase":[{"from":0.6333,"to":1}]},
+  "checks": {"planted":["footNear","footFar"],"besideProps":["armNear","armFar"],"rests":[{"part":"trunk","on":"back"}],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, leaning back on the angled sled of a hack squat machine with the shoulders under the pads and the feet flat on the plate. Lower the sled along its rails until the knees are just past 90 degrees, then push back up. The back and hips stay on the pad."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

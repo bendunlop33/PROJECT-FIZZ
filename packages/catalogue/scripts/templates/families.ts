@@ -4,9 +4,9 @@
  * range) and returns the movement; the geometry (bar path, contact points,
  * joint angles) follows from the rig, so it can't drift between exercises.
  */
-import { add, dist, fromDown, fromUp, scale, sub, v, wrapDeg, type Vec } from '../../src/figure/math.ts';
+import { add, dist, fromDown, fromUp, scale, sub, v, type Vec } from '../../src/figure/math.ts';
 import type { MotionConfig } from '../../src/figure/motion-metrics.ts';
-import { angleOf, ankleOnBall, arm3, ARM, bothArms, bothHands, clamp01, flatFeet, FORE, frontOf, HIP_TO_SHOULDER, hipFrom, lerp, mix, onTrunk, R, SHOULDER_Z, smoothstep, solve, trunkOf, UPPER, type Frame, type Ik } from './kit.ts';
+import { angleOf, ankleOnBall, arm3, ARM, BACK_DEPTH, bothArms, bothHands, clamp01, flatFeet, FORE, frontOf, HIP_TO_SHOULDER, hipFrom, lerp, mix, onTrunk, R, SHOULDER_Z, smoothstep, solve, trunkOf, UPPER, type Frame, type Ik } from './kit.ts';
 
 const bar: MotionConfig['main'] = [{ prop: 'bar' }];
 const grip: MotionConfig['main'] = [{ point: 'gripNear' }];
@@ -131,9 +131,8 @@ export function bridge(o: { shoulder: Vec; kneeTop: number; hands: 'bar' | 'floo
       const f = at(solve((n) => trunkOf(at(n)).head.y - headY, -30, 40));
       const t = trunkOf(f);
       const foot = { x: footX, y: 0, planted: true };
-      const farThigh = 178;
       const legFar: Ik = o.farLegUp === true ? {} : { footFar: { ...foot, x: footX - 0.012 } };
-      const farJoints = o.farLegUp === true ? { hipFar: wrapDeg(farThigh - 40 + lean + 0), kneeFar: 105, ankleFar: 0 } : {};
+      const farJoints = o.farLegUp === true ? { hipFar: 104, kneeFar: 105, ankleFar: -10 } : {};
       if (o.hands === 'bar') {
         const B = onTrunk(t, 'pelvis', 0.15, 0.066);
         const arm = arm3(t.shoulderNear, B, SHOULDER_Z, 0.2, [0, -0.25, 1]);
@@ -142,6 +141,30 @@ export function bridge(o: { shoulder: Vec; kneeTop: number; hands: 'bar' | 'floo
       // Arms flat on the floor beside the body.
       const shoulder = angleOf(o.shoulder, v(o.shoulder.x + 0.35, 0.03)) + lean;
       return { ...f, joints: { ...f.joints, ...farJoints, shoulderNear: shoulder, shoulderFar: shoulder, elbowNear: 3, elbowFar: 3 }, ik: { footNear: foot, ...legFar } };
+    },
+  };
+}
+
+/** Hip thrust: the upper back rolls on a pad edge at `edge` while the hips drive up to level; `keep(hip, lean)` = 0 holds the load on its track. */
+export function hipThrust(edge: Vec, low: number, keep: (hip: Vec, lean: number) => number): { move: (p: number) => Frame; footX: number; hipAt: (lean: number) => Vec } {
+  const hipAt = (lean: number): Vec => {
+    const at = (a: number): Vec => add(add(edge, scale(frontOf(lean), BACK_DEPTH)), scale(fromUp(lean), -a));
+    return at(solve((a) => keep(at(a), lean), 0.12, 0.33));
+  };
+  const top = hipAt(-90);
+  const footX = top.x + R.thigh;
+  return {
+    footX,
+    hipAt,
+    move: (p) => {
+      const lean = lerp(low, -90, p);
+      const hip = hipAt(lean);
+      const f: Frame = { root: { x: hip.x, y: hip.y, pelvisDeg: lean }, joints: { neck: lerp(26, 30, p) } };
+      const t = trunkOf(f);
+      const B = onTrunk(t, 'pelvis', 0.15, 0.08);
+      const a = arm3(t.shoulderNear, B, SHOULDER_Z, 0.2, [0, -0.25, 1]);
+      const foot = { x: footX, y: 0, planted: true };
+      return { ...f, ik: { footNear: foot, footFar: { ...foot, x: footX - 0.012 }, ...bothHands({ x: B.x, y: B.y, bend: 'cw' }) }, projection: bothArms(a) };
     },
   };
 }

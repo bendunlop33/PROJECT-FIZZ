@@ -16,7 +16,13 @@ const LEFT_OUT: Readonly<Record<string, string>> = {
   'cable-reverse-grip-lat-pulldown': 'The brief needs the underhand grip to be seen; the fist looks the same either way up. Needs a hand drawing that shows the grip.',
   'barbell-reverse-lunge': 'The working front leg is the far one in this view, and far limbs carry no muscle colour. Brief needs the near leg in front.',
   'dumbbell-forward-lunge': 'Drafted: the stills were right, but the knee snapped while stepping (fails guide:motion). Needs a stepping template timed in phases.',
-  'barbell-upright-row': 'Drafted (`BATCH_01_HELD`) and the pose is right, but standing front-view legs miss the shared quads/adductors shading gap (0.0035 of 0.004 H). Fixing the map would also change the lat pulldown: needs a decision. Affects every standing front-view guide.',
+  'cable-fly': 'Drafted: with the hands together the arms point at the camera, shrink to stumps and lose the handles. Needs a foreshortened arm drawing.',
+  'dumbbell-fly': 'Needs an end-on view of a lying figure, which the rig does not have.',
+  'cable-face-pull': 'The finish (elbows out, forearms up) points the upper arm at the camera. Needs a foreshortened arm drawing.',
+  'dumbbell-rear-delt-fly': 'Needs a trunk foreshortened towards the camera, which the front view does not have.',
+  'machine-pec-deck': 'The upper arms finish pointing at the camera. Needs a foreshortened arm drawing.',
+  'barbell-sumo-deadlift': 'Front view of a leaning trunk: without a foreshortened trunk the hands cannot reach the floor bar at the right height.',
+  'dumbbell-walking-lunge': 'Alternating steps on a moving floor. Needs the stepping template (knee timing in phases).',
   'machine-lateral-raise': 'Drafted: the bent forearms point at the camera and look like stumps. Needs a foreshortened forearm drawing.',
   'dumbbell-incline-fly': 'The arms open towards the camera, out of the side view. Needs a front or head-end view.',
   'dumbbell-suitcase-carry': 'Walking towards the camera needs a foreshortened gait the figure does not have.',
@@ -51,7 +57,7 @@ ${['done', 'not started', 'needs brief', 'left out'].map((s) => `| ${s} | ${coun
 
 1. Next batch: the \`not started\` rows that fit an existing template in \`scripts/templates/families.ts\`.
 2. Then new templates, in this order: step/lunge in phases, jump and throw, static hold, band and rotation in front view.
-3. \`needs brief\` rows wait for \`exercise-researcher\` to write their guide briefs. These include most of the most-trained lifts.
+3. \`needs brief\` rows wait for \`exercise-researcher\` to write their guide briefs.
 4. \`left out\` rows wait for the change named in their note.
 
 ## Adding a guide

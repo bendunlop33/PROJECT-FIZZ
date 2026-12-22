@@ -107,3 +107,32 @@ describe('equipment building blocks', () => {
     expect(poseAt(prepareGuide(g), 0).shapes.length).toBeGreaterThan(poseAt(prepareGuide(baseGuide()), 0).shapes.length);
   });
 });
+
+describe('batch 02 figure options', () => {
+  const guide = (key: string): Record<string, unknown> => JSON.parse(readFileSync(join(ROOT, 'guides', key, 'guide.json'), 'utf8')) as Record<string, unknown>;
+
+  it('legGroove is opt-in, front view only, and only standing template guides use it', () => {
+    expect(GuideSchema.safeParse({ ...guide('barbell-curl'), legGroove: 'wide' }).success).toBe(false);
+    expect(guide('cable-lat-pulldown').legGroove).toBeUndefined();
+    const { legGroove, ...without } = guide('dumbbell-lateral-raise');
+    expect(legGroove).toBe('wide');
+    expect(poseAt(prepareGuide(GuideSchema.parse(guide('dumbbell-lateral-raise'))), 0).body.wideLegGroove).toBe(true);
+    expect(poseAt(prepareGuide(GuideSchema.parse(without)), 0).body.wideLegGroove).toBeUndefined();
+  });
+
+  it('a pad with ridesFrom moves exactly as the hips do', () => {
+    const g = prepareGuide(GuideSchema.parse(guide('machine-hack-squat')));
+    const at = (t: number) => {
+      const p = poseAt(g, t);
+      return { hip: p.points.hip ?? v(0, 0), pad: p.colliders.find((x) => x.propId === 'back') };
+    };
+    const [a, b] = [at(0), at(0.3)];
+    expect(dist(a.hip, b.hip)).toBeGreaterThan(0.02);
+    expect(JSON.stringify(a.pad)).not.toBe(JSON.stringify(b.pad));
+  });
+
+  it('only the approved pull-ups and push-up relax an elbow limit', () => {
+    const relaxed = Object.entries(TEMPLATE_MOTION_CONFIG).filter(([, c]) => c.allowance !== undefined).map(([k]) => k).sort();
+    expect(relaxed).toEqual(['bodyweight-chin-up', 'bodyweight-incline-push-up', 'bodyweight-neutral-grip-pull-up', 'bodyweight-pull-up']);
+  });
+});

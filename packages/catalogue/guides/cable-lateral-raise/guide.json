@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "cable-lateral-raise",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "front",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 3000,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "projection": {"armNear":1,"forearmNear":0.97,"armFar":0.9982157069382882,"forearmFar":0.9790474530734948},
+  "legGroove": "wide",
+  "props": [
+    {"id":"cable","type":"cable_stack","x":-0.34,"pulleyY":0.1,"hand":"near","handle":"stirrup","restLength":0.7,"cableFront":true},
+    {"id":"mast","type":"frame","points":[[-0.34,0.01],[-0.34,0.98]],"width":0.03}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Start","caption":"Outside hand in front of the thigh, elbow soft","root":{"x":0,"y":0.527,"pelvisDeg":0},"joints":{"shoulderNear":-6,"elbowNear":1.5},"ik":{"footNear":{"x":0.1,"y":0,"planted":true},"footFar":{"x":-0.1,"y":0,"planted":true},"handFar":{"x":-0.115,"y":0.562,"bend":"ccw"}},"ease":"smooth"},
+    {"t":0.1198,"pass":true,"joints":{"shoulderNear":17.5},"ease":"smooth"},
+    {"t":0.1667,"pass":true,"joints":{"shoulderNear":41},"ease":"smooth"},
+    {"t":0.2135,"pass":true,"joints":{"shoulderNear":64.5},"ease":"smooth"},
+    {"t":0.3333,"label":"Top","caption":"Arm at shoulder height, torso still","holdMs":300,"joints":{"shoulderNear":88},"ease":"smooth"},
+    {"t":0.637,"sameAs":3,"ease":"smooth"},
+    {"t":0.7167,"sameAs":2,"caption":"Lower slowly across the body","ease":"smooth"},
+    {"t":0.7963,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "overlays": [{"type":"path","of":"cable","showIn":["static"]}],
+  "focus": {"workPhase":[{"from":0,"to":0.3333}],"side":"near","adjust":{"side_delts":{"d":0.7}}},
+  "checks": {"planted":["footNear","footFar"],"romProfile":"adult-default"},
+  "a11y": {"summary":"Front view, standing side-on to a low cable that crosses in front of the body to the outside hand. Raise that arm out to the side with a softly bent elbow to shoulder height, pause, then lower slowly. The torso stays upright."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

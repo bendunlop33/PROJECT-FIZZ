@@ -507,6 +507,7 @@ export function leverShapes(id: string, s: LeverSpec, end: Vec): PropGeometry {
   const pr = PLATE_RADIUS[s.plates ?? 'none'];
   if (pr > 0) {
     const horn = add(pivot, scale(d, s.platesAt ?? 0.5));
+    if ((s.platesAt ?? 0.5) > 1) shapes.push(...polyline([end, add(horn, scale(d, 0.04 / l))], 0.018, layer, 'frame'));
     if ((s.platesAt ?? 0.5) < 0) shapes.push(...polyline([pivot, horn], 0.018, layer, 'frame'));
     shapes.push(...plateFace(horn, pr, 'back', false));
     solidBottoms.push(horn.y - pr);
@@ -521,7 +522,8 @@ export function leverShapes(id: string, s: LeverSpec, end: Vec): PropGeometry {
 }
 
 /** A resistance band: one flat strip, thinner as it stretches. */
-export function bandShapes(id: string, a: Vec, b: Vec): PropGeometry {
+export function bandShapes(id: string, a: Vec, b: Vec, cable = false): PropGeometry {
+  if (cable) return { id, shapes: [{ kind: 'line', layer: 'mid', a, b, width: STROKE.hair, paint: 'cable' }, { kind: 'circle', layer: 'front', c: b, r: 0.012, fill: 'implement', stroke: 'background', width: STROKE.hair }], colliders: [], solidBottoms: [] };
   const l = Math.hypot(b.x - a.x, b.y - a.y);
   return { id, shapes: [{ kind: 'line', layer: 'mid', a, b, width: Math.max(0.007, Math.min(0.014, 0.004 / Math.max(0.1, l) + 0.004)), paint: 'implement' }], colliders: [], solidBottoms: [] };
 }

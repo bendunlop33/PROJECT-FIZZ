@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "dumbbell-incline-bench-press",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 2700,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"seat","type":"cushion","x":-0.05,"y":0.232,"length":0.25,"angleDeg":0},
+    {"id":"seatLeg","type":"frame","points":[[0.075,0.182],[0.075,0.006]]},
+    {"id":"back","type":"cushion","x":-0.4486,"y":0.5311,"length":0.5,"angleDeg":-35},
+    {"id":"backPost","type":"frame","points":[[-0.4517,0.4611],[-0.4786,0.006],[0.1,0.006]]},
+    {"id":"dbFar","type":"dumbbell","size":"large","seen":"end","anchor":{"kind":"hand","hand":"far"}},
+    {"id":"dbNear","type":"dumbbell","size":"large","seen":"end","anchor":{"kind":"hand","hand":"near"}}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Top","caption":"Arms straight, dumbbells over the shoulders","root":{"x":0,"y":0.3,"pelvisDeg":-55},"joints":{"neck":0},"ik":{"footNear":{"x":0.262,"y":0,"planted":true},"footFar":{"x":0.25,"y":0,"planted":true},"handNear":{"x":-0.2287,"y":0.8401,"bend":"cw"},"handFar":{"x":-0.2287,"y":0.8401,"bend":"cw"}},"projection":{"armNear":0.9493,"armFar":0.9493,"forearmNear":0.9998,"forearmFar":0.9998},"ease":"smooth"},
+    {"t":0.1472,"pass":true,"ik":{"handNear":{"x":-0.2207,"y":0.8013},"handFar":{"x":-0.2207,"y":0.8013}},"projection":{"armNear":0.8343,"armFar":0.8343,"forearmNear":0.9732,"forearmFar":0.9732},"ease":"smooth"},
+    {"t":0.2099,"pass":true,"ik":{"handNear":{"x":-0.2099,"y":0.7496},"handFar":{"x":-0.2099,"y":0.7496}},"projection":{"armNear":0.7088,"armFar":0.7088,"forearmNear":0.9349,"forearmFar":0.9349},"ease":"smooth"},
+    {"t":0.2778,"pass":true,"ik":{"handNear":{"x":-0.1952,"y":0.6785},"handFar":{"x":-0.1952,"y":0.6785}},"projection":{"armNear":0.5935,"armFar":0.5935,"forearmNear":0.9088,"forearmFar":0.9088},"ease":"smooth"},
+    {"t":0.3559,"pass":true,"ik":{"handNear":{"x":-0.1784,"y":0.5977},"handFar":{"x":-0.1784,"y":0.5977}},"projection":{"armNear":0.6411,"armFar":0.6411,"forearmNear":0.9398,"forearmFar":0.9398},"ease":"smooth"},
+    {"t":0.5556,"label":"Bottom","caption":"Dumbbells beside the upper chest","holdMs":200,"ik":{"handNear":{"x":-0.1616,"y":0.5169},"handFar":{"x":-0.1616,"y":0.5169}},"projection":{"armNear":0.8944,"armFar":0.8944,"forearmNear":1,"forearmFar":1},"ease":"smooth"},
+    {"t":0.7628,"sameAs":4,"ease":"smooth"},
+    {"t":0.8148,"sameAs":3,"caption":"Press up, back and hips on the pad","ease":"smooth"},
+    {"t":0.86,"sameAs":2,"ease":"smooth"},
+    {"t":0.9018,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "overlays": [{"type":"path","of":"dbNear","showIn":["static"]}],
+  "focus": {"workPhase":[{"from":0.6296,"to":1}],"adjust":{"upper_chest":{"s":[0.55,0.95],"d":0.7}}},
+  "checks": {"planted":["footNear","footFar"],"besideProps":["armNear","armFar"],"rests":[{"part":"trunk","on":"back"},{"part":"trunk","on":"seat"}],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, lying back on an incline bench with the head on the left, feet flat and a dumbbell in each hand over the shoulders. Lower them to beside the upper chest with the forearms vertical, then press back up. The back and hips stay on the pad."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "dumbbell-hammer-curl",
+  "format": "fizz-figure-guide@1",
+  "rig": "adult-v1",
+  "view": "side",
+  "durationMs": 3000,
+  "keyframes": 9,
+  "renderFps": 30,
+  "frames": 90,
+  "guideBytes": 2137,
+  "attribution": "Original figure animation made for Fizz; no third-party media.",
+  "reviewStatus": "draft",
+  "check": {
+    "status": "pass",
+    "failed": [],
+    "warnings": []
+  },
+  "focus": [
+    {
+      "muscle": "brachialis",
+      "level": "strong",
+      "shown": true
+    },
+    {
+      "muscle": "biceps",
+      "level": "strong",
+      "shown": true
+    },
+    {
+      "muscle": "forearms",
+      "level": "soft",
+      "shown": true
+    }
+  ],
+  "faintGroups": [
+    "chest",
+    "abs",
+    "obliques",
+    "lowerBack",
+    "lats",
+    "upperBack",
+    "glutes",
+    "deltoid",
+    "triceps",
+    "quads",
+    "hamstrings",
+    "calves"
+  ]
+}

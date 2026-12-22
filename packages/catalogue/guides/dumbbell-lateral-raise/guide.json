@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "dumbbell-lateral-raise",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "front",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 3000,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "projection": {"armNear":1,"armFar":1,"forearmNear":0.97,"forearmFar":0.97},
+  "legGroove": "wide",
+  "props": [
+    {"id":"dbFar","type":"dumbbell","size":"large","seen":"end","anchor":{"kind":"hand","hand":"far"}},
+    {"id":"dbNear","type":"dumbbell","size":"large","seen":"end","anchor":{"kind":"hand","hand":"near"}}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Start","caption":"Arms at the sides, elbows softly bent","root":{"x":0,"y":0.527,"pelvisDeg":0},"joints":{"shoulderNear":10,"elbowNear":3.5,"shoulderFar":10,"elbowFar":3.5},"ik":{"footNear":{"x":0.1,"y":0,"planted":true},"footFar":{"x":-0.1,"y":0,"planted":true}},"ease":"smooth"},
+    {"t":0.1198,"pass":true,"joints":{"shoulderNear":29.25,"elbowNear":3,"shoulderFar":29.25,"elbowFar":3},"ease":"smooth"},
+    {"t":0.1667,"pass":true,"joints":{"shoulderNear":48.5,"elbowNear":2.5,"shoulderFar":48.5,"elbowFar":2.5},"ease":"smooth"},
+    {"t":0.2135,"pass":true,"joints":{"shoulderNear":67.75,"elbowNear":2,"shoulderFar":67.75,"elbowFar":2},"ease":"smooth"},
+    {"t":0.3333,"label":"Top","caption":"Arms at shoulder height, shoulders down","holdMs":300,"joints":{"shoulderNear":87,"elbowNear":1.5,"shoulderFar":87,"elbowFar":1.5},"ease":"smooth"},
+    {"t":0.637,"sameAs":3,"ease":"smooth"},
+    {"t":0.7167,"sameAs":2,"caption":"Lower slowly, torso still","ease":"smooth"},
+    {"t":0.7963,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "overlays": [{"type":"path","of":"dbNear","showIn":["static"]}],
+  "focus": {"workPhase":[{"from":0,"to":0.3333}]},
+  "checks": {"planted":["footNear","footFar"],"romProfile":"adult-default"},
+  "a11y": {"summary":"Front view, standing tall with a dumbbell in each hand at the sides. Raise both arms out to the sides with softly bent elbows until they reach shoulder height, pause, then lower slowly. The torso stays still."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

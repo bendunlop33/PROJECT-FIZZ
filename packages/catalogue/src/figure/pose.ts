@@ -290,7 +290,10 @@ export function poseAt(prepared: PreparedGuide, t: number): Pose {
         addGeometry(padShapes(p.id, p));
         break;
       case 'cushion':
-        addGeometry(cushionShapes(p.id, p));
+        {
+          const g = cushionShapes(p.id, p.ridesFrom === undefined ? p : { ...p, x: p.x + trunk.hip.x - p.ridesFrom[0], y: p.y + trunk.hip.y - p.ridesFrom[1] });
+          addGeometry(p.solid === false ? { ...g, colliders: [] } : g);
+        }
         break;
       case 'frame':
         addGeometry(frameShapes(p.id, p));
@@ -491,7 +494,7 @@ export function poseAt(prepared: PreparedGuide, t: number): Pose {
         propPoints[p.id] = c;
         const near = p.anchor.hand === 'near';
         const hand = p.turns === true && view === 'side' ? bodyHands.find((h) => h.side === (near ? 'Near' : 'Far')) : undefined;
-        addGeometry(hand === undefined ? dumbbellShapes(p.id, c, p.size, p.seen ?? 'end') : turnedDumbbellShapes(p.id, c, p.size, perpCcw(hand.dir)));
+        addGeometry(hand === undefined ? dumbbellShapes(p.id, c, p.size, p.seen === 'side' ? 'side' : 'end') : turnedDumbbellShapes(p.id, c, p.size, perpCcw(hand.dir)));
       }
     } else if (p.type === 'barbell' && p.anchor.kind === 'hand') {
       const c = points[p.anchor.hand === 'near' ? 'gripNear' : 'gripFar'];
@@ -506,7 +509,7 @@ export function poseAt(prepared: PreparedGuide, t: number): Pose {
     } else if (p.type === 'band') {
       const a = solvedAnchor(p.from, p.id);
       const b = solvedAnchor(p.to, p.id);
-      if (a !== null && b !== null) addGeometry(bandShapes(p.id, a, b));
+      if (a !== null && b !== null) addGeometry(bandShapes(p.id, a, b, p.cable));
     } else if (p.type === 'lever' || p.type === 'kettlebell' || p.type === 'ball') {
       const c = solvedAnchor(p.type === 'lever' ? p.end : p.anchor, p.id);
       if (c === null) continue;
@@ -524,7 +527,7 @@ export function poseAt(prepared: PreparedGuide, t: number): Pose {
     const c = propPoints[p.id];
     if (c === undefined) continue;
     if (p.type === 'barbell') addGeometry(view === 'front' ? frontBarbellShapes(p.id, c, p.plates, guide.seenFrom === 'back' ? 'mid' : 'front', p.bar) : barbellShapes(p.id, c, p.plates, p.bar));
-    if (p.type === 'dumbbell' && p.anchor.kind !== 'hand') addGeometry(dumbbellShapes(p.id, c, p.size, p.seen ?? 'end'));
+    if (p.type === 'dumbbell' && p.anchor.kind !== 'hand') addGeometry(p.seen === 'upright' ? turnedDumbbellShapes(p.id, c, p.size, v(0, 1)) : dumbbellShapes(p.id, c, p.size, p.seen === 'side' ? 'side' : 'end'));
   }
 
   // 5. Trunk, neck and head (drawn between the far and near limbs): one chain, pelvis to thorax (§3.5).
@@ -540,6 +543,7 @@ export function poseAt(prepared: PreparedGuide, t: number): Pose {
   const body: FigureBody = {
     view,
     seenFrom: guide.seenFrom ?? 'front',
+    ...(guide.legGroove === 'wide' ? { wideLegGroove: true } : {}),
     segments,
     hands: bodyHands,
     feet: bodyFeet,

@@ -1,16 +1,9 @@
 /** Batch 01: one spec per exercise, on the family templates. Numbers follow each entry's guide brief. */
-import { add, fromDown, scale, v, type Vec } from '../../src/figure/math.ts';
-import { arm3, BACK_DEPTH, bothArms, bothHands, flatFeet, FORE, frontOf, hipFrom, lerp, mix, onTrunk, polar, r4, SHOULDER_Z, solve, timedBy, trunkOf, UPPER, R, type Frame, type GuideSpec, type Ik } from './kit.ts';
+import { add, fromDown, scale, v } from '../../src/figure/math.ts';
+import { arm3, BACK_DEPTH, bothArms, bothHands, flatFeet, FORE, frontOf, lerp, mix, onTrunk, polar, r4, SHOULDER_Z, solve, timedBy, trunkOf, UPPER, R, type Frame, type GuideSpec } from './kit.ts';
 import { backRest, barbell, dumbbells, flatBench, mat, pts, rack, seat, smithFrame } from './equipment.ts';
 import { bridge, calfRaise, elbowHinge, handPath, hinge, MOTION, pushUp, reach, reachOnLine, squat } from './families.ts';
-
-const bodyOf = (hip: Vec, lean: number, neck = 0): { hip: Vec; lean: number; neck: number } => ({ hip, lean, neck });
-const trunk = (b: { hip: Vec; lean: number; neck?: number }): ReturnType<typeof trunkOf> => trunkOf({ root: { x: b.hip.x, y: b.hip.y, pelvisDeg: b.lean }, joints: { neck: b.neck ?? 0 } });
-/** Hip height sitting on a pad at `h`. */
-const SIT = 0.068;
-/** Neck angle that rests the head on the pad or floor when lying face up. */
-const SUPINE_NECK = -10;
-const SEATED: Ik = flatFeet(0.262);
+import { bodyOf, SEATED, SIT, STANDING, SUPINE_NECK, trunk } from './common.ts';
 
 /* ---------- Horizontal press ---------- */
 
@@ -352,7 +345,6 @@ function seatedDip(): GuideSpec {
 
 /* ---------- Raises and shrug ---------- */
 
-const STANDING = hipFrom(v(0, R.foot.ankleHeight), 3, 7);
 
 function frontRaise(): GuideSpec {
   const b = bodyOf(STANDING, 0);
@@ -391,7 +383,8 @@ function shrug(): GuideSpec {
   };
 }
 
-function uprightRow(): GuideSpec {
+/** Built with a later batch, once standing front views had `legGroove`. */
+export function uprightRow(): GuideSpec {
   const hipY = 0.527;
   const t = trunkOf({ root: { x: 0, y: hipY, pelvisDeg: 0 } }, 'front');
   const S = t.shoulderNear;
@@ -410,6 +403,7 @@ function uprightRow(): GuideSpec {
   return {
     key: 'barbell-upright-row',
     view: 'front',
+    legGroove: 'wide',
     props: barbell('small', { kind: 'keyframed' }, { gripHalfWidth: grip, bar: 'ez' }),
     out,
     start: ['Down', 'Stand tall, bar on the thighs'],
@@ -426,14 +420,14 @@ function uprightRow(): GuideSpec {
 
 /* ---------- Leg machines ---------- */
 
-function legExtension(): GuideSpec {
+export function legExtension(both = false): GuideSpec {
   const b = bodyOf(v(0, 0.4), -12, 4);
   const thighAngle = 91;
   const knee = add(b.hip, scale(fromDown(thighAngle), R.thigh));
   const hipJoint = thighAngle + b.lean;
   const hands = { x: 0.04, y: 0.37, bend: 'cw' as const };
   return {
-    key: 'machine-single-leg-extension',
+    key: both ? 'machine-leg-extension' : 'machine-single-leg-extension',
     props: [
       ...seat(-0.06, 0.26, 0.4 - SIT),
       ...backRest(b.hip, b.lean, 0.02, 0.4),
@@ -443,21 +437,21 @@ function legExtension(): GuideSpec {
     ],
     out: (p) => ({
       root: { x: b.hip.x, y: b.hip.y, pelvisDeg: b.lean },
-      joints: { neck: b.neck, hipNear: hipJoint, kneeNear: lerp(92, 3, p), ankleNear: 5, hipFar: hipJoint, kneeFar: 90, ankleFar: 0 },
+      joints: { neck: b.neck, hipNear: hipJoint, kneeNear: lerp(92, 3, p), ankleNear: 5, hipFar: hipJoint, ...(both ? { kneeFar: lerp(92, 3, p), ankleFar: 5 } : { kneeFar: 90, ankleFar: 0 }) },
       ik: bothHands(hands),
     }),
-    start: ['Start', 'Knee at 90°, pad on the lower shin'],
-    end: ['Top', 'Near leg straight, thigh still on the seat'],
-    backMid: { p: 0.5, caption: 'Lower slowly; the other leg stays relaxed' },
+    start: ['Start', both ? 'Knees at 90°, pad on the lower shins' : 'Knee at 90°, pad on the lower shin'],
+    end: ['Top', both ? 'Legs straight, thighs still on the seat' : 'Near leg straight, thigh still on the seat'],
+    backMid: { p: 0.5, caption: both ? 'Lower slowly to the start' : 'Lower slowly; the other leg stays relaxed' },
     ms: { out: 1000, hold: 500, back: 1800 },
     work: 'out',
     checks: { planted: [], besideProps: ['armNear', 'armFar'], rests: [{ part: 'trunk', on: 'back' }, { part: 'trunk', on: 'seat' }, { part: 'legNear', on: 'seat' }] },
-    summary: 'Side view, seated in a leg extension machine with the back on the pad and the roller on the near shin. Straighten the near leg fully, squeeze the thigh, then lower slowly. The far leg and the hips stay still.',
+    summary: both ? 'Side view, seated in a leg extension machine with the back on the pad and the roller on both shins. Straighten both legs fully, squeeze the thighs, then lower slowly. The hips and thighs stay on the seat.' : 'Side view, seated in a leg extension machine with the back on the pad and the roller on the near shin. Straighten the near leg fully, squeeze the thigh, then lower slowly. The far leg and the hips stay still.',
     motion: { main: [{ point: 'ankleNear' }], primary: ['kneeNear'], pairs: [] },
   };
 }
 
-function lyingLegCurl(): GuideSpec {
+export function lyingLegCurl(both = false): GuideSpec {
   const padY = 0.4;
   const b = bodyOf(v(0, padY + 0.069), 90, -6);
   const hipJoint = 3;
@@ -465,7 +459,7 @@ function lyingLegCurl(): GuideSpec {
   const S = trunk(b).shoulderNear;
   const hand = v(S.x + 0.07, padY - 0.16);
   return {
-    key: 'machine-single-leg-curl',
+    key: both ? 'machine-lying-leg-curl' : 'machine-single-leg-curl',
     facing: 'left',
     props: [
       { id: 'bench', type: 'cushion', x: -0.2, y: padY, length: 0.49, angleDeg: 0 },
@@ -477,16 +471,16 @@ function lyingLegCurl(): GuideSpec {
     ],
     out: (p) => ({
       root: { x: b.hip.x, y: b.hip.y, pelvisDeg: b.lean },
-      joints: { neck: b.neck, hipNear: hipJoint, kneeNear: lerp(9, 110, p), ankleNear: -8, hipFar: hipJoint, kneeFar: 9, ankleFar: -20 },
+      joints: { neck: b.neck, hipNear: hipJoint, kneeNear: lerp(9, 110, p), ankleNear: -8, hipFar: hipJoint, ...(both ? { kneeFar: lerp(9, 110, p), ankleFar: -8 } : { kneeFar: 9, ankleFar: -20 }) },
       ik: bothHands({ x: hand.x, y: hand.y, bend: 'cw' }),
     }),
-    start: ['Start', 'Near leg almost straight, pad above the heel'],
-    end: ['Top', 'Heel towards the glutes, hips pressed down'],
-    backMid: { p: 0.5, caption: 'Lower slowly to a straight knee' },
+    start: ['Start', both ? 'Legs almost straight, pad above the heels' : 'Near leg almost straight, pad above the heel'],
+    end: ['Top', both ? 'Heels towards the glutes, hips pressed down' : 'Heel towards the glutes, hips pressed down'],
+    backMid: { p: 0.5, caption: both ? 'Lower slowly until almost straight' : 'Lower slowly to a straight knee' },
     ms: { out: 1000, hold: 400, back: 1800 },
     work: 'out',
     checks: { planted: [], besideProps: ['armNear', 'armFar'], rests: [{ part: 'trunk', on: 'bench' }] },
-    summary: 'Side view, lying face down on a leg curl machine with the head on the left and the pad above the near heel. Curl the near heel towards the glutes, squeeze, then lower slowly until the knee is almost straight. The hips and the far leg stay down.',
+    summary: both ? 'Side view, lying face down on a leg curl machine with the head on the left and the pad above the heels. Curl both heels towards the glutes, squeeze, then lower slowly until the legs are almost straight. The hips stay down.' : 'Side view, lying face down on a leg curl machine with the head on the left and the pad above the near heel. Curl the near heel towards the glutes, squeeze, then lower slowly until the knee is almost straight. The hips and the far leg stay down.',
     motion: { main: [{ point: 'ankleNear' }], primary: ['kneeNear'], pairs: [] },
   };
 }
@@ -656,9 +650,6 @@ function inclinePushUp(): GuideSpec {
 
 export const BATCH_01: readonly (() => GuideSpec)[] = [
   declineBench, floorPress, smithIncline, plateLoadedChestPress, smithShoulder, sealRow, neutralPullUp, preacher, bayesian,
-  skullCrusher, overheadExtension, seatedDip, frontRaise, shrug, legExtension, lyingLegCurl,
+  skullCrusher, overheadExtension, seatedDip, frontRaise, shrug, () => legExtension(), () => lyingLegCurl(),
   pinSquat, rackPull, gluteBridge, () => calf(false), () => calf(true), crunch, lyingLegRaise, inclinePushUp,
 ];
-
-/** Written but held back (`guides/STATUS.md` says why); not built. */
-export const BATCH_01_HELD: readonly (() => GuideSpec)[] = [uprightRow];

@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "machine-seated-calf-raise",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 3200,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"seat","type":"cushion","x":-0.12,"y":0.292,"length":0.24,"angleDeg":0},
+    {"id":"seatLeg","type":"frame","points":[[0,0.242],[0,0.006]]},
+    {"id":"mast","type":"frame","points":[[0.4894,0.01],[0.4894,0.5596]],"width":0.024},
+    {"id":"mastFoot","type":"frame","points":[[0,0.008],[0.5494,0.008]]},
+    {"id":"block","type":"block","x":0.27,"y":0,"w":0.15,"h":0.09},
+    {"id":"arm","type":"lever","pivotX":0.4894,"pivotY":0.5596,"end":{"kind":"limb","segment":"thighNear","at":0.82,"front":0.062},"tip":"roller","tipR":0.028,"plates":"medium","platesAt":0.45,"layer":"front"}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Stretch","caption":"Heels below the plate, pad on the thighs","holdMs":200,"root":{"x":0,"y":0.36,"pelvisDeg":0},"joints":{},"ik":{"footNear":{"x":0.3,"y":0.09,"soleDeg":-14,"pivot":"ball","planted":true},"footFar":{"x":0.3,"y":0.09,"soleDeg":-14,"pivot":"ball","planted":true},"handNear":{"x":0.1831,"y":0.4602,"bend":"cw"},"handFar":{"x":0.1831,"y":0.4602,"bend":"cw"}},"projection":{"armNear":0.9893,"armFar":0.9893,"forearmNear":0.962,"forearmFar":0.962},"ease":"smooth"},
+    {"t":0.1636,"pass":true,"ik":{"footNear":{"soleDeg":-4.02},"footFar":{"soleDeg":-4.02},"handNear":{"x":0.1791,"y":0.4735},"handFar":{"x":0.1791,"y":0.4735}},"projection":{"armNear":0.9884,"armFar":0.9884,"forearmNear":0.9603,"forearmFar":0.9603},"ease":"smooth"},
+    {"t":0.2031,"pass":true,"ik":{"footNear":{"soleDeg":6.39},"footFar":{"soleDeg":6.39},"handNear":{"x":0.1742,"y":0.4866},"handFar":{"x":0.1742,"y":0.4866}},"projection":{"armNear":0.9875,"armFar":0.9875,"forearmNear":0.9587,"forearmFar":0.9587},"ease":"smooth"},
+    {"t":0.2427,"pass":true,"ik":{"footNear":{"soleDeg":17.55},"footFar":{"soleDeg":17.55},"handNear":{"x":0.1686,"y":0.4988},"handFar":{"x":0.1686,"y":0.4988}},"projection":{"armNear":0.9867,"armFar":0.9867,"forearmNear":0.9573,"forearmFar":0.9573},"ease":"smooth"},
+    {"t":0.3438,"label":"Top","caption":"Heels as high as they go, torso still","holdMs":500,"ik":{"footNear":{"soleDeg":30},"footFar":{"soleDeg":30},"handNear":{"x":0.1631,"y":0.5094},"handFar":{"x":0.1631,"y":0.5094}},"projection":{"armNear":0.986,"armFar":0.986,"forearmNear":0.9561,"forearmFar":0.9561},"ease":"smooth"},
+    {"t":0.6797,"sameAs":3,"ease":"smooth"},
+    {"t":0.75,"sameAs":2,"caption":"Lower slowly to the stretch","ease":"smooth"},
+    {"t":0.8203,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "focus": {"workPhase":[{"from":0.0625,"to":0.3438}]},
+  "checks": {"planted":["footNear","footFar"],"besideProps":["armNear","armFar","legNear","legFar"],"rests":[{"part":"trunk","on":"seat"}],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, seated in a calf raise machine with the pad on the lower thighs and the balls of the feet on the plate. Let the heels sink below the plate, then raise them as high as they go, pause and lower slowly. The torso stays still."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}
