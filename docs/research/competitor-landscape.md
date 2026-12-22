@@ -506,6 +506,15 @@ Each section covers what the app is, its notable capabilities, what users say, a
   - Contrast: its external AI can delete workouts with no undo; rules 2 and 5 forbid that here.
   - Use the AGPL code as reference only and copy none of it.
 
+#### Linguine
+
+- Added 22 Dec 2026 at Ben's request. Read from the listing, release notes, website and App Store screenshots; not installed, no user reviews found.
+- **[Doc]** iPhone and Apple Watch, for hybrid athletes. Released 11 Nov 2026; v1.2.1 on 21 Dec; one GB rating. Free with an optional Pro subscription (prices shown only in the app). ([GB listing](https://apps.apple.com/gb/app/linguine/id6785993563), [site](https://linguineapp.com/))
+- **[Doc]** One week for running, strength and HYROX; race goals with two-week Coach plans and tapering; strength suggestions that consider the plan, muscle coverage and readiness; suggestions with reasons; Apple Health import; correctable workout types; recovery "Battery"; journal export for use in an LLM; Watch recording.
+- **[Doc, screenshots]** Est. 1RM chart with 1M/3M/6M/1Y/All and separate lines for standard, paused and banded versions of a lift.
+- **Not documented:** an in-app chat coach, changing today's workout for effort or time with Undo, loads limited to a gym's equipment, Garmin beyond Apple Health.
+- **[Inference]** Ahead of GymSmarter on endurance and strength in one plan (brief step 6). Behind or silent on live strength coaching.
+
 #### Liftin'
 - **What it is [Doc].**
   - iPhone, iPad and Mac (26.0+) and Apple Watch. Free for 5 workouts a month.
