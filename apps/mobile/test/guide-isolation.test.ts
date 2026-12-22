@@ -32,7 +32,7 @@ function valueImporters(re: RegExp): string[] {
 
 describe('guide isolation (review S1)', () => {
   it('only the player, the bake and Progress’s chart canvases import Skia, Reanimated or worklets', () => {
-    expect(valueImporters(/^(@shopify\/react-native-skia|react-native-reanimated|react-native-worklets)$/)).toEqual(['guide/GuidePlayer.tsx', 'guide/bake.ts', 'progress/TrendCanvas.tsx', 'reviews/LiftsCanvas.tsx', 'reviews/insight/BodyMapCanvas.tsx']);
+    expect(valueImporters(/^(@shopify\/react-native-skia|react-native-reanimated|react-native-worklets)$/)).toEqual(['guide/GuidePlayer.tsx', 'guide/bake.ts', 'progress/TrendCanvas.tsx', 'reviews/LiftsCanvas.tsx', 'reviews/insight/BodyMapCanvas.tsx', 'reviews/ui/ShapesCanvas.tsx']);
   });
 
   it('Progress v3’s Lifts canvas is required behind the same guard, never imported directly', () => {
@@ -54,6 +54,13 @@ describe('guide isolation (review S1)', () => {
     const loader = readFileSync(join(SRC, 'reviews/insight/load-body-map.ts'), 'utf8');
     expect(loader).toContain('createGuardedLoader(() => {');
     expect(loader).toContain("require('./BodyMapCanvas')");
+  });
+
+  it('the reviews’ chart canvas is required behind the same guard, never imported directly (22 Dec)', () => {
+    expect(valueImporters(/\/ShapesCanvas$/)).toEqual([]);
+    const loader = readFileSync(join(SRC, 'reviews/ui/load-shapes.ts'), 'utf8');
+    expect(loader).toContain('createGuardedLoader(() => {');
+    expect(loader).toContain("require('./ShapesCanvas')");
   });
 
   it('nothing imports the player or the bake directly; the player is required behind the guard', () => {
