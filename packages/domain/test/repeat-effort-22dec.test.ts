@@ -48,7 +48,9 @@ describe.each(['easier', 'harder'] as const)('after a cut-short %s workout', (ef
     let s = moved(effort);
     s = apply(s, logCmd(setsFor(s, BENCH)[1]?.id ?? '', values(kg(95), 8), 10));
     const source = finish(s);
-    const target = (load: number) => ({ setType: 'working' as const, planned: { ...(setsFor(source, BENCH)[1]?.planned ?? (undefined)), load: kg(load) } });
+    const base = setsFor(source, BENCH)[1]?.planned;
+    if (base === undefined) throw new Error('no set');
+    const target = (load: number) => ({ setType: 'working' as const, planned: { ...base, load: kg(load) } });
     expect(work(again(source, { targets: new Map([[BENCH, [target(102.5)]]]) }), BENCH)).toEqual([102.5, 100]);
     // A rule that already has every set: nothing is added to it.
     expect(work(again(source, { targets: new Map([[BENCH, [target(102.5), target(102.5)]]]) }), BENCH)).toEqual([102.5, 102.5]);

@@ -48,7 +48,7 @@ describe('tabs, links and the set-up hook', () => {
     // (Ben, 23 Oct: plan length = block 1) Today's only way to Your plan is the block week in the header, never Set up.
     expect(today.match(/openYourPlan\(/g)).toHaveLength(1);
     // (7 Dec) `Block done` is its own row above Up next (it opens the block review); this control stays Your plan.
-    expect(today).toMatch(/onRight=\{\(\) => \{[\s\S]*?openPlan\(\);/);
+    expect(today).toMatch(/planWeek\(blockLine\.text\)[^\n]*onPress=\{\(\) => \{ openPlan\(\); \}\}/);
     expect(code(read('screens/profile/SplitScreen.tsx'))).toContain('navigation.dispatch(openYourPlan(newUuid()))');
   });
 

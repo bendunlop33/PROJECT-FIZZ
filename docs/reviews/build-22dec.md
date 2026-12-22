@@ -32,8 +32,6 @@ Reviewed 22 Dec 2026.
   - Progress: the change against the previous period had it too, and is now on the same machine, or not shown. The line itself still holds every gym (Ben, 20 Oct).
   - Tests: `comparable-item`, `workout-review`, `training-review-22dec`, `progress-compare`, `workout-review-service`.
 
-- **Outcome:** with the review developer.
-
 ### 3. Second library workout on the same day: the Start sheet shows the old loads
 - **Where:** `apps/mobile/src/screens/TodayScreen.tsx:667-692` (`startUpNext`). Opening the sheet creates a draft (`openTarget`), but an unchanged Start goes through `workout.start({ routineOf })` and leaves that draft open. The next opening that day reuses it.
 - **Steps:** no plan, a saved workout in the rotation. Start it unchanged, log it, finish. Open it again three hours later.
@@ -71,3 +69,9 @@ None beyond the wording in finding 4.
 
 ## Not verified
 Nothing was tested on a phone: the share sheet, the swipe between exercises, and a real coach review call still need one.
+
+# Second pass (HEAD 69fabf3b, in progress)
+- Candidate: the review's `win` (beat the last time) is drawn with the gold trophy and spoken as "personal best" (`reviews/ui/WorkoutReviewCard.tsx`).
+- Candidate: a Training review whose coach headline was rejected shows code's headline as a finished coach review (`by: 'code'` is never drawn).
+- Candidate: `See draft` opens a plain new plan; no draft exists.
+- Candidate: no way to ask for a review once the app has restarted and a day has passed (`none` isn't in `RETRYABLE`).
