@@ -11,7 +11,7 @@ import { useTheme } from '../theme';
 import { AppText, Icon } from '../ui';
 
 /** The row's height while it loads, so the Summary doesn't jump when it appears (review b3-wave3-ux S7). */
-const ROW_HEIGHT = 72;
+const ROW_HEIGHT = 104;
 
 /**
  * Summary's one-tap `How did it feel?` (Ben, 21 Oct; workout-builder-v3 §6.2): Easy, Good or Hard, stored
@@ -29,11 +29,11 @@ export function FeelRow({ sessionId }: { sessionId: string }) {
   if (data.state !== 'ready' || data.value === null) return null;
   const { feel, version } = data.value;
   return (
-    <View style={{ gap: theme.space['2'], minHeight: ROW_HEIGHT }}>
-      <AppText variant="callout" color="text.secondary">
+    <View style={{ gap: theme.space['3'], minHeight: ROW_HEIGHT, borderTopWidth: theme.dividerWidth, borderTopColor: theme.colors['border.divider'], paddingTop: 20 }}>
+      <AppText variant="callout" accessibilityRole="header" style={{ fontWeight: '600' }}>
         {FEEL_COPY.question}
       </AppText>
-      <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space['2'] }}>
+      <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 2, padding: 3, borderRadius: 12, backgroundColor: theme.colors['bg.raised'] }}>
         {feelOptions(feel).map((o) => (
           <Pressable
             key={o.key}
@@ -58,19 +58,21 @@ export function FeelRow({ sessionId }: { sessionId: string }) {
               flexGrow: 1,
               minHeight: 44,
               minWidth: 88,
-              paddingHorizontal: theme.space['3'],
-              borderRadius: 999,
+              flexBasis: 0,
+              paddingHorizontal: theme.space['2'],
+              borderRadius: 9,
               flexDirection: 'row',
               alignItems: 'center',
               justifyContent: 'center',
               gap: theme.space['1'],
-              borderWidth: 1.5,
-              borderColor: o.selected ? theme.colors.accent : theme.colors['border.control'],
-              backgroundColor: o.selected ? theme.colors['accent.subtle'] : pressed ? theme.colors['bg.raised'] : 'transparent',
+              backgroundColor: o.selected ? theme.colors['border.divider'] : 'transparent',
+              opacity: pressed ? 0.6 : 1,
             })}
           >
             {o.selected ? <Icon name="checkmark" size={14} color="text.primary" /> : null}
-            <AppText variant="label">{o.label}</AppText>
+            <AppText variant="callout" color={o.selected ? 'text.primary' : 'text.secondary'}>
+              {o.label}
+            </AppText>
           </Pressable>
         ))}
       </View>

@@ -1,6 +1,7 @@
 import type { PersonalFilesPort } from '../backup/data-domain-service';
 import { GUIDE_OPEN_FILE, LAST_ERROR_FILE } from '../diagnostics/error-record';
 import { PROBE_DB_NAME } from '../probe/model';
+import { REVIEW_ATTEMPTS_FILE } from '../reviews/review-attempts';
 
 /**
  * Your-data files outside SQLite and the backup folder, removed by Delete my
@@ -18,7 +19,7 @@ export const DEVICE_PREFS_FILE = 'device-prefs.json';
 export const EDITOR_DRAFTS_FILE = 'editor-drafts.json';
 
 /** Small files in Documents that hold Ben's settings or notes about his use. */
-export const PERSONAL_DOCUMENTS: readonly string[] = [COACH_SETTINGS_FILE, DEVICE_PREFS_FILE, LAST_ERROR_FILE, GUIDE_OPEN_FILE, EDITOR_DRAFTS_FILE];
+export const PERSONAL_DOCUMENTS: readonly string[] = [COACH_SETTINGS_FILE, DEVICE_PREFS_FILE, LAST_ERROR_FILE, GUIDE_OPEN_FILE, EDITOR_DRAFTS_FILE, REVIEW_ATTEMPTS_FILE];
 /** Damaged copies kept aside (`*.damaged-<time>.json`). */
 export const DAMAGED_COPY = /\.damaged-.*\.json$/;
 

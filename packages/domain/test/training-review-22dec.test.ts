@@ -86,11 +86,11 @@ describe('lifts', () => {
 });
 
 describe('muscles, verdict and labels', () => {
-  it('sets a week over full weeks, lowest first; a half week and a deload week don’t lower it', () => {
+  it('sets a week over full weeks, lowest first; the week still running doesn’t lower it; Easier and deload sets count', () => {
     const s = [...[0, 1, 2].flatMap((i) => [session(addDays(M(i), 1), 'bench', 80, 5, {}, 8), session(addDays(M(i), 2), 'curl', 10, 10, {}, 3)]), session(addDays(M(3), 0), 'bench', 60, 5, { deload: true }, 2), session(addDays(M(4), 0), 'bench', 80, 5, {}, 1)];
     const f = trainingReviewFacts(input({ weeks: [0, 1, 2, 3, 4].map(M), sessions: s, today: addDays(M(4), 1) }));
-    expect(f.muscles.find((m) => m.group === 'Chest')).toMatchObject({ perWeek: 8, status: 'in', weeksTrained: 3 });
-    expect(f.muscles.find((m) => m.group === 'Biceps')).toMatchObject({ perWeek: 3, status: 'below' });
+    expect(f.muscles.find((m) => m.group === 'Chest')).toMatchObject({ perWeek: 6.5, status: 'in', weeksTrained: 4 });
+    expect(f.muscles.find((m) => m.group === 'Biceps')).toMatchObject({ perWeek: 2.3, status: 'below' });
     expect(f.muscles[0]?.perWeek).toBe(0);
     expect(f.codeLead).toContain('Below the weekly range:');
     const none = trainingReviewFacts(input({ goal: null, sessions: s }));

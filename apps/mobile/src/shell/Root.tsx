@@ -27,6 +27,7 @@ import { launchSettler } from '../diagnostics/launch-settle';
 import { AppBoundary, AppErrorScreen, SafeStartScreen } from './SafeStart';
 import { containerBackupFiles, containerTextFile, emptyTemporaryFiles, removeContainerFiles } from '../device/files';
 import { createPersonalFiles, DEVICE_PREFS_FILE } from '../device/personal-files';
+import { REVIEW_ATTEMPTS_FILE } from '../reviews/review-attempts';
 import { expoDatabaseHost, removeDatabaseFiles } from '../data/expo-sqlite-host';
 import { deleteUnfinishedView } from '../backup/data-domain-view';
 import { DevicePrefsProvider, useDevicePrefs } from '../device/DevicePrefsContext';
@@ -305,6 +306,7 @@ function Launch() {
       // (Ben, 7 Nov; ADR 0041) When-in-use location for picking the gym; hidden when this build has no module.
       location: expoLocationPort(),
       dataLedger: containerTextFile(DATA_LEDGER),
+      reviewAttempts: containerTextFile(REVIEW_ATTEMPTS_FILE),
       credentials: deviceCredentials(),
       interruptedDelete: attempt.interruptedDelete,
       // Your-data files outside SQLite: coach connection settings, this phone's look and alert answers,

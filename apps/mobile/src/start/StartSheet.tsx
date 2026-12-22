@@ -46,7 +46,7 @@ export function useStartSheet(): { open: (model: StartModel | null, begin: Start
           setVisible(false);
         }
       }
-      else if (inSheet && !('close' in r && r.close === true)) setError(r.message);
+      else if (inSheet && !('close' in r && r.close)) setError(r.message);
       else {
         setVisible(false);
         onRefused(r.message);

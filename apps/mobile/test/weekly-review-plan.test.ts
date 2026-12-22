@@ -89,7 +89,7 @@ async function doDay(s: AppServices, gymId: string, routineId: string): Promise<
 }
 
 async function setup() {
-  let { services: s } = await h.launch();
+  let { services: s } = await h.launch({ weeklyCoach: true });
   const gymId = await setUpGym(h, s);
   await logWorkout(h, s, gymId, [{ exercise: 'Bench press', sets: [{ load: 100, reps: 7, rpe: 8 }, { load: 100, reps: 7, rpe: 8 }] }]);
   h.clockMs += DAY;
@@ -111,7 +111,7 @@ async function setup() {
   if (!pulldown || !row) throw new Error('pull');
   return { s, gymId, days, pullId: days[1] ?? '', pulldownId: pulldown.exerciseId, rowId: row.exerciseId, relaunch: async () => {
     await h.forceClose();
-    ({ services: s } = await h.launch());
+    ({ services: s } = await h.launch({ weeklyCoach: true }));
     return s;
   } };
 }

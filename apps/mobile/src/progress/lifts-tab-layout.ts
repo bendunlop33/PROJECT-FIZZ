@@ -8,6 +8,9 @@
  */
 export const LIFTS_TAB_SECTIONS = ['lifts', 'chart', 'pain', 'controls', 'stats', 'target', 'trailing', 'sessions', 'reps', 'records'] as const;
 
+/** (22 Dec) The same sections on a lift opened from Progress: best reps before the sessions. */
+export const LIFT_PAGE_SECTIONS: readonly LiftsTabSection[] = ['chart', 'pain', 'controls', 'stats', 'target', 'reps', 'sessions', 'trailing', 'records'];
+
 export type LiftsTabSection = (typeof LIFTS_TAB_SECTIONS)[number];
 
 /** Above the tab's content: scroll top padding, the `Progress` title, the tab control and the gaps (pt). */

@@ -14,7 +14,7 @@ import type { Rendered } from '../render-screen';
  * `FIZZ_DUMP_SCALE=1.8` draws it at that text size; `FIZZ_DUMP_LIGHT=1` in the look's light colours. An approximation
  * (browser flexbox and fonts, symbols as text), for layout, wording and colour; never a replacement for the phone.
  */
-export const DUMP_DIR = process.env.FIZZ_DUMP_DIR ?? null;
+export const DUMP_DIR: string | null = (process.env.FIZZ_DUMP_DIR as string | undefined) ?? null;
 const SCALE = Number(process.env.FIZZ_DUMP_SCALE ?? 1);
 const LIGHT = process.env.FIZZ_DUMP_LIGHT === '1';
 
@@ -34,18 +34,22 @@ function css(style: Style, fontScale: number): string {
   const add = (k: string, v: string | null) => {
     if (v !== null) out.push(`${k}:${v}`);
   };
+  const addBoth = (a: string, b: string, v: unknown) => {
+    add(a, px(v));
+    add(b, px(v));
+  };
   for (const [k, v] of Object.entries(style)) {
     if (v === undefined || v === null) continue;
     if (k === 'transform' && Array.isArray(v)) {
       const t = (v as Record<string, unknown>[]).flatMap((x) => Object.entries(x)).flatMap(([n, a]) => (typeof a === 'number' ? [`${n}(${String(a)}${n.startsWith('translate') ? 'px' : ''})`] : typeof a === 'string' ? [`${n}(${a})`] : []));
       if (t.length > 0) add('transform', t.join(' '));
-    } else if (k === 'paddingHorizontal') (add('padding-left', px(v)), add('padding-right', px(v)));
-    else if (k === 'paddingVertical') (add('padding-top', px(v)), add('padding-bottom', px(v)));
-    else if (k === 'marginHorizontal') (add('margin-left', px(v)), add('margin-right', px(v)));
-    else if (k === 'marginVertical') (add('margin-top', px(v)), add('margin-bottom', px(v)));
+    } else if (k === 'paddingHorizontal') addBoth('padding-left', 'padding-right', v);
+    else if (k === 'paddingVertical') addBoth('padding-top', 'padding-bottom', v);
+    else if (k === 'marginHorizontal') addBoth('margin-left', 'margin-right', v);
+    else if (k === 'marginVertical') addBoth('margin-top', 'margin-bottom', v);
     else if (k === 'fontSize' || k === 'lineHeight') add(k === 'fontSize' ? 'font-size' : 'line-height', px(Number(v) * fontScale));
     else if (k === 'fontVariant') add('font-variant-numeric', 'tabular-nums');
-    else if (k === 'flex') add('flex', `${String(v)} ${String(v)} 0px`);
+    else if (k === 'flex') add('flex', `${String(Number(v))} ${String(Number(v))} 0px`);
     else if (typeof v === 'number' || typeof v === 'string') {
       const name = k.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
       if (/^border.*[Ww]idth$/.test(k)) add(name.replace('width', 'style'), 'solid');

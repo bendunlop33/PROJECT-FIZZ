@@ -1,7 +1,7 @@
 import type { BuilderOpenTarget } from '../builder/builder-service';
 import type { NavigatorScreenParams } from '@react-navigation/native';
 import type { CustomExerciseFields, EquipmentKind, RoutineExercise, SetExclusion } from '@fizz/schemas';
-import type { GymEdit, GymLearn } from '@fizz/domain';
+import type { GymEdit, GymLearn, PeriodSpan } from '@fizz/domain';
 
 import type { CoachEntry } from '../coach/coach-service';
 import type { BuilderCoachEntry } from '../coach/builder-sheet-view';
@@ -99,6 +99,10 @@ export type ProgressStackParams = {
   ProgressReview: { reviewId: string };
   /** (Progress v3) Coach's changes › `Past weeks ›`: earlier weekly reviews, newest first. */
   ProgressPastWeeks: undefined;
+  /** (22 Dec, build-22dec S4) The Training review: the newest, or a past one. */
+  ProgressTrainingReview: { reviewId?: string } | undefined;
+  /** Its `Past reviews`: Training reviews, and the weekly ones before them. */
+  ProgressPastReviews: undefined;
   /**
    * (Redesign v3 C6) `All workouts`: History inside Progress (back goes to Progress). `month` (`YYYY-MM`): only that
    * month (Training's `October workouts ›`).
@@ -153,6 +157,9 @@ export interface ExerciseInfoParams {
  */
 export interface ExerciseDetailParams {
   exerciseId: string;
+  /** (22 Dec) From Progress › Lifts: its period bar, and whether the period before is drawn too. */
+  period?: { span: PeriodSpan; offset: number };
+  compare?: boolean;
   sessionId?: string;
   /** With `sessionId`: the Summary row tapped. */
   sessionExerciseId?: string;

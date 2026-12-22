@@ -54,6 +54,9 @@ export function AppProvider({ services, launch, relaunch, children }: { services
   useEffect(() => services.backups.subscribe(changed), [services, changed]);
   // A weekly review stored on open (pending, then the coach's part) reloads what shows it (review b3-wave3-ux B2).
   useEffect(() => services.reviews.subscribe(changed), [services, changed]);
+  // (22 Dec) The Training review and each after-workout review, as they're written, answered or fail.
+  useEffect(() => services.trainingReview.subscribe(changed), [services, changed]);
+  useEffect(() => services.workoutReview.subscribe(changed), [services, changed]);
   return <AppContext.Provider value={{ services, launch, version, changed, relaunch }}>{children}</AppContext.Provider>;
 }
 

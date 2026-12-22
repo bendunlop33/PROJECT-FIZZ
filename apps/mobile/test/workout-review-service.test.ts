@@ -225,4 +225,54 @@ describe('the after-workout review', () => {
     expect(await s.workoutReview.apply(third.id)).toMatchObject({ ok: false, reason: 'stale' });
     expect((await s.workoutReview.view(third.id))?.suggestion?.status).toBe('stale');
   });
+
+  it('a failing review is tried 3 times by itself, spaced out, remembered across launches and never in a backup; Try again always works', async () => {
+    const model = new ReviewModel();
+    model.answer = () => [{ type: 'error', error: 'usage_limit' }];
+    const h = createHarness('2026-10-13T07:00:00.000Z', { coach: coachOf(model) });
+    open.push(h);
+    let text: string | null = null;
+    const file = {
+      read: () => Promise.resolve(text),
+      write: (t: string) => {
+        text = t;
+        return Promise.resolve();
+      },
+    };
+    const launch = async () => (await h.launch({ reviewAttempts: file })).services;
+    let s = await launch();
+    const id = await logWorkout(h, s, await setUpGym(h, s), BENCH);
+    expect((await settled(s, id)).state).toBe('failed');
+    expect(model.asked).toHaveLength(1);
+    const reopen = async (minutes: number) => {
+      await h.settle(s);
+      await h.forceClose();
+      h.clockMs += minutes * 60_000;
+      s = await launch();
+      await s.workoutReview.resume();
+      return model.asked.length;
+    };
+    expect(await reopen(5)).toBe(1);
+    expect(await s.workoutReview.view(id)).toMatchObject({ state: 'failed', canRetry: true });
+    expect(await reopen(15)).toBe(2);
+    expect(await reopen(60)).toBe(2);
+    expect(await reopen(130)).toBe(3);
+    expect(await reopen(600)).toBe(3);
+    expect([...h.backupFiles.values()].some((t) => t.includes('usage_limit') || t.includes('attempt'))).toBe(false);
+    model.answer = review();
+    await s.workoutReview.retry(id);
+    expect(model.asked).toHaveLength(4);
+    expect((await s.workoutReview.view(id))?.state).toBe('done');
+  });
+
+  it('being offline uses up no tries', async () => {
+    const model = new ReviewModel();
+    const { h, s, gymId } = await app(model);
+    const id = await logWorkout(h, s, gymId, BENCH);
+    expect((await settled(s, id)).state).toBe('offline');
+    for (let i = 0; i < 5; i += 1) await s.workoutReview.resume();
+    model.answer = review();
+    await s.workoutReview.resume();
+    expect((await s.workoutReview.view(id))?.state).toBe('done');
+  });
 });

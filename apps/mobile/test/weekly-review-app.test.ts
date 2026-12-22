@@ -23,7 +23,7 @@ describe('weekly review in the app', () => {
   });
 
   it('How did it feel?: one tap stored with the workout (versioned), changed or cleared, and counted in the week', async () => {
-    const { services: s } = await h.launch();
+    const { services: s } = await h.launch({ weeklyCoach: true });
     const gymId = await setUpGym(h, s);
     const sessionId = await logWorkout(h, s, gymId, [{ exercise: 'Bench press', sets: [{ load: 80, reps: 5, rpe: 8 }] }]);
     const before = await s.reviews.feelOf(sessionId);
@@ -53,7 +53,7 @@ describe('weekly review in the app', () => {
   });
 
   it('Lifts: any logged exercise, up to 6, with picked reps when not in the plan, Your data; the review survives a force-close and is backed up', async () => {
-    let { services: s } = await h.launch();
+    let { services: s } = await h.launch({ weeklyCoach: true });
     const gymId = await setUpGym(h, s);
     await logWorkout(h, s, gymId, [
       { exercise: 'Bench press', sets: [{ load: 80, reps: 5 }] },
@@ -80,7 +80,7 @@ describe('weekly review in the app', () => {
     h.clockMs = Date.parse('2026-10-19T08:00:00.000Z');
     expect(await s.reviews.runOnOpen()).toMatchObject({ kind: 'not_reviewed', status: 'offline' });
     await h.forceClose();
-    ({ services: s } = await h.launch());
+    ({ services: s } = await h.launch({ weeklyCoach: true }));
     const again = await s.reviews.progress();
     expect(again?.changes?.tag).toBe('Not reviewed · Offline');
     expect(await s.backups.backUpOnPhone('manual')).toMatchObject({ ok: true });

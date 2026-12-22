@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, View, type GestureResponderEvent } from 'react-native';
 
-import type { TrainingSeriesPoint } from '@fizz/domain';
+import type { DateRange, TrainingSeriesPoint } from '@fizz/domain';
 
 import { haptic } from '../device/haptics';
 import { useTheme } from '../theme';
@@ -28,16 +28,17 @@ import { axisLabel, dateLabel, nearestPointIndex, trendLayout } from './trend-la
 const HEIGHT = 112;
 const TICK = 4;
 
-export function TrainingMiniChart({ points, format, words, target = null }: { points: readonly TrainingSeriesPoint[]; format: 'number' | 'duration'; words: string; target?: number | null }) {
+export function TrainingMiniChart({ points, format, words, target = null, previous = null, full = null }: { points: readonly TrainingSeriesPoint[]; format: 'number' | 'duration'; words: string; target?: number | null; /** (22 Dec) The period before, dotted, over this one's whole dates (`full`). */ previous?: readonly { x: number; value: number }[] | null; full?: DateRange | null }) {
   const theme = useTheme();
   const canvas = loadTrendCanvas();
   const [width, setWidth] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
   if (points.length === 0) return null;
-  const from = points[0]?.date ?? '';
-  const to = points[points.length - 1]?.date ?? from;
+  const own = previous === null ? null : full;
+  const from = own?.from ?? points[0]?.date ?? '';
+  const to = own?.to ?? points[points.length - 1]?.date ?? from;
   // Axis room sits on the right; `axisWidth` (the geometry's left inset) stays 0, `inset` reserves the right edge.
-  const layout = trendLayout({ points: points.map((p) => ({ date: p.date, value: p.value, breakBefore: false })), from, to, width, height: HEIGHT, bars: false, format, axisWidth: 2, inset: 40, target });
+  const layout = trendLayout({ points: points.map((p) => ({ date: p.date, value: p.value, breakBefore: false })), from, to, width, height: HEIGHT, bars: false, format, axisWidth: 2, inset: 40, target, previous });
   const selectedIndex = selected !== null && selected < points.length ? selected : null;
   const selectedPoint = selectedIndex === null ? null : points[selectedIndex];
   const readout = selectedPoint === undefined || selectedPoint === null ? null : `${dateLabel(selectedPoint.date)} · ${axisLabel(selectedPoint.value, format)}`;
@@ -72,6 +73,7 @@ export function TrainingMiniChart({ points, format, words, target = null }: { po
             pointSize={5}
             pointSelectedSize={7}
             gridWidth={1}
+            previousColor={previous === null ? null : theme.colors['text.secondary']}
             targetColor={target === null ? null : theme.colors['text.secondary']}
             colors={{ line: theme.colors['status.done'], point: theme.colors['status.done'], selected: theme.colors['status.done'], grid: theme.colors['chart.grid'], bar: theme.colors['status.done'], surface: theme.colors['bg.canvas'] }}
           />

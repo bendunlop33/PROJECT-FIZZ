@@ -1,4 +1,4 @@
-import type { LiftTarget, MuscleGroup, TrainingLift, TrainingLiftStatus, TrainingReviewContent, WeightUnit } from '@fizz/schemas';
+import type { LiftTarget, MuscleGroup, SetType, TrainingLift, TrainingLiftStatus, TrainingReviewContent, WeightUnit } from '@fizz/schemas';
 import type { BuilderMuscleInfo } from '@fizz/schemas';
 import { addDays, daysBetween, weekdayIndexOfDate } from '../calendar';
 import { formatNumber, localDateText } from '../display';
@@ -18,7 +18,7 @@ import { liftStall, reviewLiftPoints, type ReviewSession } from './weekly';
  *   end of the block (or 4 weeks on). Not drawn with fewer than 4 sessions over 3 weeks, for longer ahead than the
  *   points go back, or when it is too wide to say anything. It is labelled `likely`, never a promise.
  * - **Goals:** only ones Ben set. **Muscles:** direct sets a week against the approved range (`directRange`), full
- *   weeks only, deload weeks left out.
+ *   weeks only; Easier and deload sets are real sets and count.
  */
 export const TRAINING_REVIEW = {
   recentWeeks: 8,
@@ -155,9 +155,16 @@ function liftOf(input: TrainingReviewInput, lift: { exerciseId: string; name: st
   return { exerciseId: id, name: lift.name, metric, unit: r.unit, lowerIsBetter: r.lowerIsBetter, series, now: [...series].reverse().find((v) => v !== null) ?? null, sessions: r.points.length, goal: goalView, path: path === null ? null : [...path], likely, status };
 }
 
-function musclesOf(input: TrainingReviewInput, sessions: readonly ReviewSession[]): TrainingReviewContent['muscles'] {
+export interface MuscleWeeksInput extends Pick<TrainingReviewInput, 'weeks' | 'today' | 'info' | 'goal' | 'priorities'> {
+  sessions: readonly { date: string; exercises: readonly { exerciseId: string; sets: readonly { setType: SetType }[] }[] }[];
+}
+
+/** Direct sets a week by muscle against the range, lowest first: the review's and Progress's one count. */
+export function musclesAWeek(input: MuscleWeeksInput): TrainingReviewContent['muscles'] {
+  const { sessions } = input;
   const weekOf = new Map(input.weeks.map((w) => [w, sessions.filter((s) => mondayOf(s.date) === w)]));
-  const full = input.weeks.filter((w) => addDays(w, 6) < input.today && !(weekOf.get(w) ?? []).some((s) => s.deload === true));
+  // Easier and deload sets are real sets: every finished week counts, only the one still running is left out.
+  const full = input.weeks.filter((w) => addDays(w, 6) < input.today);
   const weeks = full.length > 0 ? full : [...input.weeks];
   const totals: MuscleSetTotals = new Map();
   const trained = new Map<MuscleGroup, number>();
@@ -208,7 +215,7 @@ export function trainingReviewFacts(input: TrainingReviewInput): TrainingReviewC
   const to = addDays(input.weeks.at(-1) ?? mondayOf(input.today), 6);
   const sessions = input.sessions.filter((s) => s.date >= from && s.date <= to).sort((a, b) => a.startedMs - b.startedMs);
   const lifts = input.lifts.slice(0, 12).map((l) => liftOf(input, l, sessions));
-  const muscles = musclesOf(input, sessions);
+  const muscles = musclesAWeek({ ...input, sessions: sessions });
   const v = trainingVerdict(lifts, muscles);
   return { v: 1, block: input.block, weeks: [...input.weeks], ahead: input.ahead, sessions: sessions.length, lifts, muscles, codeHeadline: v.headline, codeLead: v.lead, headline: null, lead: null, changes: [] };
 }

@@ -122,6 +122,8 @@ export interface TrainingReviewView {
   weekMonday: string;
   toDate: string;
   end: boolean;
+  /** What the muscle figures cover: `this block`, `last 8 weeks`. */
+  scope: string;
   /** At the end of a block: its key, for `blockReview.recap`. */
   blockKey: string | null;
   state: TrainingReviewState;
@@ -390,6 +392,7 @@ export function createTrainingReviewService(deps: TrainingReviewServiceDeps) {
       weekMonday: subject.weekMonday,
       toDate: addDays(subject.weekMonday, 6),
       end: subject.end,
+      scope: c.block === null ? `last ${String(c.weeks.length)} ${c.weeks.length === 1 ? 'week' : 'weeks'}` : 'this block',
       blockKey: subject.end ? subject.planId : null,
       state,
       statusText: state === 'none' || state === 'done' ? null : TRAINING_REVIEW_COPY[state],
@@ -462,11 +465,17 @@ export function createTrainingReviewService(deps: TrainingReviewServiceDeps) {
       return g === null || g.facts.sessions === 0 ? null : viewOf(g.facts, g.subject, null, true);
     },
 
+    /** For the muscle figure; undefined: not said. */
+    async gender(): Promise<'male' | 'female' | undefined> {
+      const owner = await deps.profile();
+      return owner === null ? undefined : (await repos().trainingProfiles.get(owner.id).catch(() => null))?.about.gender;
+    },
+
     /** Earlier reviews, newest first (`Past reviews`); weekly and block ones made before are still in their own lists. */
-    async past(): Promise<{ reviewId: string; meta: string; headline: string; dateText: string }[]> {
+    async past(): Promise<{ reviewId: string; meta: string; headline: string; dateText: string; /** The last day it covers. */ toDate: string }[]> {
       const owner = await deps.profile();
       if (owner === null) return [];
-      return (await stored(owner.id)).flatMap((r) => (r.training === undefined || r.subject.kind !== 'training' ? [] : [{ reviewId: r.id, meta: trainingReviewMeta(r.training, r.subject.end), headline: r.training.headline ?? r.training.codeHeadline, dateText: localDateText(addDays(r.subject.weekMonday, 6)) }]));
+      return (await stored(owner.id)).flatMap((r) => (r.training === undefined || r.subject.kind !== 'training' ? [] : [{ reviewId: r.id, toDate: addDays(r.subject.weekMonday, 6), meta: trainingReviewMeta(r.training, r.subject.end), headline: r.training.headline ?? r.training.codeHeadline, dateText: localDateText(addDays(r.subject.weekMonday, 6)) }]));
     },
 
     /** Ben's Apply. A second tap, or one after a restart, changes nothing more. */

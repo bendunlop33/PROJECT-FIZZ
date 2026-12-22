@@ -10,8 +10,9 @@ import { haptic } from '../../device/haptics';
 import { consistencyCardView, type ConsistencyCardView } from '../../progress/consistency-view';
 import { FrequencyHeader, FrequencyRow, FrequencySubRows, Segmented, useAx } from '../../progress/components';
 import { unreadableText } from '../../progress/copy';
-import { CompareSheet, TrainingHeadlines, type CompareOption } from '../../progress/TrainingHeadlines';
+import { TrainingHeadlines, type TrainingComparison } from '../../progress/TrainingHeadlines';
 import { markHex, tileLook } from '../../progress/training-view';
+import { MuscleSets, ReviewSection } from '../../reviews/ui/kit';
 import { RecapCard } from '../../reviews/RecapCard';
 import { useReloadOn } from '../../progress/use-reload-on';
 import type { PeriodChoice, ProgressTraining } from '../../services/progress-service';
@@ -30,6 +31,7 @@ import { ActivitySheet, type ActivitySaved } from '../activity/ActivitySheet';
 export function TrainingTab({
   choice,
   active,
+  compare,
   onMonthList,
   onTime,
   onHow,
@@ -38,6 +40,7 @@ export function TrainingTab({
 }: {
   choice: PeriodChoice;
   active: boolean;
+  compare: TrainingComparison;
   /** `October workouts ›`: that month's list. */
   onMonthList: (month: string) => void;
   onTime: (sheet: ActivityView['sheet']) => void;
@@ -57,9 +60,13 @@ export function TrainingTab({
   // A new period on the bar: read again (the selected busy day belongs to the old one).
   useReloadOn(`${choice.span}:${String(choice.offset)}`, reload);
   const [editing, setEditing] = useState<Activity | null>(null);
-  // (7 Dec redesign) Compare: "Prior period" (the default while it has data) or "None"; no AI, no network.
-  const [compare, setCompare] = useState<CompareOption['key']>('prior');
-  const [compareOpen, setCompareOpen] = useState(false);
+  // (22 Dec) The period before's lines, and the sets a week by muscle, for the same period.
+  const [linesData, reloadLines] = useScreenData((s) => s.progressCompare.training(choice).catch(() => null), { enabled: active });
+  useReloadOn(`${choice.span}:${String(choice.offset)}`, reloadLines);
+  const lines = linesData.state === 'ready' ? linesData.value : null;
+  const [musclesData, reloadMuscles] = useScreenData((s) => s.progressCompare.muscles(choice).catch(() => null), { enabled: active });
+  useReloadOn(`${choice.span}:${String(choice.offset)}`, reloadMuscles);
+  const muscles = musclesData.state === 'ready' ? musclesData.value : null;
 
   if (data.state === 'error') {
     return <StatusLine icon="exclamationmark.triangle" tone="warning" text="Couldn’t open your training data." info={data.message} infoLabel="Error details" action={<TextButton label="Try again" onPress={reload} />} />;
@@ -108,6 +115,13 @@ export function TrainingTab({
         </AppText>
       ) : (
         <>
+          {view.headlines !== null ? <TrainingHeadlines headlines={view.headlines} lines={lines} full={t.bar.full} compare={compare} /> : null}
+          {(() => {
+            const setsTotal = view.totals.find((it) => it.key === 'sets');
+            return setsTotal !== undefined ? (
+              <AppText variant="callout" color="text.secondary" numeric>{`${setsTotal.value} sets${setsTotal.delta !== null ? `, ${setsTotal.delta}` : ''}`}</AppText>
+            ) : null;
+          })()}
           {view.month !== null ? (
             <View style={{ gap: theme.space['3'] }}>
               <View style={{ flexDirection: 'row', gap: 7 }}>
@@ -160,27 +174,6 @@ export function TrainingTab({
               />
             </Group>
           ) : null}
-          {view.headlines !== null ? (
-            <TrainingHeadlines
-              headlines={
-                compare === 'none'
-                  ? { ...view.headlines, sessions: { ...view.headlines.sessions, change: null }, time: { ...view.headlines.time, change: null }, sets: { ...view.headlines.sets, change: null } }
-                  : view.headlines
-              }
-              compareLabel={
-                view.headlines.sessions.change === null && view.headlines.time.change === null && view.headlines.sets.change === null ? null : compare === 'none' ? 'None' : `${t.bar.previousLabel} ›`
-              }
-              onCompare={() => {
-                setCompareOpen(true);
-              }}
-            />
-          ) : null}
-          {(() => {
-            const setsTotal = view.totals.find((it) => it.key === 'sets');
-            return setsTotal !== undefined ? (
-              <AppText variant="callout" color="text.secondary" numeric>{`${setsTotal.value} sets${setsTotal.delta !== null ? `, ${setsTotal.delta}` : ''}`}</AppText>
-            ) : null;
-          })()}
           <View style={{ gap: theme.space['2'] }}>
             {home.activity.footnote !== null ? (
               <Pressable
@@ -199,6 +192,11 @@ export function TrainingTab({
             ) : null}
           </View>
           {view.month !== null && consistencyData.state === 'ready' && consistencyData.value !== null ? <ConsistencyCard ax={ax} view={consistencyCardView(consistencyData.value, t.home.today)} /> : null}
+          {muscles !== null ? (
+            <ReviewSection title="Sets a week, by muscle">
+              <MuscleSets muscles={muscles.muscles} gender={muscles.gender} />
+            </ReviewSection>
+          ) : null}
           <Muscles
             view={home}
             grouping={t.home.grouping}
@@ -215,20 +213,6 @@ export function TrainingTab({
           {t.home.unreadable > 0 ? <StatusLine icon="exclamationmark.triangle" tone="warning" text={unreadableText(t.home.unreadable)} /> : null}
         </>
       )}
-      {view !== null && view.headlines !== null ? (
-        <CompareSheet
-          visible={compareOpen}
-          options={[
-            { key: 'prior', label: 'Prior period', sublabel: t.bar.previousLabel },
-            { key: 'none', label: 'None', sublabel: null },
-          ]}
-          selected={compare}
-          onSelect={setCompare}
-          onClose={() => {
-            setCompareOpen(false);
-          }}
-        />
-      ) : null}
       <ActivitySheet
         visible={editing !== null}
         activity={editing}

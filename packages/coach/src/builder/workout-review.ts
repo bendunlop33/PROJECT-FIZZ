@@ -319,8 +319,8 @@ export function planChangeTitle(c: Extract<TrainingReviewChange, { type: 'move' 
     const add = name(c.addExerciseId);
     const days = f.plan.filter((d) => d.exercises.some((e) => e.exerciseId === c.removeExerciseId));
     if (out === null || add === null || c.removeExerciseId === c.addExerciseId || days.length === 0 || f.painFlagged.has(c.addExerciseId)) return null;
-    const only = days.length === 1 ? days[0] : undefined;
-    return f.swappedIn?.has(c.addExerciseId) === true ? `Keep ${add}${only === undefined ? '' : ` in ${only.name}`}` : `Swap ${out} for ${add}`;
+    // The existing swap changes every day that has it: the title says so.
+    return f.swappedIn?.has(c.addExerciseId) === true ? `Keep ${add} for ${out} in your plan` : `Swap ${out} for ${add} in your plan`;
   }
   const day = f.plan.find((d) => dayKey(d.name) === dayKey(c.day));
   const n = name(c.exerciseId);

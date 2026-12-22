@@ -2,7 +2,7 @@ import DateTimePicker from '@react-native-community/datetimepicker';
 import { useRef, useState } from 'react';
 import { Pressable, View, type GestureResponderEvent } from 'react-native';
 
-import { BODYWEIGHT_RANGE_LABEL, BODYWEIGHT_RANGES, localDateOf, localHourUtcMs, weightText, type BodyweightRange } from '@fizz/domain';
+import { BODYWEIGHT_RANGE_LABEL, BODYWEIGHT_RANGES, localDateOf, localHourUtcMs, weightText, type BodyweightRange, type DateRange } from '@fizz/domain';
 import type { WeightEntry, WeightUnit } from '@fizz/schemas';
 
 import { dateAt } from '../../clock';
@@ -14,6 +14,9 @@ import { haptic } from '../../device/haptics';
 import { loadTrendCanvas } from '../../progress/load-charts';
 import { Segmented, useAx } from '../../progress/components';
 import { dateLabel, nearestPointIndex, trendLayout } from '../../progress/trend-layout';
+import { CompareRow, PeriodLegend } from '../../progress/compare-ui';
+import type { TrainingComparison } from '../../progress/TrainingHeadlines';
+import type { PeriodChoice } from '../../services/progress-service';
 import { useReloadOn } from '../../progress/use-reload-on';
 import type { BodyweightCard as CardData } from '../../services/bodyweight-service';
 import { useDataChanged, useScreenData, useServices } from '../../shell/context';
@@ -33,13 +36,16 @@ const COPY = { title: 'Bodyweight', add: '＋ Weight', entries: 'Entries', save:
 type Sheet = { kind: 'add' } | { kind: 'edit'; entry: WeightEntry } | { kind: 'list' } | null;
 type UndoState = { text: string; run: () => Promise<unknown> } | null;
 
-export function BodyweightCard({ active, window = null }: { active: boolean; /** (Redesign v3 C2) Progress › Body: the period bar's dates replace the range control. */ window?: { from: string; to: string } | null }) {
+export function BodyweightCard({ active, window = null, compare = null }: { active: boolean; /** (Redesign v3 C2) Progress › Body: the period bar's dates replace the range control. */ window?: { from: string; to: string } | null; /** (22 Dec) The period before, on the same chart. */ compare?: (TrainingComparison & { choice: PeriodChoice }) | null }) {
   const theme = useTheme();
   const services = useServices();
   const changed = useDataChanged();
   const [range, setRange] = useState<BodyweightRange>('3m');
   const [data, reload] = useScreenData((s) => s.bodyweight.card(range, window), { enabled: active });
   useReloadOn(window === null ? '' : `${window.from}:${window.to}`, reload);
+  const [beforeData, reloadBefore] = useScreenData((s) => (compare === null ? Promise.resolve(null) : s.progressCompare.body(compare.choice).catch(() => null)), { enabled: active });
+  useReloadOn(compare === null ? '' : `${compare.choice.span}:${String(compare.choice.offset)}`, reloadBefore);
+  const before = beforeData.state === 'ready' ? beforeData.value : null;
   const [sheet, setSheet] = useState<Sheet>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [undo, setUndo] = useState<UndoState>(null);
@@ -105,13 +111,24 @@ export function BodyweightCard({ active, window = null }: { active: boolean; /**
               {v.change}
             </AppText>
           ) : null}
+          {compare?.on === true && before?.change != null ? (
+            <AppText variant="callout" color="text.secondary" numeric>
+              {before.change.tone === 'flat' ? `Same as ${compare.names.previous}` : `${before.change.value > 0 ? 'Up' : 'Down'} ${before.change.text.replace(/^[+−]/, '')} on ${compare.names.previous}`}
+            </AppText>
+          ) : null}
         </View>
         <TextButton label={COPY.add} accessibilityLabel="Add weight" onPress={() => { setSheet({ kind: 'add' }); }} />
       </View>
       {!v.empty ? (
         <>
           {window === null ? <Segmented options={BODYWEIGHT_RANGES.map((k) => ({ key: k, label: BODYWEIGHT_RANGE_LABEL[k] }))} selected={range} onSelect={setRange} label="Bodyweight range" /> : null}
-          <BodyweightPlot card={card} />
+          <BodyweightPlot card={card} previous={compare?.on === true ? (before?.previous ?? null) : null} full={before?.bar.full ?? null} name={compare?.names.previous ?? ''} />
+          {compare === null ? null : (
+            <>
+              <PeriodLegend now={compare.names.now} previous={compare.on && before?.previous != null ? compare.names.previous : null} />
+              <CompareRow on={compare.on} name={before !== null && before.previous === null ? null : compare.names.previous} onToggle={compare.toggle} />
+            </>
+          )}
           {v.source !== null ? (
             <AppText variant="callout" color="text.secondary">
               {v.source}
@@ -164,7 +181,7 @@ export function BodyweightCard({ active, window = null }: { active: boolean; /**
  * Tap a point to select it and see its date and value, the same tap-to-select pattern as `TrendChart`/
  * `ExerciseLineChart`/`TrainingMiniChart`; bodyweight entries aren't tied to a session, so there is no "open workout".
  */
-function BodyweightPlot({ card }: { card: CardData }) {
+function BodyweightPlot({ card, previous, full, name }: { card: CardData; previous: readonly { x: number; value: number }[] | null; full: DateRange | null; name: string }) {
   const theme = useTheme();
   const ax = useAx();
   const [width, setWidth] = useState(0);
@@ -172,7 +189,7 @@ function BodyweightPlot({ card }: { card: CardData }) {
   const v = card.view;
   const height = ax ? theme.chart.detailHeightAX : theme.chart.detailHeight;
   // Each point stands alone (no joining line): the average is the line.
-  const base = { points: v.points.map((p) => ({ date: p.date, value: p.value, breakBefore: true })), from: v.from, to: v.to, width, height, bars: false, format: 'number' as const, inset: 8, overlay: v.average };
+  const base = { points: v.points.map((p) => ({ date: p.date, value: p.value, breakBefore: true })), from: previous === null ? v.from : (full?.from ?? v.from), to: previous === null ? v.to : (full?.to ?? v.to), previous, width, height, bars: false, format: 'number' as const, inset: 8, overlay: v.average };
   // Design pass 6.3: the axis is as wide as its widest label (the ticks don't depend on the width).
   const axis = useAxisWidth(trendLayout({ ...base, axisWidth: 40 }).yTicks.map((t) => t.label));
   const layout = trendLayout({ ...base, axisWidth: axis.width });
@@ -182,7 +199,7 @@ function BodyweightPlot({ card }: { card: CardData }) {
   const readout = selectedPoint === undefined || selectedPoint === null ? null : `${dateLabel(selectedPoint.date)} · ${weightText({ value: selectedPoint.value, unit: card.unit }, card.unit)}`;
   const pick = (e: GestureResponderEvent): number => nearestPointIndex(layout.xs, e.nativeEvent.locationX);
   return (
-    <View accessible accessibilityLabel={readout === null ? v.accessibilityLabel : `${v.accessibilityLabel} ${readout}`}>
+    <View accessible accessibilityLabel={`${v.accessibilityLabel}${previous === null ? '' : ` Dotted, ${name}.`}${readout === null ? '' : ` ${readout}`}`}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: theme.space['2'] }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         <AppText variant="label" color="chart.axisText">
           {card.unit}
@@ -215,6 +232,7 @@ function BodyweightPlot({ card }: { card: CardData }) {
               pointSelectedSize={theme.chart.pointSelected}
               gridWidth={theme.a11y.increaseContrast ? 2 : 1}
               overlay={{ color: theme.colors['chart.line'], width: 1.5 }}
+              previousColor={previous === null ? null : theme.colors['text.secondary']}
               colors={{ line: theme.colors['chart.line'], point: theme.colors['chart.point'], selected: theme.colors['chart.selected'], grid: theme.a11y.increaseContrast ? theme.colors['border.control'] : theme.colors['chart.grid'], bar: theme.colors['chart.bar'], surface: theme.colors['bg.canvas'] }}
             />
           ) : (

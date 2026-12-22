@@ -99,7 +99,7 @@ Assumptions: Balanced focus, 2.5 kg barbell steps, top set 6 reps and back-offs 
 | **Bench**, top set. Last time 100 × 6 @ 8 | 100 × 6 @ 8 | 95 × 6 @ 7 | **100 × 7 @ 9.** The step to 102.5 is J = 2.5%: 0 + 2 − 2 = 0, below 1, so a rep instead |
 | Bench, back-offs | 3 × 95 × 8 @ 8 | **2** × 90 × 8 @ 7 (95 × 0.95 = 90.25, down to 90) | 3 × 95 × 8 @ 8 (unchanged) |
 | **Squat**, top set. Last time 140 × 6 @ 8 | 140 × 6 @ 8 | 132.5 × 6 @ 7 (133, nearest is 132.5; −5.4%) | **142.5 × 6 @ 9.** J = 1.8%: 0 + 2 − 1 = 1, so the step is allowed |
-| Squat, back-offs | 3 × 132.5 × 8 @ 8 | **2** × 125 × 8 @ 7 (132.5 × 132.5 ÷ 140 = 125.4, down to 125) | 3 × 132.5 × 8 @ 8 (unchanged) |
+| Squat, back-offs | 3 × 132.5 × 8 @ 8 | **2** × 122.5 × 8 @ 7 (132.5 × 132.5 ÷ 140 = 125.4; from 132.5, taking plates off only reaches 122.5; −7.5%) | 3 × 132.5 × 8 @ 8 (unchanged) |
 | **Incline dumbbell press**, per hand | 3 × 30 × 8 @ 8, 8, 9 | **2** × 28 × 8 @ 7 (28.5, nearest is 28; −6.7%) | **4** × 30 × 8 @ 8, 8, 8, 9 if time and the 8-set cap allow; else unchanged (last set is already RPE 9) |
 | **Lateral raise**, per hand (step too big) | 3 × 10 × 12 @ 8, 8, 9 | **2** × 10 × **11** @ 7 (8 kg is −20%, over 10%, so 1 rep fewer) | Unchanged, or the second extra set |
 

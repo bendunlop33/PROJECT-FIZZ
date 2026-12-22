@@ -2,20 +2,21 @@ import { useNavigation } from '@react-navigation/native';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
-import { measureMetric, selectorRows, type ExerciseGrouping, parseTrailing, PLAN_VERDICT_WORD, TRAILING_OPTIONS, type DateRange, type ExerciseExtrasView, type LiftChip, type ExerciseMeasure, type ExerciseTabView, type ExerciseTargetHistory } from '@fizz/domain';
+import { formatNumber, measureMetric, selectorRows, type ExerciseGrouping, parseTrailing, PLAN_VERDICT_WORD, TRAILING_OPTIONS, type DateRange, type ExerciseExtrasView, type LiftChip, type LiftCompare, type ExerciseMeasure, type ExerciseTabView, type ExerciseTargetHistory } from '@fizz/domain';
 import type { ProgressPeriodKey } from '@fizz/schemas';
 
 import { useDevicePrefs } from '../../device/DevicePrefsContext';
 import { ExerciseLiftTarget } from '../../lift-targets/ExerciseLiftTarget';
 import { DropdownButton, DropdownPanel, PeriodPicker, Segmented, useAx } from '../../progress/components';
 import { ExerciseLineChart } from '../../progress/exercise-line-chart';
-import { LIFTS_TAB_SECTIONS, type LiftsTabSection } from '../../progress/lifts-tab-layout';
+import { CHANGE_COLOR, CompareRow, LiftHead, PeriodLegend } from '../../progress/compare-ui';
+import { LIFT_PAGE_SECTIONS, LIFTS_TAB_SECTIONS, type LiftsTabSection } from '../../progress/lifts-tab-layout';
 import { RepTable } from '../../progress/trend-chart';
 import { useReloadOn } from '../../progress/use-reload-on';
 import { unreadableText } from '../../progress/copy';
-import type { ExerciseTab } from '../../services/progress-service';
+import type { ExerciseTab, PeriodChoice } from '../../services/progress-service';
 import { useScreenData, useServices } from '../../shell/context';
-import { useTheme } from '../../theme';
+import { useTheme, type ColorToken } from '../../theme';
 import { AppText, Icon, InfoLine, StatStrip, StatusLine, TextButton, TextField } from '../../ui';
 
 /**
@@ -45,6 +46,13 @@ export interface ExercisesFocus {
   n: number;
 }
 
+export interface LiftComparison {
+  choice: PeriodChoice;
+  names: { now: string; previous: string };
+  on: boolean;
+  onToggle: () => void;
+}
+
 export function ExercisesTab({
   focus = null,
   active = true,
@@ -52,6 +60,7 @@ export function ExercisesTab({
   opening = null,
   onLoaded,
   shared = null,
+  compare = null,
 }: {
   focus?: ExercisesFocus | null;
   /** Showing now: a hidden tab doesn't read (Ben, 26 Oct). */
@@ -64,6 +73,8 @@ export function ExercisesTab({
   onLoaded?: (tab: ExerciseTab | null) => void;
   /** (Redesign v3 C2) Progress's period bar: its dates replace the tab's own Period dropdown. */
   shared?: { period: ProgressPeriodKey; range: DateRange } | null;
+  /** (22 Dec) With the period bar: the period before drawn on the same chart, and its `Compare` row. */
+  compare?: LiftComparison | null;
 } = {}) {
   const theme = useTheme();
   const ax = useAx();
@@ -200,7 +211,11 @@ export function ExercisesTab({
               label="Group by"
             />
           ) : null}
-          <ChartWithTarget view={view} selected={selected} readout={selectedRow?.readout ?? null} onOpen={openWorkout} />
+          {compare === null ? (
+            <ChartWithTarget view={view} selected={selected} readout={selectedRow?.readout ?? null} onOpen={openWorkout} />
+          ) : (
+            <ComparedChart view={view} selected={selected} readout={selectedRow?.readout ?? null} onOpen={openWorkout} compare={compare} />
+          )}
         </View>
       ),
     pain:
@@ -311,7 +326,8 @@ export function ExercisesTab({
     ),
     stats: <StatStrip items={view.stats} accessibilityLabel={view.statsWords} ax={ax} />,
     target: <LiftTargetSection exerciseId={view.exerciseId} />,
-    trailing: (
+    // The dashed average gives way to the period before while that is drawn.
+    trailing: compare?.on === true ? null : (
       <TrailingControl
         value={view.trailing}
         open={open === 'trailing'}
@@ -362,10 +378,11 @@ export function ExercisesTab({
   };
 
   // (Ben, 26 Oct) The chips, the chart straight under them, then the rest (`LIFTS_TAB_SECTIONS`).
+  const order = compare === null ? LIFTS_TAB_SECTIONS : LIFT_PAGE_SECTIONS;
   return (
     <View style={{ gap: theme.space['4'] }}>
       {tab.unreadable > 0 ? <StatusLine icon="exclamationmark.triangle" tone="warning" text={unreadableText(tab.unreadable)} /> : null}
-      {LIFTS_TAB_SECTIONS.map((k) => (sections[k] === null ? null : <View key={k}>{sections[k]}</View>))}
+      {order.map((k) => (sections[k] === null ? null : <View key={k}>{sections[k]}</View>))}
     </View>
   );
 }
@@ -390,7 +407,7 @@ function ExerciseSelector({ chips, selectedId, open, onToggle, onPick }: { chips
  * tag (a word, not colour), then `All` and the rest by last done. Rows are one 16 pt line at the 44 pt
  * touch minimum (no second line; the sessions and last date stay in VoiceOver). A tap selects and closes.
  */
-function ExercisePicker({ mainIds, onPick, selectedId }: { mainIds: readonly string[]; onPick: (id: string) => void; selectedId: string }) {
+export function ExercisePicker({ mainIds, onPick, selectedId }: { mainIds: readonly string[]; onPick: (id: string) => void; selectedId: string }) {
   const theme = useTheme();
   const [query, setQuery] = useState('');
   const [data, reload] = useScreenData((s) => s.progress.exercises({ query }));
@@ -619,13 +636,39 @@ function SessionsTable({ view, targets, selected, onSelect }: { view: ExerciseTa
 }
 
 /** The chart, with the lift target's dotted line when the measure is the target's (Est. 1RM or top set; Ben, 20 Oct). */
-function ChartWithTarget({ view, selected, readout, onOpen }: { view: ExerciseTabView; selected: string | null; readout: string | null; onOpen: (sessionId: string) => void }) {
+function ChartWithTarget({ view, selected, readout, onOpen, previous = null, color }: { view: ExerciseTabView; selected: string | null; readout: string | null; onOpen: (sessionId: string) => void; previous?: LiftCompare['previous']; color?: ColorToken }) {
   const services = useServices();
   const [liftData] = useScreenData((s) => s.liftTargets.forExercise(view.exerciseId));
   const lift = liftData.state === 'ready' ? liftData.value : null;
   const metric = measureMetric(view.measure);
   const target = lift?.on === true && lift.target !== null && metric !== null ? services.liftTargets.chartValue(lift.target, view.seriesTerms, metric) : null;
-  return <ExerciseLineChart chart={view.chart} selected={selected} readout={readout} target={target} onOpen={onOpen} />;
+  return <ExerciseLineChart chart={view.chart} selected={selected} readout={readout} target={target} onOpen={onOpen} previous={previous} {...(color === undefined ? {} : { color })} />;
+}
+
+/** (22 Dec) The lift's best and change, then this period and the one before on one chart. Week totals have no line before them. */
+function ComparedChart({ view, selected, readout, onOpen, compare: c }: { view: ExerciseTabView; selected: string | null; readout: string | null; onOpen: (sessionId: string) => void; compare: LiftComparison }) {
+  const theme = useTheme();
+  const { exerciseId, seriesId, measure } = view;
+  const [data, reload] = useScreenData((s) => s.progressCompare.lift({ exerciseId, seriesId, measure }, c.choice));
+  useReloadOn(`${exerciseId}:${seriesId}:${measure}:${c.choice.span}:${String(c.choice.offset)}`, reload);
+  const got = data.state === 'ready' ? data.value : null;
+  const lift = got !== null && got.lift.measure === measure && got.lift.seriesId === seriesId ? got.lift : null;
+  const weekly = view.groupable && view.grouping === 'week';
+  const previous = c.on && !weekly ? (lift?.previous ?? null) : null;
+  const shown = got === null || previous === null ? view : { ...view, chart: { ...view.chart, from: got.bar.full.from, to: got.bar.full.to, words: `${view.chart.words} ${previousWords(previous, lift?.unit ?? '', c.names.previous)}` } };
+  return (
+    <View style={{ gap: theme.space['2'] }}>
+      {lift === null ? null : <LiftHead lift={lift} names={c.names} compare={c.on} />}
+      <ChartWithTarget view={shown} selected={selected} readout={readout} onOpen={onOpen} previous={previous} color={lift?.change == null ? 'chart.line' : lift.change.tone === 'flat' ? 'status.warning' : CHANGE_COLOR[lift.change.tone]} />
+      <PeriodLegend now={c.names.now} previous={previous === null ? null : c.names.previous} />
+      {weekly ? null : <CompareRow on={c.on} name={got !== null && lift?.previous == null ? null : c.names.previous} onToggle={c.onToggle} />}
+    </View>
+  );
+}
+
+function previousWords(points: NonNullable<LiftCompare['previous']>, unit: string, name: string): string {
+  const [a, b] = [points[0]?.value, points.at(-1)?.value];
+  return a === undefined || b === undefined ? '' : `Dotted, ${name}: ${formatNumber(a)} to ${formatNumber(b)} ${unit}.`;
 }
 
 /** This exercise's lift target (Ben approved 20 Oct): its line, or `Add target`; nothing while the setting is off. */

@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
-import type { TrainingHeadlinesView, TrainingMetricHeadline } from '@fizz/domain';
+import type { DateRange, TrainingCompare, TrainingHeadlinesView, TrainingMetricHeadline } from '@fizz/domain';
 
 import { useTheme, type ColorToken } from '../theme';
-import { AppText, Icon, TextButton } from '../ui';
-import { BottomCard } from '../ui/sheet';
+import { AppText, Icon } from '../ui';
+import { CompareRow, PeriodLegend } from './compare-ui';
 import { Segmented } from './components';
 import { TrainingMiniChart } from './training-headline-chart';
 
@@ -45,77 +45,47 @@ function ChangeLine({ change }: { change: TrainingMetricHeadline['change'] }) {
 
 const METRIC_FORMAT: Record<MetricKey, 'number' | 'duration'> = { sessions: 'number', time: 'duration', sets: 'number' };
 
-export function TrainingHeadlines({ headlines, compareLabel, onCompare }: { headlines: TrainingHeadlinesView; compareLabel: string | null; onCompare: () => void }) {
+export interface TrainingComparison {
+  on: boolean;
+  toggle: () => void;
+  names: { now: string; previous: string };
+}
+
+/** One metric at a time: its figure, its change, this period's line and (22 Dec) the one before's, dotted on the same axes. */
+export function TrainingHeadlines({ headlines, lines, full, compare }: { headlines: TrainingHeadlinesView; lines: TrainingCompare | null; full: DateRange; compare: TrainingComparison }) {
   const theme = useTheme();
   const [metric, setMetric] = useState<MetricKey>('sessions');
   const current: TrainingMetricHeadline = headlines[metric];
+  const before = lines?.[metric].previous ?? null;
+  const previous = compare.on ? before : null;
+  const [value, unit] = splitHeadline(current.headline);
+  const words = `${current.words}${previous === null ? '' : ` Dotted, ${compare.names.previous}.`}`;
   return (
     <View style={{ gap: theme.space['3'] }}>
       <Segmented options={METRIC_CHIPS} selected={metric} onSelect={setMetric} label="Metric" />
       <View style={{ gap: theme.space['1'] }}>
-        <AppText variant="title1" numeric accessibilityLabel={current.words}>
-          {current.headline}
+        <AppText variant="callout" color="text.secondary" numeric accessibilityLabel={current.words}>
+          <AppText variant="title2" numeric style={{ fontWeight: '500' }}>
+            {value}
+          </AppText>
+          {unit === '' ? '' : ` ${unit}`}
         </AppText>
-        <ChangeLine change={current.change} />
-        <TrainingMiniChart points={current.series} format={METRIC_FORMAT[metric]} words={current.words} target={metric === 'sessions' ? (headlines.sessionsTarget?.value ?? null) : null} />
+        {compare.on ? <ChangeLine change={current.change} /> : null}
+        <TrainingMiniChart points={current.series} format={METRIC_FORMAT[metric]} words={words} target={metric === 'sessions' ? (headlines.sessionsTarget?.value ?? null) : null} previous={previous} full={full} />
         {metric === 'sessions' && headlines.sessionsTarget !== null ? (
-          <AppText variant="label" color="text.tertiary" numeric>
+          <AppText variant="callout" color="text.secondary" numeric>
             {headlines.sessionsTarget.label}
           </AppText>
         ) : null}
+        <PeriodLegend now={compare.names.now} previous={previous === null ? null : compare.names.previous} />
       </View>
-      {compareLabel !== null ? (
-        <Pressable
-          accessibilityRole="button"
-          onPress={onCompare}
-          style={({ pressed }) => ({ minHeight: theme.target.min.height, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', opacity: pressed ? 0.7 : 1 })}
-        >
-          <AppText variant="body">Compare</AppText>
-          <AppText variant="body" color="text.secondary">
-            {compareLabel}
-          </AppText>
-        </Pressable>
-      ) : null}
+      <CompareRow on={compare.on} name={lines !== null && before === null ? null : compare.names.previous} onToggle={compare.toggle} />
     </View>
   );
 }
 
-export interface CompareOption {
-  key: 'prior' | 'none';
-  label: string;
-  sublabel: string | null;
-}
-
-/** Compare sheet (shared shape, §5): radio rows, "Prior period" or "None"; selecting applies and dismisses. */
-export function CompareSheet({ visible, options, selected, onSelect, onClose }: { visible: boolean; options: readonly CompareOption[]; selected: CompareOption['key']; onSelect: (key: CompareOption['key']) => void; onClose: () => void }) {
-  const theme = useTheme();
-  return (
-    <BottomCard visible={visible} onClose={onClose} header={<AppText variant="headline">Compare with</AppText>}>
-      <View>
-        {options.map((o) => (
-          <Pressable
-            key={o.key}
-            accessibilityRole="radio"
-            accessibilityState={{ checked: o.key === selected }}
-            onPress={() => {
-              onSelect(o.key);
-              onClose();
-            }}
-            style={({ pressed }) => ({ minHeight: 48, paddingVertical: theme.space['2'], flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: theme.dividerWidth, borderTopColor: theme.colors['border.divider'], backgroundColor: pressed ? theme.colors['bg.raised'] : 'transparent' })}
-          >
-            <View>
-              <AppText variant="body">{o.label}</AppText>
-              {o.sublabel !== null ? (
-                <AppText variant="callout" color="text.secondary" numeric>
-                  {o.sublabel}
-                </AppText>
-              ) : null}
-            </View>
-            {o.key === selected ? <Icon name="checkmark" color="accent" size={18} /> : null}
-          </Pressable>
-        ))}
-      </View>
-      <TextButton label="Close" onPress={onClose} />
-    </BottomCard>
-  );
+/** `4.6 sessions a week` → the figure, then its words; `3 h 20 a week` keeps the whole time together. */
+function splitHeadline(text: string): [string, string] {
+  const m = /^([\d.,]+(?:\s?h(?:\s\d+)?|\s?min)?)\s+(.*)$/.exec(text.replace(/\u00a0/g, ' '));
+  return m === null ? [text, ''] : [m[1] ?? text, m[2] ?? ''];
 }

@@ -70,6 +70,7 @@ import { LibraryScreen } from '../screens/library/LibraryScreen';
 import { ExerciseDetailScreen } from '../screens/progress/ExerciseDetailScreen';
 import { BlockScreen, BlocksScreen, LiftBlockScreen } from '../screens/progress/BlockScreens';
 import { MusclesScreen } from '../screens/progress/MusclesScreen';
+import { PastReviewsScreen, TrainingReviewScreen } from '../screens/progress/TrainingReviewScreen';
 import { ProgressScreen } from '../screens/progress/ProgressScreen';
 import { PastWeeksScreen, ReviewDetailScreen } from '../screens/progress/ReviewDetailScreen';
 import { HistoryScreen } from '../screens/history/HistoryScreen';
@@ -189,6 +190,8 @@ function ProgressNavigator() {
       <ProgressStack.Screen name="ProgressExercise" component={ExerciseDetailScreen} options={({ route }) => ({ title: route.params.name ?? '' })} />
       <ProgressStack.Screen name="ProgressExerciseInfo" component={ExerciseInfoScreen} options={({ route }) => ({ title: route.params.name ?? '' })} />
       <ProgressStack.Screen name="ProgressReview" component={ReviewDetailScreen} options={{ title: 'Review' }} />
+      <ProgressStack.Screen name="ProgressTrainingReview" component={TrainingReviewScreen} options={{ title: 'Training review', headerBackTitle: 'Progress' }} />
+      <ProgressStack.Screen name="ProgressPastReviews" component={PastReviewsScreen} options={{ title: 'Past reviews' }} />
       <ProgressStack.Screen name="ProgressPastWeeks" component={PastWeeksScreen} options={{ title: 'Past weeks' }} />
       {/* (Redesign v3 C6) All workouts, in this stack so back goes to Progress. */}
       <ProgressStack.Screen name="ProgressHistory" component={HistoryScreen} options={{ title: HISTORY_COPY.title, headerBackTitle: 'Progress' }} />

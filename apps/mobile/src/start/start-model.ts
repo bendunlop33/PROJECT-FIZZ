@@ -105,7 +105,7 @@ export interface StartSheetView {
 function restWord(p: StartPick, plan: StartPlan): string {
   if (Object.keys(p.restsS).length > 0) return START_COPY.rests.own;
   const r = plan.changes.find((c) => c.kind === 'rests');
-  if (r === undefined || r.kind !== 'rests') return START_COPY.rests.usual;
+  if (r === undefined) return START_COPY.rests.usual;
   return r.direction === 'longer' ? START_COPY.rests.longer : START_COPY.rests.shorter;
 }
 

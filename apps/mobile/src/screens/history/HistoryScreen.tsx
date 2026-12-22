@@ -285,6 +285,7 @@ export function HistoryScreen() {
           subtitle={item.value}
           onPress={() => {
             if (item.reviewKind === 'weekly') navigation.navigate('Tabs', { screen: 'Progress', params: { screen: 'ProgressReview', params: { reviewId: item.reviewId } } });
+            else if (item.reviewKind === 'training') navigation.navigate('Tabs', { screen: 'Progress', params: { screen: 'ProgressTrainingReview', params: { reviewId: item.reviewId } } });
             else navigation.navigate('BlockReview', { blockKey: item.reviewId });
           }}
         />

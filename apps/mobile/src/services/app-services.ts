@@ -2,6 +2,7 @@ import { createGymLocationService, type LocationPort } from './gym-location-serv
 import { createBlockProgressService } from './block-progress-service';
 import { createLibraryChangesService } from '../library/library-changes-service';
 import { createWeeklyReviewService } from '../reviews/weekly-review-service';
+import { createReviewAttempts } from '../reviews/review-attempts';
 import { createReviewChanges } from '../reviews/review-changes';
 import { createTrainingReviewService } from '../reviews/training-review-service';
 import { createWorkoutReviewService } from '../reviews/workout-review-service';
@@ -158,6 +159,10 @@ export interface AppServicesDeps {
    * is then kept in memory.
    */
   dataLedger?: TextFile;
+  /** (22 Dec) How often each finished workout's review was tried by itself. Absent: in memory. */
+  reviewAttempts?: TextFile;
+  /** Tests of weekly coach reviews stored before 22 Dec: the retired weekly call still runs. */
+  weeklyCoach?: boolean;
   credentials?: CredentialPort;
   personalFiles?: PersonalFilesPort;
   /** How long Delete waits for the online ChatGPT revoke (default 10 s). */
@@ -1543,6 +1548,7 @@ export function createAppServices(deps: AppServicesDeps) {
    * the coach's verdict and plan tweaks when reachable (the plan route only, rule 7). Runs on app open.
    */
   const reviews = createWeeklyReviewService({
+    asksCoach: deps.weeklyCoach === true,
     store: () => deps.manager.store,
     profile: getProfile,
     now: deps.now,
@@ -1558,6 +1564,7 @@ export function createAppServices(deps: AppServicesDeps) {
   /** (22 Dec, build-22dec S3) The after-workout review, and the plan proposals reviews suggest. */
   const reviewChanges = createReviewChanges({ store: () => deps.manager.store, profile: getProfile, now: deps.now, planSwap, planChange, liftTargets });
   const workoutReview = createWorkoutReviewService({
+    attempts: createReviewAttempts(deps.reviewAttempts ?? memoryTextFile(), deps.now),
     store: () => deps.manager.store,
     profile: getProfile,
     now: deps.now,
@@ -1624,6 +1631,7 @@ export function createAppServices(deps: AppServicesDeps) {
       return p === null ? [] : ((await repos().trainingProfiles.get(p.id))?.progressLifts ?? []);
     },
     catalogueExercises,
+    muscleGoal: muscleGoalNow,
   });
 
   /** (22 Dec, build-22dec S4) The Training review: weekly, at the end of a block, and `Review now`. */
@@ -1688,12 +1696,16 @@ export function createAppServices(deps: AppServicesDeps) {
       .filter((c) => c.date >= from)
       .map((c) => ({ sessionId: c.sessionId, exerciseId: c.exerciseId, localDate: c.date, sortMs: c.startedMs - 1, name: c.view.name ?? '', set: c.view.set ?? '', accessibilityLabel: c.view.accessibilityLabel }));
     const reviewItems: FeedReviewInput[] = [];
+    const trainingReviews = await trainingReview.past().catch(() => []);
+    for (const t of trainingReviews) if (t.toDate >= from) reviewItems.push({ reviewId: t.reviewId, reviewKind: 'training', localDate: t.toDate, sortMs: localMidnightUtcMs(t.toDate, tz), title: 'Training review', detail: t.headline });
     const weeklyIds = await reviews.storedWeeklyIds().catch(() => []);
     for (const w of weeklyIds) {
       const localDate = addDays(w.monday, 6);
       if (localDate < from) continue;
       const detail = await cachedWeeklyReview(w.reviewId).catch(() => null);
       if (detail === null) continue;
+      // One review a week in the feed: the Training review's, except where the coach wrote a weekly one before 22 Dec.
+      if (!detail.card.reviewed && trainingReviews.some((t) => t.toDate === localDate)) continue;
       const text = detail.card.reviewed ? detail.card.verdict : (detail.insight?.verdict ?? detail.card.verdict);
       reviewItems.push({ reviewId: w.reviewId, reviewKind: 'weekly', localDate, sortMs: localMidnightUtcMs(localDate, tz), title: 'Week review', detail: text });
     }

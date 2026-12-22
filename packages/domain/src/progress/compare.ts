@@ -7,6 +7,7 @@ import { periodBar, periodRange, type PeriodBarView, type PeriodSpan } from './p
 import type { ProgressSession } from './projection';
 import { buildTrainingHeadlines, type TrainingSeriesPoint } from './training-period';
 import type { CountedSession } from './health-sessions';
+import { monthName } from './text';
 import type { DateRange } from './window';
 
 /**
@@ -55,6 +56,14 @@ export function compareChange(now: number | null, before: number | null, unit: s
   const value = round1(now - before);
   if (value === 0) return { value: 0, text: 'Flat', tone: 'flat' };
   return { value, text: `${value > 0 ? '+' : '−'}${formatNumber(Math.abs(value))}\u00a0${unit}`, tone: value > 0 !== lowerIsBetter ? 'up' : 'down' };
+}
+
+/** What each side is called: `December` and `November`, `this week` and `last week`, `Oct – Dec 2026` and `Jul – Sep 2026`. */
+export function comparePeriodNames(today: string, span: PeriodSpan, offset: number): { now: string; previous: string; previousFull: DateRange } {
+  const of = (o: number): PeriodBarView => periodBar({ today, span, offset: o });
+  const name = (o: number): string => (span === 'month' ? monthName(of(o).full.from.slice(0, 7)) : span === 'week' && o === 0 ? 'this week' : span === 'week' && o === -1 ? 'last week' : of(o).title);
+  const at = Math.min(0, offset);
+  return { now: name(at), previous: name(at - 1), previousFull: of(at - 1).full };
 }
 
 const MEASURE_UNIT = (m: ExerciseMeasure, unit: WeightUnit): string => (m === 'reps' ? 'reps' : m === 'hold' ? 's' : m === 'distance' ? 'm' : unit);

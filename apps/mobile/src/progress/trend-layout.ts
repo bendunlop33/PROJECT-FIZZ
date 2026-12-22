@@ -32,6 +32,8 @@ export interface TrendLayoutInput {
   overlay?: readonly number[];
   /** (Ben, 20 Oct) A lift target: a dotted level line, kept inside the y range. */
   target?: number | null;
+  /** (22 Dec) The period before, each point at its place (0 to 1) in its own whole period: drawn over this one's dates, on its scale. */
+  previous?: readonly { x: number; value: number }[] | null;
 }
 
 export interface Rect {
@@ -55,6 +57,8 @@ export interface TrendLayout {
   overlayYs?: number[];
   /** The lift target's y; absent without one. */
   targetY?: number;
+  /** The period before's points; absent without one. */
+  previousPts?: { x: number; y: number }[];
 }
 
 /** A y value as an axis label: `120`, `102.5`, `12,000`, or `1:30` for holds. */
@@ -168,7 +172,7 @@ export function axisTicks(from: string, to: string, plot: Pick<Rect, 'x' | 'widt
 export function trendLayout(input: TrendLayoutInput): TrendLayout {
   const plot: Rect = { x: input.axisWidth, y: 8, width: Math.max(1, input.width - input.axisWidth - input.inset), height: Math.max(1, input.height - 16) };
   const target = input.target ?? null;
-  const values = [...input.points.map((p) => p.value), ...(input.overlay ?? []), ...(target === null || input.bars ? [] : [target])];
+  const values = [...input.points.map((p) => p.value), ...(input.overlay ?? []), ...(target === null || input.bars ? [] : [target]), ...(input.previous ?? []).map((p) => p.value)];
   let lo = values.length > 0 ? Math.min(...values) : 0;
   let hi = values.length > 0 ? Math.max(...values) : 1;
   if (input.bars) lo = 0;
@@ -192,7 +196,9 @@ export function trendLayout(input: TrendLayoutInput): TrendLayout {
   // A single point (e.g. Training's Week scope, one session so far) has `from === to`: `dateX` would pin it to
   // the plot's left edge, crowding it against the y-axis labels with no visible gap to the x label under it
   // (device fix, 9 Dec). One point centres in the plot instead, same as `activityLineLayout` already does.
-  const xs = input.points.length === 1 ? [plot.x + plot.width / 2] : input.points.map((p) => dateX(p.date, input.from, input.to, plot));
+  // Compared with another period, a point keeps its own date.
+  const alone = input.points.length === 1 && (input.previous ?? null) === null;
+  const xs = alone ? [plot.x + plot.width / 2] : input.points.map((p) => dateX(p.date, input.from, input.to, plot));
   const ys = input.points.map((p) => yOf(p.value));
   const segments: number[][] = [];
   input.points.forEach((p, i) => {
@@ -215,10 +221,11 @@ export function trendLayout(input: TrendLayoutInput): TrendLayout {
     segments,
     yTicks: ticks.filter((v) => v >= lo - 1e-9 && v <= hi + 1e-9).map((v) => ({ y: yOf(v), label: axisLabel(v, input.format) })),
     // The single-point case's one tick lines up with the centred point above, not the plot's left edge.
-    xTicks: input.points.length === 1 ? axisTicks(input.from, input.to, plot).map((t) => ({ ...t, x: plot.x + plot.width / 2 })) : axisTicks(input.from, input.to, plot),
+    xTicks: alone ? axisTicks(input.from, input.to, plot).map((t) => ({ ...t, x: plot.x + plot.width / 2 })) : axisTicks(input.from, input.to, plot),
     bars,
     overlayYs: (input.overlay ?? []).map(yOf),
     ...(target === null || input.bars ? {} : { targetY: yOf(target) }),
+    ...((input.previous ?? null) === null ? {} : { previousPts: (input.previous ?? []).map((p) => ({ x: plot.x + p.x * plot.width, y: yOf(p.value) })) }),
   };
 }
 

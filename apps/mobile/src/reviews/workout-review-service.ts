@@ -21,6 +21,7 @@ import type { CoachAvailability } from '../coach/coach-service';
 import type { NextTimeView } from '../coach/next-time-view';
 import type { PlanSwapService } from '../services/plan-swap-service';
 import { createReviewReader, errorState } from './review-inputs';
+import type { ReviewAttempts } from './review-attempts';
 import { harderOn, REVIEW_CHANGE_COPY, type ReviewChangeOutcome, type ReviewChanges } from './review-changes';
 
 export interface WorkoutReviewServiceDeps {
@@ -33,6 +34,8 @@ export interface WorkoutReviewServiceDeps {
   catalogueExercises?: () => readonly Exercise[];
   planContext: PlanSwapService['context'];
   changes: ReviewChanges;
+  /** Automatic tries, remembered on this phone (`review-attempts`). */
+  attempts: ReviewAttempts;
   /** Called once a review is stored: the workout's own backup was made before it. */
   saved?: () => void;
   /** The Summary's own `Next time` (`nextTimeView`), as it stands. */
@@ -213,6 +216,19 @@ export function createWorkoutReviewService(deps: WorkoutReviewServiceDeps) {
     return p;
   }
 
+  /** By itself: at most 3 tries, spaced out. */
+  async function tryAlone(sessionId: string): Promise<Run> {
+    if (running.has(sessionId)) return start(sessionId);
+    if (!(await deps.attempts.due(sessionId))) {
+      unsettled.set(sessionId, unsettled.get(sessionId) ?? 'failed');
+      return { status: 'failed' };
+    }
+    await deps.attempts.started(sessionId);
+    const r = await start(sessionId);
+    await deps.attempts.ended(sessionId, r.status === 'failed' ? 'failed' : r.status === 'offline' || r.status === 'not_connected' ? 'free' : 'done');
+    return r;
+  }
+
   async function suggestionView(r: TrainingReview, outOfDate: boolean): Promise<ReviewSuggestionView | null> {
     const s = r.workout?.suggestion;
     if (s == null || s.actionId === null) return null;
@@ -251,7 +267,7 @@ export function createWorkoutReviewService(deps: WorkoutReviewServiceDeps) {
       const owner = await deps.profile().catch(() => null);
       const a = owner === null ? null : await workoutOf(owner, sessionId);
       if (owner === null || a === null || a.session.pastLog !== undefined || a.session.source === 'import' || (await currentOf(owner.id, sessionId)) !== null) return { status: 'nothing' };
-      return start(sessionId);
+      return tryAlone(sessionId);
     },
 
     /** `Try again`, and `Review again` once it is out of date. A settled review of the same workout runs nothing. */
@@ -267,7 +283,7 @@ export function createWorkoutReviewService(deps: WorkoutReviewServiceDeps) {
       const recent = await repos().sessions.listFinishedBetweenReadable(owner.id, toIso(nowMs - 2 * DAY_MS), toIso(nowMs + 1)).catch(() => ({ sessions: [] as HistoryWorkout[] }));
       for (const a of recent.sessions) {
         const endedMs = a.session.endedAt === null ? 0 : toMs(a.session.endedAt.utc);
-        if (nowMs - endedMs < DAY_MS && a.session.pastLog === undefined && a.session.source !== 'import' && (await currentOf(owner.id, a.session.id)) === null) await start(a.session.id);
+        if (nowMs - endedMs < DAY_MS && a.session.pastLog === undefined && a.session.source !== 'import' && (await currentOf(owner.id, a.session.id)) === null) await tryAlone(a.session.id);
       }
     },
 

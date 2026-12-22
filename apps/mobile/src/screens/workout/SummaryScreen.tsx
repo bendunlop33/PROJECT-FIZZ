@@ -12,6 +12,7 @@ import { coachConnectionPorts } from '../../ai/coach-connection-ports';
 import { summaryCoachView } from '../../ai/coach-connection-view';
 import { arrowParts, foldNextTime, NEXT_LINE_COPY, nextTimeView, unchangedText, type NextTimeRowView, type NextTimeTap } from '../../coach/next-time-view';
 import { FeelRow } from '../../reviews/FeelRow';
+import { WorkoutReviewDetail, WorkoutReviewHero } from '../../reviews/ui/WorkoutReviewCard';
 import { nowMs as clockNow } from '../../clock';
 import { haptic } from '../../device/haptics';
 import { newUuid } from '../../device/runtime';
@@ -107,7 +108,9 @@ export function SummaryScreen() {
     const aggregate = (await s.workout.load(sessionId).catch(() => null))?.aggregate ?? null;
     // (Ben, 22 Dec, ET11) After three Easier workouts in a row: one lighter-week proposal. Skip is remembered on this phone.
     const lighterWeek = await s.lighterWeek.offer(sessionId).catch(() => null);
-    return { lighterWeek, summary, backup, painFlags, savedAs, coachNote: turnNote ?? coach.note, nextTime, presence, planVsDone, planChange, keep, mainLift, newBests, extras, aggregate };
+    // (22 Dec, build-22dec S3) The after-workout review, or code's facts with an honest line. Never waited for.
+    const review = { view: await s.workoutReview.view(sessionId).catch(() => null), gender: await s.trainingReview.gender().catch(() => undefined) };
+    return { review, lighterWeek, summary, backup, painFlags, savedAs, coachNote: turnNote ?? coach.note, nextTime, presence, planVsDone, planChange, keep, mainLift, newBests, extras, aggregate };
   });
   // The one coach review after Finish (D21). It runs in the service, so leaving the Summary doesn't stop it;
   // its small changes are saved when it answers, until a workout starts from this one (CA10).
@@ -352,6 +355,7 @@ export function SummaryScreen() {
   };
 
   const pvd = data.value.planVsDone;
+  const review = data.value.review;
   // (Ben, 22 Nov; Summary v2) Every value from the domain; the screen lays them out.
   const stats = summaryStats({ activeMs: sum.facts.activeMs, workingSets: sum.facts.workingSets, volume: sum.volume, previousVolumeKg: data.value.extras.previousVolumeKg });
   const planLine = summaryPlanLine(data.value.extras.plan);
@@ -368,6 +372,7 @@ export function SummaryScreen() {
   const range = `${formatTime(toMs(sum.startedAtUtc), tz)}–${sum.endedAtUtc ? formatTime(toMs(sum.endedAtUtc), tz) : ''}`;
   const edited = sum.timingEdited.end ? ' (end time edited)' : sum.timingEdited.start ? ' (start time edited)' : '';
   const failed = backup.onPhone.state === 'failed';
+  const headLines = [[...(sum.dateOnly !== null ? [formatCalendarDate(sum.dateOnly), 'date only'] : [formatShortDate(toMs(sum.startedAtUtc), tz), `${range}${edited}`, sum.gymName?.includes('→') === true ? sum.gymName : null]), effortWordOf(data.value.aggregate?.session.startChoice).effort ?? null].filter(Boolean).join(' · '), planLine];
   const savedLine = summarySavedLine(sum.endedAtUtc === null ? null : toMs(sum.endedAtUtc), (ms) => formatTime(ms, tz));
   const mainLift = data.value.mainLift;
   const keep = data.value.keep;
@@ -377,7 +382,7 @@ export function SummaryScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors['bg.canvas'], paddingTop: insets.top }} testID="summary-root">
       <ScrollView testID="summary-scroll" contentInsetAdjustmentBehavior="never" contentContainerStyle={{ paddingTop: theme.space['3'], paddingHorizontal: theme.components.screenMargin, paddingBottom: theme.space['8'], gap: theme.space['5'] }}>
-        {/* (Ben, 27 Oct; redesign §E2) The Saved line and ⋯: the check draws once (premium-feel §6), then the title fades in. */}
+        {/* (Ben, 27 Oct; redesign §E2) The Saved line and ⋯: the check draws once (premium-feel §6), then the review fades in. */}
         <View style={{ gap: theme.space['1'] }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space['2'] }}>
             <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: theme.space['1'] }} accessible accessibilityLabel={`${savedLine} on this phone`}>
@@ -418,21 +423,34 @@ export function SummaryScreen() {
             <View style={{ gap: theme.space['1'] }}>
               {/* A date-only (imported) workout shows its date and nothing else about time (rule 6). */}
               {/* (Ben, 22 Nov; Summary v2) `Pull B done`; tap: what he did, exercise by exercise. */}
-              <Pressable
-                testID="summary-title"
-                accessibilityRole="button"
-                accessibilityState={{ expanded: showDone }}
-                accessibilityHint="Shows the exercises done"
-                onPress={() => {
-                  setShowDone((v) => !v);
-                }}
-              >
-                <HeroHeader
-                  title={`${sum.title} done`}
-                  titleLines={2}
-                  lines={[[...(sum.dateOnly !== null ? [formatCalendarDate(sum.dateOnly), 'date only'] : [formatShortDate(toMs(sum.startedAtUtc), tz), `${range}${edited}`, sum.gymName?.includes('→') === true ? sum.gymName : null]), effortWordOf(data.value.aggregate?.session.startChoice).effort ?? null].filter(Boolean).join(' · '), planLine]}
+              {review.view !== null ? (
+                <WorkoutReviewHero
+                  view={review.view}
+                  gender={review.gender}
+                  expanded={showDone}
+                  reload={reload}
+                  onTitle={() => {
+                    setShowDone((v) => !v);
+                  }}
+                  lines={headLines}
                 />
-              </Pressable>
+              ) : (
+                <Pressable
+                    testID="summary-title"
+                    accessibilityRole="button"
+                    accessibilityState={{ expanded: showDone }}
+                    accessibilityHint="Shows the exercises done"
+                    onPress={() => {
+                      setShowDone((v) => !v);
+                    }}
+                  >
+                    <HeroHeader
+                      title={`${sum.title} done`}
+                      titleLines={2}
+                      lines={headLines}
+                    />
+                  </Pressable>
+              )}
               {savedAs !== null ? (
                 <LinkLine
                   accessibilityLabel={`Saved to Workouts as ${savedAs.name}. Opens it.`}
@@ -448,63 +466,6 @@ export function SummaryScreen() {
             </View>
           </DelayedFade>
         </View>
-
-        {data.value.planChange !== null ? (
-          <StatusLine
-            icon="checkmark.circle"
-            tone="info"
-            text={planChangeText(data.value.planChange)}
-            action={
-              <TextButton
-                label="Undo"
-                onPress={() => {
-                  const u = data.value.planChange;
-                  if (u === null) return;
-                  void services.builder.undoPlanChange(u, planChangeUndoOpId(sessionId)).then((r) => {
-                    if (!r.ok) setToast({ text: r.message });
-                    changed();
-                    reload();
-                  });
-                }}
-              />
-            }
-          />
-        ) : null}
-
-        {/* (Ben, 22 Nov; Summary v2) Minutes, working sets, volume with its change against the comparable workout. */}
-        <FadeIn motion={follow(0)}>
-          <View testID="summary-stats" accessible accessibilityLabel={stats.map((x) => x.spoken).join(', ')} style={{ flexDirection: 'row', gap: theme.space['2'] }}>
-            {stats.map((x) => (
-              <View key={x.key} style={{ flex: 1, backgroundColor: theme.colors['bg.surface'], borderRadius: theme.radius.md, paddingVertical: theme.space['3'], paddingHorizontal: theme.space['3'], gap: 2 }}>
-                <AppText numeric style={{ fontSize: 26, lineHeight: 32, fontWeight: '600' }} maxFontSizeMultiplier={1.6} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
-                  {x.value}
-                </AppText>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space['1'] }}>
-                  <AppText variant="callout" color="text.secondary" style={SMALL}>
-                    {x.label}
-                  </AppText>
-                  {x.change !== null ? (
-                    <AppText variant="callout" numeric style={SMALL} color={x.change.dir === 'up' ? 'status.done' : 'text.secondary'}>
-                      {x.change.text}
-                    </AppText>
-                  ) : null}
-                </View>
-              </View>
-            ))}
-          </View>
-        </FadeIn>
-
-        {/* (Ben, 27 Oct; apple-health.md §2.3; 22 Nov) The linked Health workout's real values, or `Link to this workout?`. */}
-        <LinkedActivityRow
-          sessionId={sessionId}
-          variant="summary"
-          pickerOpen={healthPicker}
-          onPickerClose={() => {
-            setHealthPicker(false);
-          }}
-          onChoices={setHealthChoices}
-          onTimesChanged={reload}
-        />
 
         {showDone && doneRows.shown.length > 0 ? (
           // (Ben, 30 Oct; redesign §E2) What he just did, before Next time: one line per exercise.
@@ -556,83 +517,19 @@ export function SummaryScreen() {
           </View>
         ) : null}
 
-        {shownHighlights.length > 0 ? (
-          // (Ben, 22 Nov) New bests (gold trophy, Progress's definition) and anything cut short (amber dashed ring).
-          <FadeIn motion={follow(1)}>
-            <View style={{ gap: theme.space['1'] }}>
-              <SectionHeader title="Highlights" />
-              <SummaryCard>
-                {shownHighlights.map((h, i) => {
-                  // The highlight's key carries its exercise or session-exercise id (`best:<exerciseId>`,
-                  // `rec:<exerciseId>`, `short:<sessionExerciseId>`): look up the matching exercise to open its history.
-                  const id = h.key.slice(h.key.indexOf(':') + 1);
-                  const match = sum.exercises.find((e) => e.exerciseId === id || e.sessionExerciseId === id);
-                  return (
-                    <TwoLineRow
-                      key={h.key}
-                      first={i === 0}
-                      name={h.name}
-                      meta={h.meta}
-                      spoken={h.spoken}
-                      lead={<HighlightRing kind={h.ring} />}
-                      value={<AppText variant="callout" numeric numberOfLines={1} style={{ fontWeight: h.ring === 'best' ? '600' : '400' }}>{h.value}</AppText>}
-                      {...(match
-                        ? {
-                            hint: 'Opens this exercise’s history',
-                            onPress: () => {
-                              navigation.navigate('ExerciseProgress', { exerciseId: match.exerciseId, sessionId, sessionExerciseId: match.sessionExerciseId, name: h.name });
-                            },
-                          }
-                        : {})}
-                    />
-                  );
-                })}
-                {!moreHighlights && highlights.more.length > 0 ? <MoreLink label={`+${String(highlights.more.length)} more`} onPress={() => { setMoreHighlights(true); }} /> : null}
-              </SummaryCard>
-            </View>
-          </FadeIn>
-        ) : null}
-
-        {vsShown.length > 0 ? (
-          // (Ben, 22 Nov) Each exercise's best set today against the last time; a plain change, no single verdict.
-          <View style={{ gap: theme.space['1'] }}>
-            <SectionHeader title="Vs last time" />
-            <SummaryCard>
-              {vsShown.map((r, i) => (
-                <TwoLineRow
-                  key={r.key}
-                  first={i === 0}
-                  name={r.name}
-                  meta={r.last}
-                  spoken={r.spoken}
-                  hint="Opens this exercise’s history"
-                  onPress={() => {
-                    navigation.navigate('ExerciseProgress', { exerciseId: r.exerciseId, sessionId, sessionExerciseId: r.sessionExerciseId, name: r.name });
-                  }}
-                  value={
-                    <View style={{ alignItems: 'flex-end' }}>
-                      <AppText variant="callout" numeric numberOfLines={1} style={{ fontWeight: '600' }}>
-                        {r.today}
-                      </AppText>
-                      <AppText variant="callout" numeric numberOfLines={1} style={SMALL} color={r.tone === 'better' ? 'status.done' : r.tone === 'less' ? 'status.warning' : 'text.secondary'}>
-                        {r.change}
-                      </AppText>
-                    </View>
-                  }
-                />
-              ))}
-              {vsMore > 0 ? <MoreLink label={`+${String(vsMore)} more`} onPress={() => { setMoreVsLast(true); }} /> : null}
-            </SummaryCard>
-          </View>
-        ) : null}
+        {/* (22 Dec, build-22dec S3) The review's one comparison, change or question; then Next time and how it felt. */}
+        {review.view !== null ? <WorkoutReviewDetail view={review.view} reload={reload} /> : null}
 
         {nextOpen ? (
           // (Ben, 22 Nov; Summary v2) Only what changes, the new value bold, each row its own Undo; Why? behind a tap on
           // the row. The rest fold into `+N unchanged`. The coach's or the rule's offers to keep a change stay here.
-          <View style={{ gap: theme.space['1'] }}>
+          <View style={{ gap: theme.space['1'], borderTopWidth: theme.dividerWidth, borderTopColor: theme.colors['border.divider'], paddingTop: 20 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space['2'] }}>
               <View style={{ flex: 1 }}>
-                <SectionHeader title="Next time" />
+                <AppText variant="callout" accessibilityRole="header" style={{ fontWeight: '600' }}>
+                  Next time
+                  {review.view?.nextTime?.builtIn === true ? <AppText variant="callout" color="text.secondary">{'  built-in'}</AppText> : null}
+                </AppText>
               </View>
               {nextTime?.undoAll != null ? (
                 <TextButton
@@ -704,6 +601,133 @@ export function SummaryScreen() {
 
         {/* (Ben, 21 Oct; workout-builder-v3 §6.2) One tap, a weekly review fact. */}
         <FeelRow sessionId={sessionId} />
+
+        {data.value.planChange !== null ? (
+          <StatusLine
+            icon="checkmark.circle"
+            tone="info"
+            text={planChangeText(data.value.planChange)}
+            action={
+              <TextButton
+                label="Undo"
+                onPress={() => {
+                  const u = data.value.planChange;
+                  if (u === null) return;
+                  void services.builder.undoPlanChange(u, planChangeUndoOpId(sessionId)).then((r) => {
+                    if (!r.ok) setToast({ text: r.message });
+                    changed();
+                    reload();
+                  });
+                }}
+              />
+            }
+          />
+        ) : null}
+
+        {/* (Ben, 22 Nov; Summary v2) Minutes, working sets, volume with its change against the comparable workout. */}
+        <FadeIn motion={follow(0)}>
+          <View testID="summary-stats" accessible accessibilityLabel={stats.map((x) => x.spoken).join(', ')} style={{ flexDirection: 'row', gap: theme.space['2'] }}>
+            {stats.map((x) => (
+              <View key={x.key} style={{ flex: 1, backgroundColor: theme.colors['bg.surface'], borderRadius: theme.radius.md, paddingVertical: theme.space['3'], paddingHorizontal: theme.space['3'], gap: 2 }}>
+                <AppText numeric style={{ fontSize: 26, lineHeight: 32, fontWeight: '600' }} maxFontSizeMultiplier={1.6} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
+                  {x.value}
+                </AppText>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space['1'] }}>
+                  <AppText variant="callout" color="text.secondary" style={SMALL}>
+                    {x.label}
+                  </AppText>
+                  {x.change !== null ? (
+                    <AppText variant="callout" numeric style={SMALL} color={x.change.dir === 'up' ? 'status.done' : 'text.secondary'}>
+                      {x.change.text}
+                    </AppText>
+                  ) : null}
+                </View>
+              </View>
+            ))}
+          </View>
+        </FadeIn>
+
+        {/* (Ben, 27 Oct; apple-health.md §2.3; 22 Nov) The linked Health workout's real values, or `Link to this workout?`. */}
+        <LinkedActivityRow
+          sessionId={sessionId}
+          variant="summary"
+          pickerOpen={healthPicker}
+          onPickerClose={() => {
+            setHealthPicker(false);
+          }}
+          onChoices={setHealthChoices}
+          onTimesChanged={reload}
+        />
+
+        {shownHighlights.length > 0 ? (
+          // (Ben, 22 Nov) New bests (gold trophy, Progress's definition) and anything cut short (amber dashed ring).
+          <FadeIn motion={follow(1)}>
+            <View style={{ gap: theme.space['1'] }}>
+              <SectionHeader title="Highlights" />
+              <SummaryCard>
+                {shownHighlights.map((h, i) => {
+                  // The highlight's key carries its exercise or session-exercise id (`best:<exerciseId>`,
+                  // `rec:<exerciseId>`, `short:<sessionExerciseId>`): look up the matching exercise to open its history.
+                  const id = h.key.slice(h.key.indexOf(':') + 1);
+                  const match = sum.exercises.find((e) => e.exerciseId === id || e.sessionExerciseId === id);
+                  return (
+                    <TwoLineRow
+                      key={h.key}
+                      first={i === 0}
+                      name={h.name}
+                      meta={h.meta}
+                      spoken={h.spoken}
+                      lead={<HighlightRing kind={h.ring} />}
+                      value={<AppText variant="callout" numeric numberOfLines={1} style={{ fontWeight: h.ring === 'best' ? '600' : '400' }}>{h.value}</AppText>}
+                      {...(match
+                        ? {
+                            hint: 'Opens this exercise’s history',
+                            onPress: () => {
+                              navigation.navigate('ExerciseProgress', { exerciseId: match.exerciseId, sessionId, sessionExerciseId: match.sessionExerciseId, name: h.name });
+                            },
+                          }
+                        : {})}
+                    />
+                  );
+                })}
+                {!moreHighlights && highlights.more.length > 0 ? <MoreLink label={`+${String(highlights.more.length)} more`} onPress={() => { setMoreHighlights(true); }} /> : null}
+              </SummaryCard>
+            </View>
+          </FadeIn>
+        ) : null}
+
+        {vsShown.length > 0 ? (
+          // (Ben, 22 Nov) Each exercise's best set today against the last time; a plain change, no single verdict.
+          <View style={{ gap: theme.space['1'] }}>
+            <SectionHeader title="Vs last time" />
+            <SummaryCard>
+              {vsShown.map((r, i) => (
+                <TwoLineRow
+                  key={r.key}
+                  first={i === 0}
+                  name={r.name}
+                  meta={r.last}
+                  spoken={r.spoken}
+                  hint="Opens this exercise’s history"
+                  onPress={() => {
+                    navigation.navigate('ExerciseProgress', { exerciseId: r.exerciseId, sessionId, sessionExerciseId: r.sessionExerciseId, name: r.name });
+                  }}
+                  value={
+                    <View style={{ alignItems: 'flex-end' }}>
+                      <AppText variant="callout" numeric numberOfLines={1} style={{ fontWeight: '600' }}>
+                        {r.today}
+                      </AppText>
+                      <AppText variant="callout" numeric numberOfLines={1} style={SMALL} color={r.tone === 'better' ? 'status.done' : r.tone === 'less' ? 'status.warning' : 'text.secondary'}>
+                        {r.change}
+                      </AppText>
+                    </View>
+                  }
+                />
+              ))}
+              {vsMore > 0 ? <MoreLink label={`+${String(vsMore)} more`} onPress={() => { setMoreVsLast(true); }} /> : null}
+            </SummaryCard>
+          </View>
+        ) : null}
 
         {sum.checkIn ? (
           <View style={{ gap: theme.space['1'] }}>

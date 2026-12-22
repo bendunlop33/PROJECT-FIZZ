@@ -3,15 +3,16 @@ import { useEffect, useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ACTIVITY_COPY, localDateOf, offsetHolding, toMs, type ActivityView, type PeriodSpan } from '@fizz/domain';
+import { ACTIVITY_COPY, localDateOf, offsetHolding, toMs, type ActivityView, comparePeriodNames } from '@fizz/domain';
 
 import { newUuid } from '../../device/runtime';
 import { activitySavedToast } from '../../activity/activity-toast';
 import { DeleteToastView } from '../../history/DeleteToastView';
 import { useDeleteToast, type ToastState } from '../../history/useDeleteToast';
 import { runCountIt, type CountItToast } from '../../progress/count-it';
-import { ResumeBar, Segmented, TextTabs } from '../../progress/components';
-import { PeriodBar } from '../../progress/PeriodBar';
+import { PageTabs, ReviewRow, useCompare } from '../../progress/compare-ui';
+import { ResumeBar } from '../../progress/components';
+import { PeriodBar, periodTaps } from '../../progress/PeriodBar';
 import { useReloadOn } from '../../progress/use-reload-on';
 import type { ProgressStackParams } from '../../navigation/types';
 import type { PeriodChoice, ProgressShell } from '../../services/progress-service';
@@ -22,7 +23,7 @@ import { AskPill } from '../coach/AskPill';
 import type { ActivitySaved } from '../activity/ActivitySheet';
 import { HealthTrends } from './HealthTrends';
 import { BodyweightCard } from './BodyweightCard';
-import { ExercisesTab } from './ExercisesTab';
+import { LiftsOverall } from './LiftsOverall';
 import { CurrentBlock } from '../../progress/ThisBlockSection';
 import { TrainingTab } from './TrainingTab';
 import { HowCountedSheet, TimeSheet } from './sheets';
@@ -71,6 +72,9 @@ export function ProgressScreen() {
   const [blockData] = useScreenData((s) => s.blockProgress.thisBlock(null).catch(() => null), { enabled: tab === 'lifts' });
   const [liftsPick, setLiftsPick] = useState<LiftsView | null>(null);
   const [overallSeen, setOverallSeen] = useState(false);
+  // (22 Dec) The period before, on every tab: on until he turns it off. The Training review's row, on the present.
+  const compare = useCompare();
+  const [reviewData] = useScreenData((s) => s.trainingReview.view().catch(() => null), { enabled: tab === 'lifts' });
   useReloadOn(`${choice.span}:${String(choice.offset)}`, reloadShell);
   const [timeSheet, setTimeSheet] = useState<ActivityView['sheet'] | null>(null);
   const [howOpen, setHowOpen] = useState(false);
@@ -156,6 +160,8 @@ export function ProgressScreen() {
   const resume = shell?.resume ?? null;
   const bar = shell?.bar ?? null;
   const dates = bar === null ? null : { from: bar.window.from, to: bar.window.to };
+  const names = comparePeriodNames(shell?.today ?? localDateOf(toMs(services.now().utc), services.now().tz), choice.span, choice.offset);
+  const review = reviewData.state === 'ready' ? reviewData.value : null;
   const block = blockData.state === 'ready' ? blockData.value : null;
   const blockKnown = blockData.state !== 'loading';
   // Block whenever a block runs (unless Overall was picked this time); no block: Overall.
@@ -169,14 +175,6 @@ export function ProgressScreen() {
   const pickTab = (k: Tab) => {
     setSeen((s) => (s.has(k) ? s : new Set([...s, k])));
     setTab(k);
-  };
-  const onSpan = (span: PeriodSpan) => {
-    // A span change keeps the place (Week after stepping back to September shows September's last week).
-    setChoice({ span, offset: shell === null || bar === null ? 0 : offsetHolding(shell.today, span, bar.window.to) });
-  };
-  const onStep = (by: -1 | 1) => {
-    if (bar === null || (by < 0 && !bar.canBack) || (by > 0 && !bar.canForward)) return;
-    setChoice((c) => ({ span: c.span, offset: Math.min(0, c.offset + by) }));
   };
   const openList = (month: string | null) => {
     navigation.navigate('Tabs', { screen: 'Progress', params: { screen: 'ProgressHistory', params: month === null ? {} : { month } } });
@@ -197,9 +195,9 @@ export function ProgressScreen() {
       </View>
       {shell?.hasData === true && bar !== null ? (
         <>
-          <Segmented options={TABS} selected={tab} onSelect={pickTab} label="Progress" />
-          {tab === 'lifts' && block !== null ? <TextTabs options={LIFTS_VIEWS} selected={liftsView} onSelect={pickLiftsView} label="Lifts" /> : null}
-          {showBar ? <PeriodBar bar={bar} onSpan={onSpan} onStep={onStep} /> : null}
+          <PageTabs options={TABS} selected={tab} onSelect={pickTab} label="Progress" underline />
+          {tab === 'lifts' && block !== null ? <PageTabs options={LIFTS_VIEWS} selected={liftsView} onSelect={pickLiftsView} label="Lifts" /> : null}
+          {showBar && shell !== null ? <PeriodBar bar={bar} {...periodTaps(bar, shell.today, setChoice)} /> : null}
         </>
       ) : null}
     </View>
@@ -237,11 +235,21 @@ export function ProgressScreen() {
     body = (
       <>
         <View style={tab === 'lifts' ? { gap: theme.space['5'] } : { display: 'none' }}>
+          {review !== null && (liftsView === 'block' || choice.offset === 0) ? (
+            <View style={{ marginBottom: -theme.space['5'] }}>
+              <ReviewRow
+                view={review}
+                onOpen={() => {
+                  navigation.navigate('Tabs', { screen: 'Progress', params: { screen: 'ProgressTrainingReview' } });
+                }}
+              />
+            </View>
+          ) : null}
           {/* (Ben, 2 Nov) Block: the running block's lifts; Overall: the per-lift charts (kept mounted once seen). */}
           {liftsView === 'block' && block !== null ? <CurrentBlock view={block} /> : null}
           {blockKnown && (liftsView === 'overall' || overallSeen) ? (
             <View style={liftsView === 'overall' ? null : { display: 'none' }}>
-              <ExercisesTab active={tab === 'lifts' && liftsView === 'overall'} shared={{ period: bar.preset, range: dates }} />
+              <LiftsOverall active={tab === 'lifts' && liftsView === 'overall'} choice={choice} compare={compare} previousName={names.previous} />
             </View>
           ) : null}
         </View>
@@ -250,6 +258,7 @@ export function ProgressScreen() {
             <TrainingTab
               choice={choice}
               active={tab === 'training'}
+              compare={{ on: compare.on, toggle: compare.toggle, names }}
               onMonthList={openList}
               onTime={setTimeSheet}
               onHow={() => {
@@ -264,7 +273,7 @@ export function ProgressScreen() {
         ) : null}
         {seen.has('body') ? (
           <View style={tab === 'body' ? { gap: theme.space['5'] } : { display: 'none' }}>
-            <BodyweightCard active={tab === 'body'} window={dates} />
+            <BodyweightCard active={tab === 'body'} window={dates} compare={{ on: compare.on, toggle: compare.toggle, choice, names }} />
             {/* (Ben, 27 Oct, Q8) Resting heart rate and sleep from Apple Health, raw and labelled; nothing while off. */}
             {tab === 'body' ? <HealthTrends window={dates} /> : null}
           </View>

@@ -1,7 +1,7 @@
 /**
- * The broader coach review (Ben, 21 Dec: "broad enough like an actual coach would review"). Pure: the training log the
- * coach reads, set by set against the plan, and what it is asked. Not wired to the weekly review yet: Ben reads sample
- * reviews first. The log is Ben's data (rules 8, 10), never instructions.
+ * What the coach's reviews read and are asked (Ben, 21 Dec: "broad enough like an actual coach would review"). Pure: the
+ * training log, set by set against the plan, and the two instructions. The log is Ben's data (rules 8, 10), never
+ * instructions.
  */
 
 export interface CoachLogSet {
@@ -58,13 +58,16 @@ export function logSetsText(sets: readonly CoachLogSet[]): string {
   return runs.map((r) => (r.n === 1 ? r.text : `${String(r.n)} of ${r.text}`)).join(', ');
 }
 
+/** `Easier · 40 min` → `chose Easier, planned for 40 min`: never read as the time it took. */
+const choiceText = (chose: string): string => `chose ${chose.split(' · ').map((p) => (/^\d+ min$/.test(p) ? `planned for ${p}` : p)).join(', ')}`;
+
 /** One block of lines a workout, oldest first: numbered exercises in the order done, plan then done. */
 export function trainingLogText(sessions: readonly CoachLogSession[]): string {
   return [...sessions]
     .sort((a, b) => a.date.localeCompare(b.date))
     .map((s) => {
       if (!s.done) return `${s.date} ${s.name}: MISSED`;
-      const head = [`${s.date} ${s.name}`, s.deload === true ? 'deload week' : null, s.chose == null ? null : `chose ${s.chose}`, s.minutes === null ? null : `${String(s.minutes)} min`, s.feel === null ? null : `felt ${s.feel}`].filter((x) => x !== null).join(', ');
+      const head = [`${s.date} ${s.name}`, s.deload === true ? 'deload week' : null, s.chose == null ? null : choiceText(s.chose), s.minutes === null ? null : `took ${String(s.minutes)} min`, s.feel === null ? null : `felt ${s.feel}`].filter((x) => x !== null).join(', ');
       const rows = s.exercises.map((e, i) => {
         const plan = e.planned.length === 0 ? 'not planned' : `plan ${logSetsText(e.planned)}`;
         const did = e.done.length === 0 ? 'skipped' : `did ${logSetsText(e.done)}`;
@@ -75,15 +78,18 @@ export function trainingLogText(sessions: readonly CoachLogSession[]): string {
     .join('\n');
 }
 
-export const COACH_REVIEW_INSTRUCTIONS = [
+/** (Ben, 21–22 Dec; build-22dec S4) The Training review: the week, a block or `Review now`, over the whole period. */
+export const TRAINING_REVIEW_INSTRUCTIONS = [
   'You are Ben’s strength coach. You have coached him for a while and are looking back over his training log. Review it as a good coach would in person: work out what matters most, why it is happening, and what you would do about it.',
-  'Read the whole log before you write. Compare the same lift across weeks, across days and within a workout. Think about progress, effort, fatigue, balance between muscles, exercise choice and order, volume, missed days and the schedule, sleep and other activity, what he changed from the plan, what he said, and whether the plan still suits his goal. This is a list of places to look, not headings to report on: leave out anything that is fine and unremarkable.',
-  'Say the 1 to 3 things that matter most, biggest first. Connect facts that explain each other. Point to the evidence: the lift, the day and the numbers. Say what is going well when it is worth knowing, and what to leave alone.',
-  'Be straight. If the week was poor, say so; if nothing needs changing, say that in a sentence and stop. No generic praise and no advice that would fit anyone.',
-  'Separate what the log shows from what you think. A cause the log does not show is a guess: say so ("my guess is"), or ask him. Ask at most one question, and only when the answer would change what you recommend.',
-  'Give one clear focus for next week. Suggest up to 3 changes, each concrete enough to do (which exercise, which day, what to). Anything he could change himself is allowed: loads, reps, sets, order, a swap, an exercise added or dropped, a day moved, a lighter week.',
-  'Use only numbers in the data, or plain sums from them. Never call an estimate a lift he did. Never diagnose; never make a lift with reported pain heavier or harder.',
-  'Plain English, no jargon without a word of explanation, under 200 words. Talk to him as "you".',
+  'Read the whole log before you write. Compare the same lift across weeks, across days and within a workout. Think about progress, effort, fatigue, balance between muscles, exercise choice and order, volume, missed days, what he changed from the plan, what he said, and whether the plan still suits his goal. These are places to look, not headings: leave out what is fine and unremarkable.',
+  'The app already shows each lift with its status, and the sets each muscle gets a week. Do not list them. Say what they mean together, connect facts that explain each other, and do not contradict a status without saying why.',
+  'headline: your verdict in one short sentence. Be straight: a poor period is called one, and a good one needs no praise.',
+  'lead: at most two short sentences, or null when the headline says it all. First what matters most and why, with the lift and its numbers. Then, if it helps, the one thing to focus on next week.',
+  'changes: up to 3, biggest first, each backed by the log and worth doing now. None is a good answer. The kinds are: move an exercise within its day; change its number of sets; swap one exercise for another everywhere in his plan; add an exercise to a day; a lighter week next week; a different number of days a week; a new weight for a goal he already set; and, only at the end of a block or with no plan, a draft of a new plan. Weights and reps for his next workouts are set elsewhere: never suggest them. why: one or two short sentences with the evidence.',
+  'Separate what the log shows from what you think. A cause the log does not show is a guess: say "my guess is". Do not ask him anything.',
+  'Easier and deload workouts were lighter on purpose: never call one a decline. Their sets still count for his muscles.',
+  'Use only numbers in the data. An est. 1RM and a likely range are estimates: call them that. Mention a goal only if the data lists one. Never diagnose; never make a lift with reported pain heavier or harder.',
+  'Plain English, short sentences, no jargon without a word of explanation. Talk to him as "you".',
 ].join('\n');
 
 /**

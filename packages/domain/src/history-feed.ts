@@ -109,7 +109,7 @@ export type FeedItem =
       /** (progress-visuals-7dec §7) A stored weekly or block review, its own feed entry; never attached to a workout. */
       kind: 'review';
       reviewId: string;
-      reviewKind: 'weekly' | 'block';
+      reviewKind: 'weekly' | 'block' | 'training';
     });
 
 /**
@@ -304,7 +304,7 @@ export function feedRecordsOf(claims: readonly FeedRecordInput[]): FeedItem[] {
 /** A stored weekly or block review, as the feed reads it (its own card, never attached to a workout). */
 export interface FeedReviewInput {
   reviewId: string;
-  reviewKind: 'weekly' | 'block';
+  reviewKind: 'weekly' | 'block' | 'training';
   /** The review's own date (weekly: the week's Sunday; block: the block's end date). */
   localDate: string;
   sortMs: number;

@@ -4,7 +4,7 @@ import { Pressable, View } from 'react-native';
 import type { ExerciseTabView } from '@fizz/domain';
 
 import { haptic } from '../device/haptics';
-import { useTheme } from '../theme';
+import { useTheme, type ColorToken } from '../theme';
 import { AppText } from '../ui';
 import { useAxisWidth } from './axis-measure';
 import { TICK_MAX_SCALE } from './axis-width';
@@ -35,6 +35,8 @@ export function ExerciseLineChart({
   onOpen,
   target = null,
   height = HEIGHT,
+  previous = null,
+  color = 'chart.line',
 }: {
   chart: ExerciseTabView['chart'];
   selected: string | null;
@@ -43,12 +45,15 @@ export function ExerciseLineChart({
   onOpen?: (sessionId: string) => void;
   target?: number | null;
   height?: number;
+  /** (22 Dec) The period before, dotted on the same axes. While it's drawn the trailing average isn't. */
+  previous?: readonly { x: number; value: number }[] | null;
+  color?: ColorToken;
 }) {
   const theme = useTheme();
   const [width, setWidth] = useState(0);
   // One run, no gap breaks: Ben asked for a line every time.
   const points = chart.points.map((p) => ({ date: p.date, value: p.value, breakBefore: false }));
-  const base = { points, from: chart.from, to: chart.to, width, height, bars: false, format: chart.format, inset: INSET, overlay: chart.points.map((p) => p.average), target };
+  const base = { points, from: chart.from, to: chart.to, width, height, bars: false, format: chart.format, inset: INSET, overlay: previous === null ? chart.points.map((p) => p.average) : [], target, previous };
   // Design pass 6.3: the axis is as wide as its widest label (the ticks don't depend on the width).
   const axis = useAxisWidth(trendLayout({ ...base, axisWidth: 44 }).yTicks.map((t) => t.label));
   const layout = trendLayout({ ...base, axisWidth: axis.width });
@@ -96,8 +101,9 @@ export function ExerciseLineChart({
               pointSelectedSize={theme.chart.pointSelected}
               gridWidth={theme.a11y.increaseContrast ? 2 : 1}
               overlay={{ color: theme.colors['chart.bar'], width: 1.5 }}
+              previousColor={previous === null ? null : theme.colors['text.secondary']}
               targetColor={target === null ? null : theme.colors['text.secondary']}
-              colors={{ line: theme.colors['chart.line'], point: theme.colors['chart.point'], selected: theme.colors['chart.selected'], grid, bar: theme.colors['chart.bar'], surface: theme.colors['bg.canvas'] }}
+              colors={{ line: theme.colors[color], point: theme.colors[color], selected: theme.colors['chart.selected'], grid, bar: theme.colors['chart.bar'], surface: theme.colors['bg.canvas'] }}
             />
           ) : (
             // Skia unavailable: the points as plain views; the sessions table has every value.

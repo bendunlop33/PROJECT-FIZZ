@@ -3,9 +3,9 @@
  * earlier period's line for one lift, Training and bodyweight, placed over this one. Local reads only, no AI, nothing
  * stored. The Training headlines, records, calendar and muscles stay `progress.training()`'s.
  */
-import { alignPoints, compareChange, defaultLiftPicks, liftCompare, localDateOf, localWeekBounds, periodBar, toIso, toMs, trackedLiftPicks, trainingCompare, type CompareChange, type CompareInput, type CompareLiftRequest, type ComparePoint, type LiftCompare, type PeriodBarView, type TrainingCompare } from '@fizz/domain';
+import { addDays, alignPoints, compareChange, defaultLiftPicks, liftCompare, localDateOf, localWeekBounds, periodBar, toIso, toMs, musclesAWeek, trackedLiftPicks, trainingCompare, weekdayIndexOfDate, type VolumeGoal, type CompareChange, type CompareInput, type CompareLiftRequest, type ComparePoint, type LiftCompare, type PeriodBarView, type TrainingCompare } from '@fizz/domain';
 import type { Store } from '@fizz/persistence';
-import type { Exercise, UserProfile, ZonedTimestamp } from '@fizz/schemas';
+import type { Exercise, MuscleGroup, TrainingReviewContent, UserProfile, ZonedTimestamp } from '@fizz/schemas';
 
 import type { BodyweightService } from './bodyweight-service';
 import type { PeriodChoice, ProgressService } from './progress-service';
@@ -21,6 +21,7 @@ export interface ProgressCompareDeps {
   /** Ben's own picks (Overview). */
   progressLifts: () => Promise<string[]>;
   catalogueExercises: () => readonly Exercise[];
+  muscleGoal: () => Promise<{ goal: VolumeGoal | null; priorities: ReadonlySet<MuscleGroup> } | null>;
 }
 
 export interface LiftsCompareView {
@@ -108,6 +109,24 @@ export function createProgressCompareService(deps: ProgressCompareDeps) {
         const b = await base(choice);
         return b === null ? null : trainingCompare({ sessions: b.input.sessions, healthSessions: await deps.progress.healthSessions().catch(() => []), today: b.input.today, span: choice.span, offset: choice.offset });
       });
+    },
+
+    /** Training › Sets a week, by muscle: the period's whole weeks (else the weeks it touches). Null: nothing logged in it. */
+    async muscles(choice: PeriodChoice): Promise<{ muscles: TrainingReviewContent['muscles']; gender: 'male' | 'female' | undefined } | null> {
+      const b = await base(choice);
+      const p = await deps.profile();
+      if (b === null || p === null) return null;
+      const { from, to } = b.bar.window;
+      const sessions = b.input.sessions.filter((s) => s.date >= from && s.date <= to);
+      const first = sessions.reduce<string | null>((d, s) => (d === null || s.date < d ? s.date : d), null);
+      if (first === null) return null;
+      const start = addDays(first, -weekdayIndexOfDate(first));
+      const all: string[] = [];
+      for (let m = start; m <= to; m = addDays(m, 7)) all.push(m);
+      const whole = all.filter((m) => m >= from && addDays(m, 6) <= to);
+      const [goal, stored, training] = await Promise.all([deps.muscleGoal().catch(() => null), repos().exercises.list().catch(() => [] as Exercise[]), repos().trainingProfiles.get(p.id).catch(() => null)]);
+      const info = new Map([...deps.catalogueExercises(), ...stored].map((e) => [e.id, e]));
+      return { muscles: musclesAWeek({ weeks: whole.length > 0 ? whole : all, today: b.input.today, sessions, info: (id) => info.get(id) ?? null, goal: goal?.goal ?? null, priorities: goal?.priorities ?? new Set() }), gender: training?.about.gender };
     },
 
     /** Body: bodyweight as logged, both periods. */

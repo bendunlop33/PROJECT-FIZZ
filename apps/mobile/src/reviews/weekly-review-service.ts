@@ -126,6 +126,11 @@ import { BUILDER_COACH_TOOL } from '@fizz/schemas';
 import type { CoachAvailability } from '../coach/coach-service';
 
 export interface WeeklyReviewServiceDeps {
+  /**
+   * False (the app, 22 Dec): the Training review asks the coach, once a week; this one keeps its facts and code's own
+   * offers. Reviews and changes the coach made here before stay readable, with Apply and Undo. Absent: asks (its tests).
+   */
+  asksCoach?: boolean;
   store: () => Store;
   profile: () => Promise<UserProfile | null>;
   now: () => ZonedTimestamp;
@@ -507,7 +512,7 @@ export function createWeeklyReviewService(deps: WeeklyReviewServiceDeps) {
       subject,
       inputsHash: inputsHashOf(g, facts),
       facts,
-      coach: { status: 'pending' },
+      coach: { status: deps.asksCoach === false ? 'silent' : 'pending' },
       status: 'current',
       supersededById: null,
       opIds: [opId],
@@ -527,6 +532,7 @@ export function createWeeklyReviewService(deps: WeeklyReviewServiceDeps) {
     // Small changes land in the plan before the page is told (review progress-v3-design B1).
     const stored = await autoApply(w.review);
     if (w.status === 'written' || stored.version !== w.review.version) emit();
+    if (deps.asksCoach === false) return { kind: 'cached', review: stored };
     // `Reviewing…` while the call is out (only once the coach is reachable), then the page is told again when
     // it returns (below) or throws (here; review progress-v3b-design S4). The coach's unanswered asks from an
     // earlier run don't block a fresh tweak for the same exercise: it replaces them (review progress-v3b-data B1).

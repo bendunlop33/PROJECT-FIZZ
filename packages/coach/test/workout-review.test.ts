@@ -92,7 +92,7 @@ describe('the after-workout review, by scenario', () => {
     expect(planChangeTitle({ type: 'move', day: 'Push A', exerciseId: PRESS, position: 1 }, f)).toBeNull();
     expect(planChangeTitle({ type: 'swap', removeExerciseId: BENCH, addExerciseId: PRESS }, f)).toBeNull();
     expect(planChangeTitle({ type: 'sets', day: 'Push A', exerciseId: PRESS, sets: 2 }, f)).toBe('Take 1 shoulder press set off Push A');
-    expect(planChangeTitle({ type: 'swap', removeExerciseId: PRESS, addExerciseId: RAISE }, f)).toBe('Swap shoulder press for lateral raise');
+    expect(planChangeTitle({ type: 'swap', removeExerciseId: PRESS, addExerciseId: RAISE }, f)).toBe('Swap shoulder press for lateral raise in your plan');
     expect(reviewWin(input({ today: day(1, '2026-12-14', 'Push A', [row(BENCH, 1, [s(85, 6)], { pain: true })]) }), BENCH)).toBeNull();
   });
 
@@ -122,7 +122,7 @@ describe('the after-workout review, by scenario', () => {
   it('he changed the plan: keep his swap', () => {
     const today = day(1, '2026-12-14', 'Push A', [row(DB, 1, [s(30, 10)], { insteadOf: 'Bench press' })]);
     const r = checkWorkoutReview(args({ suggestion: { change: { type: 'swap', removeExerciseId: BENCH, addExerciseId: DB }, why: 'It went well.' } }), input({ today }));
-    expect(r.suggestion?.title).toBe('Keep dumbbell press in Push A');
+    expect(r.suggestion?.title).toBe('Keep dumbbell press for bench press in your plan');
     expect(workoutReviewText(input({ today }))).toContain('swapped in for Bench press');
   });
 });

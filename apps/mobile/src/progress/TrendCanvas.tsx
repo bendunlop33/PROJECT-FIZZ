@@ -29,9 +29,11 @@ export interface TrendCanvasProps {
   overlay?: { color: string; width: number } | null;
   /** (Ben, 20 Oct) The lift target's level (`layout.targetY`): a thin dotted line, no colour meaning. */
   targetColor?: string | null;
+  /** (22 Dec) The period before (`layout.previousPts`): a faint dotted line under this one's. */
+  previousColor?: string | null;
 }
 
-export function TrendCanvas({ layout, width, height, bars, hollow, selected, colors, lineWidth, pointSize, pointSelectedSize, gridWidth, overlay = null, targetColor = null }: TrendCanvasProps) {
+export function TrendCanvas({ layout, width, height, bars, hollow, selected, colors, lineWidth, pointSize, pointSelectedSize, gridWidth, overlay = null, targetColor = null, previousColor = null }: TrendCanvasProps) {
   const { plot } = layout;
   const overlayYs = layout.overlayYs ?? [];
   const overlayPath = (() => {
@@ -42,6 +44,13 @@ export function TrendCanvas({ layout, width, height, bars, hollow, selected, col
       if (i === 0) p.moveTo(x, y);
       else p.lineTo(x, y);
     });
+    return p;
+  })();
+  const before = layout.previousPts ?? [];
+  const previousPath = (() => {
+    if (previousColor === null || before.length < 2) return null;
+    const p = Skia.Path.Make();
+    before.forEach((pt, i) => (i === 0 ? p.moveTo(pt.x, pt.y) : p.lineTo(pt.x, pt.y)));
     return p;
   })();
   const paths = bars
@@ -76,6 +85,13 @@ export function TrendCanvas({ layout, width, height, bars, hollow, selected, col
       {bars
         ? layout.bars.map((b, i) => <RoundedRect key={`b${String(i)}`} x={b.x} y={b.y} width={b.width} height={b.height} r={Math.min(2, b.width / 2)} color={i === selected ? colors.line : colors.bar} />)
         : null}
+      {previousPath !== null && previousColor !== null ? (
+        <Path path={previousPath} style="stroke" strokeWidth={2} strokeJoin="round" color={previousColor}>
+          <DashPathEffect intervals={[2, 5]} />
+        </Path>
+      ) : previousColor !== null && before.length === 1 && before[0] !== undefined ? (
+        <Circle cx={before[0].x} cy={before[0].y} r={3} color={previousColor} />
+      ) : null}
       {overlayPath !== null && overlay !== null ? (
         <Path path={overlayPath} style="stroke" strokeWidth={overlay.width} strokeJoin="round" color={overlay.color}>
           <DashPathEffect intervals={[6, 5]} />

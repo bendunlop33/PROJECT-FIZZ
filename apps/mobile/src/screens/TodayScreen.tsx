@@ -1493,6 +1493,7 @@ export function TodayScreen() {
                       accessibilityLabel: e.accessibilityLabel,
                       onPress: () => {
                         if (e.item.reviewKind === 'weekly') navigation.navigate('Tabs', { screen: 'Progress', params: { screen: 'ProgressReview', params: { reviewId: e.item.reviewId } } });
+                        else if (e.item.reviewKind === 'training') navigation.navigate('Tabs', { screen: 'Progress', params: { screen: 'ProgressTrainingReview', params: { reviewId: e.item.reviewId } } });
                         else navigation.navigate('BlockReview', { blockKey: e.item.reviewId });
                       },
                     };

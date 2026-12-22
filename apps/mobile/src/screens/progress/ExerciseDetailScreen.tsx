@@ -2,10 +2,16 @@ import { useNavigation, useRoute, type RouteProp } from '@react-navigation/nativ
 import { useCallback, useLayoutEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
+import { comparePeriodNames } from '@fizz/domain';
+
 import { DeleteToastView } from '../../history/DeleteToastView';
 import { useDeleteToast } from '../../history/useDeleteToast';
 import type { ExerciseDetailParams } from '../../navigation/types';
-import type { ExerciseTab } from '../../services/progress-service';
+import { useCompare } from '../../progress/compare-ui';
+import { PeriodBar, periodTaps } from '../../progress/PeriodBar';
+import { useReloadOn } from '../../progress/use-reload-on';
+import type { ExerciseTab, PeriodChoice } from '../../services/progress-service';
+import { useScreenData } from '../../shell/context';
 import { useTheme } from '../../theme';
 import { TextButton } from '../../ui';
 import { AskPill } from '../coach/AskPill';
@@ -37,6 +43,13 @@ export function ExerciseDetailScreen() {
     setTab(t);
   }, []);
   const view = tab?.view ?? null;
+  // (22 Dec) From Progress › Lifts: its period bar and `Compare`. From a workout, the Library or History: the Period dropdown.
+  const [choice, setChoice] = useState<PeriodChoice | null>(route.params.period ?? null);
+  const compare = useCompare(route.params.compare ?? true);
+  const [shellData, reloadShell] = useScreenData((s) => (choice === null ? Promise.resolve(null) : s.progress.shell(choice)));
+  useReloadOn(choice === null ? '' : `${choice.span}:${String(choice.offset)}`, reloadShell);
+  const shell = shellData.state === 'ready' ? shellData.value : null;
+  const bar = shell?.bar ?? null;
 
   useLayoutEffect(() => {
     const title = view?.title ?? route.params.name ?? '';
@@ -76,7 +89,19 @@ export function ExerciseDetailScreen() {
             />
           </View>
         ) : null}
-        <ExercisesTab exerciseId={exerciseId} opening={opening} onLoaded={onLoaded} />
+        {choice === null ? (
+          <ExercisesTab exerciseId={exerciseId} opening={opening} onLoaded={onLoaded} />
+        ) : shell !== null && bar !== null ? (
+          <>
+            <PeriodBar bar={bar} {...periodTaps(bar, shell.today, setChoice)} />
+            <ExercisesTab
+              exerciseId={exerciseId}
+              onLoaded={onLoaded}
+              shared={{ period: bar.preset, range: { from: bar.window.from, to: bar.window.to } }}
+              compare={{ choice: { span: bar.span, offset: bar.offset }, names: comparePeriodNames(shell.today, bar.span, bar.offset), on: compare.on, onToggle: compare.toggle }}
+            />
+          </>
+        ) : null}
       </ScrollView>
       {view !== null && tab !== null ? (
         <AskPill

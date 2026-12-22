@@ -24,7 +24,8 @@ const from = (m: StartModel, source: 'calc' | 'rule'): StartModel => {
   const as = (w: BuilderWorkout): BuilderWorkout => ({ ...w, blocks: w.blocks.map((b) => ({ ...b, slots: b.slots.map((s) => ({ ...s, source, rows: s.rows.map((r) => ({ ...r, rpe: 8 })) })) })) });
   const { ctx } = m.plan;
   const loads: typeof ctx.loads = (id) => {
-    const { secondary: _, ...l } = ctx.loads(id);
+    const l = { ...ctx.loads(id) };
+    delete l.secondary;
     return { ...l, lastTop: { value: 100, reps: 8, rpe: 8 }, ruleTarget: { value: 100, reps: 8, rpe: 8, yieldsToHistory: true }, ruleReps: null };
   };
   return { ...m, plan: { ...m.plan, ctx: { ...ctx, loads }, base: as(m.plan.base), ...(m.plan.opened === undefined ? {} : { opened: { ...m.plan.opened, workout: as(m.plan.opened.workout) } }) } };

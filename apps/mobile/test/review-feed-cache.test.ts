@@ -21,7 +21,7 @@ describe('review feed: cached review and recap reads', () => {
   });
 
   it('a stored weekly review is read once across repeated history.feed() calls', async () => {
-    const { services: s } = await h.launch();
+    const { services: s } = await h.launch({ weeklyCoach: true });
     const gymId = await setUpGym(h, s);
     await logWorkout(h, s, gymId, [{ exercise: 'Bench press', sets: [{ load: 80, reps: 5, rpe: 8 }] }]);
     model = new StepModel([() => toolCall('weekly_review', { verdict: 'Felt good.', lines: ['1 session logged.'], tweaks: [] })], { weekly: true });

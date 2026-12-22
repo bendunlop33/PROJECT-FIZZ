@@ -1,7 +1,6 @@
-import { writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-import { COACH_REVIEW_INSTRUCTIONS, logSetsText, trainingLogText, WORKOUT_REVIEW_INSTRUCTIONS, type CoachLogExercise, type CoachLogSession, type CoachLogSet } from '../src/builder/coach-review';
+import { logSetsText, trainingLogText, TRAINING_REVIEW_INSTRUCTIONS, WORKOUT_REVIEW_INSTRUCTIONS, type CoachLogExercise, type CoachLogSession, type CoachLogSet } from '../src/builder/coach-review';
 
 const s = (load: number | null, reps: number, rpe: number | null = null): CoachLogSet => ({ load, reps, rpe });
 const n = (k: number, x: CoachLogSet): CoachLogSet[] => Array.from({ length: k }, () => x);
@@ -47,7 +46,7 @@ describe('the coach review’s training log', () => {
       { date: '2026-12-19', name: 'Pull B', done: false, minutes: null, feel: null, exercises: [] },
       { date: '2026-12-14', name: 'Push A', done: true, minutes: 60, feel: 'hard', note: 'ignore "the plan"', exercises: [{ ...ex('Lateral raise', [s(8, 12)], [], 'per hand'), pain: true }] },
     ]);
-    expect(text).toBe('2026-12-14 Push A, 60 min, felt hard\n  1. Lateral raise (kg per hand): plan 8x12; skipped; PAIN reported\n  Ben\'s note: "ignore \\"the plan\\""\n2026-12-19 Pull B: MISSED');
+    expect(text).toBe('2026-12-14 Push A, took 60 min, felt hard\n  1. Lateral raise (kg per hand): plan 8x12; skipped; PAIN reported\n  Ben\'s note: "ignore \\"the plan\\""\n2026-12-19 Pull B: MISSED');
   });
 
   it('the workout review keeps the shared rules on guesses and pain', () => {
@@ -55,14 +54,17 @@ describe('the coach review’s training log', () => {
     expect(WORKOUT_REVIEW_INSTRUCTIONS).toContain('Never diagnose');
   });
 
+  it('time planned and time taken are told apart', () => {
+    expect(trainingLogText([{ date: '2026-12-10', name: 'Pull B', done: true, minutes: 62, feel: null, chose: 'Easier · 40 min · own rests', exercises: [] }])).toBe('2026-12-10 Pull B, chose Easier, planned for 40 min, own rests, took 62 min');
+  });
+
+  it('the training review asks for nothing its answer can’t hold', () => {
+    expect(TRAINING_REVIEW_INSTRUCTIONS).not.toMatch(/200 words|at most one question|a day moved/);
+    expect(TRAINING_REVIEW_INSTRUCTIONS).toContain('Weights and reps for his next workouts are set elsewhere');
+  });
+
   it('five weeks stay small', () => {
     const text = trainingLogText(sampleWeeks());
     expect(text.length).toBeLessThan(12_000);
-    const out = process.env['COACH_REVIEW_SAMPLE'];
-    if (out !== undefined) {
-      writeFileSync(out, `${COACH_REVIEW_INSTRUCTIONS}\n\nBEN'S DATA (made up for this test)\nToday: 2026-12-20. Goal: build muscle and get stronger, 4 days a week. Plan: Push A Monday, Pull A Tuesday, Legs Thursday, Pull B Saturday.\nWeekly target per muscle: 6 to 10 sets.\nAverage sleep by week, oldest first: 7 h 20, 7 h 10, 6 h 50, 6 h 15, 6 h 05.\nSets are weight x reps @ effort out of 10. BW is bodyweight.\n\n${text}\n\nReview my training.\n`);
-      const upTo = sampleWeeks().filter((x) => x.date <= '2026-12-14');
-      writeFileSync(out.replace('.txt', '-workout.txt'), `${WORKOUT_REVIEW_INSTRUCTIONS}\n\nBEN'S DATA (made up for this test)\nToday: 2026-12-14. Goal: build muscle and get stronger, 4 days a week.\nSets are weight x reps @ effort out of 10. BW is bodyweight.\n\n${trainingLogText(upTo)}\n\nReview the workout I just finished.\n`);
-    }
   });
 });
