@@ -18,6 +18,7 @@ import {
   type WeightUnit,
 } from '@fizz/schemas';
 import { addDays, localDateOf, weekdayIndexOfDate, localHourUtcMs, localMidnightUtcMs, localWeekBounds } from '../calendar';
+import { comparableItems, isMachineLoad, type LoggedItem } from '../comparable-item';
 import { isSetCountable } from '../exclusions';
 import { e1rmConventionAllowed, estimateOneRepMax, roundEstimate } from '../progress/e1rm';
 import { planDaysDoneThisWeek, plannedRepsOf, planWeekOf, pausedInWeek, type PlanWeekDay } from '../progress/plan-tracker';
@@ -522,13 +523,28 @@ function sessionPoint(s: ReviewSession, exerciseId: string, terms: { convention:
   return best;
 }
 
+/** A lift's workouts, oldest first, with only its rows on the item last used (an imported row has none recorded). */
+function onOneItem(sessions: readonly ReviewSession[], exerciseId: string): ReviewSession[] {
+  const itemOf = (s: ReviewSession, e: ReviewExercise): LoggedItem | null => {
+    const load = e.sets.find((x) => WORKING.has(x.setType) && x.load !== null)?.load;
+    return load == null ? null : { equipmentId: e.equipmentId ?? null, equipmentKind: e.equipmentKind, convention: load.convention, imported: s.imported === true };
+  };
+  const items = sessions.flatMap((s) => (s.imported === true ? [] : s.exercises.flatMap((e) => (e.exerciseId === exerciseId ? (itemOf(s, e) ?? []) : []))));
+  const last = items.at(-1);
+  if (last === undefined || !isMachineLoad(last.convention, last.equipmentKind)) return [...sessions];
+  return sessions.map((s) => ({ ...s, exercises: s.exercises.filter((e) => {
+    const item = e.exerciseId === exerciseId ? itemOf(s, e) : null;
+    return item === null || comparableItems(item, last);
+  }) }));
+}
+
 /**
  * (22 Dec, Training review) One lift's session points in the weekly review's own terms, oldest first: est. 1RM, best
  * set or reps, in the goal's unit when the goal is in the lift's convention (`goal` null: it isn't, or none is set).
- * Null: nothing that counts.
+ * On a machine, only the sets on the item he last used for it count (`comparableItems`). Null: nothing that counts.
  */
 export function reviewLiftPoints(sessions: readonly ReviewSession[], exerciseId: string, target: LiftTarget | null, unit: WeightUnit): { metric: LiftMetric; lowerIsBetter: boolean; unit: WeightUnit | null; goal: LiftTarget | null; points: { sessionId: string; date: string; value: number; reps: number }[] } | null {
-  const own = sessions.filter((s) => s.exercises.some((e) => e.exerciseId === exerciseId)).sort((a, b) => a.startedMs - b.startedMs);
+  const own = onOneItem(sessions.filter((s) => s.exercises.some((e) => e.exerciseId === exerciseId)).sort((a, b) => a.startedMs - b.startedMs), exerciseId);
   const terms = liftTerms(own, exerciseId, target, unit);
   const goal = target !== null && terms.convention === target.load.convention ? target : null;
   const m = metricFor(terms.convention, terms.kind, goal);

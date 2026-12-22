@@ -93,9 +93,8 @@ describe('Progress screen structure (C1, C2, C5)', () => {
     expect(screen).toContain("{ key: 'training', label: 'Training' }");
     expect(screen).toContain("{ key: 'body', label: 'Body' }");
     expect(screen).toContain("useState<PeriodChoice>({ span: 'month', offset: 0 })");
-    expect(screen).toContain('<PeriodBar bar={bar} onSpan={onSpan} onStep={onStep} />');
-    expect(screen).toContain('shared={{ period: bar.preset, range: dates }}');
-    expect(screen).toContain('<BodyweightCard active={tab === \'body\'} window={dates} />');
+    expect(screen).toContain('<PeriodBar bar={bar} {...periodTaps(bar, shell.today, setChoice)} />');
+    expect(screen).toContain('<BodyweightCard active={tab === \'body\'} window={dates} compare={{');
     expect(screen).toContain('<HealthTrends window={dates} />');
     expect(screen).toContain('choice={choice}');
     expect(bar).toContain('PERIOD_SPANS');
@@ -109,13 +108,13 @@ describe('Progress screen structure (C1, C2, C5)', () => {
     }
   });
 
-  it('C3: the month list row, the weekly-average headline, Consistency then Muscles · sets, in that order', () => {
+  it('C3 (order 22 Dec): the weekly-average headline, the month list row, Consistency then Muscles · sets, in that order', () => {
     const at = (s: string) => training.indexOf(s);
     expect(at('view.month.workouts.label')).toBeGreaterThan(0);
-    expect(at('<TrainingHeadlines')).toBeGreaterThan(at('view.month.workouts.label'));
-    expect(at('<ConsistencyCard')).toBeGreaterThan(at('<TrainingHeadlines'));
+    expect(at('<TrainingHeadlines ')).toBeLessThan(at('view.month.workouts.label'));
+    expect(at('<ConsistencyCard')).toBeGreaterThan(at('view.month.workouts.label'));
     expect(at('<Muscles')).toBeGreaterThan(at('<ConsistencyCard'));
-    expect(training).toContain('MUSCLES · SETS');
+    expect(training).toContain('Muscles · sets');
     expect(training).toContain('<Legend items={view.legend} />');
   });
 });

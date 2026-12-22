@@ -9,7 +9,7 @@ import { longDate, shortDate } from '../progress/exercise-view';
 import { pausedInWeek } from '../progress/plan-tracker';
 import { toMs } from '../time';
 import { convertMass } from '../units';
-import { isPlatesAddedKind } from '../plates-added';
+import { isMachineLoad } from '../comparable-item';
 import { liftUnitText, REVIEW_COPY, verdictOf, weekRangeText } from './views';
 import { reviewSessionOf, reviewWeekCount, type ReviewActivity, type ReviewSession, type WeeklyReviewInput } from './weekly';
 import { leadMuscleGroup } from '../progress/muscle-sets';
@@ -483,7 +483,7 @@ function newestRow(sessions: readonly ReviewSession[], exerciseId: string): { co
       if (ex === undefined || set?.load == null) continue;
       const c = set.load.convention;
       // Stacks (and assisted stacks) and plate-loaded machines differ machine to machine: only the same one compares.
-      return { convention: c, equipmentId: ex.equipmentId ?? null, machine: c === 'stack' || c === 'assistance' || isPlatesAddedKind(ex.equipmentKind) };
+      return { convention: c, equipmentId: ex.equipmentId ?? null, machine: isMachineLoad(c, ex.equipmentKind) };
     }
   }
   return null;

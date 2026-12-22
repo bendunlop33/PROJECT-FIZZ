@@ -32,7 +32,7 @@ describe('Exercises tab (review S3–S5)', () => {
   it('prog-measure B1: the TOTAL column carries its own plain unit, not the section’s `kg each`; N1: the ⓘ sits below the header', () => {
     expect(tab).toContain("`TOTAL ${view.table.totalUnit.toUpperCase()}`");
     expect(tab).not.toContain("head('TOTAL', ");
-    expect(tab).toMatch(/SESSIONS · \$\{view\.table\.unit\.toUpperCase\(\)\}`\}\s*<\/AppText>\s*\{\/\*[^*]*\*\/\}\s*\{view\.info !== null \? <InfoLine/);
+    expect(tab).toMatch(/Sessions · \$\{view\.table\.unit\}`\}\s*<\/AppText>\s*\{\/\*[^*]*\*\/\}\s*\{view\.info !== null \? <InfoLine/);
   });
 
   it('S4: a selected row with no point still shows its readout', () => {
@@ -46,7 +46,7 @@ describe('Exercises tab (review S3–S5)', () => {
   });
 
   it('S1: the table header uses the view unit (kg each / kg assist), not a bare unit', () => {
-    expect(tab).toContain('`SESSIONS · ${view.table.unit.toUpperCase()}`');
+    expect(tab).toContain('`Sessions · ${view.table.unit}`');
   });
 
   it('S3, Ben 26 Oct: a record opens the workout it was set in (Summary), not the old detail; the old list route is gone', () => {

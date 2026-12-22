@@ -3,10 +3,10 @@ import type { MuscleGroup, TrainingReviewArgs, TrainingReviewChange, TrainingRev
 
 import type { ModelRequest } from '../model-port';
 import { EFFORT_WORDS_LINE } from '../numbers';
-import { trainingLogText, TRAINING_REVIEW_INSTRUCTIONS } from './coach-review';
+import { OTHER_EQUIPMENT_LINE, trainingLogText, TRAINING_REVIEW_INSTRUCTIONS } from './coach-review';
 import { builderToolDefinition } from './requests';
 import { guardReviewText, inSentence, type GuardExercise, type ReviewGuardFacts } from './review-guard';
-import { evidenceLines, planChangeTitle, type CheckedChange, type ReviewLogSession, type ReviewPlanDayView } from './workout-review';
+import { evidenceLines, markOtherEquipment, planChangeTitle, type CheckedChange, type ReviewLogSession, type ReviewPlanDayView } from './workout-review';
 
 /**
  * (Ben, 21–22 Dec; build-22dec S4) The Training review, pure: what the coach reads (code's figures and the whole log of
@@ -39,6 +39,7 @@ const kg = (n: number, unit: string | null): string => `${formatNumber(n)}${unit
 /** The YOUR DATA block. */
 export function trainingReviewText(input: TrainingReviewCoachInput): string {
   const { facts } = input;
+  const log = markOtherEquipment(input.sessions);
   const ids = namesOf(input);
   const metric = { e1rm: 'est. 1RM', load: 'best set', reps: 'best reps' } as const;
   const lifts = facts.lifts.map((l) => {
@@ -58,7 +59,8 @@ export function trainingReviewText(input: TrainingReviewCoachInput): string {
     ...lifts,
     ...(muscles.length === 0 ? [] : [`Direct sets a week, every workout counted: ${muscles.join(', ')}`]),
     'Every workout, sets as load x reps @ RPE in the order done:',
-    trainingLogText(input.sessions),
+    trainingLogText(log),
+    ...(log.some((s) => s.exercises.some((e) => e.otherEquipment === true)) ? [OTHER_EQUIPMENT_LINE] : []),
     ...(input.plan === null ? [] : ['His plan now:', ...input.plan.map((d) => `  ${d.name}: ${d.exercises.map((e, i) => `${String(i + 1)}. ${e.name} ${String(e.sets)}${e.reps === null ? ' sets' : `x${e.reps}`}`).join('; ')}`)]),
     ...(painful.length === 0 ? [] : [`Pain reported: ${painful.join(', ')}`]),
     ...(input.already.length === 0 ? [] : [`Weights or sets already changed or offered this week, leave alone: ${[...new Set(input.already.map((a) => a.name))].join(', ')}`]),
@@ -104,9 +106,11 @@ export function trainingGuardFacts(input: TrainingReviewCoachInput): ReviewGuard
     by.set(id, x);
     return x;
   };
-  for (const s of input.sessions) {
+  for (const s of markOtherEquipment(input.sessions)) {
     for (const e of s.exercises) {
       const x = of(e.exerciseId, e.name);
+      // Another machine's weights beside the newest one's would read as a gain or a loss.
+      if (e.otherEquipment === true) continue;
       for (const d of [...e.planned, ...e.done]) {
         x.numbers.push(d.seconds ?? d.reps, ...(d.rpe === null ? [] : [d.rpe, round1(10 - d.rpe)]));
         if (d.load !== null) x.loads.push(d.load);

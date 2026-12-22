@@ -4,6 +4,7 @@ export * from './units';
 export * from './equipment';
 export * from './added-weight';
 export * from './rest';
+export * from './comparable-item';
 export * from './progression';
 export * from './stall-reset';
 export * from './stall';

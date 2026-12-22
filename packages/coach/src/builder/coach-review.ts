@@ -25,6 +25,8 @@ export interface CoachLogExercise {
   pain?: boolean;
   /** (22 Dec) Swapped in today for this planned exercise. */
   insteadOf?: string;
+  /** Done on equipment whose loads don't compare with the lift's newest (`markOtherEquipment`). */
+  otherEquipment?: boolean;
   /** Ben's note on it, or on its sets. */
   note?: string | null;
 }
@@ -71,12 +73,15 @@ export function trainingLogText(sessions: readonly CoachLogSession[]): string {
       const rows = s.exercises.map((e, i) => {
         const plan = e.planned.length === 0 ? 'not planned' : `plan ${logSetsText(e.planned)}`;
         const did = e.done.length === 0 ? 'skipped' : `did ${logSetsText(e.done)}`;
-        return `  ${String(i + 1)}. ${e.name} (${e.unit}${e.per === null ? '' : ` ${e.per}`}): ${plan}; ${did}${e.insteadOf === undefined ? '' : `; swapped in for ${e.insteadOf}`}${e.pain === true ? '; PAIN reported' : ''}${e.note == null || e.note === '' ? '' : `; his note: ${JSON.stringify(e.note)}`}`;
+        return `  ${String(i + 1)}. ${e.name} (${e.unit}${e.per === null ? '' : ` ${e.per}`}): ${plan}; ${did}${e.insteadOf === undefined ? '' : `; swapped in for ${e.insteadOf}`}${e.otherEquipment === true ? '; OTHER EQUIPMENT' : ''}${e.pain === true ? '; PAIN reported' : ''}${e.note == null || e.note === '' ? '' : `; his note: ${JSON.stringify(e.note)}`}`;
       });
       return [head, ...rows, ...(s.note != null && s.note !== '' ? [`  Ben's note: ${JSON.stringify(s.note)}`] : [])].join('\n');
     })
     .join('\n');
 }
+
+/** Said in the data when a row is marked. */
+export const OTHER_EQUIPMENT_LINE = 'OTHER EQUIPMENT: done on a different machine from the newest time. Its weights do not compare: never call the difference progress or a drop.';
 
 /** (Ben, 21–22 Dec; build-22dec S4) The Training review: the week, a block or `Review now`, over the whole period. */
 export const TRAINING_REVIEW_INSTRUCTIONS = [

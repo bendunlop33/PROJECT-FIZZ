@@ -48,6 +48,20 @@ describe('a lift against the period before', () => {
     expect(skipped?.points).toHaveLength(1);
   });
 
+  it('one gym’s stack is never a gain on another’s: the change is on the same machine, the line keeps every gym', () => {
+    const on = (date: string, load: number, equipmentId: string): ProgressSession => {
+      const s = session(date, load, 8);
+      const e = s.exercises[0];
+      if (e === undefined) throw new Error('no row');
+      return { ...s, exercises: [{ ...e, equipmentId, equipmentKind: 'weight_stack', convention: 'stack', sets: e.sets.map((x) => ({ ...x, load: { value: load, unit: 'kg', convention: 'stack' } })) }] };
+    };
+    const req = { exerciseId: 'lift', measure: 'weight' as const };
+    const other = liftCompare(input([on('2026-11-03', 50, 'a'), on('2026-12-01', 60, 'b')]), req);
+    expect(other).toMatchObject({ best: 60, change: null });
+    expect(other?.previous).toHaveLength(1);
+    expect(liftCompare(input([on('2026-11-03', 70, 'a'), on('2026-11-10', 55, 'b'), on('2026-12-01', 60, 'b')]), req)?.change).toMatchObject({ value: 5, tone: 'up' });
+  });
+
   it('every span and an older period', () => {
     expect(liftCompare(input(SESSIONS, { span: 'week' }), { exerciseId: 'lift' })?.points).toHaveLength(1);
     expect(liftCompare(input(SESSIONS, { offset: -1 }), { exerciseId: 'lift' })?.points?.map((p) => p.date)).toEqual(['2026-11-03', '2026-11-24']);

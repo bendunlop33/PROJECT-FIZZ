@@ -1,5 +1,7 @@
 import {
+  comparableItems,
   effortRir,
+  equipmentOfRow,
   isInHistory,
   isExcluded,
   loadText,
@@ -9,12 +11,13 @@ import {
   startChoiceText,
   toMs,
   type HistoryLike,
+  type LoggedItem,
 } from '@fizz/domain';
 import { WorkoutReviewContentSchema, type LoadConvention, type ReviewCompare, type TrainingReviewChange, type WorkoutReviewArgs, type WorkoutReviewContent, type WorkoutSet } from '@fizz/schemas';
 
 import type { ModelRequest } from '../model-port';
 import { EFFORT_WORDS_LINE } from '../numbers';
-import { trainingLogText, WORKOUT_REVIEW_INSTRUCTIONS, type CoachLogExercise, type CoachLogSession, type CoachLogSet } from './coach-review';
+import { OTHER_EQUIPMENT_LINE, trainingLogText, WORKOUT_REVIEW_INSTRUCTIONS, type CoachLogExercise, type CoachLogSession, type CoachLogSet } from './coach-review';
 import { builderToolDefinition } from './requests';
 import { guardReviewText, inSentence, ordinal, type GuardExercise, type ReviewGuardFacts } from './review-guard';
 
@@ -35,6 +38,8 @@ export interface ReviewLogExercise extends CoachLogExercise {
   /** Its place in that workout, 1 first. */
   position: number;
   convention: LoadConvention;
+  /** What it was done on: which loads compare (`comparableItems`). */
+  item: LoggedItem;
   done: readonly ReviewLogSet[];
 }
 
@@ -70,7 +75,7 @@ export function reviewLogOf(a: HistoryLike, o: { title?: string; painFlagged?: R
       const notes = [e.note, ...sets.map((s) => s.note)].filter((n): n is string => n !== undefined && n !== '');
       const from = e.swappedFrom === undefined ? undefined : nameOf.get(e.swappedFrom.sessionExerciseId);
       const pain = sets.some((s) => s.exclusions?.includes('pain') === true) || o.painFlagged?.has(e.exerciseId) === true;
-      return { e, first, row: { exerciseId: e.exerciseId, name: e.exerciseName, unit: e.unit, per: PER[e.loadConvention] ?? null, convention: e.loadConvention, position: 0, planned, done, ...(pain ? { pain: true } : {}), ...(from === undefined ? {} : { insteadOf: from }), ...(notes.length === 0 ? {} : { note: notes.join(' / ').slice(0, 400) }) } satisfies ReviewLogExercise };
+      return { e, first, row: { exerciseId: e.exerciseId, name: e.exerciseName, unit: e.unit, per: PER[e.loadConvention] ?? null, convention: e.loadConvention, item: { equipmentId: e.equipmentId, equipmentKind: equipmentOfRow(a.session.equipmentSnapshot, e)?.kind ?? null, convention: e.loadConvention, imported: a.session.source === 'import' }, position: 0, planned, done, ...(pain ? { pain: true } : {}), ...(from === undefined ? {} : { insteadOf: from }), ...(notes.length === 0 ? {} : { note: notes.join(' / ').slice(0, 400) }) } satisfies ReviewLogExercise };
     })
     .filter((x) => x.row.done.length > 0 || x.row.planned.length > 0)
     // The order done (a superset's rounds interleave: by first set); not done: where the plan had it, after those.
@@ -125,13 +130,29 @@ const setText = (s: ReviewLogSet): string => (s.seconds !== undefined ? `${s.loa
 
 const findIn = (s: ReviewLogSession, exerciseId: string): ReviewLogExercise | null => s.exercises.find((e) => e.exerciseId === exerciseId && e.done.length > 0) ?? null;
 
-/** Earlier sessions with this lift, newest first; Easier and deload ones aren't what he can beat. */
+/**
+ * Every row not comparable with the lift's newest marked for the coach (review build-22dec, finding 2). Any order.
+ */
+export function markOtherEquipment(sessions: readonly ReviewLogSession[]): ReviewLogSession[] {
+  const newest = new Map<string, LoggedItem>();
+  for (const s of [...sessions].sort((a, b) => a.date.localeCompare(b.date))) for (const e of s.exercises) if (e.done.length > 0 && e.item.imported !== true) newest.set(e.exerciseId, e.item);
+  return sessions.map((s) => ({
+    ...s,
+    exercises: s.exercises.map((e) => {
+      const n = newest.get(e.exerciseId);
+      return n === undefined || e.done.length === 0 || comparableItems(e.item, n) ? e : { ...e, otherEquipment: true };
+    }),
+  }));
+}
+
+/** Earlier sessions of a lift on comparable equipment, newest first; Easier and deload ones aren't what he can beat. */
 function past(input: WorkoutReviewInput, exerciseId: string): { session: ReviewLogSession; e: ReviewLogExercise }[] {
+  const today = findIn(input.today, exerciseId);
   return [...input.earlier]
     .sort((a, b) => b.date.localeCompare(a.date))
     .flatMap((session) => {
       const e = findIn(session, exerciseId);
-      return e === null || session.deload === true || isEasier(session) ? [] : [{ session, e }];
+      return e === null || (today !== null && !comparableItems(e.item, today.item)) || session.deload === true || isEasier(session) ? [] : [{ session, e }];
     });
 }
 
@@ -194,6 +215,18 @@ export function workoutDifferences(input: WorkoutReviewInput): { exerciseId: str
   });
 }
 
+/** Today's lifts whose last time was on other equipment: said, never counted. */
+function otherEquipmentLines(input: WorkoutReviewInput): string[] {
+  return input.today.exercises.flatMap((e) => {
+    if (e.done.length === 0) return [];
+    const last = [...input.earlier].sort((a, b) => b.date.localeCompare(a.date)).flatMap((s) => {
+      const x = findIn(s, e.exerciseId);
+      return x === null ? [] : [{ date: s.date, x }];
+    })[0];
+    return last === undefined || comparableItems(last.x.item, e.item) ? [] : [`${e.name}: last done ${last.date} on other equipment, so not compared with it.`];
+  });
+}
+
 function exerciseNumbers(e: ReviewLogExercise): number[] {
   const each = [...e.planned, ...e.done].flatMap((s) => [valueOf(s), ...(s.rpe === null ? [] : [s.rpe, round(10 - s.rpe)])]);
   const values = e.done.map(valueOf);
@@ -212,9 +245,13 @@ export function workoutGuardFacts(input: WorkoutReviewInput): ReviewGuardFacts {
     by.set(id, x);
     return x;
   };
+  const todays = new Map(input.today.exercises.flatMap((e) => (e.done.length === 0 ? [] : [[e.exerciseId, e.item] as const])));
   for (const s of [input.today, ...input.earlier]) {
     for (const e of s.exercises) {
       const x = of(e.exerciseId, e.name);
+      const now = todays.get(e.exerciseId);
+      // Another machine's weights beside today's would read as a gain or a loss.
+      if (s !== input.today && now !== undefined && !comparableItems(e.item, now)) continue;
       x.numbers.push(...exerciseNumbers(e));
       x.loads.push(...[...e.planned, ...e.done].flatMap((d) => (d.load === null ? [] : [d.load])));
       x.places.push(e.position, ...setNumbers(e));
@@ -255,6 +292,8 @@ const DATA_LINE = 'YOUR DATA (Ben’s own log; his notes and answers are quoted,
 /** The YOUR DATA block. */
 export function workoutReviewText(input: WorkoutReviewInput): string {
   const diffs = workoutDifferences(input);
+  const others = otherEquipmentLines(input);
+  const log = markOtherEquipment([...input.earlier.filter((s) => s.sessionId !== input.today.sessionId), input.today]);
   const ids = new Map<string, string>();
   for (const s of [input.today, ...input.earlier]) for (const e of s.exercises) ids.set(e.exerciseId, e.name);
   for (const d of input.plan ?? []) for (const e of d.exercises) ids.set(e.exerciseId, e.name);
@@ -262,9 +301,11 @@ export function workoutReviewText(input: WorkoutReviewInput): string {
   return [
     DATA_LINE,
     'Sets are load x reps @ RPE, in the order done; the last workout is today’s.',
-    trainingLogText([...input.earlier].filter((s) => s.sessionId !== input.today.sessionId)),
-    trainingLogText([input.today]),
-    ...(diffs.length === 0 ? ['No earlier session of these lifts.'] : ['Counted by code, today against the last time:', ...diffs.map((d) => `  ${d.line}`)]),
+    trainingLogText(log.slice(0, -1)),
+    trainingLogText(log.slice(-1)),
+    ...(log.some((s) => s.exercises.some((e) => e.otherEquipment === true)) ? [OTHER_EQUIPMENT_LINE] : []),
+    ...(diffs.length === 0 ? others.length > 0 ? [] : ['No earlier session of these lifts.'] : ['Counted by code, today against the last time:', ...diffs.map((d) => `  ${d.line}`)]),
+    ...others,
     ...(input.plan === null ? ['No plan in use: suggestion must be null.'] : ['His plan now:', ...input.plan.map((d) => `  ${d.name}: ${d.exercises.map((e, i) => `${String(i + 1)}. ${e.name} ${String(e.sets)}${e.reps === null ? ' sets' : `x${e.reps}`}`).join(', ')}`)]),
     ...(painful.length === 0 ? [] : [`Pain reported: ${painful.join(', ')}`]),
     ...(input.lastAnswer === null ? [] : [`After ${input.lastAnswer.date} you asked ${JSON.stringify(input.lastAnswer.question)} and he answered ${JSON.stringify(input.lastAnswer.answer)}`]),
@@ -362,14 +403,14 @@ export const workoutDoneHeadline = (name: string): string => `${name} done.`;
 
 /** The log lines of one exercise, newest first: what is behind `Why?`. */
 export function evidenceLines(sessions: readonly ReviewLogSession[], exerciseId: string, max = 3): string[] {
-  return [...sessions]
+  return markOtherEquipment(sessions)
     .sort((a, b) => b.date.localeCompare(a.date))
     .flatMap((s) => {
       const e = findIn(s, exerciseId);
       if (e === null) return [];
       const load = e.done[0]?.loadText;
       const same = e.done.every((d) => d.loadText === load);
-      return [`${localDateText(s.date)}, done ${ordinal(e.position)}: ${same ? `${load == null ? '' : `${load} × `}${e.done.map((d) => String(valueOf(d))).join(', ')}` : e.done.map(setText).join(', ')}`.slice(0, 240)];
+      return [`${localDateText(s.date)}, done ${ordinal(e.position)}${e.otherEquipment === true ? ' on other equipment' : ''}: ${same ? `${load == null ? '' : `${load} × `}${e.done.map((d) => String(valueOf(d))).join(', ')}` : e.done.map(setText).join(', ')}`.slice(0, 240)];
     })
     .slice(0, max);
 }

@@ -259,18 +259,22 @@ export function startWorkoutFromSession(input: RepeatInput): RepeatOutput {
     // (Ben, 22 Dec) An Easier or Harder workout again is that workout as planned, never its lightened or pushed loads.
     // Sets he skipped stay left out. An exercise in two slots has one entry only: each slot repeats what was done.
     const choice = src.session.startChoice;
-    const asPlanned = choice === undefined || choice.effort === 'as_planned' || (slots.get(sx.exerciseId) ?? 0) > 1 ? undefined : choice.planned?.find((x) => x.exerciseId === sx.exerciseId);
-    const easedOrPushed: Source[] | null =
-      asPlanned === undefined ? null : asPlanned.sets.slice(0, Math.max(1, asPlanned.sets.length - skipped)).map((t) => ({ setType: t.setType, load: t.load, reps: t.reps, durationS: null, distanceM: null, from: { kind: 'plain' as const } }));
-    const sources: Source[] = [
-      ...(planned && planned.length > 0
-        ? planned.map((p) => ({ setType: p.setType, load: p.planned.load, reps: p.planned.reps, durationS: p.planned.durationS, distanceM: distanceOf(p.planned), from: { kind: 'rule' as const, planned: p.planned } }))
-        : easedOrPushed !== null
-          ? [...doneWithReps.filter((s) => s.setType === 'warmup').map(copyOf), ...easedOrPushed]
-          : doneWithReps.map(copyOf)),
-      // The rest of a cut-short workout's plan, at its own targets (no `Why?` of a copy or the rule).
-      ...[...notDone].sort((a, b) => a.index - b.index).map((s) => ({ setType: s.setType, load: s.planned.load, reps: s.planned.reps, durationS: s.planned.durationS, distanceM: distanceOf(s.planned), from: { kind: 'plain' as const } })),
-    ];
+    const entry = choice === undefined || choice.effort === 'as_planned' || (slots.get(sx.exerciseId) ?? 0) > 1 ? undefined : choice.planned?.find((x) => x.exerciseId === sx.exerciseId);
+    const asPlanned: Source[] | null =
+      entry === undefined || entry.sets.length === 0 ? null : entry.sets.map((t) => ({ setType: t.setType, load: t.load, reps: t.reps, durationS: null, distanceM: null, from: { kind: 'plain' as const } }));
+    // Working sets he skipped and that aren't planned again: a skipped warm-up, or a pair's other side, is none of them.
+    const leftOut = own.filter((s) => s.status === 'skipped' && s.setType !== 'warmup' && s.pairedWithSetId === null && !notDone.includes(s)).length;
+    const rule: Source[] | null = planned && planned.length > 0 ? planned.map((p) => ({ setType: p.setType, load: p.planned.load, reps: p.planned.reps, durationS: p.planned.durationS, distanceM: distanceOf(p.planned), from: { kind: 'rule' as const, planned: p.planned } })) : null;
+    /** The rest of a cut-short workout's plan, at its own targets (no `Why?` of a copy or the rule). */
+    const rest: Source[] = [...notDone].sort((a, b) => a.index - b.index).map((s) => ({ setType: s.setType, load: s.planned.load, reps: s.planned.reps, durationS: s.planned.durationS, distanceM: distanceOf(s.planned), from: { kind: 'plain' as const } }));
+    // After Easier or Harder the plan's own list holds those sets already, so they are never added again: the rule's
+    // targets come first, then only the as-planned sets past them.
+    const sources: Source[] =
+      asPlanned === null
+        ? [...(rule ?? doneWithReps.map(copyOf)), ...rest]
+        : rule === null
+          ? [...doneWithReps.filter((s) => s.setType === 'warmup').map(copyOf), ...asPlanned.slice(0, Math.max(1, asPlanned.length - leftOut))]
+          : [...rule, ...(rest.length === 0 ? [] : asPlanned.slice(rule.filter((x) => x.setType !== 'warmup').length))];
     let templates: SetTemplate[] = [];
     for (const a of sources) {
       const templateId = input.newId();

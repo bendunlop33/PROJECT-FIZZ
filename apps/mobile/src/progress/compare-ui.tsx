@@ -185,7 +185,7 @@ export function PageTabs<K extends string>({ options, selected, onSelect, label,
             key={o.key}
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
-            accessibilityLabel={`${label}, ${o.label}, ${String(i + 1)} of ${String(options.length)}`}
+            accessibilityLabel={`${o.label}, ${String(i + 1)} of ${String(options.length)}`}
             hitSlop={{ left: 8, right: 8 }}
             onPress={() => {
               if (on) return;

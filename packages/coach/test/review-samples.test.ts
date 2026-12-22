@@ -30,7 +30,7 @@ const LOG = WEEKS.flatMap((w, i) =>
       const load = E[k].load === null ? null : E[k].load + E[k].up * i;
       // Shoulder press fades after bench and dips, and is fine when first.
       const reps = k === 'press' && d.name === 'Push A' ? [7, 6 - (i % 2), 4] : Array.from({ length: easier ? 2 : 3 }, () => E[k].reps);
-      return { exerciseId: E[k].id, name: E[k].name, unit: 'kg', per: null, convention: load === null ? 'bodyweight' : 'total', position: at + 1, planned: [1, 2, 3].map(() => ({ load, reps: E[k].reps, rpe: 8 })), done: reps.map((r) => ({ load, reps: r, rpe: 8, loadText: load === null ? null : `${String(load)} kg`, counts: true })), ...(k === 'press' && i === 3 && d.name === 'Push A' ? { note: 'shoulders were cooked' } : {}) };
+      return { exerciseId: E[k].id, name: E[k].name, unit: 'kg', per: null, convention: load === null ? 'bodyweight' : 'total', item: { equipmentId: null, equipmentKind: null, convention: load === null ? 'bodyweight' : 'total' }, position: at + 1, planned: [1, 2, 3].map(() => ({ load, reps: E[k].reps, rpe: 8 })), done: reps.map((r) => ({ load, reps: r, rpe: 8, loadText: load === null ? null : `${String(load)} kg`, counts: true })), ...(k === 'press' && i === 3 && d.name === 'Push A' ? { note: 'shoulders were cooked' } : {}) };
     });
     return { sessionId: `${w}-${d.name}`, date: addDays(w, d.day), name: d.name, done: true, minutes: easier ? 44 : 61 + i, feel: 'good', ...(easier ? { chose: 'Easier · 40 min' } : {}), exercises };
   }),

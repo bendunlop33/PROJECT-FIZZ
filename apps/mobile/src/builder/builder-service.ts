@@ -30,6 +30,7 @@ import {
   TODAY_OTHER_SESSIONS,
   todayContentHash,
   todayDraftState,
+  discardWorkoutDraft,
   draftOpenedUnchanged,
   currentDraftVersion,
   defaultRestS,
@@ -1196,6 +1197,66 @@ export function createBuilderService(deps: BuilderServiceDeps) {
     }
   }
 
+  /** What a builder draft opened on `from` holds at this gym now, before it is stored (`openFrom`). */
+  async function openingOf(p: UserProfile, from: BuilderDraftFrom, gymId: string | null | undefined, keySeed: string, planDay: { planId: string; dayIndex: number } | null) {
+    const src = await sourcePlanOf(p, from, gymId, keySeed);
+    if ('closed' in src) return src;
+    const env = await envFor(p, { gymId: src.gymId, exerciseIds: src.plan.slots.map((x) => x.exerciseId), keySeed });
+    let plan = withSlotRevs(null, src.plan).plan;
+    let workout = fromDraftPlan(plan);
+    if (planDay !== null) {
+      const landed = await landedForPlanDay(withCoachSetCounts(workout, env.ctx).workout, planDay, env);
+      if (landed !== workout) {
+        workout = landed;
+        plan = withSlotRevs(null, toDraftPlan(workout, env.codec)).plan;
+      }
+    }
+    if (slotsOf(workout.blocks).length === 0) return { closed: BUILDER_COPY.notFound };
+    const t = await deps.training().catch(() => null);
+    const groups = groupsOfWorkout(workout, env);
+    const minutes = Math.max(BUILD_LIMITS.minMinutes, Math.min(BUILD_LIMITS.maxMinutes, Math.ceil(estimateBuilderMinutes(workout, env.ctx)) || (t?.sessionMinutes ?? 60)));
+    const main = src.main !== null && slotsOf(workout.blocks).some((x) => x.exerciseId === src.main) ? src.main : null;
+    const s: SetupInput = { dayId: CUSTOM_DAY_ID, dayName: src.name.slice(0, 30), dayParts: [], minutes, mainLiftExerciseId: main, supersets: workout.blocks.some((b) => b.slots.length > 1), groups, variationId: null, groupsEdited: true };
+    const stored = withSource(storedSetup(s, {}), src);
+    return { env, plan, stored, name: src.name.slice(0, 120), setup: s };
+  }
+
+  /**
+   * (Review build-22dec, 3) A draft nobody changed since it was opened (Start's sheet makes one each time) is only what
+   * its workout was then: if that has moved (a workout done since, the gym's items), it takes today's sets and loads
+   * first. One Ben or the coach changed is never touched. Null: as it was.
+   */
+  async function openedAgain(p: UserProfile, draftId: string, from: BuilderDraftFrom, planDay: { planId: string; dayIndex: number } | null, opId: string): Promise<BuilderWriteResult | null> {
+    const d = await repos().workoutDrafts.get(draftId).catch(() => null);
+    if (d === null || !draftOpenedUnchanged(d)) return null;
+    const gymId = currentDraftVersion(d).request.gymId;
+    const made = await openingOf(p, from, gymId, builderSetupOf(d)?.slotSeed ?? `${d.id}:${opId}:again`, planDay).catch(() => null);
+    if (made === null || 'closed' in made) return null;
+    const again = (current: WorkoutDraft) => {
+      const v = currentDraftVersion(current);
+      const plan = withSlotRevs(v.plan, made.plan).plan;
+      return { plan, same: todayContentHash({ plan, setup: made.stored, gymId }) === todayContentHash({ plan: v.plan, setup: v.request.setup, gymId: v.request.gymId }) };
+    };
+    if (again(d).same) return null;
+    const r = await writeDraft(p, draftId, (current) => {
+      const now = again(current);
+      if (now.same || !draftOpenedUnchanged(current)) return Promise.resolve({ change: { kind: 'duplicate', current }, env: made.env, toast: null });
+      const wOp = deriveId(`builder-open-again:${opId}`);
+      const change = builderDraftEdit(current, {
+        opId: wOp,
+        at: deps.now(),
+        basis: { version: current.version },
+        plan: now.plan,
+        setup: made.stored,
+        name: made.name,
+        rebuild: { actionId: deriveId(`builder-action:${wOp}`), focus: 'split_day', ...dayField(made.setup), gymId, equipmentVersion: made.env.equipmentVersion, contextHash: contextHash(made.stored, gymId, made.env.equipmentVersion), opened: true },
+        undoable: false,
+      });
+      return Promise.resolve({ change, env: made.env, toast: null });
+    });
+    return r.status === 'written' || r.status === 'replayed' ? { status: 'replayed', snapshot: r.snapshot, toast: null } : null;
+  }
+
   /**
    * Today's open builder draft for a workout that isn't a plan day or Set up (`builderKey.from`): created from what
    * it was opened on (`sourcePlanOf`), or the open one for the same target and date, resumed with every edit kept.
@@ -1212,35 +1273,21 @@ export function createBuilderService(deps: BuilderServiceDeps) {
         const r = await service.reloadPlanDay(open.id, { opId: deriveId(`builder-source-reload:${opId}`), expectedVersion: snap.version, silent: true });
         if (r.snapshot !== null) return { status: 'replayed', snapshot: r.snapshot, toast: null };
       }
+      const fresh = snap === null || from.kind === 'coach_draft' ? null : await openedAgain(p, open.id, from, planDay, opId);
+      if (fresh !== null) return fresh;
       if (snap !== null) return { status: 'replayed', snapshot: snap, toast: null };
     }
     const at = deps.now();
     const id = deriveId(`builder-draft:${opId}`);
-    const src = await sourcePlanOf(p, from, undefined, `${id}:${opId}`);
-    if ('closed' in src) return { status: 'closed', snapshot: null, message: src.closed };
-    const env = await envFor(p, { gymId: src.gymId, exerciseIds: src.plan.slots.map((x) => x.exerciseId), keySeed: `${id}:${opId}` });
-    let plan = withSlotRevs(null, src.plan).plan;
-    let workout = fromDraftPlan(plan);
-    if (planDay !== null) {
-      const landed = await landedForPlanDay(withCoachSetCounts(workout, env.ctx).workout, planDay, env);
-      if (landed !== workout) {
-        workout = landed;
-        plan = withSlotRevs(null, toDraftPlan(workout, env.codec)).plan;
-      }
-    }
-    if (slotsOf(workout.blocks).length === 0) return { status: 'closed', snapshot: null, message: BUILDER_COPY.notFound };
-    const t = await deps.training().catch(() => null);
-    const groups = groupsOfWorkout(workout, env);
-    const minutes = Math.max(BUILD_LIMITS.minMinutes, Math.min(BUILD_LIMITS.maxMinutes, Math.ceil(estimateBuilderMinutes(workout, env.ctx)) || (t?.sessionMinutes ?? 60)));
-    const main = src.main !== null && slotsOf(workout.blocks).some((x) => x.exerciseId === src.main) ? src.main : null;
-    const s: SetupInput = { dayId: CUSTOM_DAY_ID, dayName: src.name.slice(0, 30), dayParts: [], minutes, mainLiftExerciseId: main, supersets: workout.blocks.some((b) => b.slots.length > 1), groups, variationId: null, groupsEdited: true };
-    const stored = withSource(storedSetup(s, {}), src);
+    const made = await openingOf(p, from, undefined, `${id}:${opId}`, planDay);
+    if ('closed' in made) return { status: 'closed', snapshot: null, message: made.closed };
+    const { env, plan, stored, name, setup: s } = made;
     const draft = newBuilderDraft({
       id,
       ownerId: p.id,
       opId,
       actionId: deriveId(`builder-action:${opId}`),
-      name: src.name.slice(0, 120),
+      name,
       key,
       setup: stored,
       plan,
@@ -2187,6 +2234,23 @@ export function createBuilderService(deps: BuilderServiceDeps) {
         const change = builderDraftEdit(current, { opId: w.opId, at: deps.now(), basis: { version: w.expectedVersion }, plan: v.plan, setup, undoable: choice === 'carried' });
         return { change, env, toast: choice === 'carried' ? { text: BUILDER_COPY.carried, undoOpId: w.opId, why: null } : null };
       });
+    },
+
+    /**
+     * (Review build-22dec, 3) After a start that didn't use the sheet's draft: closed, if it is still as it was opened.
+     * One that was changed stays. Never blocks the start: a draft left open is refreshed on its next opening.
+     */
+    async closeUntouched(draftId: string, opId: string): Promise<void> {
+      const p = await owner();
+      await repos()
+        .workoutDrafts.write(p.id, draftId, (current) => (draftOpenedUnchanged(current) ? discardWorkoutDraft(current, { expectedVersion: current.version, opId, at: deps.now() }) : { kind: 'closed', current }))
+        .catch(() => null);
+    },
+
+    /** Whether the draft is still as it was opened: no change by Ben or the coach. */
+    async untouched(draftId: string): Promise<boolean> {
+      const d = await repos().workoutDrafts.get(draftId).catch(() => null);
+      return d !== null && draftOpenedUnchanged(d);
     },
 
     /** Open builder drafts from earlier days (`Edits from Mon 19 Oct · Use`); they expire after 14 days. */

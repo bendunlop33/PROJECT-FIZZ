@@ -79,7 +79,7 @@ function html(node: TestNode, inText: boolean): string {
     return inText ? `<span style="${css(style, scale)}">${kids(true)}</span>` : `<div class="t"${label} style="${css(style, scale)}${clip}">${kids(true)}</div>`;
   }
   // Drawn by Skia on the phone (the body figure, charts): a shaded box where it goes, so the space doesn't read as a gap.
-  if (type === 'skCanvas') return skiaSvg(node as unknown as Parameters<typeof skiaSvg>[0]);
+  if (type === 'skCanvas') return skiaSvg(node);
   if (type === 'Canvas') return `<div class="v" style="${css(style, 1)};background:currentColor;opacity:.12;border-radius:8px"></div>`;
   if (type === 'Modal') return `<div class="v modal">${kids(false)}</div>`;
   if (type === 'SymbolView') return `<div class="v" style="align-items:center;justify-content:center;color:${typeof props.tintColor === 'string' ? props.tintColor : 'inherit'};${css({ width: props.size, height: props.size, ...style }, 1)}"><span style="font-size:${String(typeof props.size === 'number' ? props.size : 16)}px;line-height:1">${GLYPH[String(props.name)] ?? '▢'}</span></div>`;

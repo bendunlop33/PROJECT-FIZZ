@@ -24,7 +24,7 @@ import type { WorkoutPresence } from '../../services/history-services';
 import { useKeptSkips } from '../../device/use-kept-skip';
 import { firstTime, useDataChanged, useScreenData, useServices } from '../../shell/context';
 import { finishMotion, listEnterMotion, shouldPlayFinish, TIMING, useTheme } from '../../theme';
-import { AppText, BottomBar, DelayedFade, FadeIn, RevealOnce, ChecklistRow, HeroHeader, Icon, LinkLine, PrimaryButton, SecondaryButton, StatusLine, TextButton, TEXT_PRESSED_OPACITY, Toast, Trophy } from '../../ui';
+import { AppText, BottomBar, DelayedFade, FadeIn, RevealOnce, ChecklistRow, HeroHeader, Icon, KeyboardScrollView, LinkLine, PrimaryButton, SecondaryButton, SheetKeyboardAvoidingView, StatusLine, TextButton, TEXT_PRESSED_OPACITY, Toast, Trophy } from '../../ui';
 import { summaryDoneRows, summaryMenu, summarySavedLine, summaryShownRows, type SummaryMenuId } from '../../workout/summary-view';
 import { createAfterDismiss } from '../../workout/after-dismiss';
 import { PlanChangeCard } from '../coach/PlanChangeCard';
@@ -50,6 +50,7 @@ import { painClearConfirm, painClearedToast } from '../../workout/pain-clear';
  */
 export function SummaryScreen() {
   const theme = useTheme();
+  const ax = useAx();
   const changed = useDataChanged();
   const services = useServices();
   const keptSkips = useKeptSkips();
@@ -382,8 +383,8 @@ export function SummaryScreen() {
 
   // (Ben, 21 Nov) The top inset is outside the scroll view, so scrolled content never draws under the status bar.
   return (
-    <View style={{ flex: 1, backgroundColor: theme.colors['bg.canvas'], paddingTop: insets.top }} testID="summary-root">
-      <ScrollView testID="summary-scroll" contentInsetAdjustmentBehavior="never" contentContainerStyle={{ paddingTop: theme.space['3'], paddingHorizontal: theme.components.screenMargin, paddingBottom: theme.space['8'], gap: theme.space['5'] }}>
+    <SheetKeyboardAvoidingView style={{ flex: 1, backgroundColor: theme.colors['bg.canvas'], paddingTop: insets.top }} testID="summary-root">
+      <KeyboardScrollView testID="summary-scroll" contentInsetAdjustmentBehavior="never" contentContainerStyle={{ paddingTop: theme.space['3'], paddingHorizontal: theme.components.screenMargin, paddingBottom: theme.space['8'], gap: theme.space['5'] }}>
         {/* (Ben, 27 Oct; redesign §E2) The Saved line and ⋯: the check draws once (premium-feel §6), then the review fades in. */}
         <View style={{ gap: theme.space['1'] }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space['2'] }}>
@@ -634,7 +635,7 @@ export function SummaryScreen() {
                 <AppText numeric style={{ fontSize: 26, lineHeight: 32, fontWeight: '600' }} maxFontSizeMultiplier={1.6} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
                   {x.value}
                 </AppText>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space['1'] }}>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: theme.space['1'] }}>
                   <AppText variant="callout" color="text.secondary" style={SMALL}>
                     {x.label}
                   </AppText>
@@ -715,7 +716,7 @@ export function SummaryScreen() {
                     navigation.navigate('ExerciseProgress', { exerciseId: r.exerciseId, sessionId, sessionExerciseId: r.sessionExerciseId, name: r.name });
                   }}
                   value={
-                    <View style={{ alignItems: 'flex-end' }}>
+                    <View style={{ alignItems: ax ? 'flex-start' : 'flex-end' }}>
                       <AppText variant="callout" numeric numberOfLines={1} style={{ fontWeight: '600' }}>
                         {r.today}
                       </AppText>
@@ -834,7 +835,7 @@ export function SummaryScreen() {
         </View>
 
         {/* A 0-set workout was offered Discard in the finish sheet; discarding a finished one isn't in the domain yet. */}
-      </ScrollView>
+      </KeyboardScrollView>
       {toast ? <Toast icon="info.circle" text={toast.text} {...(toast.action ? { action: toast.action } : {})} {...(toast.onAction ? { onAction: toast.onAction } : {})} /> : null}
       <BottomBar>
         <PrimaryButton label="Done" onPress={done} />
@@ -895,7 +896,7 @@ export function SummaryScreen() {
           reload();
         }}
       />
-    </View>
+    </SheetKeyboardAvoidingView>
   );
 }
 
@@ -1090,7 +1091,7 @@ function TwoLineRow({ first, name, meta, value, spoken, lead = null, onPress, hi
     <>
       {lead}
       <View style={ax ? { flexBasis: '80%', flexGrow: 1, gap: 2 } : { flex: 1, flexShrink: 1, gap: 2 }}>
-        <AppText variant="body" numberOfLines={1} ellipsizeMode="tail">
+        <AppText variant="body" numberOfLines={ax ? 2 : 1} ellipsizeMode="tail">
           {name}
         </AppText>
         <AppText variant="callout" color="text.secondary" numeric numberOfLines={1} style={SMALL}>

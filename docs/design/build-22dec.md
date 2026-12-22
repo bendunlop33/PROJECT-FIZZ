@@ -25,7 +25,7 @@ Reasons and Ben's words: `docs/brief/CHANGELOG.md`, entries dated 2026-12-21 and
 - Today: layout as drawn. Keep Edit, day picker, gym, `N days behind` row, offline and AI-off status, resume of an open workout, coach offers. Recent always shows minutes.
 - Workout: numbered exercise buttons plus `All`; table `Set | Last | kg | Reps | RIR | tick`, centred, `Top set` / `Back-off` as headings above rows.
 - `Just logged` bar with − and + for weight and reps, for the newest set only.
-- Looking at another exercise never makes it next. Logging or tapping one of its sets does. Until then the main button reads `Return to <exercise>` and a dot marks the exercise in progress.
+- Looking at another exercise never makes it next. Logging one of its sets, or tapping a set's number or ring, does. Tapping its weight or reps only edits that value. Until then the main button reads `Return to <exercise>` and a dot marks the exercise in progress.
 - A long sideways swipe on the main frame moves between exercises, following the finger; a short one springs back. A superset is one page and one step.
 - Delete a set: press and hold, then Delete, with Undo. The left swipe on a row goes. VoiceOver keeps a Delete action.
 - Superset: button `4a-b`, both exercises on one page, one Log button that alternates and names the side.

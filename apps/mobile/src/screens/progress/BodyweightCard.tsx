@@ -198,7 +198,8 @@ function BodyweightPlot({ card, previous, full, name }: { card: CardData; previo
   const v = card.view;
   const height = ax ? theme.chart.detailHeightAX : theme.chart.detailHeight;
   // Each point stands alone (no joining line): the average is the line.
-  const base = { points: v.points.map((p) => ({ date: p.date, value: p.value, breakBefore: true })), from: previous === null ? v.from : (full?.from ?? v.from), to: previous === null ? v.to : (full?.to ?? v.to), previous, width, height, bars: false, format: 'number' as const, inset: 8, overlay: v.average };
+  const base = { points: v.points.map((p) => ({ date: p.date, value: p.value, // Against the period before: this one's weigh-ins as one solid line, the average left out.
+    breakBefore: previous === null })), from: previous === null ? v.from : (full?.from ?? v.from), to: previous === null ? v.to : (full?.to ?? v.to), previous, width, height, bars: false, format: 'number' as const, inset: 8, overlay: previous === null ? v.average : [] };
   // Design pass 6.3: the axis is as wide as its widest label (the ticks don't depend on the width).
   const axis = useAxisWidth(trendLayout({ ...base, axisWidth: 40 }).yTicks.map((t) => t.label));
   const layout = trendLayout({ ...base, axisWidth: axis.width });

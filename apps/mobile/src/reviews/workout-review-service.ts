@@ -13,7 +13,7 @@
  * Not proven on the device: the request has to run on Ben's iPhone, on his plan, before it counts as working.
  */
 import { buildWorkoutReviewRequest, builderModelFor, checkWorkoutReview, requestBuilderTool, WORKOUT_REVIEW_EARLIER_MAX, workoutDoneHeadline, workoutFactsLine, type CoachModelPort, type WorkoutReviewInput } from '@fizz/coach';
-import { deriveId, feedWorkoutTitle, formatMinutes, isInHistory, stableStringify, toIso, toMs, workoutDurationMs, workoutMapMuscles, type HistoryWorkout, type WorkoutMapView } from '@fizz/domain';
+import { comparableItems, deriveId, feedWorkoutTitle, formatMinutes, isInHistory, stableStringify, toIso, toMs, workoutDurationMs, workoutMapMuscles, type HistoryWorkout, type WorkoutMapView } from '@fizz/domain';
 import type { Store } from '@fizz/persistence';
 import { BUILDER_COACH_TOOL, type Exercise, type ReviewAnswer, type ReviewCoach, type ReviewCompare, type SessionAggregate, type TrainingReview, type UserProfile, type WorkoutReviewChange, type WorkoutReviewContent, type ZonedTimestamp } from '@fizz/schemas';
 
@@ -146,6 +146,12 @@ export function createWorkoutReviewService(deps: WorkoutReviewServiceDeps) {
     const picked = new Map(sameDay.map((x) => [x.session.id, x]));
     for (const e of today.exercises) {
       const with2 = before.filter((x) => x.exercises.some((r) => r.exerciseId === e.exerciseId && r.removed === undefined && x.sets.some((s) => s.sessionExerciseId === r.id && s.status === 'completed'))).slice(0, 2);
+      // The last time on the same equipment too, when neither of those was: what today can be set against.
+      const logs = with2.flatMap((x) => logOf(x, '')?.exercises.filter((r) => r.exerciseId === e.exerciseId && r.done.length > 0) ?? []);
+      if (e.done.length > 0 && with2.length > 0 && !logs.some((r) => comparableItems(r.item, e.item))) {
+        const same = before.find((x) => x.exercises.some((r) => r.exerciseId === e.exerciseId) && logOf(x, '')?.exercises.some((r) => r.exerciseId === e.exerciseId && r.done.length > 0 && comparableItems(r.item, e.item)) === true);
+        if (same !== undefined) with2.push(same);
+      }
       for (const x of with2) if (picked.size < WORKOUT_REVIEW_EARLIER_MAX) picked.set(x.session.id, x);
     }
     const earlier = [...picked.values()].flatMap((x) => logOf(x, feedWorkoutTitle(x, info)) ?? []);

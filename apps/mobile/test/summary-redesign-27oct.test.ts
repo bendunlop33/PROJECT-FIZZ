@@ -14,19 +14,19 @@ import { newBestLastLine, summaryDoneRows, summaryMenu, summarySavedLine, summar
  */
 
 const src = readFileSync(join(import.meta.dirname, '..', 'src', 'screens', 'workout', 'SummaryScreen.tsx'), 'utf8');
-const body = src.slice(src.indexOf('  return (\n    <View style={{ flex: 1, backgroundColor'), src.indexOf('      {nameSheet !== null ? ('));
+const body = src.slice(src.indexOf('  return (\n    <SheetKeyboardAvoidingView style={{ flex: 1, backgroundColor'), src.indexOf('      {nameSheet !== null ? ('));
 
 type Ex = WorkoutSummary['exercises'][number];
 const ex = (n: number, over: Partial<Ex> = {}): Ex => ({ sessionExerciseId: `se${String(n)}`, exerciseId: `e${String(n)}`, name: `Exercise ${String(n)}`, setsText: '3 sets', results: '80×8 · 80×8 · 80×7', skipped: 0, sides: null, unitNote: '', line: null, ...over });
 
 describe('the order on screen', () => {
-  it('(Ben, 22 Nov; Summary v2) Saved, title, three numbers, Health, (Exercises · done behind the title), Highlights, Vs last time, Next time, Feel, Ask, Done', () => {
+  it('(Ben, 22 Dec; build-22dec S3) Saved, the review, (Exercises · done behind the title), its one point, Next time, Feel, three numbers, Health, Highlights, Vs last time, Ask, Done', () => {
     const at = (needle: string) => {
       const i = body.indexOf(needle);
       expect(i, needle).toBeGreaterThanOrEqual(0);
       return i;
     };
-    const order = ['{savedLine}', '<HeroHeader', 'testID="summary-stats"', '<LinkedActivityRow', 'title="Exercises · done"', 'title="Highlights"', 'title="Vs last time"', '<NextRow', '<MainLiftRow', '<KeepRow', '<FeelRow', '<PlanDayAskRow', 'label="Ask about this workout"', '<PrimaryButton label="Done"'];
+    const order = ['{savedLine}', '<WorkoutReviewHero', '<HeroHeader', 'title="Exercises · done"', '<WorkoutReviewDetail', '<NextRow', '<MainLiftRow', '<KeepRow', '<FeelRow', 'testID="summary-stats"', '<LinkedActivityRow', 'title="Highlights"', 'title="Vs last time"', '<PlanDayAskRow', 'label="Ask about this workout"', '<PrimaryButton label="Done"'];
     expect(body).not.toContain('New best</AppText>');
     const pos = order.map(at);
     expect([...pos].sort((x, y) => x - y)).toEqual(pos);

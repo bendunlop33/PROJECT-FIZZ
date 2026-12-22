@@ -36,7 +36,7 @@ describe('Progress › Lifts: the chart near the top', () => {
 
   it('the screen renders its sections in that order and computes nothing itself', () => {
     const tab = read('screens/progress/ExercisesTab.tsx');
-    expect(tab).toContain('{LIFTS_TAB_SECTIONS.map((k) => (sections[k] === null ? null : <View key={k}>{sections[k]}</View>))}');
+    expect(tab).toContain('{order.map((k) => (sections[k] === null ? null : <View key={k}>{sections[k]}</View>))}');
     expect(tab).toContain('const sections: Record<LiftsTabSection, React.ReactNode> = {');
     // The chips come from the service (the plan's main lifts, else his main compounds); his pick is remembered on this phone.
     expect(tab).toContain('chips={tab.lifts.chips}');

@@ -81,6 +81,25 @@ describe('the after-workout review', () => {
     expect(model.asked).toHaveLength(2);
   });
 
+  it('a stack at another gym is never the time to beat: the older one on this machine is, and the coach is told (finding 2)', async () => {
+    const model = new ReviewModel();
+    const { h, s, gymId } = await app(model);
+    const other = h.ids();
+    await s.setup.saveGym({ gymId: other, name: 'Other gym', draft: s.coachingKnowledge.buildGymDraft('commercial', 'kg') });
+    const pull = (load: number) => [{ exercise: 'Lat pulldown', sets: [{ load, reps: 8, rpe: 8 }] }];
+    model.answer = (r) => review({ winExerciseId: /Exercise IDs: \{"([^"]+)"/.exec(JSON.stringify(r.input).replaceAll('\\"', '"'))?.[1] ?? null })();
+    const ids: string[] = [];
+    for (const [gym, load] of [[gymId, 40], [other, 60], [other, 65], [gymId, 45]] as const) {
+      ids.push(await logWorkout(h, s, gym, pull(load)));
+      await settled(s, ids.at(-1) ?? '');
+      h.clockMs += 2 * DAY;
+    }
+    const views = await Promise.all(ids.map((id) => s.workoutReview.view(id)));
+    expect(views.map((v) => v?.win?.now.replaceAll('\u00a0', ' ') ?? null)).toEqual([null, null, '65 kg stack × 8', '45 kg stack × 8']);
+    expect(views[3]?.win?.before).toContain('40');
+    expect(JSON.stringify(model.asked[1]?.input)).toContain('on other equipment, so not compared');
+  });
+
   it('two taps at once make one call and one review', async () => {
     const model = new ReviewModel();
     const { h, s, gymId } = await app(model);

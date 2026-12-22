@@ -63,6 +63,6 @@ describe('SummaryScreen layout (source checks)', () => {
   it('(Ben, 30 Oct) a Next time row is one line: the name truncates, the value never shrinks; no orphan Coach note label', () => {
     expect(src).toContain('<AppText variant="callout" numeric numberOfLines={1} style={{ flexShrink: 0 }}> {text}');
     expect(src).not.toMatch(/flexWrap: 'wrap', justifyContent: 'space-between'/);
-    expect(src).toContain('{coachNote !== null ? <SectionHeader title="Coach note" /> : null}');
+    expect(src).toContain('{coachNote !== null ? <Heading title="Coach note" /> : null}');
   });
 });

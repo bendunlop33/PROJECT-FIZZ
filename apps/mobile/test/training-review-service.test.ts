@@ -207,7 +207,7 @@ describe('the Training review', () => {
     // The week's facts are still kept, with no coach's words; the feed has one review for the week.
     expect((await s.reviews.pastWeeks()).length + ((await s.reviews.changesNow()) === null ? 0 : 1)).toBeGreaterThan(0);
     const reviews = (await s.history.feed()).items.filter((x) => x.kind === 'review');
-    expect(reviews.map((x) => (x.kind === 'review' ? [x.reviewKind, x.value] : null))).toEqual([['training', 'You are getting stronger.']]);
+    expect(reviews.map((x) => [x.reviewKind, x.value])).toEqual([['training', 'You are getting stronger.']]);
     expect(h.backupFiles.size).toBeGreaterThan(0);
   });
 });

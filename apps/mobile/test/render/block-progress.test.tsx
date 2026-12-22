@@ -160,7 +160,7 @@ describe('block progress screens', () => {
   it('no block: Lifts has no strip and shows Overall (period bar, charts); a first block: Block, no All blocks ›', async () => {
     solo = harness();
     const b = await benWithHistory(solo);
-    let r = await renderScreen(solo, b.launched, ProgressScreen, { name: 'ProgressHome' }, (t) => t.includes('Bench press') && t.includes('Est. 1RM'));
+    let r = await renderScreen(solo, b.launched, ProgressScreen, { name: 'ProgressHome' }, (t) => t.includes('Bench press') && t.includes('est. max'));
     expect(r.all((n) => n.props.accessibilityRole === 'tab' && typeof n.props.accessibilityLabel === 'string' && n.props.accessibilityLabel.startsWith('Block, ')).length).toBe(0);
     expect(r.text()).not.toContain('Overall');
     expect(periodBar(r)).toBe(true);

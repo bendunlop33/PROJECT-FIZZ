@@ -1,5 +1,6 @@
 import type { ImplementCount, WeightUnit } from '@fizz/schemas';
 import { daysBetween } from '../calendar';
+import { comparableItems, type LoggedItem } from '../comparable-item';
 import { formatNumber } from '../display';
 import { collectExerciseSeries, type ExerciseSeries } from './exercise';
 import { exerciseTabSeries, measuresFor, measureValue, type ExerciseMeasure } from './exercise-tab';
@@ -16,6 +17,8 @@ import type { DateRange } from './window';
  *
  * - **A lift's change** in a period is its best there against its best in the whole period before, in the lift's own
  *   measure (est. 1RM where it has one). `previousChange` is the same for the period before. Null: one side has nothing.
+ *   The two bests must be on comparable items (`comparableItems`): one machine's stack is never a gain on another's, so
+ *   the best before is that of the machine this period's best was done on. The line still shows every gym (Ben, 20 Oct).
  *   An Easier, deload or pain-held workout (`skip`) never counts, so a lighter week isn't a fall.
  * - **Lines one over the other:** each point's `x` is its place in its own whole period, 0 to 1, so the first day of
  *   November sits under the first day of December whatever their lengths. A period with nothing is null, never zeros.
@@ -105,9 +108,17 @@ export interface CompareLiftRequest {
   measure?: ExerciseMeasure | null;
 }
 
-function bestOf(points: readonly { value: number }[], lower: boolean): number | null {
-  return points.reduce<number | null>((b, p) => (b === null || (lower ? p.value < b : p.value > b) ? p.value : b), null);
+interface MeasuredPoint {
+  value: number;
+  items: readonly LoggedItem[];
 }
+
+function bestOf(points: readonly MeasuredPoint[], lower: boolean): MeasuredPoint | null {
+  return points.reduce<MeasuredPoint | null>((b, p) => (b === null || (lower ? p.value < b.value : p.value > b.value) ? p : b), null);
+}
+
+/** Every item of one workout's figure compares with every item of the other's. */
+const comparable = (a: MeasuredPoint, b: MeasuredPoint): boolean => a.items.every((x) => b.items.every((y) => comparableItems(x, y)));
 
 /** One lift this period and the one before; null when it has never been logged. */
 export function liftCompare(input: CompareInput, req: CompareLiftRequest): LiftCompare | null {
@@ -119,13 +130,17 @@ export function liftCompare(input: CompareInput, req: CompareLiftRequest): LiftC
   const offered = measuresFor(series.kind);
   const valuesOf = (m: ExerciseMeasure, r: DateRange) => series.sessions.flatMap((ss) => {
     const v = inRange(ss.date, r) ? measureValue(ss, series, m, impl) : null;
-    return v === null ? [] : [{ sessionId: ss.sessionId, date: ss.date, value: v.value, estimate: v.estimate }];
+    return v === null ? [] : [{ sessionId: ss.sessionId, date: ss.date, value: v.value, estimate: v.estimate, items: ss.rows.map((x): LoggedItem => ({ equipmentId: x.equipmentId, equipmentKind: x.equipmentKind, convention: x.convention, imported: ss.source === 'import' })) }];
   });
   const has = (m: ExerciseMeasure): boolean => valuesOf(m, { from: older.from, to: now.to }).length > 0;
   const measure = req.measure != null && offered.includes(req.measure) ? req.measure : (offered.find(has) ?? offered[0] ?? 'reps');
   const lower = series.kind === 'assisted' && (measure === 'weight' || measure === 'top_set');
   const counted = (r: DateRange) => valuesOf(measure, r).filter((p) => input.skip?.(p.sessionId, req.exerciseId) !== true);
-  const [b0, b1, b2] = [now, prev, older].map((r) => bestOf(counted(r), lower)) as [number | null, number | null, number | null];
+  const change = (r: DateRange, before: DateRange): CompareChange | null => {
+    const best = bestOf(counted(r), lower);
+    return best === null ? null : compareChange(best.value, bestOf(counted(before).filter((p) => comparable(best, p)), lower)?.value ?? null, unit, lower);
+  };
+  const best = bestOf(counted(now), lower);
   const unit = MEASURE_UNIT(measure, series.key.unit);
   const here = valuesOf(measure, now);
   return {
@@ -135,9 +150,9 @@ export function liftCompare(input: CompareInput, req: CompareLiftRequest): LiftC
     measure,
     unit,
     estimate: measure === 'e1rm' || here.some((p) => p.estimate),
-    best: b0 === null ? null : round1(b0),
-    change: compareChange(b0, b1, unit, lower),
-    previousChange: compareChange(b1, b2, unit, lower),
+    best: best === null ? null : round1(best.value),
+    change: change(now, prev),
+    previousChange: change(prev, older),
     points: alignPoints(here, now),
     previous: alignPoints(valuesOf(measure, prev), prev),
   };

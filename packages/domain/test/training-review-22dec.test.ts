@@ -112,3 +112,16 @@ describe('muscles, verdict and labels', () => {
     expect(recentReviewWeeks(M(7), '2020-01-01')).toHaveLength(8);
   });
 });
+
+describe('a lift on two machines (review build-22dec, finding 2)', () => {
+  const machine = (i: number, load: number, equipmentId: string, kind: 'weight_stack' | 'barbell' = 'weight_stack'): ReviewSession => {
+    const s = session(addDays(M(i), 1), 'bench', load, 8);
+    return { ...s, exercises: s.exercises.map((e) => ({ ...e, equipmentKind: kind, equipmentId, sets: e.sets.map((x) => ({ ...x, load: { value: load, unit: 'kg' as const, convention: kind === 'barbell' ? ('total' as const) : ('stack' as const) } })) })) };
+  };
+  it('its line and status are the machine last used; a barbell’s are every gym’s', () => {
+    const l = lift({ sessions: [0, 1, 2, 3, 4, 5].map((i) => machine(i, 40 + i, 'a')).concat([machine(6, 70, 'b'), machine(7, 70, 'b')]) });
+    expect(l).toMatchObject({ sessions: 2, status: 'too_few' });
+    expect(l.series.slice(0, 6)).toEqual([null, null, null, null, null, null]);
+    expect(lift({ sessions: [0, 1, 2, 3, 4, 5, 6, 7].map((i) => machine(i, 80 + i, i > 5 ? 'b' : 'a', 'barbell')) }).sessions).toBe(8);
+  });
+});

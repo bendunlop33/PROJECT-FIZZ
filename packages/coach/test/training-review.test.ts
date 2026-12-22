@@ -8,7 +8,7 @@ const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')
 const BENCH = id(1);
 const CURL = id(2);
 const ROW = id(3);
-const row = (exerciseId: string, name: string, load: number, reps: number[]): ReviewLogExercise => ({ exerciseId, name, unit: 'kg', per: null, convention: 'total', position: 1, planned: [], done: reps.map((r) => ({ load, reps: r, rpe: 8, loadText: `${String(load)} kg`, counts: true })) });
+const row = (exerciseId: string, name: string, load: number, reps: number[]): ReviewLogExercise => ({ exerciseId, name, unit: 'kg', per: null, convention: 'total', item: { equipmentId: null, equipmentKind: 'barbell', convention: 'total' }, position: 1, planned: [], done: reps.map((r) => ({ load, reps: r, rpe: 8, loadText: `${String(load)} kg`, counts: true })) });
 const day = (n: number, date: string, exercises: ReviewLogExercise[], more: Partial<ReviewLogSession> = {}): ReviewLogSession => ({ sessionId: id(100 + n), date, name: 'Push A', done: true, minutes: 60, feel: null, exercises, ...more });
 const WEEKS = ['2026-11-23', '2026-11-30', '2026-12-07', '2026-12-14'];
 const lift = (over: Partial<TrainingReviewContent['lifts'][number]>): TrainingReviewContent['lifts'][number] => ({ exerciseId: BENCH, name: 'Bench press', metric: 'e1rm', unit: 'kg', lowerIsBetter: false, series: [97, 99, 101.2, 102.7], now: 102.7, sessions: 4, goal: { value: 105, byDate: null }, path: null, likely: { low: 103, high: 107 }, status: 'on_course', ...over });

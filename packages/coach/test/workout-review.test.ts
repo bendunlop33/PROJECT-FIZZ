@@ -28,7 +28,7 @@ const DB = id(5);
 const NAMES = new Map([[BENCH, 'Bench press'], [PRESS, 'Shoulder press'], [DIPS, 'Dips'], [RAISE, 'Lateral raise'], [DB, 'Dumbbell press']]);
 
 const s = (load: number | null, reps: number, rpe: number | null = null): ReviewLogSet => ({ load, reps, rpe, loadText: load === null ? null : `${String(load)} kg`, counts: true });
-const row = (exerciseId: string, position: number, done: ReviewLogSet[], more: Partial<ReviewLogExercise> = {}): ReviewLogExercise => ({ exerciseId, name: NAMES.get(exerciseId) ?? '', unit: 'kg', per: null, convention: 'total', position, planned: done.map((d) => ({ load: d.load, reps: 8, rpe: 8 })), done, ...more });
+const row = (exerciseId: string, position: number, done: ReviewLogSet[], more: Partial<ReviewLogExercise> = {}): ReviewLogExercise => ({ exerciseId, name: NAMES.get(exerciseId) ?? '', unit: 'kg', per: null, convention: 'total', item: { equipmentId: null, equipmentKind: 'barbell', convention: 'total' }, position, planned: done.map((d) => ({ load: d.load, reps: 8, rpe: 8 })), done, ...more });
 const day = (n: number, date: string, name: string, exercises: ReviewLogExercise[], more: Partial<ReviewLogSession> = {}): ReviewLogSession => ({ sessionId: id(100 + n), date, name, done: true, minutes: 65, feel: null, exercises, ...more });
 
 const PLAN = [
@@ -198,5 +198,39 @@ describe('what the guard leaves out', () => {
     expect(r.tools).toHaveLength(1);
     expect(WORKOUT_REVIEW_INSTRUCTIONS).toContain('Never mention goals, the training block');
     expect(workoutReviewText(input())).not.toMatch(/goal|block|1RM/i);
+  });
+});
+
+describe('only comparable equipment is compared (review build-22dec, finding 2)', () => {
+  const st = (load: number, reps: number): ReviewLogSet => ({ load, reps, rpe: null, loadText: `${String(load)} kg stack`, counts: true });
+  const cable = (equipmentId: string, done: ReviewLogSet[]): ReviewLogExercise => row(BENCH, 1, done, { name: 'Cable row', convention: 'stack', item: { equipmentId, equipmentKind: 'weight_stack', convention: 'stack' } });
+  const on = (today: ReviewLogExercise, ...earlier: ReviewLogExercise[]) => input({ plan: null, today: day(1, '2026-12-14', 'Pull', [today]), earlier: earlier.map((e, i) => day(2 + i, `2026-12-0${String(7 - i)}`, 'Pull', [e])) });
+
+  it('another gym’s stack: no win, no bars, no counted line, and the coach is told', () => {
+    const i = on(cable('b', [st(60, 8)]), cable('a', [st(50, 8)]));
+    expect(reviewWin(i, BENCH)).toBeNull();
+    expect(reviewCompare(on(cable('b', [st(50, 9)]), cable('a', [st(50, 8)])), BENCH)).toBeNull();
+    const text = workoutReviewText(i);
+    expect(text).not.toContain('Counted by code');
+    expect(text).not.toContain('No earlier session');
+    expect(text).toContain('did 50x8; OTHER EQUIPMENT');
+    expect(text).toContain('Cable row: last done 2026-12-07 on other equipment, so not compared with it.');
+    // Its weight can't be set against today's in words either.
+    expect(reviewSentenceProblem('Your cable row went from 50 kg to 60 kg.', workoutGuardFacts(i))).not.toBeNull();
+    expect(reviewSentenceProblem('Your cable row was 60 kg for 8.', workoutGuardFacts(i))).toBeNull();
+  });
+
+  it('the last time on this machine is the one to beat, past a newer one elsewhere', () => {
+    const i = on(cable('b', [st(60, 8)]), cable('a', [st(70, 8)]), cable('b', [st(55, 8)]));
+    expect(reviewWin(i, BENCH)).toMatchObject({ before: '55 kg stack × 8', now: '60 kg stack × 8' });
+    expect(workoutReviewText(i)).toContain('Cable row, against 2026-12-06: best set 5 kg more');
+  });
+
+  it('a barbell at another gym still compares; plates on another machine don’t', () => {
+    const bar = (equipmentId: string, load: number) => row(BENCH, 1, [s(load, 8)], { item: { equipmentId, equipmentKind: 'barbell', convention: 'total' } });
+    expect(reviewWin(on(bar('b', 85), bar('a', 80)), BENCH)).not.toBeNull();
+    const press = (equipmentId: string, load: number) => row(BENCH, 1, [s(load, 8)], { convention: 'added', item: { equipmentId, equipmentKind: 'plate_loaded_machine', convention: 'added' } });
+    expect(reviewWin(on(press('b', 85), press('a', 80)), BENCH)).toBeNull();
+    expect(reviewWin(on(press('a', 85), press('a', 80)), BENCH)).not.toBeNull();
   });
 });

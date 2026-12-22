@@ -677,12 +677,16 @@ export function TodayScreen() {
         model,
         async (chosen, opId) => {
           const checkIn = await services.checkIns.forStart();
-          if (chosen !== undefined && snap !== null) {
-            const r = await services.builder.start(snap.draftId, { opId, expectedVersion: snap.version, gymId: g.gymId, checkIn, chosen });
+          // Changed on the sheet, or the draft holds a change already (Ben's, the coach's): the draft the sheet shows starts.
+          if (snap !== null && (chosen !== undefined || !(await services.builder.untouched(snap.draftId)))) {
+            const r = await services.builder.start(snap.draftId, { opId, expectedVersion: snap.version, gymId: g.gymId, checkIn, ...(chosen === undefined ? {} : { chosen }) });
             return r.ok ? { ok: true, go: () => { openStarted(null); } } : refusal(r.reason === 'active', r.message);
           }
           const r = await services.workout.start({ gymId: g.gymId, opId, checkIn, ...(intent.kind === 'routine' ? { routineOf: intent.routineId } : { nextOf: intent.sourceSessionId }) });
-          return r.ok ? { ok: true, go: () => { openStarted(r.notice ?? null); } } : refusal(r.error.code === 'session_already_active', r.error.message);
+          if (!r.ok) return refusal(r.error.code === 'session_already_active', r.error.message);
+          // The sheet's draft wasn't used: closed, so it isn't left open as today's workout.
+          if (snap !== null) await services.builder.closeUntouched(snap.draftId, `${opId}:close`);
+          return { ok: true, go: () => { openStarted(r.notice ?? null); } };
         },
         refusedStart,
       );

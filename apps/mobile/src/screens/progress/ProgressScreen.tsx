@@ -197,7 +197,7 @@ export function ProgressScreen() {
         <>
           <PageTabs options={TABS} selected={tab} onSelect={pickTab} label="Progress" underline />
           {tab === 'lifts' && block !== null ? <PageTabs options={LIFTS_VIEWS} selected={liftsView} onSelect={pickLiftsView} label="Lifts" /> : null}
-          {showBar && shell !== null ? <PeriodBar bar={bar} {...periodTaps(bar, shell.today, setChoice)} /> : null}
+          {showBar ? <PeriodBar bar={bar} {...periodTaps(bar, shell.today, setChoice)} /> : null}
         </>
       ) : null}
     </View>

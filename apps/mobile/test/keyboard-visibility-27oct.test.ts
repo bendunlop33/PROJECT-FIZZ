@@ -38,6 +38,7 @@ const FRAME = /<SheetKeyboardAvoidingView\b|<Screen[\s>]|<StepFrame\b|<BottomCar
 /** Files with a field but no frame of their own: who frames them. Each host must have a frame. */
 const FRAMED_BY: Record<string, { why: string; hosts: string[] }> = {
   'ui/layout.tsx': { why: 'defines TextField; Screen in the same file is the frame', hosts: [] },
+  'reviews/ui/WorkoutReviewCard.tsx': { why: 'the reply to the review’s question, on the Summary', hosts: ['screens/workout/SummaryScreen.tsx'] },
   'ui/workout.tsx': { why: 'defines NumberStepper', hosts: [] },
   'ui/coach-ask-bar.tsx': { why: 'the inline field (Set up, no coach) shows only where onSubmit is passed', hosts: ['screens/builder/BuilderSetupScreen.tsx'] },
   'screens/progress/ExercisesTab.tsx': { why: 'Lifts search and Other, inside Progress and Exercise detail', hosts: ['screens/progress/ProgressScreen.tsx', 'screens/progress/ExerciseDetailScreen.tsx'] },
