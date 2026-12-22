@@ -185,7 +185,7 @@ function ProgressNavigator() {
   const options = useStackOptions();
   return (
     <ProgressStack.Navigator screenOptions={options}>
-      <ProgressStack.Screen name="ProgressHome" component={ProgressScreen} options={{ headerShown: false }} />
+      <ProgressStack.Screen name="ProgressHome" component={ProgressScreen} options={{ title: 'Progress', headerShown: false }} />
       <ProgressStack.Screen name="ProgressMuscles" component={MusclesScreen} options={{ title: 'Muscles' }} />
       <ProgressStack.Screen name="ProgressExercise" component={ExerciseDetailScreen} options={({ route }) => ({ title: route.params.name ?? '' })} />
       <ProgressStack.Screen name="ProgressExerciseInfo" component={ExerciseInfoScreen} options={({ route }) => ({ title: route.params.name ?? '' })} />
@@ -208,7 +208,7 @@ function LibraryNavigator() {
   const options = useStackOptions();
   return (
     <LibraryStack.Navigator screenOptions={options}>
-      <LibraryStack.Screen name="LibraryHome" component={LibraryScreen} options={{ headerShown: false }} />
+      <LibraryStack.Screen name="LibraryHome" component={LibraryScreen} options={{ title: 'Library', headerShown: false }} />
       <LibraryStack.Screen name="LibraryExercise" component={ExerciseInfoScreen} options={({ route }) => ({ title: route.params.name ?? '', headerBackTitle: 'Library' })} />
       {/* Your plan › a day (Ben, 19 Oct): the big title is in the page; back reads `Your plan`. */}
       <LibraryStack.Screen name="LibraryPlanDay" component={PlanDayScreen} options={{ title: '', headerBackTitle: 'Plan' }} />
