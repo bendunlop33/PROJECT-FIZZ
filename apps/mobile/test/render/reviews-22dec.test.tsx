@@ -153,6 +153,43 @@ describe('the after-workout review on the Summary', () => {
     expectHealthy(r);
   });
 
+  it('a set that only beat last time has no trophy; a headline of code’s says so (second pass 2, 3)', async () => {
+    const coach = new Coach();
+    const h = createHarness('2026-12-01T07:00:00.000Z', coachOf(coach));
+    open.push(h);
+    const launched = await h.launch();
+    const s = launched.services;
+    const gymId = await setUpGym(h, s);
+    let id = '';
+    for (const load of [100, 80, 82.5]) {
+      coach.workout = workout((ids) => ({ headline: 'Up 40% already!', winExerciseId: ids['Bench press'] ?? null }));
+      id = await logWorkout(h, s, gymId, [{ exercise: 'Bench press', sets: [{ load, reps: 5, rpe: 8 }] }]);
+      await written(s, id);
+      h.clockMs += 2 * DAY;
+    }
+    const r = await summary(h, launched, id);
+    dumpHtml(r, 'summary-not-a-record');
+    const said = r.all((n) => typeof n.props['accessibilityLabel'] === 'string').map((n) => String(n.props['accessibilityLabel'])).join('\n');
+    expect(said).toContain('beat last time');
+    expect(said).not.toContain('personal best');
+    expect(r.text()).toContain('built-in');
+    expectHealthy(r);
+  });
+
+  it('an unreviewed workout can still be reviewed days later (second pass 5)', async () => {
+    const coach = new Coach();
+    const { h, id } = await threeWorkouts(coach);
+    await h.forceClose();
+    h.clockMs += 2 * DAY;
+    const again = await h.launch();
+    expect((await again.services.workoutReview.view(id))?.state).toBe('none');
+    const r = await summary(h, again, id);
+    coach.workout = workout(() => ({ headline: 'Better late.' }));
+    await r.press('Review now');
+    await r.waitFor((t) => t.includes('Better late.'), 'the review');
+    expectHealthy(r);
+  });
+
   it('a plan change: Apply, then Undo; Recent and History show the headline', async () => {
     const coach = new Coach();
     const b = await benWithBlocks(coachOf(coach));
@@ -215,6 +252,64 @@ describe('the Training review and Progress', () => {
     dumpHtml(r, 'training-review-none');
     expect(r.text()).toContain('Review now');
     expect(r.text()).not.toContain('Apply');
+    expectHealthy(r);
+  });
+
+  it('with nothing the period before, the trailing average is still there (second pass 4)', async () => {
+    const h = createHarness('2026-12-01T07:00:00.000Z', coachOf(new Coach()));
+    open.push(h);
+    const launched = await h.launch();
+    const s = launched.services;
+    const gymId = await setUpGym(h, s);
+    for (const day of ['2026-12-05', '2026-12-10', '2026-12-14']) {
+      h.clockMs = Date.parse(`${day}T17:00:00.000Z`);
+      await logWorkout(h, s, gymId, [{ exercise: 'Bench press', sets: [{ load: 80, reps: 5, rpe: 8 }] }]);
+    }
+    const lift = (await s.progressCompare.lifts({ span: 'month', offset: 0 }))?.lifts[0];
+    if (lift === undefined) throw new Error('no lift');
+    const page = await renderScreen(h, launched, ExerciseDetailScreen, { name: 'ProgressExercise', params: { exerciseId: lift.exerciseId, name: lift.name, period: { span: 'month', offset: 0 }, compare: true } }, (t) => t.includes('No data'));
+    await page.waitFor((t) => /[Tt]railing/.test(t), 'the trailing average');
+    expectHealthy(page);
+  });
+
+  it('a failed try leaves the coach’s review on screen and says so; code’s headline is marked (second pass 1, 3)', async () => {
+    const coach = new Coach();
+    const { h, s, launched, gymId } = await blocks(coach);
+    coach.training = training(() => ({ headline: 'Up 40% already!', changes: [{ change: { type: 'lighter_week' }, why: 'You need a rest.' }] }));
+    await s.trainingReview.reviewNow();
+    const toDate = (await s.trainingReview.view())?.toDate ?? '';
+    const now = h.clockMs;
+    h.clockMs = Date.parse(`${toDate}T10:00:00.000Z`);
+    await logWorkout(h, s, gymId, [{ exercise: 'Lat pulldown', sets: [{ load: 59, reps: 10, rpe: 8 }] }]);
+    h.clockMs = now;
+    coach.training = offline;
+    const r = await renderScreen(h, launched, TrainingReviewScreen, { name: 'ProgressTrainingReview' }, (t) => t.includes('built-in'));
+    await r.press('Review now');
+    await r.waitFor((t) => t.includes('Not updated. You’re offline.'), 'the reason');
+    expect(r.text()).toContain('Lighter week');
+    expect(r.text()).toContain('Apply');
+    dumpHtml(r, 'training-review-kept');
+    expectHealthy(r);
+  });
+
+  it('See draft opens the builder on the finished block’s plan (second pass 6)', async () => {
+    const coach = new Coach();
+    const b = await blocks(coach);
+    const { h, s, launched } = b;
+    const plan = b.plans[2];
+    if (plan === undefined) throw new Error('no plan');
+    for (const date of ['2026-11-03', '2026-11-10']) {
+      h.clockMs = Date.parse(`${date}T10:00:00.000Z`);
+      await logPlanDay(h, s, b.gymId, plan.routineId, plan.mainId, 72.5, (f) => f);
+    }
+    h.clockMs = Date.parse('2026-11-16T09:00:00.000Z');
+    coach.training = training(() => ({ headline: 'That is the block done.', changes: [{ change: { type: 'draft_plan' }, why: 'The block is over.' }] }));
+    await s.trainingReview.reviewNow();
+    const from = (await s.trainingReview.view())?.changes[0]?.fromPlanId;
+    expect(typeof from).toBe('string');
+    const r = await renderScreen(h, launched, TrainingReviewScreen, { name: 'ProgressTrainingReview' }, (t) => t.includes('See draft'));
+    await r.press('See draft');
+    expect(JSON.stringify(r.nav)).toContain(JSON.stringify({ fromPlanId: from }));
     expectHealthy(r);
   });
 

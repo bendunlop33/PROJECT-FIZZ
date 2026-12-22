@@ -311,10 +311,14 @@ export function reviewVerdict(c: VerdictCounts): string {
 
 export type FillStep = 'far_below' | 'below' | 'bottom' | 'mid' | 'top' | 'over' | 'none';
 
+/** The one colour of low: figures, bars and falls (Ben, 7 and 22 Dec). Always with its words, never colour alone. */
+export const LOW_CORAL = '#E8857E';
+const LOW_FILL = { centre: '#F4ACA6', base: LOW_CORAL, edge: '#B25A54' };
+
 /** The base colour of each step (Ben approved 7 Dec); radial centre / base / edge in the Skia map. */
 export const FILL_COLOURS: Readonly<Record<FillStep, { centre: string; base: string; edge: string }>> = {
-  far_below: { centre: '#F07A73', base: '#D9443F', edge: '#9A2A26' },
-  below: { centre: '#F4ACA6', base: '#E8857E', edge: '#B25A54' },
+  far_below: LOW_FILL,
+  below: LOW_FILL,
   bottom: { centre: '#EEF9F1', base: '#D4F0DC', edge: '#9CC3A8' },
   mid: { centre: '#A3E2BC', base: '#6FCB93', edge: '#43965F' },
   top: { centre: '#5CBF84', base: '#2E9A5C', edge: '#1B6339' },

@@ -396,6 +396,8 @@ export interface CheckedChange<C> {
 
 export interface CheckedWorkoutReview {
   content: WorkoutReviewContent;
+  /** `code`: the coach's own couldn't be used. */
+  headlineBy: 'coach' | 'code';
   suggestion: CheckedChange<NonNullable<WorkoutReviewArgs['suggestion']>['change']> | null;
 }
 
@@ -418,7 +420,8 @@ export function evidenceLines(sessions: readonly ReviewLogSession[], exerciseId:
 /** The coach's answer as it can be shown. Never empty: with no usable headline it reads `Push A done.` */
 export function checkWorkoutReview(args: WorkoutReviewArgs, input: WorkoutReviewInput): CheckedWorkoutReview {
   const facts = workoutGuardFacts(input);
-  const headline = guardReviewText(args.headline, facts, { max: 1, length: 80 }) ?? workoutDoneHeadline(input.today.name).slice(0, 80);
+  const own = guardReviewText(args.headline, facts, { max: 1, length: 80 });
+  const headline = own ?? workoutDoneHeadline(input.today.name).slice(0, 80);
   const lead = guardReviewText(args.lead, facts, { max: 2, length: 260 });
   const names = new Map<string, string>();
   for (const s of [input.today, ...input.earlier]) for (const e of s.exercises) names.set(e.exerciseId, e.name);
@@ -436,7 +439,7 @@ export function checkWorkoutReview(args: WorkoutReviewArgs, input: WorkoutReview
   const replies = (args.question?.replies ?? []).map((r) => r.trim()).filter((r) => r !== '' && !/\d|https?:/i.test(r) && guardReviewText(r, facts, { max: 1, length: 24 }) !== null);
   const question = q === null || !q.endsWith('?') ? null : { text: q, replies: [...new Set(replies)].slice(0, 2), answer: null };
   const content = WorkoutReviewContentSchema.parse({ v: 1, headline, lead, win: reviewWin(input, args.winExerciseId), compare: reviewCompare(input, args.compareExerciseId), suggestion: null, question });
-  return { content, suggestion };
+  return { content, headlineBy: own === null ? 'code' : 'coach', suggestion };
 }
 
 /** The facts line with no coach: `12 of 14 planned sets`; never written as the coach. */

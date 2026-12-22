@@ -1,7 +1,7 @@
 import { useNavigation } from '@react-navigation/native';
 import { Pressable, View } from 'react-native';
 
-import { BLOCKS_COPY, type BlockBarState, type BlockWeekBar, type ThisBlockRow, type ThisBlockView } from '@fizz/domain';
+import { BLOCKS_COPY, LOW_CORAL, type BlockBarState, type BlockWeekBar, type ThisBlockRow, type ThisBlockView } from '@fizz/domain';
 
 import { useScreenData } from '../shell/context';
 import { useTheme, type ColorToken } from '../theme';
@@ -49,8 +49,6 @@ export function Pill({ text, tone }: { text: string; tone: 'stalled' | 'up' | 'n
   );
 }
 
-/** (Ben, 7 Dec) Decreases are red, the same `#E8857E` as `low` everywhere. */
-const LOW_RED = '#E8857E';
 
 /** (22 Dec, build-22dec S4) A lift: its week bars and change beside the name, then its best set in each of the last three weeks. */
 function Row({ row, onPress }: { row: ThisBlockRow; onPress: () => void }) {
@@ -68,7 +66,7 @@ function Row({ row, onPress }: { row: ThisBlockRow; onPress: () => void }) {
         </AppText>
         <WeekBars bars={row.bars} />
         {row.change === null ? null : (
-          <AppText variant="callout" color={row.gain ? 'status.done' : 'text.secondary'} numeric accessible={false} style={row.down ? { color: LOW_RED } : null}>
+          <AppText variant="callout" color={row.gain ? 'status.done' : 'text.secondary'} numeric accessible={false} style={row.down ? { color: LOW_CORAL } : null}>
             {row.change}
           </AppText>
         )}

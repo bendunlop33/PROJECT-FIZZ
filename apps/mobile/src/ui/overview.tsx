@@ -37,7 +37,7 @@ export interface StatItem {
 }
 
 /**
- * Three equal columns between hairlines; one VoiceOver element. Stacks
+ * (PM, 22 Dec) Quiet figures at the size of the table under them. Three equal columns between hairlines; one VoiceOver element. Stacks
  * (value + label per line) at AX sizes (`ax`), or when a value is measured
  * wrapping in its column (review r2 S2), so no number breaks mid-way.
  */
@@ -69,7 +69,7 @@ export function StatStrip({ items, accessibilityLabel, ax }: { items: readonly S
         >
           <AppText
             numeric
-            style={{ fontSize: 32, lineHeight: 36, fontWeight: '300', letterSpacing: -0.6, fontVariant: ['tabular-nums'] }}
+            style={{ fontSize: 17, lineHeight: 22, fontWeight: '500', fontVariant: ['tabular-nums'] }}
             maxFontSizeMultiplier={1.6}
             onTextLayout={(e) => {
               // Measured in columns only: a wrapped value stacks the strip for this width and text size.
@@ -77,7 +77,7 @@ export function StatStrip({ items, accessibilityLabel, ax }: { items: readonly S
             }}
           >
             {it.approx ? (
-              <AppText color="text.secondary" style={{ fontSize: 32, lineHeight: 36, fontWeight: '300' }} maxFontSizeMultiplier={1.6}>
+              <AppText color="text.secondary" style={{ fontSize: 17, lineHeight: 22, fontWeight: '400' }} maxFontSizeMultiplier={1.6}>
                 {'≈'}
               </AppText>
             ) : null}
@@ -95,7 +95,7 @@ export function StatStrip({ items, accessibilityLabel, ax }: { items: readonly S
           </AppText>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 2 }}>
             {it.clock ? <Icon name="clock" color="text.secondary" size={12} /> : null}
-            <AppText variant="sectionLabel" color="text.tertiary">
+            <AppText variant="callout" color="text.secondary">
               {it.label}
             </AppText>
           </View>

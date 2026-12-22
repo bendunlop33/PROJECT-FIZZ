@@ -8,6 +8,7 @@ import { isSetCountable } from '../exclusions';
 import { healthSourceText } from '../health';
 import { isPlatesAddedKind } from '../plates-added';
 import { weekdayDayMonth } from '../progress/text';
+import type { NewBestView } from '../review/progress-page';
 import { toMs } from '../time';
 import { convertMass } from '../units';
 import { lastComparableSession, setStepName } from './active-view';
@@ -210,6 +211,16 @@ export function summarySetText(load: Load | null, reps: number, plates = false):
 
 // ---------------------------------------------------------------------------
 // Highlights
+
+/**
+ * Whether the set a review picked out (`82.5 kg × 5`) is one of this workout's records: its tracked `New best` or its
+ * record line, as Highlights shows them. The exercise having a record at another set isn't enough.
+ */
+export function isRecordSet(win: { exerciseId: string; now: string }, bests: readonly Pick<NewBestView, 'exerciseId' | 'set'>[], records: readonly Pick<SessionRecordItem, 'exerciseId' | 'load' | 'reps'>[]): boolean {
+  const figures = (text: string): string => (text.match(/\d+(?:\.\d+)?/g) ?? []).map(Number).join('|');
+  const now = figures(win.now);
+  return bests.some((b) => b.exerciseId === win.exerciseId && b.set !== undefined && figures(b.set) === now) || records.some((r) => r.exerciseId === win.exerciseId && `${String(r.load.value)}|${String(r.reps)}` === now);
+}
 
 export type SummaryHighlightKind = 'best' | 'heaviest' | 'most_reps' | 'cut_short' | 'skipped';
 

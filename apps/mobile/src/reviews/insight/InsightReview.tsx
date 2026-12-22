@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
-import type { Finding, FindingTone, InsightMuscle, MapMuscle, NumbersView, ReviewInsightView } from '@fizz/domain';
+import { LOW_CORAL, type Finding, type FindingTone, type InsightMuscle, type MapMuscle, type NumbersView, type ReviewInsightView } from '@fizz/domain';
 
 import { useTheme } from '../../theme';
 import { AppText, BottomCard, Icon } from '../../ui';
@@ -180,7 +180,7 @@ function AllTheNumbers({ numbers, mode }: { numbers: NumbersView; mode: 'block' 
               <AppText variant="body" numeric accessible={false} style={{ ...NUM, width: 64, textAlign: 'right' }}>
                 {l.now}
               </AppText>
-              <AppText variant="body" color={l.gain ? 'status.done' : 'text.secondary'} numeric accessible={false} style={{ ...NUM, width: 60, textAlign: 'right', ...(l.down ? { color: '#E8857E' } : {}) }}>
+              <AppText variant="body" color={l.gain ? 'status.done' : 'text.secondary'} numeric accessible={false} style={{ ...NUM, width: 60, textAlign: 'right', ...(l.down ? { color: LOW_CORAL } : {}) }}>
                 {l.change}
               </AppText>
             </View>

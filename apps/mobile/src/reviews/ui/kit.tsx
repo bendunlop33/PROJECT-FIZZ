@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
-import type { FillStep, MapMuscle } from '@fizz/domain';
+import { LOW_CORAL, type FillStep, type MapMuscle } from '@fizz/domain';
 import type { ReviewAnswer } from '@fizz/schemas';
 
 import { haptic } from '../../device/haptics';
@@ -27,6 +27,11 @@ export function ReviewSection({ title, aside, first = false, children }: { title
       {children}
     </View>
   );
+}
+
+/** Beside a headline code wrote, as Next time marks its rows: never read as the coach's. */
+export function BuiltIn() {
+  return <AppText variant="callout" color="text.secondary" style={{ fontWeight: '400' }}>{'  built-in'}</AppText>;
 }
 
 /** A plain text control, 44 pt tall. */
@@ -155,8 +160,6 @@ export interface MuscleWeek {
   status: 'below' | 'in' | 'above' | null;
 }
 const STEP: Readonly<Record<'below' | 'in' | 'above', FillStep>> = { below: 'below', in: 'mid', above: 'over' };
-/** The map's own colour for a muscle under its range (`FILL_COLOURS.below`), the same in both schemes. */
-const LOW = '#E8857E';
 const FIGURE = { width: 88, height: 189 } as const;
 
 const n = (v: number): string => String(v);
@@ -195,7 +198,7 @@ export function MuscleSets({ muscles, gender }: { muscles: readonly MuscleWeek[]
             </View>
             {m.range === null ? null : (
               <View style={{ height: 3, borderRadius: 2, backgroundColor: theme.colors['border.divider'] }}>
-                <View style={{ height: 3, borderRadius: 2, width: `${Math.min(100, Math.round((m.perWeek / Math.max(1, m.range.min)) * 100))}%`, backgroundColor: m.status === 'below' ? LOW : theme.colors['status.done'] }} />
+                <View style={{ height: 3, borderRadius: 2, width: `${Math.min(100, Math.round((m.perWeek / Math.max(1, m.range.min)) * 100))}%`, backgroundColor: m.status === 'below' ? LOW_CORAL : theme.colors['status.done'] }} />
               </View>
             )}
           </View>

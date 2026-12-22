@@ -28,8 +28,9 @@ import { axisLabel, dateLabel, nearestPointIndex, trendLayout } from './trend-la
 const HEIGHT = 112;
 const TICK = 4;
 
-export function TrainingMiniChart({ points, format, words, target = null, previous = null, full = null }: { points: readonly TrainingSeriesPoint[]; format: 'number' | 'duration'; words: string; target?: number | null; /** (22 Dec) The period before, dotted, over this one's whole dates (`full`). */ previous?: readonly { x: number; value: number }[] | null; full?: DateRange | null }) {
+export function TrainingMiniChart({ points, format, words, target = null, previous = null, full = null, falls = false }: { points: readonly TrainingSeriesPoint[]; format: 'number' | 'duration'; words: string; target?: number | null; /** (22 Dec) The period before, dotted, over this one's whole dates (`full`). */ previous?: readonly { x: number; value: number }[] | null; full?: DateRange | null; /** Drawn neutral, not green. */ falls?: boolean }) {
   const theme = useTheme();
+  const line = theme.colors[falls ? 'text.primary' : 'status.done'];
   const canvas = loadTrendCanvas();
   const [width, setWidth] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
@@ -75,7 +76,7 @@ export function TrainingMiniChart({ points, format, words, target = null, previo
             gridWidth={1}
             previousColor={previous === null ? null : theme.colors['text.secondary']}
             targetColor={target === null ? null : theme.colors['text.secondary']}
-            colors={{ line: theme.colors['status.done'], point: theme.colors['status.done'], selected: theme.colors['status.done'], grid: theme.colors['chart.grid'], bar: theme.colors['status.done'], surface: theme.colors['bg.canvas'] }}
+            colors={{ line, point: line, selected: line, grid: theme.colors['chart.grid'], bar: line, surface: theme.colors['bg.canvas'] }}
           />
         ) : null}
         {layout.yTicks.map((t) => (

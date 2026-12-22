@@ -70,8 +70,78 @@ None beyond the wording in finding 4.
 ## Not verified
 Nothing was tested on a phone: the share sheet, the swipe between exercises, and a real coach review call still need one.
 
-# Second pass (HEAD 69fabf3b, in progress)
-- Candidate: the review's `win` (beat the last time) is drawn with the gold trophy and spoken as "personal best" (`reviews/ui/WorkoutReviewCard.tsx`).
-- Candidate: a Training review whose coach headline was rejected shows code's headline as a finished coach review (`by: 'code'` is never drawn).
-- Candidate: `See draft` opens a plain new plan; no draft exists.
-- Candidate: no way to ask for a review once the app has restarted and a day has passed (`none` isn't in `RETRYABLE`).
+# Second pass: review and Progress screens (HEAD 69fabf3b)
+
+**Verdict: CHANGES NEEDED** (3 blocking, 5 non-blocking). The five visual fixes in progress were ignored.
+
+## Blocking
+1. **`Review now` with no signal throws away the review Ben already has.** `apps/mobile/src/reviews/training-review-service.ts`, `run` (records the new review before the call; `kept` holds only answered changes). Reproduced.
+   - Steps: the week's review is written by the coach, with an open change. Log a workout that falls in the reviewed week, so there is something new. Lose signal, tap `Review now`.
+   - Result: the coach's headline is replaced by code's `Getting stronger.` with "Not reviewed. You're offline."; the open change is gone (1 before, 0 after); Past reviews lists only the new one. The old review is still in the database as superseded, but no screen reaches it.
+   - Fix: ask first and record only once there is an answer, as the after-workout review does. Or keep the old headline, lead and open changes in the replacement until an answer arrives. Add the test.
+   - **Outcome (22 Dec):** fixed. The coach is asked first and a review is stored only with its answer. Offline, failed and not connected leave the old review, its open changes and Past reviews as they were; the screen says `Not updated. You're offline.` Retry waits use the after-workout review's file (15 minutes, then 3 hours, 3 tries).
+2. **A set that only beat last time is presented as a personal best (rule 6).** `apps/mobile/src/reviews/ui/WorkoutReviewCard.tsx:69-78`; `reviewWin` in `packages/coach/src/builder/workout-review.ts`. Data reproduced (render read).
+   - Steps: bench 100 kg x 5, then 80 x 5, then 82.5 x 5. The coach picks bench.
+   - Result: 82.5 kg x 5 gets the gold trophy and best colour, and VoiceOver says "personal best". It is 17.5 kg under his best.
+   - Fix: draw the trophy and say "personal best" only when the set is one of this workout's new bests (Summary already loads them). Otherwise plain text with "80 kg x 5 last time".
+   - **Outcome (22 Dec):** fixed. Trophy and `personal best` only when the set itself is one of the workout's `New best`s or records (`isRecordSet`); otherwise green, and VoiceOver says `beat last time`.
+3. **Code's headline can show as the coach's finished review (rule 1).** `training-review-service.ts`, `viewOf` (`by: 'code'` with `state: 'done'`, `statusText: null`); no screen reads `by`. Reproduced.
+   - Steps: the coach's headline fails the number check but one of its changes passes.
+   - Result: `state done, by code, "Getting stronger."`, with no mark on the review, the Progress row, Past reviews or the feed. The after-workout review does the same with `Push done.` (`checkWorkoutReview`, read only).
+   - Fix: when `by` is `code`, show a short word such as `Coach's words not used` beside it. The after-workout view needs the same flag.
+   - **Outcome (22 Dec):** fixed. `built-in` beside code's headline on the Training review, Progress row, Past reviews, the feed and the after-workout review. Recent and History show the coach's lead instead, or nothing.
+
+## Non-blocking
+4. **The trailing average can't be reached on a lift's page when the period before is empty.** `apps/mobile/src/screens/progress/ExercisesTab.tsx`, `trailing: compare?.on === true ? null : ...`. Reproduced: two weeks of history, open bench from Progress. Compare reads `No data` and is disabled but still counts as on, so the control is hidden and can't be brought back there. The same lift opened from a workout shows it. This breaks "nothing is removed from Progress". Fix: hide it only while an earlier line is really drawn.
+   - **Outcome (22 Dec):** fixed. The control is hidden only while an earlier line is drawn.
+5. **An unreviewed workout loses its `Try again` later.** `WorkoutReviewCard.tsx:26` leaves `none` out of `RETRYABLE`, though the service returns `canRetry: true`. State reproduced: finish offline, reopen the app two days later; state `none`, no status line, so no button. Fix: show `Review` for `none`.
+   - **Outcome (22 Dec):** fixed. `Review now` shows for any finished workout with sets and no review.
+6. **`See draft` has no draft.** `TrainingReviewScreen.tsx`, `navigate('PlanSetup', undefined)`. Read only. It opens a new plan from scratch; at a block's end the block review's own button passes `fromPlanId`, so `Draft the next block` loses the finished block's answers. The change also stays open, counted as `1 change` on Progress, until he taps Skip. Fix: pass the finished plan's ID, call it `Plan setup`, and mark the change answered.
+   - **Outcome (22 Dec):** fixed. The builder opens on the finished block's plan. The change reads `Applied` once a plan made after the review is applied, by any route, and opens again if that Apply is undone.
+7. **After a force-close while writing, the review says "You're offline" when he may not be.** `viewOf` maps a stored `pending` to `offline`. Reproduced; it lasts until the open pass runs again. Fix: map it to `Not reviewed.`
+   - **Outcome (22 Dec):** fixed. Nothing is stored while writing, so a force-close leaves `Review now`; an unanswered review from an earlier build is no longer shown.
+8. **An estimated figure without `est.` behind `Why?`.** `packages/coach/src/builder/training-review.ts`, `evidenceOf` adds the lift's line, for example `Bench press: up 11 kg in 8 weeks`, which is a change in est. 1RM. The line itself was produced as an estimate in a test; its place behind `Why?` was read. On the main screen it sits under `est. max`, which is fine. Fix: add `est. max` to the evidence line.
+   - **Outcome (22 Dec):** fixed. `Bench press est. max: ...`.
+
+## Old Progress and Summary functions against 9ad2a0a8
+From reading both versions, except where a test is named.
+
+| Old function | Now |
+|---|---|
+| All workouts, ResumeBar, Ask, delete Undo | Progress, same places |
+| Lifts, Training, Body; Block, Overall | Same, as plain tabs |
+| Week to 1Y, arrows, a span keeps its place | Same bar (`periodTaps`), also on a lift's page |
+| One lift's chart on the Lifts tab | The lift's own page, from its row or All exercises |
+| Exercise search and list | All exercises |
+| Machine or grip, measure, session or week, stats, sessions, best reps, records, target, pain | The lift's page |
+| Trailing average | The lift's page, only with Compare off (finding 4) |
+| Block list: bars, change, plan link, all blocks | Same |
+| Block list: `Top set` column | Replaced by the best set of each of the last 3 weeks; an earlier best isn't in the list |
+| Training: sessions, time, sets; calendar; week tiles; day list; records; recap; consistency; muscles; how counted; activity | Training, same functions |
+| Training: Compare sheet | A Compare row that switches on and off |
+| Training: total sets line and its change | The Sets figure and Sets a week, by muscle |
+| Body: weight, change, chart, log, Health trends | Same; the average line is hidden while the earlier period is drawn |
+| Summary: Saved, edit times, link activity, done exercises, next time, feel, plan change, highlights, last time, pain, plan day, coach note, ask, delete and restore | All there, in a new order |
+| Summary: edit the check-in | Removed with the check-in, as designed |
+
+**Outcome (22 Dec), block's best set:** still on the lift's block page, in the line under its name (first to best) and the week table. No change needed.
+
+## Checked and sound
+From reading and the existing tests, except where marked reproduced.
+- **Done:** never waits for a review. The review runs in a service, so leaving the screen doesn't stop it.
+- **Calls:** ChatGPT-plan route only. Two taps make one call; a settled review asks nothing; the after-workout review stops after 3 automatic tries. The next-time targets are still a separate call after Finish, as before.
+- **Apply, Skip, Undo:** a second tap changes nothing more, a plan changed since is refused, pain refuses added work, and only the newest Training review can be applied.
+- **Deleted workout:** its review isn't shown, Apply is refused, and no new call is made (reproduced).
+- **Corrected workout:** the review reads `Out of date`, its figures are hidden and Apply goes away.
+- **Easier, deload:** never drawn as a drop and never the time to beat. The Progress change also skips pain-held workouts.
+- **Little data:** two weeks of history opens with `Too few sessions to judge yet.`; no workouts gives `Nothing logged yet` (read).
+- **Speed, 500 workouts with 500 reviews, in Node on this machine:** two runs, first read: the after-workout review 75 to 112 ms, the lifts list 21 to 26 ms, muscles over a year 26 to 32 ms, Recent's headlines 14 to 16 ms, the history feed 143 to 161 ms. The run without JIT (closer to the phone) didn't take effect, so expect a phone to be slower. The live Training review before any is stored was not timed on its own.
+
+## First-pass findings
+- 1, 2 and 3: fixes read, and their new tests pass. I did not rerun my own reproductions.
+- 4: not rechecked.
+
+## Checks run
+- 22 targeted test files, 173 tests: all passed. The full suite was not run.
+- Typecheck: only errors were in my throwaway tests, since deleted. ESLint on the review, Progress, history and Summary screens: clean.
+- These ran on the shared checkout, including the visual fixes in progress. Nothing was tested on a phone or against the real coach.

@@ -18,6 +18,13 @@ import { useAx } from './components';
  */
 export const CHANGE_COLOR: Readonly<Record<CompareChange['tone'], ColorToken>> = { up: 'status.done', down: 'status.danger', flat: 'text.secondary' };
 
+/** A lift's colour: its change's, but never a gain's beside a line that falls. */
+export function liftTone(l: LiftCompare): ColorToken {
+  if (l.change === null) return 'text.secondary';
+  if (l.change.tone === 'up' && l.falls) return 'text.primary';
+  return l.change.tone === 'flat' ? 'status.warning' : CHANGE_COLOR[l.change.tone];
+}
+
 /** `Compare   November`: a tap shows or hides the period before. `null`: nothing logged in it. */
 export function CompareRow({ on, name, onToggle }: { on: boolean; name: string | null; onToggle: () => void }) {
   const theme = useTheme();
@@ -71,7 +78,7 @@ const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 export function ReviewRow({ view, onOpen }: { view: TrainingReviewView; onOpen: () => void }) {
   const theme = useTheme();
   const open = view.changes.filter((c) => c.status === 'open').length;
-  const sub = [view.state === 'done' || view.state === 'none' ? view.meta : (view.statusText ?? view.meta), open === 0 ? null : `${String(open)} ${open === 1 ? 'change' : 'changes'}`].filter((x) => x !== null).join(', ');
+  const sub = [view.state === 'done' || view.state === 'none' ? view.meta : (view.statusText ?? view.meta), view.by === 'code' ? 'built-in' : null, open === 0 ? null : `${String(open)} ${open === 1 ? 'change' : 'changes'}`].filter((x) => x !== null).join(', ');
   const headline = view.headline.replace(/\.$/, '');
   return (
     <Pressable
@@ -101,13 +108,14 @@ export function LiftCompareRow({ lift: l, compare, onOpen }: { lift: LiftCompare
   const ax = useAx();
   const spark = l.points === null ? null : sparkLayout(l.points);
   const best = l.best === null ? 'Not done' : `${String(l.best)}\u00a0${l.unit}`;
-  const value = l.change?.text ?? best;
+  // The change is between the two periods' bests, not along the line beside it: say so.
+  const value = l.change === null ? best : l.change.tone === 'flat' ? l.change.text : `Best\u00a0${l.change.text}`;
   const sub = [l.estimate ? 'est. max' : null, compare && l.change !== null && l.previousChange !== null ? `${l.previousChange.text} before` : null].filter((x) => x !== null).join(', ');
-  const tone: ColorToken = l.change === null ? 'text.secondary' : l.change.tone === 'flat' ? 'status.warning' : CHANGE_COLOR[l.change.tone];
+  const tone = liftTone(l);
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${l.name}. ${l.change === null ? best : `${spokenChange(l.change)}, best ${best}`}${l.estimate ? ', estimated max' : ''}${compare && l.previousChange !== null ? `. The period before, ${spokenChange(l.previousChange)}` : ''}`}
+      accessibilityLabel={`${l.name}. ${l.change === null ? best : `Best ${best}, ${spokenChange(l.change)}`}${l.estimate ? ', estimated max' : ''}${compare && l.previousChange !== null ? `. The period before, best ${spokenChange(l.previousChange)}` : ''}`}
       onPress={onOpen}
       style={({ pressed }) => ({ minHeight: 60, paddingVertical: 8, flexDirection: ax ? 'column' : 'row', alignItems: ax ? 'flex-start' : 'center', gap: ax ? 2 : 14, borderTopWidth: theme.dividerWidth, borderTopColor: theme.colors['border.divider'], opacity: pressed ? 0.6 : 1 })}
     >
@@ -133,14 +141,13 @@ export function spokenChange(c: CompareChange): string {
   return c.tone === 'flat' ? 'no change' : c.text.replace('+', 'up ').replace('−', 'down ').replace(/\u00a0/g, ' ');
 }
 
-/** The top of an opened lift: `102 kg est. max`, then `↑ 3 kg in December, +2 kg in November`. */
+/** The top of an opened lift: `102 kg est. max`, then `Best +3 kg on November, +2 kg before`. */
 export function LiftHead({ lift: l, names, compare }: { lift: LiftCompare; names: { now: string; previous: string }; compare: boolean }) {
   const theme = useTheme();
-  const within = (n: string): string => (/^(this|last) /.test(n) ? n : `in ${n}`);
   if (l.best === null) return null;
   const c = l.change;
   return (
-    <View accessible accessibilityLabel={`Best ${String(l.best)} ${l.unit}${l.estimate ? ', estimated max' : ''}. ${c === null ? '' : `${spokenChange(c)} ${within(names.now)}`}${compare && l.previousChange !== null ? `, ${spokenChange(l.previousChange)} ${within(names.previous)}` : ''}`} style={{ gap: 2 }}>
+    <View accessible accessibilityLabel={`Best ${String(l.best)} ${l.unit}${l.estimate ? ', estimated max' : ''}. ${c === null ? '' : `Best ${spokenChange(c)} on ${names.previous}`}${compare && l.previousChange !== null ? `. The period before, best ${spokenChange(l.previousChange)}` : ''}`} style={{ gap: 2 }}>
       <AppText variant="callout" color="text.secondary" numeric>
         <AppText variant="title2" numeric style={{ fontWeight: '500' }}>
           {String(l.best)}
@@ -149,12 +156,12 @@ export function LiftHead({ lift: l, names, compare }: { lift: LiftCompare; names
       </AppText>
       {c === null ? null : (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space['1'] }}>
-          {c.tone === 'flat' ? null : <Icon name={c.value > 0 ? 'arrow.up' : 'arrow.down'} size={14} color={CHANGE_COLOR[c.tone]} />}
+          {c.tone === 'flat' || (c.tone === 'up' && l.falls) ? null : <Icon name={c.value > 0 ? 'arrow.up' : 'arrow.down'} size={14} color={CHANGE_COLOR[c.tone]} />}
           <AppText variant="callout" numeric color="text.secondary" style={{ flex: 1 }}>
-            <AppText variant="callout" numeric color={CHANGE_COLOR[c.tone]}>
-              {c.tone === 'flat' ? `Flat ${within(names.now)}` : `${c.text.replace(/^[+−]/, '')} ${within(names.now)}`}
+            <AppText variant="callout" numeric color={c.tone === 'flat' ? 'text.secondary' : liftTone(l)}>
+              {c.tone === 'flat' ? `Best same as ${names.previous}` : `Best ${c.text} on ${names.previous}`}
             </AppText>
-            {compare && l.previousChange !== null ? `, ${l.previousChange.tone === 'flat' ? 'flat' : l.previousChange.text} ${within(names.previous)}` : ''}
+            {compare && l.previousChange !== null ? `, ${l.previousChange.tone === 'flat' ? 'flat' : l.previousChange.text} before` : ''}
           </AppText>
         </View>
       )}

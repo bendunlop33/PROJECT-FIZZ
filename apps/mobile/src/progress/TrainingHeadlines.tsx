@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import type { DateRange, TrainingCompare, TrainingHeadlinesView, TrainingMetricHeadline } from '@fizz/domain';
+import { LOW_CORAL, lineFalls, type DateRange, type TrainingCompare, type TrainingHeadlinesView, type TrainingMetricHeadline } from '@fizz/domain';
 
 import { useTheme, type ColorToken } from '../theme';
 import { AppText, Icon } from '../ui';
@@ -19,7 +19,6 @@ import { TrainingMiniChart } from './training-headline-chart';
  * is a secondary action (a sheet, "Prior period" or "None"). Decreases read in the same red as "low" elsewhere
  * (`#E8857E`), not amber — a deliberate deviation from the original "never red" draft noted to Ben.
  */
-const LOW_RED = '#E8857E';
 
 const METRIC_CHIPS = [
   { key: 'sessions' as const, label: 'Sessions' },
@@ -28,11 +27,11 @@ const METRIC_CHIPS = [
 ];
 type MetricKey = (typeof METRIC_CHIPS)[number]['key'];
 
-function ChangeLine({ change }: { change: TrainingMetricHeadline['change'] }) {
+function ChangeLine({ change, falls }: { change: TrainingMetricHeadline['change']; /** The line under it falls: never drawn as a gain. */ falls: boolean }) {
   const theme = useTheme();
   if (change === null) return null;
-  const color: ColorToken | typeof LOW_RED = change.tone === 'up' ? 'status.done' : change.tone === 'down' ? LOW_RED : 'text.secondary';
-  const arrow = change.tone === 'up' ? 'arrow.up' : change.tone === 'down' ? 'arrow.down' : null;
+  const color: ColorToken | typeof LOW_CORAL = change.tone === 'up' ? (falls ? 'text.primary' : 'status.done') : change.tone === 'down' ? LOW_CORAL : 'text.secondary';
+  const arrow = change.tone === 'up' && !falls ? 'arrow.up' : change.tone === 'down' ? 'arrow.down' : null;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
       {arrow !== null ? <Icon name={arrow} size={13} color={color as ColorToken} /> : null}
@@ -56,6 +55,7 @@ export function TrainingHeadlines({ headlines, lines, full, compare }: { headlin
   const theme = useTheme();
   const [metric, setMetric] = useState<MetricKey>('sessions');
   const current: TrainingMetricHeadline = headlines[metric];
+  const falls = lineFalls(current.series.map((p) => p.value));
   const before = lines?.[metric].previous ?? null;
   const previous = compare.on ? before : null;
   const [value, unit] = splitHeadline(current.headline);
@@ -70,8 +70,8 @@ export function TrainingHeadlines({ headlines, lines, full, compare }: { headlin
           </AppText>
           {unit === '' ? '' : ` ${unit}`}
         </AppText>
-        {compare.on ? <ChangeLine change={current.change} /> : null}
-        <TrainingMiniChart points={current.series} format={METRIC_FORMAT[metric]} words={words} target={metric === 'sessions' ? (headlines.sessionsTarget?.value ?? null) : null} previous={previous} full={full} />
+        {compare.on ? <ChangeLine change={current.change} falls={falls} /> : null}
+        <TrainingMiniChart points={current.series} format={METRIC_FORMAT[metric]} words={words} target={metric === 'sessions' ? (headlines.sessionsTarget?.value ?? null) : null} previous={previous} full={full} falls={falls} />
         {metric === 'sessions' && headlines.sessionsTarget !== null ? (
           <AppText variant="callout" color="text.secondary" numeric>
             {headlines.sessionsTarget.label}

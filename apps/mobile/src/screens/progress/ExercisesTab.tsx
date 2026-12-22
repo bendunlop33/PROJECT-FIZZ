@@ -9,7 +9,7 @@ import { useDevicePrefs } from '../../device/DevicePrefsContext';
 import { ExerciseLiftTarget } from '../../lift-targets/ExerciseLiftTarget';
 import { DropdownButton, DropdownPanel, PeriodPicker, Segmented, useAx } from '../../progress/components';
 import { ExerciseLineChart } from '../../progress/exercise-line-chart';
-import { CHANGE_COLOR, CompareRow, LiftHead, PeriodLegend } from '../../progress/compare-ui';
+import { CompareRow, LiftHead, liftTone, PeriodLegend } from '../../progress/compare-ui';
 import { LIFT_PAGE_SECTIONS, LIFTS_TAB_SECTIONS, type LiftsTabSection } from '../../progress/lifts-tab-layout';
 import { RepTable } from '../../progress/trend-chart';
 import { useReloadOn } from '../../progress/use-reload-on';
@@ -84,6 +84,8 @@ export function ExercisesTab({
   const [range, setRange] = useState<DateRange | null>(null);
   const [measure, setMeasure] = useState<ExerciseMeasure | null>(null);
   const [trailing, setTrailing] = useState<number | null>(null);
+  // Whether the period before is on the chart (it may have nothing to draw); null until read.
+  const [earlierDrawn, setEarlierDrawn] = useState<boolean | null>(null);
   // Total weight per session or per week: this view only, nothing remembered (Ben, 7 Dec).
   const [grouping, setGrouping] = useState<ExerciseGrouping>('session');
   const [seriesId, setSeriesId] = useState<string | null>(null);
@@ -214,7 +216,7 @@ export function ExercisesTab({
           {compare === null ? (
             <ChartWithTarget view={view} selected={selected} readout={selectedRow?.readout ?? null} onOpen={openWorkout} />
           ) : (
-            <ComparedChart view={view} selected={selected} readout={selectedRow?.readout ?? null} onOpen={openWorkout} compare={compare} />
+            <ComparedChart view={view} selected={selected} readout={selectedRow?.readout ?? null} onOpen={openWorkout} compare={compare} onEarlier={setEarlierDrawn} />
           )}
         </View>
       ),
@@ -327,7 +329,7 @@ export function ExercisesTab({
     stats: <StatStrip items={view.stats} accessibilityLabel={view.statsWords} ax={ax} />,
     target: <LiftTargetSection exerciseId={view.exerciseId} />,
     // The dashed average gives way to the period before while that is drawn.
-    trailing: compare?.on === true ? null : (
+    trailing: compare?.on === true && earlierDrawn !== false ? null : (
       <TrailingControl
         value={view.trailing}
         open={open === 'trailing'}
@@ -646,7 +648,7 @@ function ChartWithTarget({ view, selected, readout, onOpen, previous = null, col
 }
 
 /** (22 Dec) The lift's best and change, then this period and the one before on one chart. Week totals have no line before them. */
-function ComparedChart({ view, selected, readout, onOpen, compare: c }: { view: ExerciseTabView; selected: string | null; readout: string | null; onOpen: (sessionId: string) => void; compare: LiftComparison }) {
+function ComparedChart({ view, selected, readout, onOpen, compare: c, onEarlier }: { view: ExerciseTabView; selected: string | null; readout: string | null; onOpen: (sessionId: string) => void; compare: LiftComparison; /** Whether the period before is drawn, once read. */ onEarlier: (drawn: boolean) => void }) {
   const theme = useTheme();
   const { exerciseId, seriesId, measure } = view;
   const [data, reload] = useScreenData((s) => s.progressCompare.lift({ exerciseId, seriesId, measure }, c.choice));
@@ -655,11 +657,15 @@ function ComparedChart({ view, selected, readout, onOpen, compare: c }: { view: 
   const lift = got !== null && got.lift.measure === measure && got.lift.seriesId === seriesId ? got.lift : null;
   const weekly = view.groupable && view.grouping === 'week';
   const previous = c.on && !weekly ? (lift?.previous ?? null) : null;
+  const drawn = got === null ? null : previous !== null;
+  useEffect(() => {
+    if (drawn !== null) onEarlier(drawn);
+  }, [drawn, onEarlier]);
   const shown = got === null || previous === null ? view : { ...view, chart: { ...view.chart, from: got.bar.full.from, to: got.bar.full.to, words: `${view.chart.words} ${previousWords(previous, lift?.unit ?? '', c.names.previous)}` } };
   return (
     <View style={{ gap: theme.space['2'] }}>
       {lift === null ? null : <LiftHead lift={lift} names={c.names} compare={c.on} />}
-      <ChartWithTarget view={shown} selected={selected} readout={readout} onOpen={onOpen} previous={previous} color={lift?.change == null ? 'chart.line' : lift.change.tone === 'flat' ? 'status.warning' : CHANGE_COLOR[lift.change.tone]} />
+      <ChartWithTarget view={shown} selected={selected} readout={readout} onOpen={onOpen} previous={previous} color={lift?.change == null ? 'chart.line' : liftTone(lift)} />
       <PeriodLegend now={c.names.now} previous={previous === null ? null : c.names.previous} />
       {weekly ? null : <CompareRow on={c.on} name={got !== null && lift?.previous == null ? null : c.names.previous} onToggle={c.onToggle} />}
     </View>

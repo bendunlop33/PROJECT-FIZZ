@@ -60,8 +60,9 @@ describe('SummaryScreen layout (source checks)', () => {
     expect(src).not.toContain('planVsDone.header');
   });
 
-  it('(Ben, 30 Oct) a Next time row is one line: the name truncates, the value never shrinks; no orphan Coach note label', () => {
-    expect(src).toContain('<AppText variant="callout" numeric numberOfLines={1} style={{ flexShrink: 0 }}> {text}');
+  it('(Ben, 30 Oct) a Next time row (PM, 22 Dec): the name is never cut, a long change goes under it; no orphan Coach note label', () => {
+    expect(src).toContain('<AppText variant="body" style={{ flexShrink: 1 }}> {row.exerciseName}');
+    expect(src).toContain("flexWrap: ax ? 'nowrap' : 'wrap'");
     expect(src).not.toMatch(/flexWrap: 'wrap', justifyContent: 'space-between'/);
     expect(src).toContain('{coachNote !== null ? <Heading title="Coach note" /> : null}');
   });

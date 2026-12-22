@@ -186,7 +186,7 @@ function evidenceOf(c: TrainingReviewChange, input: TrainingReviewCoachInput): s
     const m = facts.muscles.find((x) => x.group === g);
     return m === undefined ? [] : [`${m.group}: ${formatNumber(m.perWeek)} sets a week${m.range === null ? '' : `, range ${String(m.range.min)} to ${String(m.range.max)}`}`];
   };
-  const lift = (id: string): string[] => facts.lifts.filter((l) => l.exerciseId === id).map((l) => `${l.name}: ${trainingLiftLine(l, facts.weeks.length).toLowerCase()}`);
+  const lift = (id: string): string[] => facts.lifts.filter((l) => l.exerciseId === id).map((l) => `${l.name}${l.metric === 'e1rm' ? ' est. max' : ''}: ${trainingLiftLine(l, facts.weeks.length).toLowerCase()}`);
   switch (c.type) {
     case 'move':
     case 'sets':

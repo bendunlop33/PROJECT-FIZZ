@@ -49,7 +49,7 @@ describe('the Training review', () => {
     expect(r.lead).toContain('103 to 107 kg');
     expect(r.changes).toHaveLength(1);
     expect(r.changes[0]).toMatchObject({ title: 'Add 2 barbell curl sets to Pull A' });
-    expect(r.changes[0]?.evidence[0]).toBe('Barbell curl: no change in 4 weeks');
+    expect(r.changes[0]?.evidence[0]).toBe('Barbell curl est. max: no change in 4 weeks');
     expect(r.changes[0]?.evidence[1]).toBe('Biceps: 5 sets a week, range 8 to 20');
   });
 

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ActionSheetIOS, Alert, Modal, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { checkRoutineName, effortWordOf, startMoveWrite, summaryEditableSets, SUMMARY_VS_LAST_SHOWN, summaryHighlights, summaryPlanLine, summaryStats, summaryTimeBounds, summaryTimeline, timingUndoCommand, toIso, toMs, type StartMove, type SummaryHighlight, type WorkoutSummary } from '@fizz/domain';
+import { checkRoutineName, effortWordOf, isRecordSet, startMoveWrite, summaryEditableSets, SUMMARY_VS_LAST_SHOWN, summaryHighlights, summaryPlanLine, summaryStats, summaryTimeBounds, summaryTimeline, timingUndoCommand, toIso, toMs, type StartMove, type SummaryHighlight, type WorkoutSummary } from '@fizz/domain';
 import type { SessionAggregate } from '@fizz/schemas';
 import { nextTargetTapOpId } from '@fizz/coach';
 import { readTextCoachState } from '@fizz/providers';
@@ -429,6 +429,7 @@ export function SummaryScreen() {
               {review.view !== null ? (
                 <WorkoutReviewHero
                   view={review.view}
+                  record={review.view.win !== null && isRecordSet(review.view.win, data.value.newBests, sum.recordItems)}
                   gender={review.gender}
                   expanded={showDone}
                   reload={reload}
@@ -983,31 +984,19 @@ function CompactAction({ a, expanded }: { a: RowAction; expanded?: boolean }) {
 }
 
 /**
- * (Ben, 30 Oct; redesign §E2) One `Next time` line: the name (truncated first), the value (`100 → 102.5 kg`, never
- * truncated), `Why?` when there is something behind it, then the row's compact actions or a one-word state. `Why?`
+ * (Ben, 30 Oct; redesign §E2) One offer's line (`Keep for next time?`, a main lift swap): its text, `Why?` when there is something behind it, then the row's compact actions or a one-word state. `Why?`
  * opens the reasons as an info line under the row. VoiceOver: `Bench press, 100 to 102.5 kilograms`, then each button.
  */
-function OneLineRow({ name, text, spoken, info = [], actions, trailing = null, lines = 1 }: { name?: string; text: string; spoken: string; info?: readonly string[]; actions: readonly RowAction[]; trailing?: string | null; lines?: number }) {
+function OneLineRow({ text, spoken, info = [], actions, trailing = null, lines = 1 }: { text: string; spoken: string; info?: readonly string[]; actions: readonly RowAction[]; trailing?: string | null; lines?: number }) {
   const theme = useTheme();
   const [why, setWhy] = useState(false);
   return (
     <NextTimeItem>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space['2'] }}>
-        <View accessible accessibilityLabel={name === undefined ? spoken : `${name}, ${spoken}`} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: theme.space['2'] }}>
-          {name !== undefined ? (
-            <>
-              <AppText variant="body" numberOfLines={1} ellipsizeMode="tail" style={{ flex: 1, flexShrink: 1 }}>
-                {name}
-              </AppText>
-              <AppText variant="callout" numeric numberOfLines={1} style={{ flexShrink: 0 }}>
-                {text}
-              </AppText>
-            </>
-          ) : (
-            <AppText variant="body" numberOfLines={lines} ellipsizeMode="tail" style={{ flex: 1, flexShrink: 1 }}>
-              {text}
-            </AppText>
-          )}
+        <View accessible accessibilityLabel={spoken} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: theme.space['2'] }}>
+          <AppText variant="body" numberOfLines={lines} ellipsizeMode="tail" style={{ flex: 1, flexShrink: 1 }}>
+            {text}
+          </AppText>
         </View>
         {info.length > 0 ? (
           <CompactAction
@@ -1117,6 +1106,7 @@ function TwoLineRow({ first, name, meta, value, spoken, lead = null, onPress, hi
 }
 
 /**
+ * (PM, 22 Dec) The name is never cut: when both don't fit on one line the change goes under it, `Undo` still beside them.
  * One `Next time` row (D21; Ben 22 Nov, Summary v2): `Cable crunch  80 → 85 kg  Undo`, the new value bold. A tap on the
  * row shows `Why?` (the source, %, note and reasons) under it, never by default (Ben, 15 Nov). Values from the saved
  * rows (`nextTimeView`).
@@ -1140,12 +1130,12 @@ function NextRow({ row, first, onTap }: { row: NextTimeRowView; first: boolean; 
           onPress={() => {
             setWhy((w) => !w);
           }}
-          style={({ pressed }) => ({ flex: 1, minHeight: theme.target.min.height, flexDirection: ax ? 'column' : 'row', alignItems: ax ? 'flex-start' : 'center', gap: ax ? 0 : theme.space['2'], opacity: pressed ? TEXT_PRESSED_OPACITY : 1 })}
+          style={({ pressed }) => ({ flex: 1, minHeight: theme.target.min.height, paddingVertical: theme.space['1'], flexDirection: ax ? 'column' : 'row', flexWrap: ax ? 'nowrap' : 'wrap', alignItems: ax ? 'flex-start' : 'center', alignContent: 'center', justifyContent: ax ? 'center' : 'space-between', columnGap: theme.space['3'], opacity: pressed ? TEXT_PRESSED_OPACITY : 1 })}
         >
-          <AppText variant="body" numberOfLines={ax ? 2 : 1} ellipsizeMode="tail" style={ax ? null : { flex: 1, flexShrink: 1 }}>
+          <AppText variant="body" style={{ flexShrink: 1 }}>
             {row.exerciseName}
           </AppText>
-          <AppText variant="callout" numeric {...(ax ? {} : { numberOfLines: 1 })} style={{ flexShrink: ax ? 1 : 0 }}>
+          <AppText variant="callout" numeric style={{ flexShrink: 1 }}>
             {parts === null ? row.line.text : parts.before}
             {parts === null ? null : <AppText variant="callout" numeric style={{ fontWeight: '700' }}>{parts.after}</AppText>}
           </AppText>

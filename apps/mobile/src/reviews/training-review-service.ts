@@ -6,9 +6,11 @@
  *   block; else the last 8 weeks, or since the first log. The figures are code's (`trainingReviewFacts`); the coach
  *   writes the verdict and up to 3 changes, each a saved proposal of a kind that exists (`review-changes`).
  * - **When:** on open, after the weekly review, once for the week that review is for (`weeklyReviewWeek`), and once when
- *   a block is over. A run that was cut off, offline or failed is asked again on a later open (failed: after 6 hours).
+ *   a block is over. A run that was cut off or offline is asked again on the next open; one that failed waits
+ *   (`review-attempts`, shared with the after-workout review).
  *   `reviewNow` asks at once, and only when something changed since.
- * - **Stored** as a `training` review (migration 47): in backups, export and Delete my data. The weekly and block
+ * - **Stored** only once the coach has answered: until then the review before it, and its open changes, stay as they
+ *   are (review build-22dec, second pass 1). A `training` review (migration 47): in backups, export and Delete my data. The weekly and block
  *   reviews, their facts and their proposals are untouched; stored ones stay readable through their own services.
  * - With no coach the same figures show with code's own verdict, marked as code's (`by: 'code'`), never as the coach's.
  *
@@ -50,6 +52,7 @@ import {
   type ReviewSession,
   type TrainingBlock,
   type VolumeGoal,
+  lineFalls,
 } from '@fizz/domain';
 import { BUILDER_COACH_TOOL, reviewCoachSettled, type LiftTarget, type MuscleGroup, type ReviewAnswer, type ReviewCoach, type ReviewSubject, type TrainingReview, type TrainingReviewContent, type UserProfile } from '@fizz/schemas';
 
@@ -58,7 +61,7 @@ import type { BlockProgressService } from '../services/block-progress-service';
 import { slotKits } from '../services/plan-edit-read';
 import { harderOn, REVIEW_CHANGE_COPY, type ReviewChangeOutcome, type ReviewChanges } from './review-changes';
 import { createReviewReader, errorState, type ReviewReaderDeps } from './review-inputs';
-import { FAILED_RETRY_MS } from './weekly-review-service';
+import type { ReviewAttempts } from './review-attempts';
 
 export interface TrainingReviewServiceDeps extends ReviewReaderDeps {
   newId: () => string;
@@ -69,6 +72,8 @@ export interface TrainingReviewServiceDeps extends ReviewReaderDeps {
   planMainLifts: () => Promise<string[] | null>;
   muscleGoal: () => Promise<{ goal: VolumeGoal | null; priorities: ReadonlySet<MuscleGroup> } | null>;
   changes: ReviewChanges;
+  /** Automatic tries, remembered on this phone (`review-attempts`). */
+  attempts: ReviewAttempts;
   /** Called once the coach's review is stored. */
   saved?: () => void;
 }
@@ -91,6 +96,8 @@ export interface TrainingLiftView {
     slots: number;
     /** One per slot reviewed; null: nothing that week (a gap, never zero). */
     series: (number | null)[];
+    /** The line ends clearly worse than it began: never drawn in a gain's colour. */
+    falls: boolean;
     /** The plan's own path, one per block week; null: none. */
     path: (number | null)[] | null;
     /** At the last slot. */
@@ -111,6 +118,8 @@ export interface TrainingChangeView {
   canUndo: boolean;
   /** `plan_builder`: no Apply; its button opens the plan builder (`See draft`). */
   opens: 'plan_builder' | null;
+  /** The plan whose answers that draft starts from: the current or just-finished block's. Null: no block. */
+  fromPlanId: string | null;
 }
 
 export interface TrainingReviewView {
@@ -141,6 +150,8 @@ export interface TrainingReviewView {
 export type TrainingReviewNow = { kind: 'reviewed'; newChanges: number } | { kind: 'nothing_new' } | { kind: 'no_data' } | { kind: 'not_reviewed'; status: 'offline' | 'not_connected' | 'failed' };
 
 export const TRAINING_REVIEW_COPY = { writing: 'Reviewing…', offline: 'Not reviewed. You’re offline.', not_connected: 'Not reviewed. Coach not connected.', failed: 'Not reviewed.' } as const;
+/** The same, over a review that stays as it was. */
+export const TRAINING_REVIEW_KEPT_COPY = { offline: 'Not updated. You’re offline.', not_connected: 'Not updated. Coach not connected.', failed: 'Not updated.' } as const;
 
 type TrainingSubject = Extract<ReviewSubject, { kind: 'training' }>;
 
@@ -162,7 +173,10 @@ export function createTrainingReviewService(deps: TrainingReviewServiceDeps) {
   const repos = () => deps.store().repos;
   const { infoOf, logOf, planDays, change } = createReviewReader(deps);
   let running: Promise<TrainingReviewNow> | null = null;
-  let asking: string | null = null;
+  /** The coach is being asked now. */
+  let asking = false;
+  /** Why the last try gave no review, this run of the app only: nothing is stored until there is one. */
+  let missed: 'offline' | 'not_connected' | 'failed' | null = null;
   const listeners = new Set<() => void>();
   const emit = () => {
     for (const l of listeners) {
@@ -297,7 +311,7 @@ export function createTrainingReviewService(deps: TrainingReviewServiceDeps) {
   }
 
   async function ask(g: Gathered, reviewId: string): Promise<{ coach: ReviewCoach; content?: TrainingReviewContent }> {
-    const failed = (): { coach: ReviewCoach } => ({ coach: { status: 'failed', atUtc: deps.now().utc } });
+    const failed = (): { coach: ReviewCoach } => ({ coach: { status: 'failed' } });
     if (deps.model === undefined) return { coach: { status: 'not_connected' } };
     const a = await deps.availability().catch((): CoachAvailability => ({ status: 'not_connected', model: null }));
     if (a.status !== 'ok' || a.model === null) return { coach: { status: a.status === 'offline' ? 'offline' : 'not_connected' } };
@@ -323,54 +337,71 @@ export function createTrainingReviewService(deps: TrainingReviewServiceDeps) {
     };
   }
 
+  /** The coach's reviews, newest first. One it never answered (kept by builds before this one) isn't a review. */
   const stored = async (ownerId: string, limit = 60): Promise<TrainingReview[]> =>
-    (await repos().reviews.listCurrent(ownerId, 'training', limit).catch(() => [] as TrainingReview[])).filter((r) => r.training !== undefined).sort((a, b) => toMs(b.createdAtUtc) - toMs(a.createdAtUtc));
+    (await repos().reviews.listCurrent(ownerId, 'training', limit).catch(() => [] as TrainingReview[])).filter((r) => r.training !== undefined && reviewCoachSettled(r.coach)).sort((a, b) => toMs(b.createdAtUtc) - toMs(a.createdAtUtc));
 
   async function run(now: boolean): Promise<TrainingReviewNow> {
     const g = await gather(now);
     if (g === null || g.facts.sessions === 0) return { kind: 'no_data' };
-    const previous = await repos().reviews.current(g.owner.id, g.subject).catch(() => null);
-    const at = deps.now();
+    const current = () => repos().reviews.current(g.owner.id, g.subject).catch(() => null);
+    const previous = await current();
+    const tryId = `training:${g.subject.weekMonday}:${g.subject.end ? 'end' : 'week'}`;
     if (!now) {
       // By itself: once for the week (or the block's end), and only when he trained in it.
       if (!g.subject.end && g.inWeek === 0) return { kind: 'no_data' };
       const week = (await stored(g.owner.id, 6)).filter((r) => r.subject.kind === 'training' && r.subject.weekMonday === g.subject.weekMonday && (!g.subject.end || r.subject.end));
-      if (week.some((r) => reviewCoachSettled(r.coach))) return { kind: 'nothing_new' };
-      if (previous?.coach.status === 'failed' && previous.coach.atUtc !== undefined && toMs(at.utc) - toMs(previous.coach.atUtc) < FAILED_RETRY_MS) return { kind: 'not_reviewed', status: 'failed' };
+      if (week.length > 0) return { kind: 'nothing_new' };
+      if (!(await deps.attempts.due(tryId))) return { kind: 'not_reviewed', status: missed ?? 'failed' };
     }
+    if (previous !== null && previous.inputsHash === g.hash && reviewCoachSettled(previous.coach)) return { kind: 'nothing_new' };
     const opId = `training-review:${deps.newId()}`;
-    // Changes Ben answered in the review this replaces stay, with their Undo.
-    const kept = (previous?.training?.changes ?? []).filter((c) => answered(c.status)).slice(0, 3);
-    const review: TrainingReview = { id: deriveId(opId), ownerId: g.owner.id, version: 1, createdAtUtc: at.utc, updatedAtUtc: at.utc, subject: g.subject, inputsHash: g.hash, facts: [], coach: { status: 'pending' }, status: 'current', supersededById: null, opIds: [opId], createdAt: at, training: { ...g.facts, changes: kept } };
-    const w = await repos().reviews.record(g.owner.id, review).catch(() => null);
-    if (w === null || w.status === 'invalid' || w.status === 'stale') return { kind: 'not_reviewed', status: 'failed' };
-    if (w.status === 'unchanged' || w.status === 'replayed') return { kind: 'nothing_new' };
-    const id = w.review.id;
-    asking = id;
+    const id = deriveId(opId);
+    asking = true;
     emit();
-    const asked = await ask(g, id).catch((): { coach: ReviewCoach; content?: TrainingReviewContent } => ({ coach: { status: 'failed', atUtc: deps.now().utc } }));
-    const saved = await change(id, `${opId}:coach`, (r) => {
-      const mine = r.training?.changes ?? kept;
-      return { ...r, coach: asked.coach, ...(asked.content === undefined ? {} : { training: { ...asked.content, changes: [...mine, ...asked.content.changes].slice(0, 6) } }) };
-    });
-    if (saved === null) return { kind: 'not_reviewed', status: 'failed' };
+    await deps.attempts.started(tryId);
+    const asked = await ask(g, id).catch((): { coach: ReviewCoach; content?: TrainingReviewContent } => ({ coach: { status: 'failed' } }));
     const s = asked.coach.status;
-    if (s === 'reviewed') deps.saved?.();
-    return s === 'reviewed' ? { kind: 'reviewed', newChanges: asked.content?.changes.length ?? 0 } : { kind: 'not_reviewed', status: s === 'offline' || s === 'not_connected' ? s : 'failed' };
+    await deps.attempts.ended(tryId, s === 'reviewed' ? 'done' : s === 'offline' || s === 'not_connected' ? 'free' : 'failed');
+    if (asked.content === undefined) return { kind: 'not_reviewed', status: s === 'offline' || s === 'not_connected' ? s : 'failed' };
+    // Changes Ben answered in the review this replaces stay, with their Undo: read now, he may have tapped while it was written.
+    const kept = ((await current())?.training?.changes ?? []).filter((c) => answered(c.status)).slice(0, 3);
+    const training: TrainingReviewContent = { ...asked.content, changes: [...kept, ...asked.content.changes].slice(0, 6) };
+    const at = deps.now();
+    const review: TrainingReview = { id, ownerId: g.owner.id, version: 1, createdAtUtc: at.utc, updatedAtUtc: at.utc, subject: g.subject, inputsHash: g.hash, facts: [], coach: asked.coach, status: 'current', supersededById: null, opIds: [opId], createdAt: at, training };
+    const w = await repos().reviews.record(g.owner.id, review).catch(() => null);
+    // One left unanswered by an earlier build, from the same data: filled in.
+    const filled = w?.status === 'retry_coach' ? await change(w.review.id, `${opId}:coach`, (r) => ({ ...r, coach: asked.coach, training })) : null;
+    if (w?.status !== 'written' && filled === null) return { kind: 'not_reviewed', status: 'failed' };
+    deps.saved?.();
+    return { kind: 'reviewed', newChanges: asked.content.changes.length };
   }
 
   function start(now: boolean): Promise<TrainingReviewNow> {
     running ??= run(now)
       .catch((): TrainingReviewNow => ({ kind: 'not_reviewed', status: 'failed' }))
+      .then((r) => {
+        missed = r.kind === 'not_reviewed' ? r.status : null;
+        return r;
+      })
       .finally(() => {
         running = null;
-        asking = null;
+        asking = false;
         emit();
       });
     return running;
   }
 
-  async function changeView(c: TrainingReviewContent['changes'][number], newest: boolean): Promise<TrainingChangeView> {
+  /**
+   * `Draft the next block`: the plan its draft starts from, and whether a plan made since the review was applied (read
+   * from the plans, so a force-close, a draft finished later and that Apply's Undo all read true).
+   */
+  async function draftOf(review: TrainingReview, subject: TrainingSubject): Promise<{ fromPlanId: string | null; applied: boolean }> {
+    const [raw, plans] = await Promise.all([subject.planId === null ? null : deps.blocks.raw().catch(() => null), repos().planDrafts.listByOwner(review.ownerId).catch(() => [])]);
+    return { fromPlanId: raw?.blocks.find((b) => b.key === subject.planId)?.planIds.at(-1) ?? null, applied: plans.some((p) => p.applied !== null && toMs(p.createdAt.utc) >= toMs(review.createdAtUtc)) };
+  }
+
+  async function changeView(c: TrainingReviewContent['changes'][number], newest: boolean, draft: { fromPlanId: string | null; applied: boolean } | null): Promise<TrainingChangeView> {
     let status = c.status;
     // A force-close between the plan's write and its mark: the plan says what happened.
     if (c.actionId !== null && (status === 'open' || status === 'applied')) {
@@ -378,12 +409,16 @@ export function createTrainingReviewService(deps: TrainingReviewServiceDeps) {
       if (s === 'applied' || s === 'undone') status = s;
       else if (s === 'gone') status = 'stale';
     }
-    return { id: c.id, title: c.title, why: c.why, evidence: c.evidence, status, canApply: status === 'open' && newest && c.actionId !== null, canUndo: status === 'applied' && c.actionId !== null, opens: c.change.type === 'draft_plan' && status === 'open' && newest ? 'plan_builder' : null };
+    if (draft?.applied === true && c.change.type === 'draft_plan' && status === 'open') status = 'applied';
+    return { id: c.id, title: c.title, why: c.why, evidence: c.evidence, status, fromPlanId: c.change.type === 'draft_plan' ? (draft?.fromPlanId ?? null) : null, canApply: status === 'open' && newest && c.actionId !== null, canUndo: status === 'applied' && c.actionId !== null, opens: c.change.type === 'draft_plan' && status === 'open' && newest ? 'plan_builder' : null };
   }
 
   async function viewOf(c: TrainingReviewContent, subject: TrainingSubject, review: TrainingReview | null, newest: boolean): Promise<TrainingReviewView> {
     const coach = review?.coach.status;
-    const state: TrainingReviewState = review === null ? (running === null ? 'none' : 'writing') : asking === review.id ? 'writing' : coach === 'reviewed' ? 'done' : coach === 'not_connected' ? 'not_connected' : coach === 'failed' ? 'failed' : 'offline';
+    // Nothing stored: this run's own reason. A stored one with no answer was cut off or failed: never called offline.
+    const unanswered: TrainingReviewState = review === null ? (missed ?? 'none') : coach === 'offline' || coach === 'not_connected' ? coach : 'failed';
+    const state: TrainingReviewState = asking && newest ? 'writing' : review !== null && reviewCoachSettled(review.coach) ? 'done' : unanswered;
+    const draft = review !== null && c.changes.some((x) => x.change.type === 'draft_plan') ? await draftOf(review, subject) : null;
     const ends = trainingChartEnds(c);
     const byCoach = c.headline !== null || c.lead !== null;
     return {
@@ -408,10 +443,10 @@ export function createTrainingReviewService(deps: TrainingReviewServiceDeps) {
         now: l.now,
         unit: l.unit ?? 'reps',
         estimate: l.metric === 'e1rm',
-        chart: { slots: c.weeks.length + c.ahead, series: l.series, path: l.path, likely: l.likely, goal: l.goal?.value ?? null, ...ends },
+        chart: { slots: c.weeks.length + c.ahead, series: l.series, falls: lineFalls(l.series.filter((v): v is number => v !== null), l.lowerIsBetter), path: l.path, likely: l.likely, goal: l.goal?.value ?? null, ...ends },
       })),
       muscles: c.muscles.map((m) => ({ group: m.group, perWeek: m.perWeek, range: m.range, status: m.status, text: m.range === null ? `${m.group} ${String(m.perWeek)}` : `${m.group} ${String(m.perWeek)} of ${String(m.range.min)}` })),
-      changes: await Promise.all(c.changes.map((x) => changeView(x, newest))),
+      changes: await Promise.all(c.changes.map((x) => changeView(x, newest, draft))),
     };
   }
 
@@ -472,10 +507,10 @@ export function createTrainingReviewService(deps: TrainingReviewServiceDeps) {
     },
 
     /** Earlier reviews, newest first (`Past reviews`); weekly and block ones made before are still in their own lists. */
-    async past(): Promise<{ reviewId: string; meta: string; headline: string; dateText: string; /** The last day it covers. */ toDate: string }[]> {
+    async past(): Promise<{ reviewId: string; meta: string; headline: string; dateText: string; /** The last day it covers. */ toDate: string; /** Who wrote the headline. */ by: 'coach' | 'code' }[]> {
       const owner = await deps.profile();
       if (owner === null) return [];
-      return (await stored(owner.id)).flatMap((r) => (r.training === undefined || r.subject.kind !== 'training' ? [] : [{ reviewId: r.id, toDate: addDays(r.subject.weekMonday, 6), meta: trainingReviewMeta(r.training, r.subject.end), headline: r.training.headline ?? r.training.codeHeadline, dateText: localDateText(addDays(r.subject.weekMonday, 6)) }]));
+      return (await stored(owner.id)).flatMap((r) => (r.training === undefined || r.subject.kind !== 'training' ? [] : [{ reviewId: r.id, toDate: addDays(r.subject.weekMonday, 6), meta: trainingReviewMeta(r.training, r.subject.end), headline: r.training.headline ?? r.training.codeHeadline, by: r.training.headline === null ? ('code' as const) : ('coach' as const), dateText: localDateText(addDays(r.subject.weekMonday, 6)) }]));
     },
 
     /** Ben's Apply. A second tap, or one after a restart, changes nothing more. */

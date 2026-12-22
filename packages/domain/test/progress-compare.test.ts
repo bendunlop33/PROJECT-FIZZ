@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { compareChange, liftCompare, placeIn, trainingCompare, type CompareInput, type ProgressSession } from '../src/index';
+import { compareChange, lineFalls, liftCompare, placeIn, trainingCompare, type CompareInput, type ProgressSession } from '../src/index';
 
 /** Progress against the period before (build-22dec S4). */
 let n = 0;
@@ -60,6 +60,13 @@ describe('a lift against the period before', () => {
     expect(other).toMatchObject({ best: 60, change: null });
     expect(other?.previous).toHaveLength(1);
     expect(liftCompare(input([on('2026-11-03', 70, 'a'), on('2026-11-10', 55, 'b'), on('2026-12-01', 60, 'b')]), req)?.change).toMatchObject({ value: 5, tone: 'up' });
+  });
+
+  it('a best early in a period that then fades: a gain on the last best, and a falling line', () => {
+    const fading = [session('2026-11-03', 80, 5), session('2026-12-01', 85, 5), session('2026-12-08', 75, 5), session('2026-12-15', 74, 5)];
+    expect(liftCompare(input(fading), { exerciseId: 'lift' })).toMatchObject({ change: { tone: 'up' }, falls: true });
+    expect(liftCompare(input(SESSIONS), { exerciseId: 'lift' })?.falls).toBe(false);
+    expect([lineFalls([100, 98.5]), lineFalls([100, 97]), lineFalls([30, 35], true), lineFalls([30, 25], true), lineFalls([5])]).toEqual([false, true, true, false, false]);
   });
 
   it('every span and an older period', () => {

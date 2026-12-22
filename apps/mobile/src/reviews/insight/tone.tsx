@@ -1,4 +1,4 @@
-import type { FindingTone } from '@fizz/domain';
+import { LOW_CORAL, type FindingTone } from '@fizz/domain';
 
 import { AppText } from '../../ui/Text';
 
@@ -10,7 +10,7 @@ import { AppText } from '../../ui/Text';
  */
 export const TONE: Readonly<Record<FindingTone, { bg: string; fg: string; icon: 'arrow.right' | 'arrow.down' | 'arrow.up' | 'star.fill' }>> = {
   stalled: { bg: '#3A2E14', fg: '#E0A93B', icon: 'arrow.right' },
-  low: { bg: '#3A1F1D', fg: '#E8857E', icon: 'arrow.down' },
+  low: { bg: '#3A1F1D', fg: LOW_CORAL, icon: 'arrow.down' },
   up: { bg: '#16301F', fg: '#6FCB93', icon: 'arrow.up' },
   record: { bg: '#16301F', fg: '#6FCB93', icon: 'star.fill' },
   over: { bg: '#2A2533', fg: '#A99BC9', icon: 'arrow.up' },

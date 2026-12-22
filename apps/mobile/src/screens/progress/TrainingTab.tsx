@@ -125,8 +125,8 @@ export function TrainingTab({
                   <WeekdayLetters letters={view.weekdayLetters} />
                 </View>
                 <View style={{ width: 44, alignItems: 'center' }}>
-                  <AppText variant="label" color="text.tertiary" numberOfLines={2} style={{ textAlign: 'center' }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-                    {view.month.weekColumnHeader}
+                  <AppText variant="label" color="text.tertiary" numberOfLines={2} maxFontSizeMultiplier={1.15} style={{ textAlign: 'center' }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+                    {view.month.weekColumnHeader.replace('/', '/\n')}
                   </AppText>
                 </View>
               </View>

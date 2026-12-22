@@ -15,7 +15,7 @@ import { useDataChanged, useServices } from '../../shell/context';
 import { useTheme, type ColorToken } from '../../theme';
 import { AppText, TextField, Trophy } from '../../ui';
 import type { WorkoutReviewView } from '../workout-review-service';
-import { ChangeAsk, Pill, ReviewSection, TextTap } from './kit';
+import { BuiltIn, ChangeAsk, Pill, ReviewSection, TextTap } from './kit';
 
 /**
  * (Ben, 21–22 Dec; build-22dec S3; prototype workout-review-21dec) The after-workout review at the top of the Summary:
@@ -23,10 +23,8 @@ import { ChangeAsk, Pill, ReviewSection, TextTap } from './kit';
  * waits: `Reviewing…`, or an honest line with `Try again`, over what the log already shows (rule 1). Figures and changes
  * are the review service's; nothing here computes one.
  */
-const RETRYABLE: ReadonlySet<WorkoutReviewView['state']> = new Set(['offline', 'not_connected', 'failed', 'out_of_date']);
-
 /** `Push A · 65 min · 12 sets`, the headline and lead (or the state), the best set, and the figure. `onTitle`: what the title opens. */
-export function WorkoutReviewHero({ view: v, gender, lines, onTitle, expanded, reload }: { view: WorkoutReviewView; /** When and where, the effort chosen, the plan day. */ lines: readonly (string | null)[]; gender: 'male' | 'female' | undefined; onTitle: () => void; expanded: boolean; reload: () => void }) {
+export function WorkoutReviewHero({ view: v, record, gender, lines, onTitle, expanded, reload }: { view: WorkoutReviewView; /** The win's set is a real record (`isRecordSet`), not only better than last time. */ record: boolean; /** When and where, the effort chosen, the plan day. */ lines: readonly (string | null)[]; gender: 'male' | 'female' | undefined; onTitle: () => void; expanded: boolean; reload: () => void }) {
   const theme = useTheme();
   const ax = useAx();
   const services = useServices();
@@ -53,7 +51,10 @@ export function WorkoutReviewHero({ view: v, gender, lines, onTitle, expanded, r
       <View style={{ flexDirection: ax ? 'column' : 'row', alignItems: ax ? 'flex-start' : 'center', gap: theme.space['4'] }}>
         <View style={ax ? null : { flex: 1 }}>
           <Pressable testID="summary-title" accessibilityRole="button" accessibilityState={{ expanded }} accessibilityHint="Shows the exercises done" onPress={onTitle}>
-            <AppText variant="title1">{v.headline}</AppText>
+            <AppText variant="title1">
+              {v.headline}
+              {v.by === 'code' && (v.state === 'done' || v.state === 'out_of_date') ? <BuiltIn /> : null}
+            </AppText>
           </Pressable>
           {v.lead !== null ? (
             <AppText variant="callout" color="text.secondary" numeric style={{ marginTop: theme.space['3'] }}>
@@ -65,15 +66,15 @@ export function WorkoutReviewHero({ view: v, gender, lines, onTitle, expanded, r
               {status}
             </AppText>
           ) : null}
-          {RETRYABLE.has(v.state) && v.canRetry && !busy ? <TextTap label="Try again" strong onPress={retry} /> : null}
+          {v.canRetry && !busy ? <TextTap label={v.state === 'none' ? 'Review now' : 'Try again'} strong onPress={retry} /> : null}
           {v.win !== null ? (
-            <View accessible accessibilityLabel={`${v.win.name}, personal best, ${v.win.now}. ${v.win.before} last time.`} style={{ marginTop: theme.space['4'], gap: 2 }}>
+            <View accessible accessibilityLabel={`${v.win.name}, ${record ? `personal best, ${v.win.now}. ${v.win.before} last time` : `${v.win.now}, beat last time, ${v.win.before}`}.`} style={{ marginTop: theme.space['4'], gap: 2 }}>
               <AppText variant="callout" color="text.secondary">
                 {v.win.name}
               </AppText>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space['2'] }}>
-                <Trophy size={18} />
-                <AppText variant="title2" numeric color="status.best" style={{ fontWeight: '500', flexShrink: 1 }}>
+                {record ? <Trophy size={18} /> : null}
+                <AppText variant="title2" numeric color={record ? 'status.best' : 'status.done'} style={{ fontWeight: '500', flexShrink: 1 }}>
                   {v.win.now}
                 </AppText>
               </View>

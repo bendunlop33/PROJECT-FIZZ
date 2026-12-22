@@ -71,6 +71,16 @@ export function comparePeriodNames(today: string, span: PeriodSpan, offset: numb
 
 const MEASURE_UNIT = (m: ExerciseMeasure, unit: WeightUnit): string => (m === 'reps' ? 'reps' : m === 'hold' ? 's' : m === 'distance' ? 'm' : unit);
 
+/** (PM, 22 Dec) The least a line must end under where it began to read as falling. */
+const FALLS = 0.02;
+
+/** A line that clearly ends worse than it began: nothing beside it is drawn as a gain, whatever its best. */
+export function lineFalls(values: readonly number[], lowerIsBetter = false): boolean {
+  const [a, b] = [values[0], values.at(-1)];
+  if (a === undefined || b === undefined || values.length < 2) return false;
+  return (lowerIsBetter ? b - a : a - b) > Math.abs(a) * FALLS;
+}
+
 export interface LiftCompare {
   exerciseId: string;
   name: string;
@@ -84,6 +94,8 @@ export interface LiftCompare {
   best: number | null;
   change: CompareChange | null;
   previousChange: CompareChange | null;
+  /** This period's own line ends clearly worse than it began (`lineFalls`). */
+  falls: boolean;
   /** This period's and the one before's sessions; null: none. */
   points: ComparePoint[] | null;
   previous: ComparePoint[] | null;
@@ -153,6 +165,7 @@ export function liftCompare(input: CompareInput, req: CompareLiftRequest): LiftC
     best: best === null ? null : round1(best.value),
     change: change(now, prev),
     previousChange: change(prev, older),
+    falls: lineFalls(here.map((p) => p.value), lower),
     points: alignPoints(here, now),
     previous: alignPoints(valuesOf(measure, prev), prev),
   };

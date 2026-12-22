@@ -74,6 +74,7 @@ export interface WorkoutReviewView {
   canRetry: boolean;
   /** The coach's, else code's `Push A done.` */
   headline: string;
+  by: 'coach' | 'code';
   lead: string | null;
   win: WorkoutReviewContent['win'];
   compare: ReviewCompare | null;
@@ -107,6 +108,9 @@ export function workoutReviewHash(a: Pick<SessionAggregate, 'session' | 'exercis
   const sets = a.sets.filter((s) => s.status !== 'deleted' && s.setType !== 'warmup').map((s) => ({ id: s.id, status: s.status, actual: s.actual, out: [...(s.exclusions ?? [])].sort() }));
   return deriveId(`workout-review:${stableStringify({ rows, sets, choice: a.session.startChoice?.effort ?? null, deload: a.session.deload !== undefined })}`);
 }
+
+/** False: the coach's own headline couldn't be used, so `Push A done.` is code's. */
+const headlineByCoach = (r: TrainingReview | null): boolean => r?.coach.status === 'reviewed' && r.coach.verdict !== null;
 
 export function createWorkoutReviewService(deps: WorkoutReviewServiceDeps) {
   const repos = () => deps.store().repos;
@@ -181,7 +185,7 @@ export function createWorkoutReviewService(deps: WorkoutReviewServiceDeps) {
       const actionId = await deps.changes.propose({ change: s.change, plan: input.plan, reason: s.why, opId: `workout-review-change:${reviewId}:${deps.newId()}` });
       if (actionId !== null) content = { ...content, suggestion: { id: actionId, change: s.change, title: s.title, why: s.why, evidence: s.evidence, actionId, status: 'open' } };
     }
-    return { coach: { status: 'reviewed', verdict: content.headline, lines: content.lead === null ? [] : [content.lead], actionIds: content.suggestion?.actionId == null ? [] : [content.suggestion.actionId], numbersChecked: true }, content };
+    return { coach: { status: 'reviewed', verdict: checked.headlineBy === 'coach' ? content.headline : null, lines: content.lead === null ? [] : [content.lead], actionIds: content.suggestion?.actionId == null ? [] : [content.suggestion.actionId], numbersChecked: true }, content };
   }
 
   async function run(sessionId: string): Promise<Run> {
@@ -323,8 +327,9 @@ export function createWorkoutReviewService(deps: WorkoutReviewServiceDeps) {
         meta: [...(ms === null ? [] : [formatMinutes(ms)]), `${String(sets)} ${sets === 1 ? 'set' : 'sets'}`].join(' · '),
         state,
         statusText: state === 'done' || state === 'none' ? null : WORKOUT_REVIEW_COPY[state],
-        canRetry: state === 'none' || state === 'offline' || state === 'not_connected' || state === 'failed' || state === 'out_of_date',
+        canRetry: (state === 'none' && sets > 0) || state === 'offline' || state === 'not_connected' || state === 'failed' || state === 'out_of_date',
         headline: c?.headline ?? workoutDoneHeadline(title),
+        by: c !== null && headlineByCoach(r) ? 'coach' : 'code',
         lead: c?.lead ?? null,
         // Figures of sets corrected since aren't drawn beside the corrected ones.
         win: outOfDate ? null : (c?.win ?? null),
@@ -337,12 +342,16 @@ export function createWorkoutReviewService(deps: WorkoutReviewServiceDeps) {
       };
     },
 
-    /** Recent: each reviewed workout's headline, no full stop. */
+    /** Recent: each reviewed workout's headline, no full stop. Only the coach's words: its lead where the headline is code's. */
     async headlines(limit = 200): Promise<Map<string, WorkoutReviewLine>> {
       const owner = await deps.profile();
       const out = new Map<string, WorkoutReviewLine>();
       if (owner === null) return out;
-      for (const r of await repos().reviews.listCurrent(owner.id, 'post_session', limit).catch(() => [] as TrainingReview[])) if (r.subject.kind === 'post_session' && r.workout !== undefined && r.coach.status === 'reviewed') out.set(r.subject.sessionId, { headline: r.workout.headline.replace(/\.$/, ''), lead: r.workout.lead });
+      for (const r of await repos().reviews.listCurrent(owner.id, 'post_session', limit).catch(() => [] as TrainingReview[])) {
+        if (r.subject.kind !== 'post_session' || r.workout === undefined || r.coach.status !== 'reviewed') continue;
+        const [headline, lead] = headlineByCoach(r) ? [r.workout.headline, r.workout.lead] : [r.workout.lead, null];
+        if (headline !== null) out.set(r.subject.sessionId, { headline: headline.replace(/\.$/, ''), lead });
+      }
       return out;
     },
 

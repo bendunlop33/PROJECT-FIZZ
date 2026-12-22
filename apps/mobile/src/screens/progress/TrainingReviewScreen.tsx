@@ -3,8 +3,8 @@ import { useRef, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
 import type { ProgressStackParams } from '../../navigation/types';
-import type { TrainingChangeView, TrainingLiftView, TrainingReviewView } from '../../reviews/training-review-service';
-import { ChangeAsk, MuscleSets, ReviewSection, ShapesView, TextTap } from '../../reviews/ui/kit';
+import { TRAINING_REVIEW_KEPT_COPY, type TrainingChangeView, type TrainingLiftView, type TrainingReviewView } from '../../reviews/training-review-service';
+import { BuiltIn, ChangeAsk, MuscleSets, ReviewSection, ShapesView, TextTap } from '../../reviews/ui/kit';
 import { reviewChartLayout } from '../../reviews/ui/review-chart-layout';
 import { useDataChanged, useScreenData, useServices } from '../../shell/context';
 import { useTheme, type ColorToken } from '../../theme';
@@ -46,7 +46,7 @@ export function TrainingReviewScreen() {
     void services.trainingReview
       .reviewNow()
       .then((r) => {
-        setNote(r.kind === 'nothing_new' ? 'Nothing new since this review' : null);
+        setNote(r.kind === 'nothing_new' ? 'Nothing new since this review' : r.kind === 'not_reviewed' && v?.state === 'done' ? TRAINING_REVIEW_KEPT_COPY[r.status] : null);
       })
       .finally(() => {
         setAsking(false);
@@ -101,6 +101,7 @@ function Head({ view: v, asking, latest, onAsk }: { view: TrainingReviewView; as
       </AppText>
       <AppText variant="title1" accessibilityRole="header">
         {v.headline}
+        {v.by === 'code' ? <BuiltIn /> : null}
       </AppText>
       {v.lead !== null ? (
         <AppText variant="callout" color="text.secondary" numeric>
@@ -203,7 +204,7 @@ function LiftChart({ lift: l }: { lift: TrainingLiftView }) {
       }}
     >
       <View style={{ height: c.height }}>
-        {width > 0 ? <ShapesView shapes={c} color={TONE[l.status.tone]} /> : null}
+        {width > 0 ? <ShapesView shapes={c} color={l.status.tone === 'good' && l.chart.falls ? 'text.primary' : TONE[l.status.tone]} /> : null}
         {/* The plan's own path, for a lift with no goal of Ben's. */}
         {c.planY !== null && c.goalY === null ? label('plan', 'Plan', { right: 0, top: Math.max(0, c.planY - 24) }) : null}
         {c.goalY !== null && l.chart.goal !== null ? label('goal', `Goal ${String(l.chart.goal)}`, { left: 0, top: Math.max(0, c.goalY - 24) }) : null}
@@ -255,7 +256,7 @@ function Changes({ reviewId, changes, onChanged }: { reviewId: string; changes: 
               onApply={
                 c.opens === 'plan_builder'
                   ? () => {
-                      navigation.navigate('PlanSetup', undefined);
+                      navigation.navigate('PlanSetup', c.fromPlanId === null ? undefined : { fromPlanId: c.fromPlanId });
                     }
                   : run(c.id, async () => {
                       const o = await services.trainingReview.apply(reviewId, c.id);
@@ -321,7 +322,7 @@ export function PastReviewsScreen() {
           No past reviews yet
         </AppText>
       ) : null}
-      {v !== null && v.training.length > 0 ? <View>{v.training.map((r, i) => row(r.reviewId, i === 0, r.headline, `${r.meta} · ${r.dateText}`, 'ProgressTrainingReview'))}</View> : null}
+      {v !== null && v.training.length > 0 ? <View>{v.training.map((r, i) => row(r.reviewId, i === 0, r.headline, [r.meta, r.dateText, r.by === 'code' ? 'built-in' : null].filter((x) => x !== null).join(' · '), 'ProgressTrainingReview'))}</View> : null}
       {v !== null && v.weekly.length > 0 ? (
         <ReviewSection title="Weekly reviews" first={v.training.length === 0}>
           <View>{v.weekly.map((r, i) => row(r.reviewId, i === 0, r.title, r.detail, 'ProgressReview'))}</View>

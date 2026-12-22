@@ -1563,8 +1563,9 @@ export function createAppServices(deps: AppServicesDeps) {
 
   /** (22 Dec, build-22dec S3) The after-workout review, and the plan proposals reviews suggest. */
   const reviewChanges = createReviewChanges({ store: () => deps.manager.store, profile: getProfile, now: deps.now, planSwap, planChange, liftTargets });
+  const reviewAttempts = createReviewAttempts(deps.reviewAttempts ?? memoryTextFile(), deps.now);
   const workoutReview = createWorkoutReviewService({
-    attempts: createReviewAttempts(deps.reviewAttempts ?? memoryTextFile(), deps.now),
+    attempts: reviewAttempts,
     store: () => deps.manager.store,
     profile: getProfile,
     now: deps.now,
@@ -1648,6 +1649,7 @@ export function createAppServices(deps: AppServicesDeps) {
     planMainLifts: planMainLiftsNow,
     muscleGoal: muscleGoalNow,
     changes: reviewChanges,
+    attempts: reviewAttempts,
     saved: () => void backups.backUpOnPhone('review_saved'),
   });
 
@@ -1697,7 +1699,7 @@ export function createAppServices(deps: AppServicesDeps) {
       .map((c) => ({ sessionId: c.sessionId, exerciseId: c.exerciseId, localDate: c.date, sortMs: c.startedMs - 1, name: c.view.name ?? '', set: c.view.set ?? '', accessibilityLabel: c.view.accessibilityLabel }));
     const reviewItems: FeedReviewInput[] = [];
     const trainingReviews = await trainingReview.past().catch(() => []);
-    for (const t of trainingReviews) if (t.toDate >= from) reviewItems.push({ reviewId: t.reviewId, reviewKind: 'training', localDate: t.toDate, sortMs: localMidnightUtcMs(t.toDate, tz), title: 'Training review', detail: t.headline });
+    for (const t of trainingReviews) if (t.toDate >= from) reviewItems.push({ reviewId: t.reviewId, reviewKind: 'training', localDate: t.toDate, sortMs: localMidnightUtcMs(t.toDate, tz), title: 'Training review', detail: t.by === 'code' ? `${t.headline.replace(/\.$/, '')}, built-in` : t.headline });
     const weeklyIds = await reviews.storedWeeklyIds().catch(() => []);
     for (const w of weeklyIds) {
       const localDate = addDays(w.monday, 6);

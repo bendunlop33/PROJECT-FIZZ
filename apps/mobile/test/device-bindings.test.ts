@@ -35,6 +35,8 @@ let picked: string | null = null;
 let failRead = false;
 /** `File.delete()` throws (e.g. a picked copy iOS won't let go of). */
 let failDelete = false;
+// The share sheet (CSV export) isn't part of these checks.
+vi.mock('react-native', () => ({ Share: { share: () => Promise.resolve({ action: 'sharedAction' }) } }));
 vi.mock('expo-sqlite', () => ({ defaultDatabaseDirectory: '/C/Documents/SQLite' }));
 vi.mock('expo-file-system', () => {
   const pathOf = (parent: unknown, name?: string): string => {

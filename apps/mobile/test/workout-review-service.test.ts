@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
 import type { CoachModelPort, ModelEvent, ModelRequest } from '@fizz/coach';
+import { isRecordSet } from '@fizz/domain';
 import type { WorkoutReviewArgs } from '@fizz/schemas';
 
 import type { AppServices } from '../src/services/app-services';
@@ -98,6 +99,35 @@ describe('the after-workout review', () => {
     expect(views.map((v) => v?.win?.now.replaceAll('\u00a0', ' ') ?? null)).toEqual([null, null, '65 kg stack × 8', '45 kg stack × 8']);
     expect(views[3]?.win?.before).toContain('40');
     expect(JSON.stringify(model.asked[1]?.input)).toContain('on other equipment, so not compared');
+  });
+
+  it('only a real record is a personal best; beating last time isn’t (second pass 2)', async () => {
+    const model = new ReviewModel();
+    const { h, s, gymId } = await app(model);
+    model.answer = (r) => review({ winExerciseId: /Exercise IDs: \{"([^"]+)"/.exec(JSON.stringify(r.input).replaceAll('\\"', '"'))?.[1] ?? null })();
+    const out: (boolean | null)[] = [];
+    for (const load of [100, 80, 82.5, 102.5]) {
+      const id = await logWorkout(h, s, gymId, [{ exercise: 'Bench press', sets: [{ load, reps: 5, rpe: 8 }] }]);
+      const win = (await settled(s, id)).win;
+      const sum = await s.workout.summary(id, 'connected');
+      out.push(win === null ? null : isRecordSet(win, await s.reviews.sessionBests(id), sum?.recordItems ?? []));
+      h.clockMs += 2 * DAY;
+    }
+    expect(out).toEqual([null, null, false, true]);
+  });
+
+  it('a headline of the coach’s that can’t be used: code’s is marked, and Recent never shows it (second pass 3)', async () => {
+    const model = new ReviewModel();
+    const { h, s, gymId } = await app(model);
+    model.answer = review({ headline: 'Up 40% already!', lead: 'Bench felt steady.' });
+    const id = await logWorkout(h, s, gymId, BENCH);
+    expect(await settled(s, id)).toMatchObject({ state: 'done', by: 'code', lead: 'Bench felt steady.' });
+    expect((await s.workoutReview.headlines()).get(id)).toEqual({ headline: 'Bench felt steady', lead: null });
+    h.clockMs += DAY;
+    model.answer = review({ headline: 'Up 40% already!' });
+    const bare = await logWorkout(h, s, gymId, BENCH);
+    expect(await settled(s, bare)).toMatchObject({ by: 'code' });
+    expect((await s.workoutReview.headlines()).has(bare)).toBe(false);
   });
 
   it('two taps at once make one call and one review', async () => {
