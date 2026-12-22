@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "bodyweight-squat",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Bodyweight squat",
   "aliases": ["Air squat", "Free squat", "BW squat", "Unloaded squat"],
   "family": "squat",
@@ -15,5 +15,61 @@
   "laterality": "bilateral",
   "defaultRestS": 60,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Feet about shoulder width", "Turn your toes out slightly", "Hold your arms out in front for balance"],
+    "execution": ["Sit down between your hips", "Keep your knees in line with your toes", "Go as low as you can with heels down", "Push the floor away to stand"],
+    "faults": ["Don't let your heels lift", "Don't let your knees cave in", "Don't round your back"]
+  },
+  "safety": {
+    "notes": ["Stop at the depth where your heels stay flat and your back stays straight.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, figure facing right, camera at hip height. Match the back squat framing.",
+    "keyPositions": [
+      {
+        "label": "Start",
+        "describe": "Standing tall, feet flat, arms held out in front at shoulder height.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 0, "hipFlexion": 3, "kneeFlexion": 5, "ankleDorsiflexion": 2, "shoulderFlexion": 90, "elbowFlexion": 0 }
+      },
+      {
+        "label": "Halfway",
+        "describe": "Hips and knees bending together, arms still out in front, weight over mid-foot.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 22, "hipFlexion": 70, "kneeFlexion": 68, "ankleDorsiflexion": 20, "shoulderFlexion": 112, "elbowFlexion": 0 }
+      },
+      {
+        "label": "Bottom",
+        "describe": "Thighs about level with the floor, heels flat, torso and shins leaning at a similar angle, arms still out in front.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 33, "hipFlexion": 123, "kneeFlexion": 120, "ankleDorsiflexion": 30, "shoulderFlexion": 123, "elbowFlexion": 0 }
+      }
+    ],
+    "ikHints": ["Feet planted flat", "Hands stay level at shoulder height"],
+    "barPath": "Shoulders travel straight up and down over mid-foot",
+    "tempo": { "downMs": 1500, "holdMs": 200, "upMs": 1000 },
+    "props": [],
+    "emphasise": ["Heels stay flat", "Hips and knees bend together", "Back stays straight"],
+    "doNotShow": ["Heels lifting", "Rounded back", "Falling backwards off mid-foot"]
+  },
+  "sources": [
+    {
+      "url": "https://www.acefitness.org/resources/everyone/exercise-library/135/bodyweight-squat/",
+      "title": "ACE: Bodyweight Squat",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[1]; cues.execution; cues.faults; safety.notes[0]; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://www.strengthlog.com/air-squat/",
+      "title": "StrengthLog: Air Squat",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[0,2]; cues.execution[2]"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data. Depth varies with ankle and hip mobility; thighs about level is shown."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

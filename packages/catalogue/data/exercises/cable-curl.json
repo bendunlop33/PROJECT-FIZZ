@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "cable-curl",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Cable curl",
   "aliases": ["Cable biceps curl", "Cable bicep curl", "Standing cable curl", "Cable bar curl"],
   "family": "curl",
@@ -16,5 +16,70 @@
   "laterality": "bilateral",
   "defaultRestS": 60,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Clip a bar to the bottom pulley", "Grip it underhand, shoulder width", "Step back until the cable is tight"],
+    "execution": ["Keep your elbows by your sides", "Curl the bar up towards your shoulders", "Lower slowly until your arms are straight"],
+    "faults": ["Don't lean back to lift it", "Don't let your elbows drift back", "Don't let the stack drop"]
+  },
+  "safety": {
+    "notes": ["If you have to swing or lean back, the weight is too heavy.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, figure facing right towards the cable column. Include the low pulley and the full cable line.",
+    "keyPositions": [
+      {
+        "label": "Bottom",
+        "describe": "Standing tall, arms straight down with the bar in front of the thighs, cable tight to the low pulley.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 0, "shoulderFlexion": 8, "elbowFlexion": 5 }
+      },
+      {
+        "label": "Halfway",
+        "describe": "Forearms level with the floor, upper arms still beside the body.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 0, "shoulderFlexion": 8, "elbowFlexion": 82 }
+      },
+      {
+        "label": "Top",
+        "describe": "Bar near the front of the shoulders, elbows still at the sides, body upright.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 0, "shoulderFlexion": 12, "elbowFlexion": 135 }
+      }
+    ],
+    "ikHints": ["Hands fixed on the bar", "Upper arms stay still", "Cable stays taut and straight from the pulley to the bar"],
+    "barPath": "An arc around the elbows from the thighs to the shoulders",
+    "tempo": { "downMs": 1600, "holdMs": 300, "upMs": 1000 },
+    "props": ["cable_low_anchor", "short_straight_bar"],
+    "emphasise": ["Only the forearms move", "Upper body stays still", "Arms straighten at the bottom"],
+    "doNotShow": ["Leaning back", "Elbows swinging", "Slack cable"]
+  },
+  "sources": [
+    {
+      "url": "https://www.strengthlog.com/cable-curl-with-bar/",
+      "title": "StrengthLog: Cable Curl With Bar",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution; cues.faults[1]; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://www.acefitness.org/resources/everyone/exercise-library/70/bicep-curl/",
+      "title": "ACE: Bicep Curl",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.execution; cues.faults[0]",
+      "note": "Free-weight version; the arm movement is the same."
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data."
+    },
+    {
+      "field": "cues.setup[0]",
+      "note": "Bars, ropes and single handles are all used. A bar is shown."
+    },
+    {
+      "field": "cues.faults[2]; safety.notes[0]",
+      "note": "Standard gym practice; not covered by the cited pages."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

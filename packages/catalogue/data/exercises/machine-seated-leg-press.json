@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "machine-seated-leg-press",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Seated leg press",
   "aliases": ["Seated leg press machine", "Horizontal leg press", "Selectorised leg press", "Selectorized leg press", "Stack leg press"],
   "family": "leg_press",
@@ -16,5 +16,73 @@
   "laterality": "bilateral",
   "defaultRestS": 120,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Set the seat so your knees start at 90 degrees", "Back and hips flat on the pads", "Feet shoulder width, toes slightly out"],
+    "execution": ["Push through your whole foot", "Stop just before your knees lock", "Come back slowly to 90 degrees"],
+    "faults": ["Don't snap your knees straight", "Don't let your hips lift off the seat", "Don't let your heels come up", "Don't let your knees cave in"]
+  },
+  "safety": {
+    "notes": ["Bring the seat back only as far as your lower back stays flat on the pad.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, figure seated facing right, foot plate upright on the right. Whole body in frame at full reach.",
+    "keyPositions": [
+      {
+        "label": "Bent",
+        "describe": "Back and hips on the pads, knees at about 90 degrees, feet flat on the plate, hands on the handles.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": -20, "hipFlexion": 100, "kneeFlexion": 90 }
+      },
+      {
+        "label": "Halfway",
+        "describe": "Knees and hips opening together, feet flat, back unchanged on the pad.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": -20, "hipFlexion": 85, "kneeFlexion": 50 }
+      },
+      {
+        "label": "Pressed out",
+        "describe": "Legs almost straight with a small bend left in the knees, heels down, hips still on the seat.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": -20, "hipFlexion": 72, "kneeFlexion": 10 }
+      }
+    ],
+    "ikHints": ["Feet flat and fixed on the plate", "Hips and back fixed to the seat"],
+    "barPath": "The seat slides straight back away from the fixed foot plate, and returns",
+    "tempo": { "downMs": 1600, "holdMs": 200, "upMs": 1200 },
+    "props": ["leg_press_seated"],
+    "emphasise": ["Knees stop just short of locked", "Back and hips stay on the pads", "Heels stay down"],
+    "doNotShow": ["Knees locked hard", "Hips curling off the seat", "Heels lifting"]
+  },
+  "sources": [
+    {
+      "url": "https://www.acefitness.org/resources/everyone/exercise-library/154/seated-leg-press/",
+      "title": "ACE: Seated Leg Press",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[0,1]; cues.execution; cues.faults[0-2]; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://www.strengthlog.com/leg-press/",
+      "title": "StrengthLog: Leg Press",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[2]; safety.notes[0]"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data."
+    },
+    {
+      "field": "guideBrief.barPath",
+      "note": "On some machines the seat moves, on others the plate moves. A sliding seat is shown."
+    },
+    {
+      "field": "guideBrief.tempo",
+      "note": "Up means pressing out; down means the return."
+    },
+    {
+      "field": "cues.faults[3]",
+      "note": "Standard gym practice; not covered by the cited pages."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

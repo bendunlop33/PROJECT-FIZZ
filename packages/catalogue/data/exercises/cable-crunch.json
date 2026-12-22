@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "cable-crunch",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Cable crunch",
   "aliases": ["Kneeling cable crunch", "Rope crunch", "Cable ab crunch", "Kneeling rope crunch"],
   "family": "crunch",
@@ -16,5 +16,65 @@
   "laterality": "bilateral",
   "defaultRestS": 60,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Clip a rope to the top pulley", "Kneel a couple of feet back, facing it", "Hold the rope ends beside your head"],
+    "execution": ["Breathe out and curl your ribs to your hips", "Round your back as far as you can", "Keep your hips still", "Uncurl slowly, abs still tight"],
+    "faults": ["Don't pull with your arms", "Don't sit back onto your heels", "Don't rock or use momentum"]
+  },
+  "safety": {
+    "notes": ["Pick a weight your abs can curl. Too heavy and your arms and hips take over.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, figure kneeling and facing right towards the cable column. Include the top pulley and the knees.",
+    "keyPositions": [
+      {
+        "label": "Top",
+        "describe": "Kneeling with hips above the knees, torso tilted slightly forward, back long, hands holding the rope beside the head.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 20, "spineFlexion": 5, "hipFlexion": 30, "kneeFlexion": 80, "elbowFlexion": 125 }
+      },
+      {
+        "label": "Halfway",
+        "describe": "Upper back curling forward, ribs moving towards the hips. Hips and hands haven't moved relative to the knees and head.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 50, "spineFlexion": 40, "hipFlexion": 35, "kneeFlexion": 80, "elbowFlexion": 125 }
+      },
+      {
+        "label": "Bottom",
+        "describe": "Back fully rounded, elbows near the thighs, head tucked down, hips still in the same place.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 80, "spineFlexion": 75, "hipFlexion": 40, "kneeFlexion": 80, "elbowFlexion": 125 }
+      }
+    ],
+    "ikHints": ["Hands fixed beside the head throughout", "Knees fixed to the floor, hips stay over the same spot", "Cable stays taut and straight from the pulley to the hands"],
+    "barPath": "Hands and head travel in an arc down towards the thighs",
+    "tempo": { "downMs": 1100, "holdMs": 400, "upMs": 1500 },
+    "props": ["cable_high_anchor", "rope_handle", "floor_mat"],
+    "emphasise": ["The spine curls; this is not a bow from the hips", "Hips stay still", "Hands stay beside the head"],
+    "doNotShow": ["Flat back folding at the hips", "Hips sitting back on the heels", "Arms pulling the rope down"]
+  },
+  "sources": [
+    {
+      "url": "https://barbend.com/cable-crunch/",
+      "title": "BarBend: Cable Crunch",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.execution; cues.faults; safety.notes[0]; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://www.strengthlog.com/cable-crunch/",
+      "title": "StrengthLog: Cable Crunch",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution[0,3]"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data. The figure needs a spine that can bend; a rigid torso would show a hip hinge, which is the wrong movement."
+    },
+    {
+      "field": "cues.setup[1]",
+      "note": "Can be done facing the machine or facing away. Facing it is shown."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

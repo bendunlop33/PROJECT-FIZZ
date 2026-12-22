@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "bodyweight-bulgarian-split-squat",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Bodyweight Bulgarian split squat",
   "aliases": ["Bodyweight BSS", "BW Bulgarian split squat", "Bodyweight rear-foot-elevated split squat", "BW BSS"],
   "family": "split_squat",
@@ -16,5 +16,70 @@
   "laterality": "unilateral",
   "defaultRestS": 60,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Stand one long step in front of a bench", "Rest the top of your back foot on it", "Keep most of your weight on the front foot"],
+    "execution": ["Drop straight down", "Stop just before your back knee touches", "Push up through your front foot"],
+    "faults": ["Don't let your front knee cave in", "Don't push off your back leg", "Don't fold forward"]
+  },
+  "safety": {
+    "notes": ["Use a bench that won't slide, about knee height or lower. Hold something fixed if you wobble.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, figure facing right, bench behind on the left. The front (working) leg is nearest the camera.",
+    "keyPositions": [
+      {
+        "label": "Start",
+        "describe": "Tall on the near front leg, foot flat. Far leg behind with the top of the foot on the bench. Hands on hips.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 5, "frontHipFlexion": 20, "frontKneeFlexion": 15, "rearKneeFlexion": 60 }
+      },
+      {
+        "label": "Halfway",
+        "describe": "Hips dropping straight down, front knee bending over the foot, front heel flat.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 8, "frontHipFlexion": 58, "frontKneeFlexion": 60, "rearKneeFlexion": 85 }
+      },
+      {
+        "label": "Bottom",
+        "describe": "Front thigh close to level, front heel flat, back knee just above the floor, torso close to upright.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 12, "frontHipFlexion": 95, "frontKneeFlexion": 100, "rearKneeFlexion": 110 }
+      }
+    ],
+    "ikHints": ["Front foot planted flat", "Top of the rear foot stays on the bench"],
+    "barPath": "Hips travel straight down and up",
+    "tempo": { "downMs": 1600, "holdMs": 200, "upMs": 1100 },
+    "props": ["bench_flat"],
+    "emphasise": ["Front leg does the work", "Back knee stops short of the floor", "Front heel stays flat"],
+    "doNotShow": ["Back knee hitting the floor", "Front heel lifting", "Torso folding forward"]
+  },
+  "sources": [
+    {
+      "url": "https://www.strengthlog.com/bulgarian-split-squat/",
+      "title": "StrengthLog: Bulgarian Split Squat",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution; cues.faults; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://www.acefitness.org/resources/everyone/exercise-library/366/bulgarian-split-squat/",
+      "title": "ACE: Bulgarian Split Squat",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[1]; cues.execution[1]",
+      "note": "Shown holding a dumbbell; the leg position is the same."
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data."
+    },
+    {
+      "field": "guideBrief.keyPositions[*].describe",
+      "note": "Torso lean varies. A little lean works the glutes more; the upright version from StrengthLog is shown."
+    },
+    {
+      "field": "safety.notes[0]; cues.setup[2]",
+      "note": "Standard gym practice; only the bench height is covered by the cited pages."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

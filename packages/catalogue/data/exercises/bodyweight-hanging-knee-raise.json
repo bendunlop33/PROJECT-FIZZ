@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "bodyweight-hanging-knee-raise",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Hanging knee raise",
   "aliases": ["Hanging knee tuck", "Hanging knee-up", "Knee raise", "Hanging knee raises"],
   "family": "leg_raise",
@@ -16,5 +16,69 @@
   "laterality": "bilateral",
   "defaultRestS": 60,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Hang from the bar, hands shoulder width", "Pull your shoulders down slightly", "Brace and hang still"],
+    "execution": ["Bend your knees and lift them to your chest", "Curl your hips up at the top", "Pause, then lower slowly"],
+    "faults": ["Don't swing", "Don't drop your legs", "Don't pull with your arms"]
+  },
+  "safety": {
+    "notes": ["Use a step to reach the bar and get down, rather than jumping.", "End the set when your grip starts to slip.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, figure facing right, bar seen end-on at the top. Whole body in frame, feet clear of the floor.",
+    "keyPositions": [
+      {
+        "label": "Bottom",
+        "describe": "Hanging still with straight arms, shoulders slightly down from the ears, legs hanging together.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 0, "hipFlexion": 5, "kneeFlexion": 10, "shoulderFlexion": 175, "elbowFlexion": 0 }
+      },
+      {
+        "label": "Halfway",
+        "describe": "Knees bent and rising in front, thighs about half way to level, torso still.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 0, "hipFlexion": 50, "kneeFlexion": 70, "shoulderFlexion": 175, "elbowFlexion": 0 }
+      },
+      {
+        "label": "Top",
+        "describe": "Knees above hip height, hips curled up a little, torso leaning back slightly, arms still straight.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": -10, "hipFlexion": 110, "kneeFlexion": 100, "shoulderFlexion": 165, "elbowFlexion": 0 }
+      }
+    ],
+    "ikHints": ["Hands fixed on the bar", "Shoulders stay almost under the bar, no swing"],
+    "barPath": "Knees travel in an arc up towards the chest and back",
+    "tempo": { "downMs": 1500, "holdMs": 400, "upMs": 1000 },
+    "props": ["pullup_bar"],
+    "emphasise": ["No swing", "Hips curl up at the top", "Slow lowering"],
+    "doNotShow": ["Body swinging", "Bent arms", "Legs dropping"]
+  },
+  "sources": [
+    {
+      "url": "https://puregym.com/exercises/abs/hanging-knee-raises",
+      "title": "PureGym: Hanging Knee Raises",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution; cues.faults[0,1]; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://www.strengthlog.com/hanging-knee-raise/",
+      "title": "StrengthLog: Hanging Knee Raise",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[2]; cues.execution[0,2]; cues.faults[0]"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data."
+    },
+    {
+      "field": "guideBrief.keyPositions[2]",
+      "note": "Height varies: PureGym shows thighs level, StrengthLog as high as possible. A little above level is shown."
+    },
+    {
+      "field": "safety.notes[0-1]; cues.faults[2]",
+      "note": "Standard gym practice; not covered by the cited pages."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

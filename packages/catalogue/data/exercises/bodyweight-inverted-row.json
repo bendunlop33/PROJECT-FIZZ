@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "bodyweight-inverted-row",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Inverted row",
   "aliases": ["Australian pull-up", "Body row", "Bodyweight row", "Supine row", "Australian row"],
   "family": "row",
@@ -16,5 +16,69 @@
   "laterality": "bilateral",
   "defaultRestS": 90,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Set the bar so you hang just off the floor", "Hands just wider than your shoulders", "Heels down, body in a straight line"],
+    "execution": ["Squeeze your glutes and brace", "Pull your lower chest to the bar", "Lower until your arms are straight"],
+    "faults": ["Don't let your hips sag", "Don't thrust your hips to help", "Don't pull the bar to your neck"]
+  },
+  "safety": {
+    "notes": ["Check the bar is locked in the rack and can't roll or lift out before you hang from it.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, head on the left, heels on the right. Bar seen end-on. Whole body in frame.",
+    "keyPositions": [
+      {
+        "label": "Bottom",
+        "describe": "Hanging under the bar with straight arms, body in a straight line from shoulders to heels, back just off the floor.",
+        "approxAnglesDeg": { "bodyLineFromFloor": 12, "hipFlexion": 0, "kneeFlexion": 0, "shoulderFlexion": 80, "elbowFlexion": 5 }
+      },
+      {
+        "label": "Halfway",
+        "describe": "Elbows bending and travelling down past the body, whole body rising as one piece.",
+        "approxAnglesDeg": { "bodyLineFromFloor": 20, "hipFlexion": 0, "kneeFlexion": 0, "shoulderFlexion": 35, "elbowFlexion": 65 }
+      },
+      {
+        "label": "Top",
+        "describe": "Lower chest at the bar, elbows behind the body, still a straight line from shoulders to heels.",
+        "approxAnglesDeg": { "bodyLineFromFloor": 28, "hipFlexion": 0, "kneeFlexion": 0, "shoulderFlexion": -20, "elbowFlexion": 105 }
+      }
+    ],
+    "ikHints": ["Hands fixed on the bar, which never moves", "Heels fixed to the floor; the body pivots around them"],
+    "barPath": "The bar is fixed. The chest travels up to it in a shallow arc around the heels",
+    "tempo": { "downMs": 1500, "holdMs": 300, "upMs": 1000 },
+    "props": ["short_straight_bar", "rack_uprights_optional"],
+    "emphasise": ["Body stays one straight line", "Chest reaches the bar", "Arms straighten fully"],
+    "doNotShow": ["Hips sagging or thrusting", "Bar moving", "Bar at the neck"]
+  },
+  "sources": [
+    {
+      "url": "https://www.strengthlog.com/inverted-row/",
+      "title": "StrengthLog: Inverted Row",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution[1,2]; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://breakingmuscle.com/inverted-row/",
+      "title": "Breaking Muscle: Inverted Row",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[0,2]; cues.execution; cues.faults[0,2]"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data. Body line depends on bar height."
+    },
+    {
+      "field": "guideBrief.tempo",
+      "note": "The bar is fixed, so up means the body rising (the pull)."
+    },
+    {
+      "field": "safety.notes[0]; cues.faults[1]",
+      "note": "Standard gym practice; not covered by the cited pages."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

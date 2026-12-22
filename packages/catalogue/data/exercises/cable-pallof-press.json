@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "cable-pallof-press",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Pallof press",
   "aliases": ["Cable Pallof press", "Anti-rotation press", "Cable anti-rotation press"],
   "family": "anti_rotation",
@@ -16,5 +16,69 @@
   "laterality": "unilateral",
   "defaultRestS": 60,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Set the pulley at chest height", "Stand side-on and hold the handle at your chest", "Step out until the cable is tight", "Feet hip width, knees soft"],
+    "execution": ["Brace, then press straight out", "Pause and don't let it turn you", "Bring it back to your chest slowly"],
+    "faults": ["Don't twist towards the machine", "Don't let your hands drift sideways", "Don't stand so close the cable goes slack"]
+  },
+  "safety": {
+    "notes": ["Start light. If the cable turns your hips or shoulders, take weight off.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, figure facing right. The cable column stands on the far side of the figure, so the press is clear but the sideways pull is not. Add an arrow or a small top-down inset for the pull.",
+    "keyPositions": [
+      {
+        "label": "Start",
+        "describe": "Standing tall, knees soft, both hands holding the handle at the middle of the chest, elbows bent.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 0, "hipFlexion": 10, "kneeFlexion": 15, "shoulderFlexion": 20, "elbowFlexion": 120 }
+      },
+      {
+        "label": "Pressed out",
+        "describe": "Both arms straight out in front at chest height. Hips, chest and feet haven't turned.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 0, "hipFlexion": 10, "kneeFlexion": 15, "shoulderFlexion": 80, "elbowFlexion": 5 }
+      }
+    ],
+    "ikHints": ["Both hands together on one handle", "Feet planted; hips and shoulders don't rotate"],
+    "barPath": "Hands travel straight out from the chest and straight back",
+    "tempo": { "downMs": 1300, "holdMs": 1000, "upMs": 1200 },
+    "props": ["cable_column_far_side", "d_handle"],
+    "emphasise": ["Body doesn't turn", "Hands press straight out", "Pause with arms straight"],
+    "doNotShow": ["Torso twisting", "Cable coming from straight in front or behind", "Hands pressing up or down"]
+  },
+  "sources": [
+    {
+      "url": "https://www.strengthlog.com/pallof-press/",
+      "title": "StrengthLog: Pallof Press",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution; cues.faults[0]; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://barbend.com/pallof-press/",
+      "title": "BarBend: Pallof Press",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution; cues.faults",
+      "note": "Shown with a band; set-up and movement are the same."
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data."
+    },
+    {
+      "field": "guideBrief.view",
+      "note": "One flat view can't show this fully. The side hides the sideways pull; the front hides the press. Needs an arrow or inset, or it will look like a plain chest press."
+    },
+    {
+      "field": "guideBrief.tempo",
+      "note": "Up means pressing out; down means bringing the hands back."
+    },
+    {
+      "field": "safety.notes[0]",
+      "note": "Standard gym practice; not covered by the cited pages."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

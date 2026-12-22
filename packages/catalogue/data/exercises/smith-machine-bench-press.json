@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "smith-machine-bench-press",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Smith machine bench press",
   "aliases": ["Smith bench press", "Smith bench", "Smith machine bench"],
   "family": "bench_press",
@@ -16,5 +16,73 @@
   "laterality": "bilateral",
   "defaultRestS": 120,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Line the bench up so the bar meets your chest", "Pull your shoulder blades back and down", "Hands just wider than your shoulders", "Feet flat on the floor"],
+    "execution": ["Turn the bar to unhook it", "Lower slowly to your chest", "Press until your arms are straight"],
+    "faults": ["Don't bounce the bar off your chest", "Don't let your shoulders roll forward", "Don't cut the reps short"]
+  },
+  "safety": {
+    "notes": ["Set the safety stops just above your chest height before you load the bar.", "Try the path with an empty bar first. If your shoulders shift to follow it, move the bench.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, head on the left. Match the barbell bench press framing, with the machine's upright rail visible.",
+    "keyPositions": [
+      {
+        "label": "Top",
+        "describe": "Lying on the bench, arms straight, bar over the chest on the rail, shoulder blades pinned, feet flat.",
+        "approxAnglesDeg": { "shoulderAbduction": 60, "elbowFlexion": 5, "kneeFlexion": 90 }
+      },
+      {
+        "label": "Halfway",
+        "describe": "Elbows bending, forearms close to vertical, bar still on the same vertical line.",
+        "approxAnglesDeg": { "shoulderAbduction": 60, "elbowFlexion": 50, "kneeFlexion": 90 }
+      },
+      {
+        "label": "Bottom",
+        "describe": "Bar at the chest, elbows below the bench line and under the bar, forearms close to vertical.",
+        "approxAnglesDeg": { "shoulderAbduction": 60, "elbowFlexion": 100, "kneeFlexion": 90 }
+      }
+    ],
+    "ikHints": ["Hands fixed on the bar", "Bar locked to the rail", "Hips, upper back and head on the bench, feet planted"],
+    "barPath": "Dead straight up and down along the rail, with none of the free-weight arc",
+    "tempo": { "downMs": 1600, "holdMs": 200, "upMs": 1100 },
+    "props": ["smith_machine", "bench_flat", "safety_stops"],
+    "emphasise": ["Straight vertical bar path", "Shoulder blades stay pinned", "Bar meets the chest"],
+    "doNotShow": ["Curved bar path", "Bouncing", "Hips lifting off the bench"]
+  },
+  "sources": [
+    {
+      "url": "https://www.strengthlog.com/smith-machine-bench-press/",
+      "title": "StrengthLog: Smith Machine Bench Press",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[1,2]; cues.execution[1,2]; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://barbend.com/smith-machine-bench-press/",
+      "title": "BarBend: Smith Machine Bench Press",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[0,3]; cues.faults[2]; safety.notes[1]; guideBrief.barPath"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data."
+    },
+    {
+      "field": "guideBrief.barPath",
+      "note": "Some Smith machines run on a slight angle. A vertical rail is shown."
+    },
+    {
+      "field": "cues.execution[1]",
+      "note": "BarBend notes the bar may stop just short of the chest for some people. Chest contact is shown."
+    },
+    {
+      "field": "safety.notes[0]; cues.execution[0]; cues.faults[0,1]",
+      "note": "Standard gym practice; not covered by the cited pages."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

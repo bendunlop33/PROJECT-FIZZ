@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "dumbbell-shrug",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Dumbbell shrug",
   "aliases": ["DB shrug", "Dumbbell shoulder shrug", "Shrug", "Shrugs"],
   "family": "shrug",
@@ -16,5 +16,61 @@
   "implements": 2,
   "defaultRestS": 60,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Stand tall, a dumbbell in each hand", "Let your arms hang straight"],
+    "execution": ["Lift your shoulders straight up to your ears", "Pause at the top", "Lower slowly all the way down"],
+    "faults": ["Don't roll your shoulders", "Don't bend your elbows", "Don't bounce the weight up"]
+  },
+  "safety": {
+    "notes": ["Pick heavy dumbbells up by bending your knees and hips, and put them down the same way.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "front",
+    "cameraNote": "Front view, figure facing the camera, framed from the thighs up. The movement is small, so the shoulders need to be large in frame.",
+    "keyPositions": [
+      {
+        "label": "Bottom",
+        "describe": "Standing tall, arms straight, dumbbells beside the thighs, shoulders fully down with a long neck.",
+        "approxAnglesDeg": { "shoulderElevation": 0, "shoulderAbduction": 5, "elbowFlexion": 0 }
+      },
+      {
+        "label": "Top",
+        "describe": "Shoulders as close to the ears as they go, arms still straight, dumbbells a few centimetres higher. Head hasn't moved.",
+        "approxAnglesDeg": { "shoulderElevation": 30, "shoulderAbduction": 5, "elbowFlexion": 0 }
+      }
+    ],
+    "ikHints": ["Hands fixed on the dumbbells, arms hang straight", "Head and hips stay still"],
+    "barPath": "Straight up and straight down",
+    "tempo": { "downMs": 1400, "holdMs": 600, "upMs": 800 },
+    "props": ["dumbbell_pair"],
+    "emphasise": ["Straight up and down", "Pause at the top", "Arms stay straight"],
+    "doNotShow": ["Shoulders rolling in a circle", "Elbows bending", "Head poking forward"]
+  },
+  "sources": [
+    {
+      "url": "https://www.strengthlog.com/dumbbell-shrug/",
+      "title": "StrengthLog: Dumbbell Shrug",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution; cues.faults[1]; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://www.acefitness.org/resources/everyone/exercise-library/72/shrug/",
+      "title": "ACE: Shrug",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.execution[0,2]; cues.faults[0]",
+      "note": "Barbell version; the shoulder movement is the same."
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data. The figure needs shoulders that can rise separately from the torso."
+    },
+    {
+      "field": "safety.notes[0]; cues.faults[2]",
+      "note": "Standard gym practice; not covered by the cited pages."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

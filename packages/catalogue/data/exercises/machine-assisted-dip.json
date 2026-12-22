@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "machine-assisted-dip",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Assisted dip",
   "aliases": ["Assisted dip machine", "Machine-assisted dip", "Gravitron dip", "Assisted parallel-bar dip"],
   "family": "dip",
@@ -16,5 +16,70 @@
   "laterality": "bilateral",
   "defaultRestS": 90,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Set the help: more weight makes it easier", "Hold the bars and kneel on the pad", "Start with your arms straight, chest up"],
+    "execution": ["Lower until your upper arms are level", "Keep your elbows close, pointing back", "Press up until your arms are straight"],
+    "faults": ["Don't drop into the bottom", "Don't shrug up to your ears", "Don't let your elbows flare wide"]
+  },
+  "safety": {
+    "notes": ["Hold both bars before you put weight on the pad. Step off one foot at a time, as the pad springs up.", "Stop at the depth your shoulders are comfortable with.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, figure facing right. Match the dip framing, with the knee pad visible and moving with the body.",
+    "keyPositions": [
+      {
+        "label": "Top",
+        "describe": "Arms straight on the bars, shoulders down, knees on the pad, slight forward lean.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 8, "hipFlexion": 8, "kneeFlexion": 90, "shoulderFlexion": 8, "elbowFlexion": 5 }
+      },
+      {
+        "label": "Halfway",
+        "describe": "Elbows bending straight back, body and pad moving down together.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 13, "hipFlexion": 13, "kneeFlexion": 90, "shoulderFlexion": -30, "elbowFlexion": 50 }
+      },
+      {
+        "label": "Bottom",
+        "describe": "Upper arms about level with the floor, elbows behind the body, forearms close to vertical, pad at its lowest.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 18, "hipFlexion": 18, "kneeFlexion": 90, "shoulderFlexion": -70, "elbowFlexion": 92 }
+      }
+    ],
+    "ikHints": ["Hands fixed on the bars", "Knees stay on the pad, which moves up and down with the body"],
+    "barPath": "Shoulders travel straight down and up; the bars don't move",
+    "tempo": { "downMs": 1600, "holdMs": 200, "upMs": 1100 },
+    "props": ["dip_bars", "assist_knee_pad"],
+    "emphasise": ["The pad moves with you", "Upper arms reach level", "Arms straighten at the top"],
+    "doNotShow": ["Pad staying still while the body moves", "Shoulders sinking far below the elbows", "Legs kicking"]
+  },
+  "sources": [
+    {
+      "url": "https://www.strengthlog.com/assisted-dips/",
+      "title": "StrengthLog: Assisted Dips",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[1,2]; cues.execution; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://www.strengthlog.com/bar-dip/",
+      "title": "StrengthLog: Bar Dip",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.execution",
+      "note": "Unassisted version; the arm movement is the same."
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data."
+    },
+    {
+      "field": "cues.setup[1]",
+      "note": "Some machines have a pad for the knees, others a bar for the feet. The knee pad is shown."
+    },
+    {
+      "field": "safety.notes[0-1]; cues.faults; cues.setup[0]",
+      "note": "Standard gym practice; not covered by the cited pages."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

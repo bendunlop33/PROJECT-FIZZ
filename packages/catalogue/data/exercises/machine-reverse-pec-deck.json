@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "machine-reverse-pec-deck",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Reverse pec deck",
   "aliases": ["Rear delt machine", "Reverse fly machine", "Rear delt fly machine", "Machine reverse fly", "Reverse pec dec", "Rear delt machine fly"],
   "family": "rear_delt_fly",
@@ -16,5 +16,73 @@
   "laterality": "bilateral",
   "defaultRestS": 60,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Sit facing the pad, chest against it", "Set the seat so handles are shoulder height", "Bend your elbows slightly"],
+    "execution": ["Sweep your arms out and back", "Stop when they're level with your body", "Return slowly, keeping tension"],
+    "faults": ["Don't shrug", "Don't use momentum", "Don't turn it into a row by bending your arms"]
+  },
+  "safety": {
+    "notes": ["Go light. If your chest leaves the pad, the weight is too heavy.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "front",
+    "cameraNote": "Front figure seen from behind, seated, chest pad on the far side of the body. Arms point away from the camera at the start and open out to the sides.",
+    "keyPositions": [
+      {
+        "label": "Start",
+        "describe": "Seated tall, chest on the pad, arms reaching forward to the handles at shoulder height, hands close together.",
+        "approxAnglesDeg": { "shoulderHorizontalAbduction": 5, "shoulderAbduction": 88, "elbowFlexion": 12 }
+      },
+      {
+        "label": "Halfway",
+        "describe": "Arms opening outwards at shoulder height, same slight elbow bend.",
+        "approxAnglesDeg": { "shoulderHorizontalAbduction": 48, "shoulderAbduction": 88, "elbowFlexion": 12 }
+      },
+      {
+        "label": "Open",
+        "describe": "Arms straight out to the sides, level with the body at shoulder height, shoulders down, chest still on the pad.",
+        "approxAnglesDeg": { "shoulderHorizontalAbduction": 90, "shoulderAbduction": 88, "elbowFlexion": 12 }
+      }
+    ],
+    "ikHints": ["Hands fixed on the handles", "Chest on the pad, hips on the seat, feet planted", "Elbow bend doesn't change"],
+    "barPath": "Handles travel in a wide level arc from in front to out at the sides",
+    "tempo": { "downMs": 1600, "holdMs": 300, "upMs": 1000 },
+    "props": ["pec_deck_reverse"],
+    "emphasise": ["Arms stay at shoulder height", "Elbow bend stays the same", "Shoulders stay down"],
+    "doNotShow": ["Elbows bending like a row", "Shoulders shrugging", "Leaning back off the pad"]
+  },
+  "sources": [
+    {
+      "url": "https://www.setforset.com/blogs/news/reverse-pec-deck-fly",
+      "title": "Set For Set: Reverse Pec Deck Fly",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[0,1]; cues.execution; cues.faults[0,1]; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://www.strengthlog.com/reverse-machine-fly/",
+      "title": "StrengthLog: Reverse Machine Fly",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data."
+    },
+    {
+      "field": "guideBrief.view",
+      "note": "A side view can't show this. From behind, the arms are foreshortened at the start and the torso hides the hands, so the start needs care."
+    },
+    {
+      "field": "guideBrief.tempo",
+      "note": "Up means opening the arms; down means the return."
+    },
+    {
+      "field": "safety.notes[0]; cues.faults[2]",
+      "note": "Standard gym practice; not covered by the cited pages."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

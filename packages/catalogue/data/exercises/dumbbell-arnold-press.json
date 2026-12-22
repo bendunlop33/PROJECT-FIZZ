@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "dumbbell-arnold-press",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Arnold press",
   "aliases": ["Dumbbell Arnold press", "DB Arnold press", "Arnold dumbbell press", "Seated Arnold press"],
   "family": "overhead_press",
@@ -16,5 +16,73 @@
   "implements": 2,
   "defaultRestS": 90,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Sit tall with your feet flat", "Hold the dumbbells in front of your shoulders", "Palms facing you, elbows in front"],
+    "execution": ["Open your elbows out as you press", "Turn your palms forward on the way up", "Finish with your arms straight overhead", "Reverse the turn as you lower"],
+    "faults": ["Don't turn first and press after", "Don't arch your lower back", "Don't cut the turn short"]
+  },
+  "safety": {
+    "notes": ["Go lighter than your normal shoulder press while you learn the turn.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "front",
+    "cameraNote": "Front view, figure facing the camera. Match the seated dumbbell shoulder press framing. Keep the dumbbells in frame at the top.",
+    "keyPositions": [
+      {
+        "label": "Bottom",
+        "describe": "Seated tall, dumbbells close together in front of the upper chest, elbows in front of the body and close in.",
+        "approxAnglesDeg": { "shoulderAbduction": 10, "shoulderFlexion": 50, "elbowFlexion": 135 }
+      },
+      {
+        "label": "Halfway",
+        "describe": "Elbows opened out to the sides, dumbbells apart at about ear height, forearms close to vertical.",
+        "approxAnglesDeg": { "shoulderAbduction": 95, "shoulderFlexion": 20, "elbowFlexion": 90 }
+      },
+      {
+        "label": "Top",
+        "describe": "Arms straight overhead, dumbbells above the shoulders.",
+        "approxAnglesDeg": { "shoulderAbduction": 170, "shoulderFlexion": 0, "elbowFlexion": 5 }
+      }
+    ],
+    "ikHints": ["Hands fixed on the dumbbells", "Hips on the seat, feet planted"],
+    "barPath": "Out from in front of the chest, then up over the shoulders",
+    "tempo": { "downMs": 1700, "holdMs": 200, "upMs": 1200 },
+    "props": ["dumbbell_pair", "bench_upright"],
+    "emphasise": ["Elbows move from in front to out at the sides", "Press and turn happen together", "Same path back down"],
+    "doNotShow": ["A plain shoulder press with the elbows out from the start", "Leaning back", "Dumbbells crashing together"]
+  },
+  "sources": [
+    {
+      "url": "https://barbend.com/arnold-press/",
+      "title": "BarBend: Arnold Press",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution; cues.faults[0,2]; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://www.strengthlog.com/arnold-press/",
+      "title": "StrengthLog: Arnold Press",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[1,2]; cues.execution"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data."
+    },
+    {
+      "field": "guideBrief.view",
+      "note": "The palm turn can't be seen on the figure. The elbows moving from in front to the sides stands in for it; the cue explains the palms."
+    },
+    {
+      "field": "cues.setup[0]",
+      "note": "Done seated or standing. Seated is shown, though the entry lists no bench."
+    },
+    {
+      "field": "cues.faults[1]; safety.notes[0]",
+      "note": "Standard gym practice; not covered by the cited pages."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

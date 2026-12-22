@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "machine-assisted-pull-up",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Assisted pull-up",
   "aliases": ["Assisted pull-up machine", "Machine-assisted pull-up", "Assisted pullup", "Assisted chin-up", "Gravitron"],
   "family": "pull_up",
@@ -16,5 +16,74 @@
   "laterality": "bilateral",
   "defaultRestS": 90,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Set the help: more weight makes it easier", "Grip the bar just wider than your shoulders", "Kneel on the pad and hang, arms straight"],
+    "execution": ["Pull your elbows down to your sides", "Get your chin over the bar", "Lower slowly until your arms are straight"],
+    "faults": ["Don't swing or bounce off the pad", "Don't stop short at the bottom", "Don't poke your chin up to reach"]
+  },
+  "safety": {
+    "notes": ["Hold the bar before you put weight on the pad. Step off one foot at a time, as the pad springs up.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, figure facing right, bar seen end-on at the top. The knee pad must be visible and move with the body.",
+    "keyPositions": [
+      {
+        "label": "Bottom",
+        "describe": "Hanging with straight arms, knees on the pad, body upright, pad at its lowest.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 0, "hipFlexion": 0, "kneeFlexion": 90, "shoulderFlexion": 172, "elbowFlexion": 3 }
+      },
+      {
+        "label": "Halfway",
+        "describe": "Elbows bending and moving down in front of the body, head nearing the bar, pad rising with the knees.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": -5, "hipFlexion": 0, "kneeFlexion": 90, "shoulderFlexion": 105, "elbowFlexion": 80 }
+      },
+      {
+        "label": "Top",
+        "describe": "Chin just over the bar, elbows down near the sides, chest up, pad at its highest.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": -10, "hipFlexion": 0, "kneeFlexion": 90, "shoulderFlexion": 40, "elbowFlexion": 130 }
+      }
+    ],
+    "ikHints": ["Hands fixed on the bar, which never moves", "Knees stay on the pad, which moves up and down with the body"],
+    "barPath": "The body travels straight up and down; the bar is fixed",
+    "tempo": { "downMs": 1700, "holdMs": 200, "upMs": 1100 },
+    "props": ["pullup_bar", "assist_knee_pad"],
+    "emphasise": ["The pad moves with you", "Elbows drive down", "Arms straighten at the bottom"],
+    "doNotShow": ["Pad staying still while the body moves", "Head passing through the bar", "Half reps"]
+  },
+  "sources": [
+    {
+      "url": "https://www.strengthlog.com/assisted-pull-up/",
+      "title": "StrengthLog: Assisted Pull-Up",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[1,2]; cues.execution; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://www.acefitness.org/resources/everyone/exercise-library/191/pull-ups/",
+      "title": "ACE: Pull-ups",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.execution",
+      "note": "Unassisted version; the arm movement is the same."
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data."
+    },
+    {
+      "field": "guideBrief.view",
+      "note": "The pull-up entry is seen from behind. This one uses the side so the knee pad, which makes it a different exercise, can be seen."
+    },
+    {
+      "field": "cues.setup[2]",
+      "note": "Some machines have a pad for the knees, others a bar for the feet. The knee pad is shown."
+    },
+    {
+      "field": "safety.notes[0]; cues.setup[0]; cues.faults",
+      "note": "Standard gym practice; not covered by the cited pages."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

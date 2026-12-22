@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "dumbbell-concentration-curl",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Dumbbell concentration curl",
   "aliases": ["Concentration curl", "DB concentration curl", "Seated concentration curl", "Seated dumbbell concentration curl", "One-arm concentration curl"],
   "family": "curl",
@@ -17,5 +17,69 @@
   "implements": 1,
   "defaultRestS": 60,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Sit on a bench with your knees wide", "Lean forward with a straight back", "Rest your upper arm on your inner thigh"],
+    "execution": ["Curl without moving your upper arm", "Pause at the top", "Lower slowly until your arm is straight"],
+    "faults": ["Don't push with your leg", "Don't swing the weight", "Don't let it drop on the way down"]
+  },
+  "safety": {
+    "notes": ["Go light. If your upper arm leaves your thigh, the weight is too heavy or you've curled too far.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, figure seated facing right. The working arm is nearest the camera but sits inside the near thigh, so fade the near thigh to keep the elbow visible.",
+    "keyPositions": [
+      {
+        "label": "Bottom",
+        "describe": "Seated, leaning forward with a straight back, near upper arm hanging against the inner thigh, arm straight, dumbbell clear of the floor. Far hand on the far knee.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 45, "hipFlexion": 130, "kneeFlexion": 90, "shoulderFlexion": 50, "elbowFlexion": 5 }
+      },
+      {
+        "label": "Halfway",
+        "describe": "Forearm about level with the floor, upper arm unchanged against the thigh.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 45, "hipFlexion": 130, "kneeFlexion": 90, "shoulderFlexion": 50, "elbowFlexion": 85 }
+      },
+      {
+        "label": "Top",
+        "describe": "Dumbbell raised in front of the shoulder but not touching it, upper arm still hanging against the thigh.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 45, "hipFlexion": 130, "kneeFlexion": 90, "shoulderFlexion": 50, "elbowFlexion": 128 }
+      }
+    ],
+    "ikHints": ["Upper arm fixed against the inner thigh", "Hips on the bench, feet planted"],
+    "barPath": "An arc around the elbow",
+    "tempo": { "downMs": 1700, "holdMs": 400, "upMs": 1000 },
+    "props": ["dumbbell", "bench_flat"],
+    "emphasise": ["Upper arm stays still on the thigh", "Only the forearm moves", "Arm straightens at the bottom"],
+    "doNotShow": ["Elbow resting on top of the knee", "Torso rocking", "Both arms curling"]
+  },
+  "sources": [
+    {
+      "url": "https://barbend.com/concentration-curl/",
+      "title": "BarBend: Concentration Curl",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution; cues.faults[0,2]; safety.notes[0]; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://www.strengthlog.com/concentration-curl/",
+      "title": "StrengthLog: Concentration Curl",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[0,2]; cues.execution"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data."
+    },
+    {
+      "field": "guideBrief.view",
+      "note": "The contact between arm and inner thigh is hidden from the side unless the near thigh is faded. If that looks wrong, this one isn't a fair fit for a flat side view."
+    },
+    {
+      "field": "cues.faults[1]",
+      "note": "Standard gym practice; not covered by the cited pages."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

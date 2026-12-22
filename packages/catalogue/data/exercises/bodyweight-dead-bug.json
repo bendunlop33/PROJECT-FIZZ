@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "bodyweight-dead-bug",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Dead bug",
   "aliases": ["Deadbug", "Dead bugs", "Dead-bug"],
   "family": "dead_bug",
@@ -15,5 +15,72 @@
   "laterality": "bilateral",
   "defaultRestS": 45,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Lie on your back, arms straight up", "Lift your legs, knees over your hips", "Press your lower back into the floor"],
+    "execution": ["Slowly lower one arm and the opposite leg", "Stop just above the floor", "Come back up, then swap sides"],
+    "faults": ["Don't let your lower back lift", "Don't rush", "Don't move your resting arm and leg"]
+  },
+  "safety": {
+    "notes": ["If your lower back lifts, don't reach as far, or tap your heel down with the knee bent.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view at floor level, head on the left. The working leg is nearest the camera first, with the far arm. Draw the far limbs in a lighter tone so the opposite pairing reads.",
+    "keyPositions": [
+      {
+        "label": "Start",
+        "describe": "On the back, both arms straight up, both hips and knees bent to about 90 degrees, lower back flat on the floor.",
+        "approxAnglesDeg": { "nearHipFlexion": 90, "nearKneeFlexion": 90, "farHipFlexion": 90, "farKneeFlexion": 90, "nearShoulderFlexion": 90, "farShoulderFlexion": 90 }
+      },
+      {
+        "label": "Near leg reach",
+        "describe": "Near leg long and just above the floor, far arm reaching overhead just above the floor. Other arm and leg haven't moved.",
+        "approxAnglesDeg": { "nearHipFlexion": 12, "nearKneeFlexion": 5, "farHipFlexion": 90, "farKneeFlexion": 90, "nearShoulderFlexion": 90, "farShoulderFlexion": 168 }
+      },
+      {
+        "label": "Far leg reach",
+        "describe": "The mirror image: far leg long and just above the floor, near arm reaching overhead. Other arm and leg haven't moved.",
+        "approxAnglesDeg": { "nearHipFlexion": 90, "nearKneeFlexion": 90, "farHipFlexion": 12, "farKneeFlexion": 5, "nearShoulderFlexion": 168, "farShoulderFlexion": 90 }
+      }
+    ],
+    "ikHints": ["Head, back and hips fixed to the floor"],
+    "tempo": { "downMs": 1300, "holdMs": 200, "upMs": 1200 },
+    "props": ["floor_mat"],
+    "emphasise": ["Opposite arm and leg move together", "Lower back stays on the floor", "Slow and controlled"],
+    "doNotShow": ["Arched lower back", "Same-side arm and leg moving together", "Hand or heel resting on the floor"]
+  },
+  "sources": [
+    {
+      "url": "https://www.strengthlog.com/dead-bugs/",
+      "title": "StrengthLog: Dead Bugs",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution; cues.faults[0]; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://www.healthline.com/health/exercise-fitness/dead-bug-exercise",
+      "title": "Healthline: Dead Bug Exercise",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution; cues.faults"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data."
+    },
+    {
+      "field": "guideBrief.view",
+      "note": "One moving limb is always on the far side of the body, so the opposite arm-and-leg pairing depends on clear far-limb shading."
+    },
+    {
+      "field": "guideBrief.tempo",
+      "note": "Down means the arm and leg lowering. The tempo is for one side; both sides take about 5.4 seconds."
+    },
+    {
+      "field": "safety.notes[0]",
+      "note": "Standard gym practice; not covered by the cited pages."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

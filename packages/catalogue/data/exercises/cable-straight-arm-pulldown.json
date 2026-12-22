@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "cable-straight-arm-pulldown",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Straight-arm pulldown",
   "aliases": ["Straight-arm lat pulldown", "Straight arm pulldown", "Stiff-arm pulldown", "Cable pullover", "Standing cable pullover", "Straight-arm cable pushdown"],
   "family": "straight_arm_pulldown",
@@ -16,5 +16,71 @@
   "laterality": "bilateral",
   "defaultRestS": 60,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Clip a bar to the top pulley", "Hold it about shoulder width, arms straight", "Step back and tip forward from your hips", "Knees soft, abs tight"],
+    "execution": ["Sweep the bar down to your thighs", "Keep your arms long all the way", "Pause, then let it rise slowly"],
+    "faults": ["Don't bend your elbows to push it down", "Don't swing your body", "Don't shrug at the top"]
+  },
+  "safety": {
+    "notes": ["Go lighter than your normal pulldown. If your elbows bend to finish, it's too heavy.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, figure facing right towards the cable column. Include the top pulley and the full arm sweep.",
+    "keyPositions": [
+      {
+        "label": "Start",
+        "describe": "Knees soft, torso tipped forward, long arms reaching up in front to the bar at about head height, cable tight.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 25, "hipFlexion": 35, "kneeFlexion": 15, "shoulderFlexion": 135, "elbowFlexion": 8 }
+      },
+      {
+        "label": "Halfway",
+        "describe": "Arms sweeping down, same soft elbow, torso unchanged.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 25, "hipFlexion": 35, "kneeFlexion": 15, "shoulderFlexion": 75, "elbowFlexion": 8 }
+      },
+      {
+        "label": "Bottom",
+        "describe": "Bar at the front of the thighs, arms long, chest open, torso unchanged.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 25, "hipFlexion": 35, "kneeFlexion": 15, "shoulderFlexion": 18, "elbowFlexion": 8 }
+      }
+    ],
+    "ikHints": ["Hands fixed on the bar", "Elbow angle doesn't change", "Feet planted; cable stays taut"],
+    "barPath": "A wide arc around the shoulders from head height to the thighs",
+    "tempo": { "downMs": 1100, "holdMs": 300, "upMs": 1600 },
+    "props": ["cable_high_anchor", "short_straight_bar"],
+    "emphasise": ["Arms stay long", "Only the shoulders move", "Bar finishes at the thighs"],
+    "doNotShow": ["Elbows bending", "Torso rocking", "Bar pulled to the chest"]
+  },
+  "sources": [
+    {
+      "url": "https://breakingmuscle.com/straight-arm-pushdown/",
+      "title": "Breaking Muscle: Straight-Arm Pushdown",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution; cues.faults[0,1]; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://www.setforset.com/blogs/news/straight-arm-pulldown",
+      "title": "Set For Set: Straight Arm Pulldown",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution; cues.faults"
+    },
+    {
+      "url": "https://www.strengthlog.com/straight-arm-lat-pulldown/",
+      "title": "StrengthLog: Straight-Arm Lat Pulldown",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data."
+    },
+    {
+      "field": "cues.setup[2]",
+      "note": "Lean varies from slight (StrengthLog) to about 35 to 45 degrees (Set For Set). About 25 degrees is shown."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

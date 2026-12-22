@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "dumbbell-incline-curl",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Incline dumbbell curl",
   "aliases": ["Incline curl", "Incline DB curl", "Seated incline curl", "Incline bench curl"],
   "family": "curl",
@@ -17,5 +17,65 @@
   "implements": 2,
   "defaultRestS": 60,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Set the bench to about 45–65 degrees", "Lie back, shoulders on the pad", "Let your arms hang straight down"],
+    "execution": ["Curl up with your elbows staying back", "Stop before your elbows move forward", "Lower slowly to a full stretch"],
+    "faults": ["Don't let your elbows drift forward", "Don't lift your shoulders off the pad", "Don't swing the weights"]
+  },
+  "safety": {
+    "notes": ["Go lighter than your standing curl. If the front of your shoulder feels strained, set the bench more upright.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, figure facing right, leaning back on the incline to the left. Near arm hangs clear of the bench.",
+    "keyPositions": [
+      {
+        "label": "Bottom",
+        "describe": "Back and shoulders on the pad, arms hanging straight down behind the line of the body, feet flat.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": -35, "hipFlexion": 60, "kneeFlexion": 85, "shoulderFlexion": -35, "elbowFlexion": 3 }
+      },
+      {
+        "label": "Halfway",
+        "describe": "Forearms level with the floor, upper arms still hanging straight down.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": -35, "hipFlexion": 60, "kneeFlexion": 85, "shoulderFlexion": -35, "elbowFlexion": 90 }
+      },
+      {
+        "label": "Top",
+        "describe": "Dumbbells raised in front of the shoulders, upper arms still hanging close to vertical.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": -35, "hipFlexion": 60, "kneeFlexion": 85, "shoulderFlexion": -32, "elbowFlexion": 135 }
+      }
+    ],
+    "ikHints": ["Upper arms stay vertical", "Back on the pad, hips on the seat, feet planted"],
+    "barPath": "An arc around the elbows",
+    "tempo": { "downMs": 1700, "holdMs": 300, "upMs": 1000 },
+    "props": ["dumbbell_pair", "bench_incline"],
+    "emphasise": ["Arms start behind the body", "Upper arms stay still", "Full stretch at the bottom"],
+    "doNotShow": ["Elbows swinging forward", "Shoulders lifting off the pad", "Arm passing through the bench"]
+  },
+  "sources": [
+    {
+      "url": "https://barbend.com/incline-dumbbell-curl/",
+      "title": "BarBend: Incline Dumbbell Curl",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution; cues.faults[0]; safety.notes[0]; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://www.strengthlog.com/incline-dumbbell-curl/",
+      "title": "StrengthLog: Incline Dumbbell Curl",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[1,2]; cues.execution"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data. Bench drawn at about 55 degrees from the floor."
+    },
+    {
+      "field": "cues.faults[1,2]",
+      "note": "Standard gym practice; not covered by the cited pages."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

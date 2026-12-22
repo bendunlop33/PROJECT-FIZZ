@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "dumbbell-triceps-kickback",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Dumbbell triceps kickback",
   "aliases": ["Triceps kickback", "Tricep kickback", "DB kickback", "Dumbbell kickback", "One-arm triceps kickback"],
   "family": "triceps_extension",
@@ -15,5 +15,63 @@
   "laterality": "unilateral",
   "defaultRestS": 60,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Split your feet, free hand on your front thigh", "Lean forward with a flat back", "Lift your upper arm level with your body"],
+    "execution": ["Straighten your arm behind you", "Pause with your arm straight", "Bend slowly back to a right angle"],
+    "faults": ["Don't let your elbow drop or swing", "Don't twist your body", "Don't let your lower back sag"]
+  },
+  "safety": {
+    "notes": ["Go light. If your upper arm moves, the weight is too heavy.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, figure facing right. The working arm is nearest the camera. Leave room on the left for the straight arm.",
+    "keyPositions": [
+      {
+        "label": "Start",
+        "describe": "Split stance, flat back leaning well forward, far hand on the front thigh. Near upper arm close to the body and in line with it, forearm hanging straight down.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 65, "hipFlexion": 80, "kneeFlexion": 25, "shoulderFlexion": 0, "elbowFlexion": 75 }
+      },
+      {
+        "label": "Halfway",
+        "describe": "Forearm swinging back, upper arm unchanged.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 65, "hipFlexion": 80, "kneeFlexion": 25, "shoulderFlexion": 0, "elbowFlexion": 38 }
+      },
+      {
+        "label": "Straight",
+        "describe": "Near arm straight back along the body, dumbbell behind the hip, torso unchanged.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 65, "hipFlexion": 80, "kneeFlexion": 25, "shoulderFlexion": 0, "elbowFlexion": 3 }
+      }
+    ],
+    "ikHints": ["Near upper arm stays fixed along the body", "Far hand stays on the front thigh, feet planted"],
+    "barPath": "An arc around the elbow, back and up",
+    "tempo": { "downMs": 1500, "holdMs": 500, "upMs": 900 },
+    "props": ["dumbbell"],
+    "emphasise": ["Upper arm stays still", "Arm finishes straight", "Back stays flat"],
+    "doNotShow": ["Whole arm swinging", "Standing nearly upright", "Torso twisting"]
+  },
+  "sources": [
+    {
+      "url": "https://www.acefitness.org/resources/everyone/exercise-library/55/triceps-kickback/",
+      "title": "ACE: Triceps Kickback",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution; cues.faults; guideBrief.keyPositions"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data."
+    },
+    {
+      "field": "cues.setup[0]",
+      "note": "Often done with the free hand and knee on a bench instead. Hand on thigh is shown because the entry lists no bench."
+    },
+    {
+      "field": "safety.notes[0]",
+      "note": "Standard gym practice; not covered by the cited page."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "bodyweight-ab-wheel-rollout",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Ab-wheel rollout",
   "aliases": ["Ab wheel rollout", "Ab rollout", "Ab wheel", "Ab roller", "Wheel rollout", "Kneeling ab-wheel rollout"],
   "family": "ab_rollout",
@@ -15,5 +15,76 @@
   "laterality": "bilateral",
   "defaultRestS": 60,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Kneel on a mat, wheel under your shoulders", "Arms straight, knees under your hips", "Brace your abs hard"],
+    "execution": ["Roll forward slowly, hips moving with you", "Go only as far as your back stays flat", "Pause, then pull back with your abs"],
+    "faults": ["Don't let your lower back sag", "Don't bend your arms", "Don't sit your hips back first"]
+  },
+  "safety": {
+    "notes": ["Start with short rollouts, even half way. Add distance only while your back stays flat.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view at floor level, figure facing right. Leave a full arm's length of room on the right for the rollout.",
+    "keyPositions": [
+      {
+        "label": "Start",
+        "describe": "Kneeling, knees under the hips, arms straight down to the wheel under the shoulders, back flat.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 80, "hipFlexion": 80, "kneeFlexion": 90, "shoulderFlexion": 80, "elbowFlexion": 0 }
+      },
+      {
+        "label": "Halfway",
+        "describe": "Hips and wheel moving forward together, arms straight, back flat, knees in place.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 72, "hipFlexion": 35, "kneeFlexion": 53, "shoulderFlexion": 115, "elbowFlexion": 0 }
+      },
+      {
+        "label": "Rolled out",
+        "describe": "Long, low, straight line from knees through hips to shoulders, arms reaching forward to the wheel. Chest clear of the floor.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 74, "hipFlexion": 8, "kneeFlexion": 24, "shoulderFlexion": 150, "elbowFlexion": 0 }
+      }
+    ],
+    "ikHints": ["Knees fixed on the mat", "Hands fixed on the wheel handles; the wheel stays on the floor and turns as it rolls"],
+    "barPath": "Wheel rolls straight forward and back along the floor",
+    "tempo": { "downMs": 2000, "holdMs": 300, "upMs": 1500 },
+    "props": ["ab_wheel", "floor_mat"],
+    "emphasise": ["Lower back never sags", "Hips move with the wheel", "Arms stay straight"],
+    "doNotShow": ["Sagging lower back", "Chest touching the floor", "Hips staying behind over the knees"]
+  },
+  "sources": [
+    {
+      "url": "https://www.puregym.com/exercises/abs/ab-wheel-rollouts/",
+      "title": "PureGym: Ab Wheel Rollouts",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution; cues.faults[0,1]; safety.notes[0]; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://www.strengthlog.com/kneeling-ab-wheel-roll-out/",
+      "title": "StrengthLog: Kneeling Ab Wheel Roll-Out",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[0]; cues.execution; cues.faults[0]"
+    },
+    {
+      "url": "https://www.acefitness.org/resources/everyone/exercise-library/309/roll-out/",
+      "title": "ACE: Roll-out",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.execution[0]; cues.faults[0]",
+      "note": "Barbell version, rated advanced."
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data. Rollout distance depends on strength; a long rollout is shown."
+    },
+    {
+      "field": "guideBrief.tempo",
+      "note": "Down means rolling out; up means rolling back."
+    },
+    {
+      "field": "cues.faults[2]",
+      "note": "Standard gym practice; not covered by the cited pages."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

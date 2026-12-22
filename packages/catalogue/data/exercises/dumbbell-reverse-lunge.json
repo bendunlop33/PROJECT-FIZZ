@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "dumbbell-reverse-lunge",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Dumbbell reverse lunge",
   "aliases": ["Reverse lunge", "DB reverse lunge", "Step-back lunge", "Dumbbell back lunge", "Rear lunge"],
   "family": "lunge",
@@ -15,5 +15,70 @@
   "laterality": "unilateral",
   "defaultRestS": 90,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Stand tall, a dumbbell in each hand", "Feet hip width, abs tight"],
+    "execution": ["Take a big step back", "Drop your back knee towards the floor", "Push through your front foot to stand"],
+    "faults": ["Don't let your front knee cave in", "Don't bang your back knee on the floor", "Don't push off your back foot"]
+  },
+  "safety": {
+    "notes": ["Check the floor behind you is clear before you start.", "Learn it with no weight first if your balance is shaky.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, figure facing right. The front (working) leg is nearest the camera; the far leg steps back to the left.",
+    "keyPositions": [
+      {
+        "label": "Stand",
+        "describe": "Standing tall, feet together under the hips, dumbbells hanging at the sides.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 0, "frontHipFlexion": 0, "frontKneeFlexion": 3, "rearHipFlexion": 0, "rearKneeFlexion": 3 }
+      },
+      {
+        "label": "Step back",
+        "describe": "Far leg stepped well back onto the ball of the foot, near foot flat and unmoved, hips starting to drop.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 5, "frontHipFlexion": 40, "frontKneeFlexion": 45, "rearHipFlexion": -15, "rearKneeFlexion": 40 }
+      },
+      {
+        "label": "Bottom",
+        "describe": "Near thigh about level, near heel flat, far knee just above the floor, chest up, dumbbells hanging straight down.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 8, "frontHipFlexion": 93, "frontKneeFlexion": 95, "rearHipFlexion": 0, "rearKneeFlexion": 95 }
+      }
+    ],
+    "ikHints": ["Near foot stays planted for the whole rep", "Dumbbells hang straight down from the shoulders"],
+    "barPath": "Hips travel back and down, then forward and up",
+    "tempo": { "downMs": 1600, "holdMs": 200, "upMs": 1300 },
+    "props": ["dumbbell_pair"],
+    "emphasise": ["Front foot never moves", "Front leg does the work", "Back knee stops short of the floor"],
+    "doNotShow": ["Stepping forward", "Front heel lifting", "Back knee hitting the floor"]
+  },
+  "sources": [
+    {
+      "url": "https://www.strengthlog.com/reverse-dumbbell-lunge/",
+      "title": "StrengthLog: Reverse Dumbbell Lunge",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[0]; cues.execution; cues.faults[1,2]; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://www.acefitness.org/resources/everyone/exercise-library/319/reverse-lunge/",
+      "title": "ACE: Reverse Lunge",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.execution; guideBrief.keyPositions[2]",
+      "note": "Barbell version; the leg movement is the same."
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data."
+    },
+    {
+      "field": "cues.execution",
+      "note": "Some lifters swap legs every rep, others do one side at a time. The guide shows one side."
+    },
+    {
+      "field": "safety.notes[0-1]; cues.faults[0]",
+      "note": "Standard gym practice; not covered by the cited pages."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

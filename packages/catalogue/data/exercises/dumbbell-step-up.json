@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "dumbbell-step-up",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Dumbbell step-up",
   "aliases": ["Step-up", "Step up", "DB step-up", "Box step-up", "Bench step-up"],
   "family": "step_up",
@@ -16,5 +16,65 @@
   "laterality": "unilateral",
   "defaultRestS": 90,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Stand facing a bench or box", "A dumbbell in each hand, arms straight", "Put your whole foot on top"],
+    "execution": ["Lean in slightly and push through that foot", "Stand up until your leg is straight", "Lower yourself slowly"],
+    "faults": ["Don't push off the floor foot", "Don't let your knee cave in", "Don't shrug the dumbbells"]
+  },
+  "safety": {
+    "notes": ["Use a bench or box that can't tip or slide. Start low: your knee shouldn't be higher than your hip.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, figure facing right towards the bench. The working leg is nearest the camera. Keep the head in frame at the top.",
+    "keyPositions": [
+      {
+        "label": "Start",
+        "describe": "Near foot flat on the bench, far foot on the floor, slight forward lean, dumbbells hanging at the sides.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 12, "workingHipFlexion": 90, "workingKneeFlexion": 90, "trailingKneeFlexion": 5 }
+      },
+      {
+        "label": "Halfway",
+        "describe": "Near leg straightening, far foot clear of the floor and trailing, weight over the near foot.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 12, "workingHipFlexion": 50, "workingKneeFlexion": 48, "trailingKneeFlexion": 20 }
+      },
+      {
+        "label": "Top",
+        "describe": "Standing tall on the bench, near leg straight, far foot resting lightly beside it.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 0, "workingHipFlexion": 0, "workingKneeFlexion": 3, "trailingKneeFlexion": 5 }
+      }
+    ],
+    "ikHints": ["Near foot stays flat on the bench for the whole rep", "Dumbbells hang straight down from the shoulders"],
+    "barPath": "Hips travel up and slightly forward, then back down the same way",
+    "tempo": { "downMs": 1700, "holdMs": 300, "upMs": 1200 },
+    "props": ["dumbbell_pair", "bench_flat"],
+    "emphasise": ["Top leg does the work", "Whole foot on the bench", "Slow way down"],
+    "doNotShow": ["Jumping off the floor foot", "Heel hanging off the bench", "Dropping back down"]
+  },
+  "sources": [
+    {
+      "url": "https://www.acefitness.org/resources/everyone/exercise-library/28/step-up/",
+      "title": "ACE: Step-up",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution[0]; cues.faults[1,2]; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://www.strengthlog.com/step-up/",
+      "title": "StrengthLog: Step-Up",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[2]; cues.execution[1,2]"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data. Step height varies; about knee height is shown."
+    },
+    {
+      "field": "safety.notes[0]; cues.faults[0]",
+      "note": "Standard gym practice; not covered by the cited pages."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

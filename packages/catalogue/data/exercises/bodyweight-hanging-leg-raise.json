@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "bodyweight-hanging-leg-raise",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Hanging leg raise",
   "aliases": ["Hanging straight-leg raise", "HLR", "Hanging leg raises", "Straight-leg hanging raise"],
   "family": "leg_raise",
@@ -16,5 +16,69 @@
   "laterality": "bilateral",
   "defaultRestS": 60,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Hang from the bar, hands shoulder width", "Tighten your lats and brace your abs", "Hang still, legs together"],
+    "execution": ["Lift your legs in front, knees nearly straight", "Bring them up to hip height", "Lower slowly to a still hang"],
+    "faults": ["Don't swing", "Don't let your knees bend a lot", "Don't drop your legs"]
+  },
+  "safety": {
+    "notes": ["Can't keep your legs nearly straight? Do hanging knee raises instead.", "Use a step to reach the bar and get down. End the set when your grip starts to slip.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, figure facing right, bar seen end-on at the top. Match the hanging knee raise framing, with room on the right for straight legs.",
+    "keyPositions": [
+      {
+        "label": "Bottom",
+        "describe": "Hanging still with straight arms, legs together and straight down.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 0, "hipFlexion": 5, "kneeFlexion": 3, "shoulderFlexion": 175, "elbowFlexion": 0 }
+      },
+      {
+        "label": "Halfway",
+        "describe": "Straight legs rising in front, about half way to level, torso still.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": -5, "hipFlexion": 50, "kneeFlexion": 5, "shoulderFlexion": 170, "elbowFlexion": 0 }
+      },
+      {
+        "label": "Top",
+        "describe": "Legs level with the floor and nearly straight, torso leaning back slightly, arms straight.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": -10, "hipFlexion": 80, "kneeFlexion": 8, "shoulderFlexion": 165, "elbowFlexion": 0 }
+      }
+    ],
+    "ikHints": ["Hands fixed on the bar", "Shoulders stay almost under the bar, no swing"],
+    "barPath": "Feet travel in a wide arc up to hip height and back",
+    "tempo": { "downMs": 1700, "holdMs": 300, "upMs": 1100 },
+    "props": ["pullup_bar"],
+    "emphasise": ["Legs nearly straight", "No swing", "Slow lowering"],
+    "doNotShow": ["Body swinging", "Knees tucking", "Bent arms"]
+  },
+  "sources": [
+    {
+      "url": "https://barbend.com/hanging-leg-raises/",
+      "title": "BarBend: Hanging Leg Raises",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution[0,1]; cues.faults[0,1]; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://www.strengthlog.com/hanging-leg-raise/",
+      "title": "StrengthLog: Hanging Leg Raise",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[2]; cues.execution[0,2]; cues.faults[0]; safety.notes[0]"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data."
+    },
+    {
+      "field": "guideBrief.keyPositions[2]",
+      "note": "Height varies: BarBend stops at about hip height, StrengthLog goes as high as possible. Hip height is shown."
+    },
+    {
+      "field": "safety.notes[1]",
+      "note": "Standard gym practice; not covered by the cited pages."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

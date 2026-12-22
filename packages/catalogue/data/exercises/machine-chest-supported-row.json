@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "machine-chest-supported-row",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Chest-supported machine row",
   "aliases": ["Machine row", "Seated machine row", "Chest-supported row machine", "Machine chest-supported row"],
   "family": "row",
@@ -16,5 +16,69 @@
   "laterality": "bilateral",
   "defaultRestS": 90,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Set the seat so the handles are chest height", "Sit tall, chest on the pad, feet flat", "Start with your arms straight"],
+    "execution": ["Pull your elbows back past your sides", "Squeeze your shoulder blades together", "Return slowly until your arms are straight"],
+    "faults": ["Don't lift your chest off the pad", "Don't shrug towards your ears", "Don't let the stack slam"]
+  },
+  "safety": {
+    "notes": ["If you can't reach the handles without rounding forward, move the chest pad or use the foot lever if there is one.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, figure seated facing right into the chest pad. Near arm clear of the pad and frame.",
+    "keyPositions": [
+      {
+        "label": "Start",
+        "describe": "Seated tall, chest on the pad, arms straight out to the handles, feet flat.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 3, "hipFlexion": 88, "kneeFlexion": 90, "shoulderFlexion": 75, "elbowFlexion": 5 }
+      },
+      {
+        "label": "Halfway",
+        "describe": "Elbows bending and moving back, chest still on the pad.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 3, "hipFlexion": 88, "kneeFlexion": 90, "shoulderFlexion": 30, "elbowFlexion": 65 }
+      },
+      {
+        "label": "Finish",
+        "describe": "Elbows just behind the body, handles beside the ribs, shoulder blades squeezed, chest still on the pad.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 3, "hipFlexion": 88, "kneeFlexion": 90, "shoulderFlexion": -25, "elbowFlexion": 105 }
+      }
+    ],
+    "ikHints": ["Hands fixed on the handles", "Chest on the pad, hips on the seat, feet planted"],
+    "barPath": "Handles travel back in a close to level line",
+    "tempo": { "downMs": 1500, "holdMs": 300, "upMs": 1000 },
+    "props": ["row_machine_chest_pad"],
+    "emphasise": ["Chest stays on the pad", "Elbows go past the sides", "Full reach at the start"],
+    "doNotShow": ["Leaning back off the pad", "Shoulders shrugging", "Handles passing through the pad"]
+  },
+  "sources": [
+    {
+      "url": "https://www.acefitness.org/resources/everyone/exercise-library/168/seated-row/",
+      "title": "ACE: Seated Row",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution; cues.faults[0]; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://www.strengthlog.com/seated-machine-row/",
+      "title": "StrengthLog: Seated Machine Row",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.execution"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data."
+    },
+    {
+      "field": "cues.setup[0]",
+      "note": "Handle height varies by machine and source: ACE says about shoulder level, other guides mid-chest. Chest height suits the elbows-by-the-sides pull shown."
+    },
+    {
+      "field": "safety.notes[0]; cues.faults[1,2]",
+      "note": "Standard gym practice; not covered by the cited pages."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

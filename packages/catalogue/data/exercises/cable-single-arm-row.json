@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "cable-single-arm-row",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Single-arm cable row",
   "aliases": ["One-arm cable row", "Single-arm seated cable row", "One-arm seated cable row", "SA cable row"],
   "family": "row",
@@ -16,5 +16,76 @@
   "laterality": "unilateral",
   "defaultRestS": 90,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Clip on a single handle", "Sit tall, feet on the plates, knees soft", "Start with your arm straight"],
+    "execution": ["Pull your elbow back past your side", "Squeeze your shoulder blade back", "Let your arm go straight slowly"],
+    "faults": ["Don't twist your body", "Don't let your elbow drift out", "Don't let the cable yank you forward"]
+  },
+  "safety": {
+    "notes": ["If you have to twist to finish the rep, use less weight.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, figure seated facing right towards the cable. The working arm is nearest the camera. Match the seated cable row framing.",
+    "keyPositions": [
+      {
+        "label": "Start",
+        "describe": "Seated tall, knees soft, near arm straight out to the handle. Far hand rests on the thigh.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 5, "hipFlexion": 85, "kneeFlexion": 25, "shoulderFlexion": 70, "elbowFlexion": 3 }
+      },
+      {
+        "label": "Halfway",
+        "describe": "Near elbow bending and moving back close to the body, torso still.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 2, "hipFlexion": 82, "kneeFlexion": 25, "shoulderFlexion": 25, "elbowFlexion": 65 }
+      },
+      {
+        "label": "Finish",
+        "describe": "Near elbow just behind the body, handle beside the lower ribs, shoulder blade pulled back, chest facing forward.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 0, "hipFlexion": 80, "kneeFlexion": 25, "shoulderFlexion": -25, "elbowFlexion": 100 }
+      }
+    ],
+    "ikHints": ["Near hand fixed on the handle", "Hips on the seat, feet on the plates", "Cable stays taut and close to level"],
+    "barPath": "Straight back from arm's length to the lower ribs",
+    "tempo": { "downMs": 1500, "holdMs": 300, "upMs": 1000 },
+    "props": ["cable_low_anchor", "d_handle", "row_seat_with_foot_plate"],
+    "emphasise": ["Elbow goes past the side", "Torso doesn't twist", "Full reach at the start"],
+    "doNotShow": ["Torso twisting", "Big lean back", "Rounded lower back"]
+  },
+  "sources": [
+    {
+      "url": "https://sweat.com/blogs/exercises/single-arm-seated-cable-row",
+      "title": "Sweat: Single-Arm Seated Cable Row",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution; cues.faults; safety.notes[0]; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://www.strengthlog.com/one-handed-cable-row/",
+      "title": "StrengthLog: One-Handed Cable Row",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[0,2]; cues.execution"
+    },
+    {
+      "url": "https://www.acefitness.org/resources/everyone/exercise-library/337/single-arm-row/",
+      "title": "ACE: Single Arm Row",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.execution[2]",
+      "note": "Standing version."
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data."
+    },
+    {
+      "field": "guideBrief.keyPositions[*].describe",
+      "note": "Torso movement varies: StrengthLog allows a small lean forward and back, Sweat keeps it still. Still is shown. It can also be done standing."
+    },
+    {
+      "field": "guideBrief.tempo",
+      "note": "Up means the pull; down means the return."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

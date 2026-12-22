@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "cable-glute-kickback",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Cable glute kickback",
   "aliases": ["Cable kickback", "Glute kickback", "Cable hip extension", "Standing cable kickback"],
   "family": "glute_kickback",
@@ -16,5 +16,75 @@
   "laterality": "unilateral",
   "defaultRestS": 60,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Strap your ankle to the bottom pulley", "Face the machine and hold the frame", "Lean forward slightly and brace"],
+    "execution": ["Drive your leg back, knee nearly straight", "Squeeze your glute at the back", "Return slowly, keeping the cable tight"],
+    "faults": ["Don't arch your lower back to go further", "Don't swing your leg", "Don't let your hips twist"]
+  },
+  "safety": {
+    "notes": ["Your leg only goes a short way back. Stop when your hips start to twist or your back arches.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, figure facing right towards the cable column. The working leg is nearest the camera. Leave room on the left for the leg.",
+    "keyPositions": [
+      {
+        "label": "Start",
+        "describe": "Slight forward lean, hands on the frame, far leg standing. Near leg hangs just in front of it, strap on the ankle, cable tight.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 25, "workingHipFlexion": 35, "workingKneeFlexion": 10, "standingKneeFlexion": 10 }
+      },
+      {
+        "label": "Halfway",
+        "describe": "Near leg passing behind the standing leg, torso and hips unchanged.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 25, "workingHipFlexion": 12, "workingKneeFlexion": 10, "standingKneeFlexion": 10 }
+      },
+      {
+        "label": "Back",
+        "describe": "Near leg long behind the body, foot clear of the floor, lower back unchanged, hips level.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 25, "workingHipFlexion": -10, "workingKneeFlexion": 10, "standingKneeFlexion": 10 }
+      }
+    ],
+    "ikHints": ["Standing foot planted, hands fixed on the frame", "Cable runs taut from the low pulley to the near ankle"],
+    "barPath": "The ankle travels in a short arc back and up",
+    "tempo": { "downMs": 1500, "holdMs": 400, "upMs": 1000 },
+    "props": ["cable_low_anchor", "ankle_strap"],
+    "emphasise": ["Only the working leg moves", "Lower back stays the same shape", "Squeeze at the back"],
+    "doNotShow": ["Lower back arching", "Torso rocking forward", "Slack cable"]
+  },
+  "sources": [
+    {
+      "url": "https://www.strengthlog.com/cable-glute-kickback/",
+      "title": "StrengthLog: Cable Glute Kickback",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[0,1]; cues.execution; safety.notes[0]; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://barbend.com/glute-kickbacks/",
+      "title": "BarBend: Glute Kickbacks",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution; cues.faults"
+    },
+    {
+      "url": "https://www.puregym.com/exercises/glutes/glute-kickbacks/cable-kickbacks/",
+      "title": "PureGym: Cable Kickbacks",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution[1,2]; cues.faults[1]"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data."
+    },
+    {
+      "field": "cues.setup[2]",
+      "note": "Lean varies: BarBend says slight, PureGym about 45 degrees. A slight lean is shown."
+    },
+    {
+      "field": "guideBrief.tempo",
+      "note": "Up means the leg going back; down means the return."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

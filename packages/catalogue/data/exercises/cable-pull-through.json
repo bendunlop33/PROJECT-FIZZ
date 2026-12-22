@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "cable-pull-through",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Cable pull-through",
   "aliases": ["Pull-through", "Cable pull through", "Rope pull-through", "Glute pull-through"],
   "family": "pull_through",
@@ -16,5 +16,69 @@
   "laterality": "bilateral",
   "defaultRestS": 90,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Clip a rope to the bottom pulley", "Face away, rope between your legs", "Walk out until the cable is tight", "Feet wide enough for the rope to pass"],
+    "execution": ["Push your hips back, knees soft", "Let the rope go back between your thighs", "Drive your hips forward to stand tall", "Squeeze your glutes at the top"],
+    "faults": ["Don't pull with your arms", "Don't squat it", "Don't round your back"]
+  },
+  "safety": {
+    "notes": ["If the cable pulls you off balance, use less weight or widen your stance.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, figure facing right with the cable column behind on the left. Show the cable running back between the legs to the low pulley.",
+    "keyPositions": [
+      {
+        "label": "Top",
+        "describe": "Standing tall, hips straight, straight arms holding the rope just in front of the hips, cable passing back between the thighs.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 0, "hipFlexion": 0, "kneeFlexion": 5, "shoulderFlexion": 10, "elbowFlexion": 0 }
+      },
+      {
+        "label": "Halfway",
+        "describe": "Hips moving back, knees soft, back flat, hands following between the thighs.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 35, "hipFlexion": 48, "kneeFlexion": 18, "shoulderFlexion": 20, "elbowFlexion": 0 }
+      },
+      {
+        "label": "Bottom",
+        "describe": "Hips well back, torso tilted forward with a flat back, knees slightly bent, hands behind the knees between the thighs.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 65, "hipFlexion": 88, "kneeFlexion": 28, "shoulderFlexion": 35, "elbowFlexion": 0 }
+      }
+    ],
+    "ikHints": ["Feet planted flat", "Arms stay long; the hips move the load", "Cable stays taut from the low pulley, between the legs, to the hands"],
+    "barPath": "Hands travel back between the thighs and forward to the hips",
+    "tempo": { "downMs": 1600, "holdMs": 200, "upMs": 1100 },
+    "props": ["cable_low_anchor", "rope_handle"],
+    "emphasise": ["Hips move back, not down", "Back stays flat", "Tall finish with glutes squeezed"],
+    "doNotShow": ["Deep knee bend", "Rounded back", "Arms lifting the rope", "Leaning back at the top"]
+  },
+  "sources": [
+    {
+      "url": "https://www.strengthlog.com/cable-pull-through/",
+      "title": "StrengthLog: Cable Pull-Through",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[0-2]; cues.execution; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://barbend.com/cable-pull-through/",
+      "title": "BarBend: Cable Pull-Through",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution; cues.faults[0]; safety.notes[0]"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data."
+    },
+    {
+      "field": "guideBrief.keyPositions[2]",
+      "note": "From the side, the near thigh hides part of the rope and hands."
+    },
+    {
+      "field": "cues.faults[1]",
+      "note": "Standard gym practice; not covered by the cited pages."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "machine-hip-abduction",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Hip abduction machine",
   "aliases": ["Hip abduction", "Abductor machine", "Seated hip abduction", "Outer thigh machine", "Hip abductor machine"],
   "family": "hip_abduction",
@@ -16,5 +16,65 @@
   "laterality": "bilateral",
   "defaultRestS": 60,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Sit back with your back on the pad", "Pads on the outside of your knees", "Hold the handles"],
+    "execution": ["Push your knees apart as far as you can", "Pause for a moment", "Come back slowly, stack not touching"],
+    "faults": ["Don't rock or lean to push", "Don't let your hips lift", "Don't let the pads snap shut"]
+  },
+  "safety": {
+    "notes": ["If your hips lift or tilt off the seat, use less weight.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "front",
+    "cameraNote": "Front view, figure seated facing the camera, camera slightly above knee height. Thighs point at the camera, so show the movement by how far apart the knees and shins are.",
+    "keyPositions": [
+      {
+        "label": "Closed",
+        "describe": "Seated tall, back on the pad, hands on the handles, knees close together, pads against the outside of the knees.",
+        "approxAnglesDeg": { "hipAbduction": 5, "hipFlexion": 90, "kneeFlexion": 90 }
+      },
+      {
+        "label": "Open",
+        "describe": "Knees pushed wide by the same amount on each side, shins and feet moving with them, hips and torso unchanged.",
+        "approxAnglesDeg": { "hipAbduction": 40, "hipFlexion": 90, "kneeFlexion": 90 }
+      }
+    ],
+    "ikHints": ["Hips and back fixed on the seat", "Pads stay in contact with the outside of the knees", "Feet move with the shins on the footrests"],
+    "barPath": "Knees travel apart and back together in a level arc",
+    "tempo": { "downMs": 1600, "holdMs": 400, "upMs": 1000 },
+    "props": ["hip_abductor_machine"],
+    "emphasise": ["Pads on the outside of the knees", "Both knees move evenly", "Slow way back"],
+    "doNotShow": ["Torso rocking", "Hips lifting", "Pads on the inside of the knees"]
+  },
+  "sources": [
+    {
+      "url": "https://biologyinsights.com/how-to-use-the-hip-abduction-machine-properly/",
+      "title": "Biology Insights: How to Use the Hip Abduction Machine Properly",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[0,2]; cues.execution; cues.faults[0,1]; safety.notes[0]; guideBrief.keyPositions",
+      "note": "General health site, not a recognised coaching body."
+    },
+    {
+      "url": "https://www.strengthlog.com/hip-abduction-machine/",
+      "title": "StrengthLog: Hip Abduction Machine",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[2]; cues.execution"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data. How far the knees open varies a lot between people."
+    },
+    {
+      "field": "guideBrief.view",
+      "note": "A side view can't show this. In the front view the thighs are foreshortened, so the figure needs a seated front pose where knee width reads clearly."
+    },
+    {
+      "field": "cues.setup[0]",
+      "note": "Some lifters lean forward on purpose. The upright version with the back supported is shown."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

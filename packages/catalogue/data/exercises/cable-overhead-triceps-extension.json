@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "cable-overhead-triceps-extension",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Overhead cable triceps extension",
   "aliases": ["Cable overhead triceps extension", "Cable overhead extension", "Overhead rope extension", "Rope overhead triceps extension", "Cable overhead tricep extension"],
   "family": "triceps_extension",
@@ -16,5 +16,70 @@
   "laterality": "bilateral",
   "defaultRestS": 60,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Clip a rope to the bottom pulley", "Face away, rope behind your head", "Split your feet and lean forward slightly"],
+    "execution": ["Keep your upper arms beside your ears", "Straighten your arms overhead", "Lower slowly behind your head"],
+    "faults": ["Don't let your elbows flare out", "Don't arch your lower back", "Don't move your upper arms"]
+  },
+  "safety": {
+    "notes": ["Start light. Getting a heavy rope up behind your head is often the hardest part.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, figure facing right with the cable column behind on the left. Keep the hands in frame at full reach.",
+    "keyPositions": [
+      {
+        "label": "Bottom",
+        "describe": "Split stance, slight forward lean, upper arms beside the ears, elbows bent, rope behind the head, cable running down behind the back.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 15, "shoulderFlexion": 172, "elbowFlexion": 120 }
+      },
+      {
+        "label": "Halfway",
+        "describe": "Forearms swinging up, upper arms unchanged.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 15, "shoulderFlexion": 172, "elbowFlexion": 65 }
+      },
+      {
+        "label": "Top",
+        "describe": "Arms almost straight overhead in line with the torso, ribs down.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 15, "shoulderFlexion": 172, "elbowFlexion": 8 }
+      }
+    ],
+    "ikHints": ["Hands fixed on the rope", "Upper arms fixed; only the elbows open and close", "Cable passes behind the back, taut, never through the body"],
+    "barPath": "An arc around the elbows from behind the head to overhead",
+    "tempo": { "downMs": 1600, "holdMs": 300, "upMs": 1000 },
+    "props": ["cable_low_anchor", "rope_handle"],
+    "emphasise": ["Upper arms stay still", "Full bend behind the head", "Lower back doesn't arch"],
+    "doNotShow": ["Elbows drifting forward", "Lower back arching", "Cable passing through the head or body"]
+  },
+  "sources": [
+    {
+      "url": "https://www.strengthlog.com/overhead-cable-triceps-extension/",
+      "title": "StrengthLog: Overhead Cable Triceps Extension",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution; cues.faults; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://www.acefitness.org/resources/everyone/exercise-library/74/triceps-extension/",
+      "title": "ACE: Triceps Extension",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[2]; cues.execution[2]; cues.faults[2]",
+      "note": "Dumbbell version; the arm movement is the same."
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data."
+    },
+    {
+      "field": "cues.setup[0]",
+      "note": "Pulley height varies: low, mid and high are all used. The low pulley from StrengthLog is shown."
+    },
+    {
+      "field": "safety.notes[0]",
+      "note": "Standard gym practice; the cited page only warns about going too heavy."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

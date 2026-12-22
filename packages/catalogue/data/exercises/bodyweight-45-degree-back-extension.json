@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "bodyweight-45-degree-back-extension",
-  "tier": "basic",
+  "tier": "rich",
   "name": "45° back extension",
   "aliases": ["45-degree back extension", "Back extension", "Hyperextension", "Hyper", "Roman chair back extension", "45-degree hyperextension"],
   "family": "back_extension",
@@ -16,5 +16,69 @@
   "laterality": "bilateral",
   "defaultRestS": 90,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Set the pad just below your hip crease", "Feet flat on the plate, heels locked in", "Cross your arms over your chest"],
+    "execution": ["Hinge at your hips and lower your chest", "Keep your back straight all the way down", "Squeeze your glutes to come up", "Stop when your body is in a straight line"],
+    "faults": ["Don't arch past straight at the top", "Don't swing up", "Don't round your back"]
+  },
+  "safety": {
+    "notes": ["A pad set too high blocks your hips and makes your back bend instead.", "Get the bodyweight version smooth before holding a plate.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, figure facing right, feet low on the left and head up to the right. Leave room for the torso to hang down on the right.",
+    "keyPositions": [
+      {
+        "label": "Top",
+        "describe": "Body in one straight sloping line from heels to head at about 45 degrees, arms crossed on the chest, pad just below the hips.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 45, "hipFlexion": 0, "kneeFlexion": 3 }
+      },
+      {
+        "label": "Halfway",
+        "describe": "Folding at the hips only, back still straight, legs unchanged.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 82, "hipFlexion": 37, "kneeFlexion": 3 }
+      },
+      {
+        "label": "Bottom",
+        "describe": "Torso a little below level, back straight, bend coming only from the hips over the pad.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 115, "hipFlexion": 70, "kneeFlexion": 3 }
+      }
+    ],
+    "ikHints": ["Legs and feet fixed on the machine", "The torso swings around the hips, not the lower back"],
+    "barPath": "Shoulders travel in an arc around the hips",
+    "tempo": { "downMs": 1600, "holdMs": 300, "upMs": 1200 },
+    "props": ["back_extension_45"],
+    "emphasise": ["Pad below the hip crease", "Hinge at the hips", "Stop at a straight line"],
+    "doNotShow": ["Arching past straight", "Rounded back", "Pad against the stomach"]
+  },
+  "sources": [
+    {
+      "url": "https://www.strengthlog.com/back-extension/",
+      "title": "StrengthLog: Back Extension",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution[2,3]; cues.faults[1]; safety.notes[0,1]"
+    },
+    {
+      "url": "https://fitnessvolt.com/45-degree-hyperextension/",
+      "title": "Fitness Volt: 45-Degree Hyperextension",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[0]; cues.execution; cues.faults[1,2]; guideBrief.keyPositions"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data."
+    },
+    {
+      "field": "cues.execution[1]",
+      "note": "Some coaches round the upper back on purpose to work the glutes more. The straight-back version is used."
+    },
+    {
+      "field": "guideBrief.props",
+      "note": "back_extension_45 is a new prop: angled thigh pad, foot plate and heel rollers."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

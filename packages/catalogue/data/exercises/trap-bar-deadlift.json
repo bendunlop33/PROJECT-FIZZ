@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "trap-bar-deadlift",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Trap-bar deadlift",
   "aliases": ["Trap bar deadlift", "Hex bar deadlift", "Hex-bar deadlift", "Trap-bar DL", "Hex bar DL"],
   "family": "deadlift",
@@ -15,5 +15,73 @@
   "laterality": "bilateral",
   "defaultRestS": 180,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Stand inside with the handles beside mid-foot", "Feet hip width, toes forward", "Bend down and grip the middle of the handles", "Back flat, then brace"],
+    "execution": ["Push the floor away", "Hips and shoulders rise together", "Stand tall and squeeze your glutes", "Lower it under control"],
+    "faults": ["Don't let your hips shoot up first", "Don't round your back", "Don't lean back at the top"]
+  },
+  "safety": {
+    "notes": ["Grip the exact middle of the handles. Off-centre, the bar tips forward or back as it leaves the floor.", "If your back rounds, put the bar down and take weight off.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, figure facing right. Match the barbell deadlift framing. The near side of the frame must not hide the feet.",
+    "keyPositions": [
+      {
+        "label": "Start",
+        "describe": "Standing inside the bar, hips and knees bent, back flat, straight arms hanging to the handles beside mid-foot. Plates on the floor.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 42, "hipFlexion": 102, "kneeFlexion": 78, "shoulderFlexion": 42, "elbowFlexion": 0 }
+      },
+      {
+        "label": "Halfway",
+        "describe": "Handles about knee height, hips and shoulders rising together, back still flat, arms straight.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 25, "hipFlexion": 55, "kneeFlexion": 40, "shoulderFlexion": 25, "elbowFlexion": 0 }
+      },
+      {
+        "label": "Top",
+        "describe": "Standing tall, hips and knees straight, handles at the sides of the thighs.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 0, "hipFlexion": 0, "kneeFlexion": 0, "shoulderFlexion": 0, "elbowFlexion": 0 }
+      }
+    ],
+    "ikHints": ["Hands fixed on the handles, arms hanging straight", "Feet planted flat inside the frame"],
+    "barPath": "Straight up beside the legs, over mid-foot",
+    "tempo": { "downMs": 1300, "holdMs": 300, "upMs": 1200 },
+    "props": ["trap_bar_loaded"],
+    "emphasise": ["Lifter stands inside the bar", "Load stays in line with mid-foot", "Hips and shoulders rise together"],
+    "doNotShow": ["Bar in front of the shins", "Rounded back", "Leaning back at the top", "Bent arms"]
+  },
+  "sources": [
+    {
+      "url": "https://www.strengthlog.com/trap-bar-deadlift-with-high-handles/",
+      "title": "StrengthLog: Trap Bar Deadlift with High Handles",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[0,3]; cues.execution[2,3]; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://barbend.com/trap-bar-deadlift/",
+      "title": "BarBend: Trap Bar Deadlift",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution; cues.faults"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data."
+    },
+    {
+      "field": "guideBrief.keyPositions[0]",
+      "note": "Many trap bars have high and low handles. High handles are shown; low handles need a deeper start."
+    },
+    {
+      "field": "guideBrief.props",
+      "note": "trap_bar_loaded is a new prop. It needs drawing with the near rail low enough to keep the feet visible."
+    },
+    {
+      "field": "safety.notes[0-1]",
+      "note": "Standard gym practice; not covered by the cited pages."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

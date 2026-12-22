@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "dumbbell-standing-shoulder-press",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Standing dumbbell shoulder press",
   "aliases": ["Standing dumbbell press", "Standing DB press", "Standing DB shoulder press", "Standing dumbbell overhead press"],
   "family": "overhead_press",
@@ -16,5 +16,70 @@
   "implements": 2,
   "defaultRestS": 120,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Stand with your feet hip width", "Hold the dumbbells at shoulder height", "Squeeze your glutes and brace"],
+    "execution": ["Press straight up", "Finish with your arms straight overhead", "Lower under control to your shoulders"],
+    "faults": ["Don't lean back to press", "Don't dip your knees to help", "Don't let the dumbbells drift forward"]
+  },
+  "safety": {
+    "notes": ["Get the dumbbells to your shoulders with your legs, not a back swing.", "If your back starts to arch, stop the set or use less weight.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "front",
+    "cameraNote": "Front view, figure facing the camera, whole body in frame. Match the seated dumbbell shoulder press arms. Keep the dumbbells in frame at the top.",
+    "keyPositions": [
+      {
+        "label": "Bottom",
+        "describe": "Standing tall, dumbbells beside the shoulders, forearms close to vertical, elbows under the hands.",
+        "approxAnglesDeg": { "shoulderAbduction": 60, "elbowFlexion": 125, "kneeFlexion": 3 }
+      },
+      {
+        "label": "Halfway",
+        "describe": "Dumbbells above head height, forearms still vertical, body unchanged.",
+        "approxAnglesDeg": { "shoulderAbduction": 115, "elbowFlexion": 70, "kneeFlexion": 3 }
+      },
+      {
+        "label": "Top",
+        "describe": "Arms straight overhead, dumbbells above the shoulders, legs and torso unchanged.",
+        "approxAnglesDeg": { "shoulderAbduction": 170, "elbowFlexion": 5, "kneeFlexion": 3 }
+      }
+    ],
+    "ikHints": ["Hands fixed on the dumbbells", "Feet planted, knees don't dip"],
+    "barPath": "Up and slightly in, from beside the shoulders to above them",
+    "tempo": { "downMs": 1600, "holdMs": 200, "upMs": 1100 },
+    "props": ["dumbbell_pair"],
+    "emphasise": ["Legs stay still", "Forearms stay vertical", "Full lockout overhead"],
+    "doNotShow": ["Knees dipping", "Leaning back or sideways", "Dumbbells crashing together"]
+  },
+  "sources": [
+    {
+      "url": "https://www.strengthlog.com/dumbbell-shoulder-press/",
+      "title": "StrengthLog: Dumbbell Shoulder Press",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[1,2]; cues.execution; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://www.acefitness.org/resources/everyone/exercise-library/45/seated-shoulder-press/",
+      "title": "ACE: Seated Shoulder Press",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.execution; guideBrief.keyPositions",
+      "note": "Seated version; the arm movement is the same."
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data."
+    },
+    {
+      "field": "guideBrief.view",
+      "note": "The front view shows the press best but can't show leaning back, the main fault. The cue covers it."
+    },
+    {
+      "field": "safety.notes[0-1]; cues.setup[0]; cues.faults",
+      "note": "Standard gym practice; not covered by the cited pages."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

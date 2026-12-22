@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "machine-hip-adduction",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Hip adduction machine",
   "aliases": ["Hip adduction", "Adductor machine", "Seated hip adduction", "Inner thigh machine", "Hip adductor machine"],
   "family": "hip_adduction",
@@ -16,5 +16,69 @@
   "laterality": "bilateral",
   "defaultRestS": 60,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Set the start width to a light stretch", "Sit right back, pads inside your knees", "Hold the handles"],
+    "execution": ["Squeeze your knees together", "Pause when the pads meet", "Open slowly, stack not touching"],
+    "faults": ["Don't let the pads fly open", "Don't let your hips slide or lift", "Don't start wider than is comfortable"]
+  },
+  "safety": {
+    "notes": ["Start narrower than you think and widen it over a few sessions. A sharp pull in the groin means it's too wide.", "Use the lever to bring the pads in before you get out.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "front",
+    "cameraNote": "Front view, figure seated facing the camera. Match the hip abduction framing exactly, with the pads on the inside of the knees.",
+    "keyPositions": [
+      {
+        "label": "Open",
+        "describe": "Seated tall, back on the pad, hands on the handles, knees apart, pads against the inside of the knees.",
+        "approxAnglesDeg": { "hipAbduction": 38, "hipFlexion": 90, "kneeFlexion": 90 }
+      },
+      {
+        "label": "Closed",
+        "describe": "Knees squeezed together evenly until the pads meet, hips and torso unchanged.",
+        "approxAnglesDeg": { "hipAbduction": 5, "hipFlexion": 90, "kneeFlexion": 90 }
+      }
+    ],
+    "ikHints": ["Hips and back fixed on the seat", "Pads stay in contact with the inside of the knees", "Feet move with the shins on the footrests"],
+    "barPath": "Knees travel together and back apart in a level arc",
+    "tempo": { "downMs": 1700, "holdMs": 500, "upMs": 1000 },
+    "props": ["hip_adductor_machine"],
+    "emphasise": ["Pads on the inside of the knees", "Squeeze when closed", "Slow way back out"],
+    "doNotShow": ["Knees flying open", "Hips sliding forward", "Pads on the outside of the knees"]
+  },
+  "sources": [
+    {
+      "url": "https://gravitus.com/guides/exercises/seated-hip-adduction",
+      "title": "Gravitus: Seated Hip Adduction",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution; cues.faults; safety.notes[0]; guideBrief.keyPositions",
+      "note": "Training-app guide."
+    },
+    {
+      "url": "https://www.strengthlog.com/hip-adduction-machine/",
+      "title": "StrengthLog: Hip Adduction Machine",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[1]; cues.execution"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data. Start width varies a lot between people."
+    },
+    {
+      "field": "guideBrief.view",
+      "note": "A side view can't show this. In the front view the thighs are foreshortened, so the figure needs a seated front pose where knee width reads clearly."
+    },
+    {
+      "field": "guideBrief.tempo",
+      "note": "Up means squeezing together; down means opening."
+    },
+    {
+      "field": "safety.notes[1]",
+      "note": "Standard gym practice; not covered by the cited pages. Not every machine has a lever."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

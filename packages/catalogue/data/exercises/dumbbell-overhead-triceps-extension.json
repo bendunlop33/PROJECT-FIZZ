@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "dumbbell-overhead-triceps-extension",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Dumbbell overhead triceps extension",
   "aliases": ["DB overhead triceps extension", "Overhead dumbbell extension", "Seated dumbbell triceps extension", "Dumbbell overhead tricep extension", "Two-hand overhead dumbbell extension"],
   "family": "triceps_extension",
@@ -16,5 +16,69 @@
   "implements": 1,
   "defaultRestS": 60,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Hold one dumbbell with both hands", "Stand with one foot slightly in front", "Press it overhead, abs tight"],
+    "execution": ["Lower it slowly behind your head", "Keep your upper arms still and upright", "Straighten your arms to finish"],
+    "faults": ["Don't let your elbows flare wide", "Don't arch your lower back", "Don't snap your elbows straight"]
+  },
+  "safety": {
+    "notes": ["Check an adjustable dumbbell is locked tight before it goes over your head.", "Lower it clear of the back of your head and neck.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, figure facing right. Keep the dumbbell in frame overhead and show the gap behind the head.",
+    "keyPositions": [
+      {
+        "label": "Top",
+        "describe": "Standing tall in a short split stance, arms almost straight overhead, both hands on one dumbbell hanging end down.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 0, "shoulderFlexion": 172, "elbowFlexion": 8 }
+      },
+      {
+        "label": "Halfway",
+        "describe": "Forearms tipping back, upper arms unchanged beside the head.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 0, "shoulderFlexion": 172, "elbowFlexion": 55 }
+      },
+      {
+        "label": "Bottom",
+        "describe": "Elbows bent to at least a right angle, dumbbell behind the head and clear of it, upper arms still upright.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 0, "shoulderFlexion": 170, "elbowFlexion": 105 }
+      }
+    ],
+    "ikHints": ["Both hands fixed on the dumbbell", "Upper arms fixed; only the elbows open and close", "Feet planted"],
+    "barPath": "An arc around the elbows, passing behind the head",
+    "tempo": { "downMs": 1700, "holdMs": 200, "upMs": 1100 },
+    "props": ["dumbbell"],
+    "emphasise": ["Upper arms stay upright", "Dumbbell clears the head", "Torso stays tall"],
+    "doNotShow": ["Dumbbell touching or passing through the head", "Lower back arching", "Elbows dropping forward"]
+  },
+  "sources": [
+    {
+      "url": "https://www.acefitness.org/resources/everyone/exercise-library/74/triceps-extension/",
+      "title": "ACE: Triceps Extension",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution; cues.faults[2]; safety.notes[1]; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://www.strengthlog.com/dumbbell-standing-triceps-extension/",
+      "title": "StrengthLog: Dumbbell Standing Triceps Extension",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.execution"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data."
+    },
+    {
+      "field": "cues.setup[1]",
+      "note": "Done standing or seated. Standing is shown, as in both sources and because the entry lists no bench."
+    },
+    {
+      "field": "safety.notes[0]; cues.faults[0,1]",
+      "note": "Standard gym practice; not covered by the cited pages."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

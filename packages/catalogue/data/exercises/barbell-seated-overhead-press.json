@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "barbell-seated-overhead-press",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Seated overhead press",
   "aliases": ["Seated barbell press", "Seated military press", "Seated barbell shoulder press", "Seated OHP"],
   "family": "overhead_press",
@@ -16,5 +16,69 @@
   "laterality": "bilateral",
   "defaultRestS": 150,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Set the backrest nearly upright", "Hands just wider than your shoulders", "Back against the pad, feet flat", "Unrack to shoulder height"],
+    "execution": ["Brace, then press straight up", "Finish with your arms straight overhead", "Lower under control to chin height"],
+    "faults": ["Don't arch hard off the pad", "Don't let your elbows drift behind the bar", "Don't bounce out of the bottom"]
+  },
+  "safety": {
+    "notes": ["Use a spotter or set safety arms just below your lowest point. You can't step away from the bar when seated.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, figure seated facing right, camera at chest height. Keep the bar in frame at full lockout.",
+    "keyPositions": [
+      {
+        "label": "Bottom",
+        "describe": "Seated, back on the pad, feet flat. Bar level with the chin and just in front of the face, elbows under the bar and slightly forward.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": -8, "hipFlexion": 85, "kneeFlexion": 90, "shoulderFlexion": 60, "elbowFlexion": 130 }
+      },
+      {
+        "label": "Halfway",
+        "describe": "Bar passing just in front of the forehead, forearms still close to vertical, back still on the pad.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": -8, "hipFlexion": 85, "kneeFlexion": 90, "shoulderFlexion": 110, "elbowFlexion": 80 }
+      },
+      {
+        "label": "Top",
+        "describe": "Arms straight, bar over the shoulders, back still on the pad.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": -8, "hipFlexion": 85, "kneeFlexion": 90, "shoulderFlexion": 172, "elbowFlexion": 5 }
+      }
+    ],
+    "ikHints": ["Hands fixed on the bar", "Hips on the seat, upper back on the pad, feet planted"],
+    "barPath": "Close to vertical: just in front of the face, finishing over the shoulders",
+    "tempo": { "downMs": 1600, "holdMs": 200, "upMs": 1100 },
+    "props": ["barbell_loaded", "bench_upright", "rack_optional"],
+    "emphasise": ["Bar clears the face", "Back stays on the pad", "Full lockout overhead"],
+    "doNotShow": ["Bar passing through the head", "Big lower-back arch", "Bar lowered behind the neck"]
+  },
+  "sources": [
+    {
+      "url": "https://www.strengthlog.com/seated-barbell-overhead-press/",
+      "title": "StrengthLog: Seated Barbell Overhead Press",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://www.acefitness.org/resources/everyone/exercise-library/43/seated-shoulder-press/",
+      "title": "ACE: Seated Shoulder Press",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[1]; cues.execution[0,2]; cues.faults[0]"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data."
+    },
+    {
+      "field": "cues.execution[2]",
+      "note": "Depth varies: ACE lowers to about chin height, StrengthLog to the shoulders. Chin height is used as the easier position on the shoulders."
+    },
+    {
+      "field": "safety.notes[0]; cues.faults[2]",
+      "note": "Standard gym practice; not covered by the cited pages."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

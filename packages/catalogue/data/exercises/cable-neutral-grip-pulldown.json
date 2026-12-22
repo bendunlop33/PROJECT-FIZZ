@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "cable-neutral-grip-pulldown",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Neutral-grip pulldown",
   "aliases": ["Neutral-grip lat pulldown", "Close-grip pulldown", "Close-grip lat pulldown", "V-bar pulldown", "V-handle pulldown"],
   "family": "pulldown",
@@ -16,5 +16,70 @@
   "laterality": "bilateral",
   "defaultRestS": 90,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Clip on the close-grip handle", "Sit with your thighs tight under the pad", "Arms straight overhead, chest up"],
+    "execution": ["Lean back slightly and stay there", "Drive your elbows down to your sides", "Bring the handle to your upper chest", "Let it rise slowly until your arms are straight"],
+    "faults": ["Don't rock back to pull it down", "Don't shrug as you pull", "Don't cut the stretch short"]
+  },
+  "safety": {
+    "notes": ["Stand up with the handle to let the weight down, rather than letting go from the seat.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, figure seated facing right towards the machine. Include the top pulley and the thigh pad.",
+    "keyPositions": [
+      {
+        "label": "Start",
+        "describe": "Seated, thighs under the pad, slight lean back, arms straight overhead to the handle, shoulders allowed to rise a little.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": -10, "hipFlexion": 80, "kneeFlexion": 90, "shoulderFlexion": 165, "elbowFlexion": 3 }
+      },
+      {
+        "label": "Halfway",
+        "describe": "Handle in front of the face, elbows moving down in front of the body, torso unchanged.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": -13, "hipFlexion": 77, "kneeFlexion": 90, "shoulderFlexion": 95, "elbowFlexion": 85 }
+      },
+      {
+        "label": "Bottom",
+        "describe": "Handle at the upper chest, elbows down by the sides, chest up, same slight lean.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": -15, "hipFlexion": 75, "kneeFlexion": 90, "shoulderFlexion": 15, "elbowFlexion": 130 }
+      }
+    ],
+    "ikHints": ["Hands fixed on the handle", "Hips on the seat, thighs under the pad", "Cable stays taut and straight up to the pulley"],
+    "barPath": "Close to a straight line from overhead down to the upper chest",
+    "tempo": { "downMs": 1000, "holdMs": 300, "upMs": 1600 },
+    "props": ["cable_high_anchor", "close_grip_handle", "machine_seat_with_thigh_pad"],
+    "emphasise": ["Elbows drive down", "Torso stays still", "Full stretch at the top"],
+    "doNotShow": ["Rocking back", "Handle pulled to the stomach", "Hips lifting off the seat"]
+  },
+  "sources": [
+    {
+      "url": "https://www.strengthlog.com/neutral-close-grip-lat-pulldown/",
+      "title": "StrengthLog: Neutral Close-Grip Lat Pulldown",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution[2,3]; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://www.acefitness.org/resources/everyone/exercise-library/158/seated-lat-pulldown/",
+      "title": "ACE: Seated Lat Pulldown",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[2]; cues.execution; cues.faults[0]",
+      "note": "Straight-bar version; torso and elbow advice is the same."
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data."
+    },
+    {
+      "field": "guideBrief.view",
+      "note": "The lat pulldown entry uses a view from behind. This one uses the side because the close handle travels in front of the body, which a view from behind would hide."
+    },
+    {
+      "field": "safety.notes[0]; cues.faults[1]",
+      "note": "Standard gym practice; not covered by the cited pages."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

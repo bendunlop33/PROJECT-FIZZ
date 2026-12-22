@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "bodyweight-diamond-push-up",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Diamond push-up",
   "aliases": ["Diamond press-up", "Close-grip push-up", "Close-grip press-up", "Triangle push-up", "Diamond pushup"],
   "family": "push_up",
@@ -15,5 +15,70 @@
   "laterality": "bilateral",
   "defaultRestS": 60,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Hands together under your upper chest", "Touch thumbs and first fingers in a diamond", "Body in a straight line, abs tight"],
+    "execution": ["Lower your chest towards your hands", "Keep your elbows close to your sides", "Press up until your arms are straight"],
+    "faults": ["Don't let your hips sag", "Don't let your elbows flare wide", "Don't cut the depth short"]
+  },
+  "safety": {
+    "notes": ["If the diamond bothers your wrists or elbows, move your hands out to shoulder width.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view at floor level. Match the push-up framing. Hands sit under the upper chest.",
+    "keyPositions": [
+      {
+        "label": "Top",
+        "describe": "Arms straight, hands under the upper chest, one straight line from head to heels.",
+        "approxAnglesDeg": { "hipFlexion": 0, "kneeFlexion": 0, "elbowFlexion": 5, "shoulderFlexion": 75 }
+      },
+      {
+        "label": "Halfway",
+        "describe": "Elbows bending back along the body, body still one straight line.",
+        "approxAnglesDeg": { "hipFlexion": 0, "kneeFlexion": 0, "elbowFlexion": 60, "shoulderFlexion": 40 }
+      },
+      {
+        "label": "Bottom",
+        "describe": "Chest just above the hands, elbows close to the sides and pointing back, body still straight.",
+        "approxAnglesDeg": { "hipFlexion": 0, "kneeFlexion": 0, "elbowFlexion": 115, "shoulderFlexion": 5 }
+      }
+    ],
+    "ikHints": ["Hands and toes fixed to the floor", "The body moves as one piece"],
+    "barPath": "Chest travels straight down to the hands and back up",
+    "tempo": { "downMs": 1500, "holdMs": 200, "upMs": 1000 },
+    "props": ["floor_mat"],
+    "emphasise": ["Elbows stay close to the body", "Body stays one straight line", "Hands under the upper chest"],
+    "doNotShow": ["Hips sagging or piking", "Elbows flaring", "Hands in front of the face"]
+  },
+  "sources": [
+    {
+      "url": "https://barbend.com/diamond-push-up/",
+      "title": "BarBend: Diamond Push-Up",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution; cues.faults[0]; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://www.strengthlog.com/close-grip-push-up/",
+      "title": "StrengthLog: Close-Grip Push-Up",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[2]; cues.execution[0,2]; safety.notes[0]",
+      "note": "Shows the shoulder-width version, not the diamond."
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data."
+    },
+    {
+      "field": "guideBrief.view",
+      "note": "The diamond hand shape can't be seen from the side. The cue has to explain it, or the guide needs a small hand inset."
+    },
+    {
+      "field": "safety.notes[0]",
+      "note": "The wider hand position is from StrengthLog; offering it for wrist or elbow comfort is standard gym practice."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

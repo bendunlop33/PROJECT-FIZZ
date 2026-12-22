@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "kettlebell-swing",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Kettlebell swing",
   "aliases": ["KB swing", "Russian swing", "Russian kettlebell swing", "Two-hand kettlebell swing", "Two-handed swing"],
   "family": "kettlebell_swing",
@@ -16,5 +16,69 @@
   "laterality": "bilateral",
   "defaultRestS": 90,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Stand just wider than your shoulders", "Put the bell a foot or so in front of you", "Hinge down and grip it with both hands"],
+    "execution": ["Hike the bell back between your legs", "Snap your hips forward to stand tall", "Let the bell float to chest height", "Hinge again as it drops"],
+    "faults": ["Don't squat it", "Don't lift the bell with your arms", "Don't lean back at the top"]
+  },
+  "safety": {
+    "notes": ["Keep the space in front and behind you clear, and dry your hands so the bell can't slip.", "Stop the set when your back starts to round or your arms take over.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, figure facing right, camera at hip height. Leave room behind the hips and in front of the chest for the bell.",
+    "keyPositions": [
+      {
+        "label": "Back of swing",
+        "describe": "Deep hinge, hips pushed back, knees only slightly bent, back flat. Straight arms, bell behind the knees between the thighs.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 60, "hipFlexion": 82, "kneeFlexion": 30, "shoulderFlexion": 25, "elbowFlexion": 0 }
+      },
+      {
+        "label": "Halfway",
+        "describe": "Hips driving forward, torso rising, arms straight and still close to the body, bell passing in front of the thighs.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 25, "hipFlexion": 35, "kneeFlexion": 15, "shoulderFlexion": 40, "elbowFlexion": 0 }
+      },
+      {
+        "label": "Top",
+        "describe": "Standing tall, hips and knees straight, arms out in front, bell floating at chest height.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 0, "hipFlexion": 0, "kneeFlexion": 0, "shoulderFlexion": 80, "elbowFlexion": 5 }
+      }
+    ],
+    "ikHints": ["Feet planted flat", "Both hands fixed on the bell handle", "Arms stay long; the hips drive the bell"],
+    "barPath": "An arc from between the thighs up to chest height and back down the same way",
+    "tempo": { "downMs": 700, "holdMs": 100, "upMs": 600 },
+    "props": ["kettlebell"],
+    "emphasise": ["Hinge, not squat", "Hips drive the bell", "Tall finish without leaning back"],
+    "doNotShow": ["Deep knee bend", "Bell going overhead", "Rounded back", "Leaning back at the top"]
+  },
+  "sources": [
+    {
+      "url": "https://www.strengthlog.com/kettlebell-swing/",
+      "title": "StrengthLog: Kettlebell Swing",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution; cues.faults[0,1]; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://breakingmuscle.com/kettlebell-swing/",
+      "title": "Breaking Muscle: Kettlebell Swing",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[0]; cues.execution; cues.faults; guideBrief.keyPositions"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data."
+    },
+    {
+      "field": "guideBrief.keyPositions[2]",
+      "note": "Bell height varies from chest to shoulder level. Chest height is shown. The overhead (American) swing is a different version."
+    },
+    {
+      "field": "safety.notes[0-1]",
+      "note": "Standard gym practice; not covered by the cited pages."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

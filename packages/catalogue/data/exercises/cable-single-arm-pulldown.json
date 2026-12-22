@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "cable-single-arm-pulldown",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Single-arm pulldown",
   "aliases": ["One-arm pulldown", "Single-arm lat pulldown", "One-arm lat pulldown", "Single-arm cable pulldown"],
   "family": "pulldown",
@@ -16,5 +16,69 @@
   "laterality": "unilateral",
   "defaultRestS": 90,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Clip a single handle to the top pulley", "Sit tall with your thighs under the pad", "Reach up until your arm is straight"],
+    "execution": ["Pull your shoulder down first", "Drive your elbow down to your side", "Let it rise slowly to a full stretch"],
+    "faults": ["Don't twist or lean to finish", "Don't roll your shoulder forward", "Don't shrug as you pull"]
+  },
+  "safety": {
+    "notes": ["Use less than half your two-arm pulldown weight to start.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, figure seated facing right towards the cable. The working arm is nearest the camera. Match the neutral-grip pulldown framing.",
+    "keyPositions": [
+      {
+        "label": "Start",
+        "describe": "Seated tall, thighs under the pad, near arm straight overhead to the handle. Far hand rests on the thigh.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 0, "hipFlexion": 90, "kneeFlexion": 90, "shoulderFlexion": 165, "elbowFlexion": 3 }
+      },
+      {
+        "label": "Halfway",
+        "describe": "Near elbow moving down in front of the body, handle about face height, torso unchanged.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 0, "hipFlexion": 90, "kneeFlexion": 90, "shoulderFlexion": 95, "elbowFlexion": 80 }
+      },
+      {
+        "label": "Bottom",
+        "describe": "Near elbow tucked against the side, handle beside the shoulder, chest up, no twist.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 0, "hipFlexion": 90, "kneeFlexion": 90, "shoulderFlexion": 10, "elbowFlexion": 135 }
+      }
+    ],
+    "ikHints": ["Near hand fixed on the handle", "Hips on the seat, thighs under the pad", "Cable stays taut up to the pulley"],
+    "barPath": "Close to a straight line from overhead down to the shoulder",
+    "tempo": { "downMs": 1000, "holdMs": 300, "upMs": 1600 },
+    "props": ["cable_high_anchor", "d_handle", "machine_seat_with_thigh_pad"],
+    "emphasise": ["Elbow drives to the side", "Torso doesn't twist", "Full stretch at the top"],
+    "doNotShow": ["Torso twisting or leaning", "Both arms pulling", "Shoulder up by the ear at the bottom"]
+  },
+  "sources": [
+    {
+      "url": "https://barbend.com/single-arm-lat-pulldown/",
+      "title": "BarBend: Single-Arm Lat Pulldown",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[1,2]; cues.execution; cues.faults[0,1]; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://www.strengthlog.com/one-handed-lat-pulldown/",
+      "title": "StrengthLog: One-Handed Lat Pulldown",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution[1,2]; guideBrief.keyPositions"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data."
+    },
+    {
+      "field": "cues.setup[1]",
+      "note": "Also done kneeling at a cable column with no seat. The seated version is shown."
+    },
+    {
+      "field": "safety.notes[0]; cues.faults[2]",
+      "note": "Standard gym practice; not covered by the cited pages."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

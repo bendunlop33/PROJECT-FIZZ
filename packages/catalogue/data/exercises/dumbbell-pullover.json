@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "dumbbell-pullover",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Dumbbell pullover",
   "aliases": ["DB pullover", "Bench pullover", "Lying dumbbell pullover", "Pullover"],
   "family": "pullover",
@@ -17,5 +17,76 @@
   "implements": 1,
   "defaultRestS": 60,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Lie along the bench, feet flat", "Hold one dumbbell over your chest", "Bend your elbows slightly and keep them there"],
+    "execution": ["Lower it back behind your head slowly", "Stop at a comfortable stretch", "Pull it back over your chest"],
+    "faults": ["Don't force the stretch", "Don't let your hips lift", "Don't bend and straighten your elbows"]
+  },
+  "safety": {
+    "notes": ["Start light and short. Go deeper over a few reps only if your shoulders are comfortable.", "Check an adjustable dumbbell is locked tight. It passes over your face.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, head on the left at the end of the bench. Leave room on the left for the arms to reach back.",
+    "keyPositions": [
+      {
+        "label": "Start",
+        "describe": "Lying along the bench, head supported, feet flat, dumbbell held in both hands over the chest, elbows slightly bent.",
+        "approxAnglesDeg": { "shoulderFlexion": 90, "elbowFlexion": 15, "kneeFlexion": 90 }
+      },
+      {
+        "label": "Halfway",
+        "describe": "Arms moving back past the face, same elbow bend, hips on the bench.",
+        "approxAnglesDeg": { "shoulderFlexion": 128, "elbowFlexion": 17, "kneeFlexion": 90 }
+      },
+      {
+        "label": "Stretch",
+        "describe": "Upper arms about in line with the body, dumbbell behind the head, ribs down, hips on the bench.",
+        "approxAnglesDeg": { "shoulderFlexion": 165, "elbowFlexion": 20, "kneeFlexion": 90 }
+      }
+    ],
+    "ikHints": ["Both hands fixed on the dumbbell", "Head, upper back and hips on the bench, feet planted"],
+    "barPath": "An arc around the shoulders from over the chest to behind the head",
+    "tempo": { "downMs": 1900, "holdMs": 200, "upMs": 1300 },
+    "props": ["dumbbell", "bench_flat"],
+    "emphasise": ["Elbow bend doesn't change", "Hips stay down", "Comfortable stretch, not the deepest"],
+    "doNotShow": ["Hips lifting", "Elbows bending like a triceps extension", "Dumbbell touching the face or floor"]
+  },
+  "sources": [
+    {
+      "url": "https://barbend.com/dumbbell-pullover/",
+      "title": "BarBend: Dumbbell Pullover",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[2]; cues.execution; cues.faults[0,1]; safety.notes[0]; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://www.strengthlog.com/dumbbell-pullover/",
+      "title": "StrengthLog: Dumbbell Pullover",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[1,2]; cues.execution"
+    },
+    {
+      "url": "https://www.acefitness.org/resources/everyone/exercise-library/37/lying-pullovers/",
+      "title": "ACE: Lying Pullovers",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[0]; cues.execution[0]",
+      "note": "Uses two dumbbells and straight arms."
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data."
+    },
+    {
+      "field": "cues.setup[0]",
+      "note": "Some lifters lie across the bench with only the upper back supported. Lying along it is shown because the whole back and head are supported."
+    },
+    {
+      "field": "safety.notes[1]; cues.faults[2]",
+      "note": "Standard gym practice; not covered by the cited pages."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

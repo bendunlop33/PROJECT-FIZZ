@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "smith-machine-squat",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Smith machine squat",
   "aliases": ["Smith squat", "Smith machine back squat", "Smith back squat"],
   "family": "squat",
@@ -16,5 +16,69 @@
   "laterality": "bilateral",
   "defaultRestS": 120,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Rest the bar on your upper back, not your neck", "Feet shoulder width, just in front of the bar", "Brace, then turn the bar to unhook it"],
+    "execution": ["Sit straight down", "Thighs level or just below, heels flat", "Drive up through your whole foot"],
+    "faults": ["Don't let your knees cave in", "Don't rise onto your toes", "Don't round your back"]
+  },
+  "safety": {
+    "notes": ["Set the safety stops just below your lowest point before you load the bar.", "Check both hooks have caught before you step out.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, figure facing right, camera at hip height. Match the back squat framing, with the upright rail visible.",
+    "keyPositions": [
+      {
+        "label": "Start",
+        "describe": "Standing tall, bar across the upper back on the rail, feet a few inches in front of the bar line.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 0, "hipFlexion": 5, "kneeFlexion": 5 }
+      },
+      {
+        "label": "Halfway",
+        "describe": "Hips and knees bending together, torso close to upright, bar on the same vertical line.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 10, "hipFlexion": 60, "kneeFlexion": 62 }
+      },
+      {
+        "label": "Bottom",
+        "describe": "Thighs level or just below, heels flat, torso more upright than in a free-bar squat, bar still on the rail line.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 18, "hipFlexion": 110, "kneeFlexion": 110 }
+      }
+    ],
+    "ikHints": ["Bar locked to the rail and to the upper back", "Feet planted flat"],
+    "barPath": "Dead straight up and down along the rail",
+    "tempo": { "downMs": 1600, "holdMs": 200, "upMs": 1100 },
+    "props": ["smith_machine", "safety_stops"],
+    "emphasise": ["Feet slightly in front of the bar", "Vertical bar path", "Heels stay flat"],
+    "doNotShow": ["Bar resting on the neck", "Heels lifting", "Rounded back", "Feet far out in front"]
+  },
+  "sources": [
+    {
+      "url": "https://www.strengthlog.com/smith-machine-squat/",
+      "title": "StrengthLog: Smith Machine Squat",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution"
+    },
+    {
+      "url": "https://www.setforset.com/blogs/news/smith-machine-squats",
+      "title": "Set For Set: Smith Machine Squats",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution[1]; cues.faults; guideBrief.keyPositions"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data."
+    },
+    {
+      "field": "cues.setup[1]",
+      "note": "The sources disagree. StrengthLog puts the feet under the bar; Set For Set puts them about 3 to 6 inches in front. Slightly in front is shown."
+    },
+    {
+      "field": "safety.notes[0-1]",
+      "note": "Set For Set says to set the stops at about knee height. Setting them just below your lowest point, and checking both hooks, is standard gym practice."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

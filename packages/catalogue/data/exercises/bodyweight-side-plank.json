@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "bodyweight-side-plank",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Side plank",
   "aliases": ["Side bridge", "Forearm side plank", "Elbow side plank", "Side plank hold"],
   "family": "plank",
@@ -15,5 +15,67 @@
   "laterality": "unilateral",
   "defaultRestS": 45,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Lie on your side, legs straight", "Put your elbow right under your shoulder", "Stack your feet, or put the top one in front"],
+    "execution": ["Lift your hips off the floor", "Make a straight line from head to feet", "Hold and keep breathing"],
+    "faults": ["Don't let your hips drop", "Don't roll forwards or back", "Don't let your head hang"]
+  },
+  "safety": {
+    "notes": ["Too hard? Bend your knees and hold from your knees instead.", "End the hold when your hips drop and you can't lift them back.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "front",
+    "cameraNote": "Camera at floor level looking at the front of the body, which lies across the frame: head on the left, feet on the right.",
+    "keyPositions": [
+      {
+        "label": "Set up",
+        "describe": "On one side, chest to the camera, forearm on the floor with the elbow under the shoulder, legs straight, hips resting on the floor.",
+        "approxAnglesDeg": { "trunkSideBend": 20, "bodyLineFromFloor": 8, "supportShoulderAbduction": 70, "supportElbowFlexion": 90 }
+      },
+      {
+        "label": "Hold",
+        "describe": "Hips lifted, straight sloping line from head through hips to feet. Top hand on the top hip.",
+        "approxAnglesDeg": { "trunkSideBend": 0, "bodyLineFromFloor": 15, "supportShoulderAbduction": 80, "supportElbowFlexion": 90 }
+      }
+    ],
+    "ikHints": ["Support forearm and the lower foot fixed to the floor", "Elbow directly under the shoulder"],
+    "tempo": { "downMs": 900, "holdMs": 3200, "upMs": 900 },
+    "props": ["floor_mat"],
+    "emphasise": ["Straight line from head to feet", "Hips stay up", "Elbow under the shoulder"],
+    "doNotShow": ["Hips sagging", "Chest rolling to the floor", "Elbow out past the head"]
+  },
+  "sources": [
+    {
+      "url": "https://www.acefitness.org/resources/everyone/exercise-library/101/side-plank-with-straight-leg/",
+      "title": "ACE: Side Plank with Straight Leg",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution[0,1]; cues.faults[2]; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://www.strengthlog.com/side-plank/",
+      "title": "StrengthLog: Side Plank",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[2]; cues.execution[1]"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data."
+    },
+    {
+      "field": "guideBrief.view",
+      "note": "A true side view can't show this honestly: the body would point at the camera. It needs the front figure turned to lie across the frame. The support forearm points at the camera, so it will look short."
+    },
+    {
+      "field": "cues.setup[2]",
+      "note": "Foot position varies: ACE stacks the feet, StrengthLog puts the top foot in front. Both are fine; stacked is shown."
+    },
+    {
+      "field": "safety.notes[0-1]; cues.faults[1]",
+      "note": "Standard gym practice; not covered by the cited pages."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

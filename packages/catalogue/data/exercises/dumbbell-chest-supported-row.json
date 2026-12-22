@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "dumbbell-chest-supported-row",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Chest-supported dumbbell row",
   "aliases": ["Chest-supported DB row", "Incline dumbbell row", "Incline DB row", "Incline bench row", "Prone incline row"],
   "family": "row",
@@ -17,5 +17,59 @@
   "implements": 2,
   "defaultRestS": 90,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Set the bench to 30–45 degrees", "Lie with your chest and stomach on the pad", "Feet on the floor, arms hanging straight"],
+    "execution": ["Pull the dumbbells to your lower ribs", "Keep your elbows close to your body", "Squeeze, then lower until arms are straight"],
+    "faults": ["Don't lift your chest off the pad", "Don't shrug towards your ears", "Don't jerk the weight up"]
+  },
+  "safety": {
+    "notes": ["Check the bench is locked and steady before you lean on it.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, figure lying face down on the incline, head up on the right, feet down on the left. Near arm clear of the bench.",
+    "keyPositions": [
+      {
+        "label": "Bottom",
+        "describe": "Chest and stomach on the pad, arms hanging straight down, dumbbells clear of the floor, toes on the floor.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 50, "hipFlexion": 10, "kneeFlexion": 15, "shoulderFlexion": 50, "elbowFlexion": 3 }
+      },
+      {
+        "label": "Halfway",
+        "describe": "Elbows bending and moving back past the bench, forearms close to vertical.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 50, "hipFlexion": 10, "kneeFlexion": 15, "shoulderFlexion": 15, "elbowFlexion": 45 }
+      },
+      {
+        "label": "Top",
+        "describe": "Dumbbells beside the lower ribs, elbows just above the back, chest still on the pad.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 50, "hipFlexion": 10, "kneeFlexion": 15, "shoulderFlexion": -25, "elbowFlexion": 80 }
+      }
+    ],
+    "ikHints": ["Chest and stomach stay on the pad", "Feet planted", "Forearms hang vertical under the elbows"],
+    "barPath": "Up and slightly back towards the hips",
+    "tempo": { "downMs": 1500, "holdMs": 300, "upMs": 1000 },
+    "props": ["dumbbell_pair", "bench_incline"],
+    "emphasise": ["Chest stays on the pad", "Elbows drive back", "Arms straighten at the bottom"],
+    "doNotShow": ["Chest lifting off the pad", "Dumbbells passing through the bench", "Elbows flaring wide"]
+  },
+  "sources": [
+    {
+      "url": "https://www.strengthlog.com/chest-supported-dumbbell-row/",
+      "title": "StrengthLog: Chest-Supported Dumbbell Row",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution; cues.faults[1,2]; guideBrief.keyPositions"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data. Bench drawn at about 40 degrees."
+    },
+    {
+      "field": "safety.notes[0]; cues.faults[0]",
+      "note": "Standard gym practice; not covered by the cited page."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }
