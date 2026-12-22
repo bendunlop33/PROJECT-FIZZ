@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "sandbag-lunge",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Sandbag lunge",
   "aliases": ["Sandbag lunges", "HYROX sandbag lunges", "Sandbag walking lunge", "Walking sandbag lunge"],
   "family": "lunge",
@@ -15,5 +15,70 @@
   "laterality": "bilateral",
   "defaultRestS": 120,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Rest the bag across both shoulders", "Hold it still with both hands", "Stand tall and brace"],
+    "execution": ["Step forward, not too far", "Lower your back knee gently to the floor", "Push through your front foot to stand tall", "Step straight into the next one"],
+    "faults": ["Don't lean forward", "Don't take huge steps", "Don't bang your knee down"]
+  },
+  "safety": {
+    "notes": ["Get the bag onto your shoulders with a flat back, or ask for help.", "In training you can stop just above the floor. In a HYROX race your knee has to touch.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, figure facing right, camera at hip height. Locomotion: the floor scrolls left while the figure stays centred. Match the walking lunge, with a sandbag across the shoulders.",
+    "keyPositions": [
+      {
+        "label": "Near-leg lunge",
+        "describe": "Near foot flat in front, near knee at about 90 degrees, far knee lightly on the floor behind, torso upright under the bag.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 8, "nearHipFlexion": 95, "nearKneeFlexion": 92, "farHipFlexion": 5, "farKneeFlexion": 95 }
+      },
+      {
+        "label": "Far leg passes",
+        "describe": "Standing tall on the near leg, hips and knee straight, far leg swinging through.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 5, "nearHipFlexion": 5, "nearKneeFlexion": 5, "farHipFlexion": 35, "farKneeFlexion": 60 }
+      },
+      {
+        "label": "Far-leg lunge",
+        "describe": "Mirror lunge: far foot in front, near knee lightly on the floor behind.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 8, "nearHipFlexion": 5, "nearKneeFlexion": 95, "farHipFlexion": 95, "farKneeFlexion": 92 }
+      },
+      {
+        "label": "Near leg passes",
+        "describe": "Standing tall on the far leg, near leg swinging through.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 5, "nearHipFlexion": 35, "nearKneeFlexion": 60, "farHipFlexion": 5, "farKneeFlexion": 5 }
+      }
+    ],
+    "ikHints": ["Front foot stays planted and moves back with the floor", "Both hands hold the bag; the bag stays fixed on the shoulders"],
+    "barPath": "Bag moves down and up as the figure travels, always over the hips",
+    "tempo": { "stepMs": 2000, "stepsPerCycle": 2 },
+    "props": ["sandbag", "floor_line_scrolling"],
+    "emphasise": ["Upright torso under the bag", "Back knee touches softly", "Stand tall between lunges"],
+    "doNotShow": ["Leaning forward", "Knee slamming down", "Bag on one shoulder"]
+  },
+  "sources": [
+    {
+      "url": "https://www.puregym.com/blog/hyrox-sandbag-lunge/",
+      "title": "PureGym: Hyrox Sandbag Lunge",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[0]; cues.execution; cues.faults[1]; safety.notes[1]; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://theprogrm.com/hyrox-sandbag-lunges-tutorial/",
+      "title": "The Progrm: Hyrox Sandbag Lunges Tutorial",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[0]; cues.execution; cues.faults[0]; guideBrief.keyPositions"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data."
+    },
+    {
+      "field": "safety.notes[0]; cues.faults[2]",
+      "note": "Standard gym practice; not covered by the cited pages."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

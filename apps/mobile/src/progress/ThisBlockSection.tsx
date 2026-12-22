@@ -141,10 +141,10 @@ function useBlockTaps(view: ThisBlockView | null) {
   const navigation = useNavigation();
   return {
     onOpen: (r: ThisBlockRow) => {
-      navigation.navigate('Tabs', { screen: 'Progress', params: { screen: 'ProgressLiftBlock', params: { blockKey: view === null || view.current ? null : view.blockKey, exerciseId: r.exerciseId, name: r.name } } });
+      navigation.navigate('Tabs', { screen: 'Progress', params: { initial: false, screen: 'ProgressLiftBlock', params: { blockKey: view === null || view.current ? null : view.blockKey, exerciseId: r.exerciseId, name: r.name } } });
     },
     onBlocks: () => {
-      navigation.navigate('Tabs', { screen: 'Progress', params: { screen: 'ProgressBlocks' } });
+      navigation.navigate('Tabs', { screen: 'Progress', params: { initial: false, screen: 'ProgressBlocks' } });
     },
     onPlan:
       view?.current === true

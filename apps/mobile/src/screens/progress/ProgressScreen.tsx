@@ -177,7 +177,7 @@ export function ProgressScreen() {
     setTab(k);
   };
   const openList = (month: string | null) => {
-    navigation.navigate('Tabs', { screen: 'Progress', params: { screen: 'ProgressHistory', params: month === null ? {} : { month } } });
+    navigation.navigate('Tabs', { screen: 'Progress', params: { initial: false, screen: 'ProgressHistory', params: month === null ? {} : { month } } });
   };
 
   const header = (
@@ -240,7 +240,7 @@ export function ProgressScreen() {
               <ReviewRow
                 view={review}
                 onOpen={() => {
-                  navigation.navigate('Tabs', { screen: 'Progress', params: { screen: 'ProgressTrainingReview' } });
+                  navigation.navigate('Tabs', { screen: 'Progress', params: { initial: false, screen: 'ProgressTrainingReview' } });
                 }}
               />
             </View>
@@ -265,7 +265,7 @@ export function ProgressScreen() {
                 setHowOpen(true);
               }}
               onMuscles={() => {
-                navigation.navigate('Tabs', { screen: 'Progress', params: { screen: 'ProgressMuscles', params: { group: '' } } });
+                navigation.navigate('Tabs', { screen: 'Progress', params: { initial: false, screen: 'ProgressMuscles', params: { group: '' } } });
               }}
               onActivitySaved={activitySaved}
             />

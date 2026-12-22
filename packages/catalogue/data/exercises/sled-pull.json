@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "sled-pull",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Sled pull",
   "aliases": ["HYROX sled pull", "Rope sled pull", "Sled rope pull", "Hand-over-hand sled pull"],
   "family": "sled",
@@ -16,5 +16,69 @@
   "laterality": "bilateral",
   "defaultRestS": 120,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Face the sled, feet hip width", "Take the rope in both hands and pull it tight", "Sit back a little, knees bent, back flat"],
+    "execution": ["Pull hand over hand to your hips", "Keep your elbows close", "Keep the rope tight and the sled moving"],
+    "faults": ["Don't round your back", "Don't let the rope go slack", "Don't lean too far back"]
+  },
+  "safety": {
+    "notes": ["Keep the loose rope away from your feet so you don't trip.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, figure on the left facing right, sled on the right sliding towards the figure. The figure stays in place. Draw the far arm in a lighter tone.",
+    "keyPositions": [
+      {
+        "label": "Near arm reaches",
+        "describe": "Quarter squat, slight hinge, back flat. Near arm long, gripping the rope in front; far hand finishing its pull at the hip.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 15, "hipFlexion": 55, "kneeFlexion": 50, "nearShoulderFlexion": 70, "nearElbowFlexion": 10, "farShoulderFlexion": -15, "farElbowFlexion": 90 }
+      },
+      {
+        "label": "Near arm pulls",
+        "describe": "Near elbow driving back close to the ribs, body leaning back slightly, far hand travelling forward to take the rope.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 5, "hipFlexion": 45, "kneeFlexion": 50, "nearShoulderFlexion": 25, "nearElbowFlexion": 60, "farShoulderFlexion": 40, "farElbowFlexion": 45 }
+      },
+      {
+        "label": "Far arm reaches",
+        "describe": "Mirror position: far arm long on the rope in front, near hand finishing at the hip. Sled a little closer.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 15, "hipFlexion": 55, "kneeFlexion": 50, "nearShoulderFlexion": -15, "nearElbowFlexion": 90, "farShoulderFlexion": 70, "farElbowFlexion": 10 }
+      }
+    ],
+    "ikHints": ["Feet planted flat", "At least one hand always grips the rope", "Rope stays straight and tight from the hands to the sled"],
+    "barPath": "Hands pull in a straight line from in front to the hips, one after the other",
+    "tempo": { "stepMs": 1000, "stepsPerCycle": 2 },
+    "props": ["sled", "rope", "floor_line"],
+    "emphasise": ["Hand over hand", "Rope stays tight", "Back stays flat"],
+    "doNotShow": ["Slack rope", "Rounded back", "Leaning far back"]
+  },
+  "sources": [
+    {
+      "url": "https://puregym.com/blog/hyrox-sled-pull",
+      "title": "PureGym: Hyrox Sled Pull",
+      "checkedOn": "2026-12-22",
+      "supports": "cues; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://www.gymshark.com/blog/article/how-to-sled-pull",
+      "title": "Gymshark: How to Sled Pull",
+      "checkedOn": "2026-12-22",
+      "supports": "cues; safety.notes[0]; guideBrief.keyPositions"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data."
+    },
+    {
+      "field": "cues.execution[0]",
+      "note": "Some people walk backwards with the rope instead. Standing hand over hand is shown, matching the entry's aliases."
+    },
+    {
+      "field": "guideBrief.tempo",
+      "note": "One step is one arm pull, not a footstep. The sled has to slide back out, or the floor scroll, for the loop to repeat."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

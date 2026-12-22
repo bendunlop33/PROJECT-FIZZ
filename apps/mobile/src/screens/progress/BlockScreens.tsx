@@ -285,7 +285,7 @@ export function BlocksScreen() {
                 // (8 Dec) A finished block's own row opens its review directly (facts, feel, next-block and
                 // muscle-change proposals, Skip/Apply/Undo if still live): the only reliable way back to it once
                 // another block is current. The current block keeps opening `This block` (its live detail).
-                if (r.current) navigation.navigate('Tabs', { screen: 'Progress', params: { screen: 'ProgressBlock', params: { blockKey: null } } });
+                if (r.current) navigation.navigate('Tabs', { screen: 'Progress', params: { initial: false, screen: 'ProgressBlock', params: { blockKey: null } } });
                 else navigation.dispatch(openBlockReview({ blockKey: r.key }));
               }}
             />

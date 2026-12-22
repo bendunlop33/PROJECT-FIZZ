@@ -605,7 +605,7 @@ function ThreadCoachSheet({ entry, focus = false, build: buildParam, draft: draf
       void Linking.openURL(MANAGE_USAGE_URL);
       return;
     }
-    navigation.navigate('Tabs', { screen: 'Profile', params: { screen: 'CoachConnection' } });
+    navigation.navigate('Tabs', { screen: 'Profile', params: { initial: false, screen: 'CoachConnection' } });
   }
 
   /** A coach change to today's sets can't be undone once the gym changed after it (review r2 B1). */

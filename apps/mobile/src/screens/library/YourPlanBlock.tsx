@@ -806,7 +806,7 @@ function BlockLiftsLine() {
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={() => {
-        navigation.navigate('Tabs', { screen: 'Progress', params: { screen: 'ProgressBlock', params: {} } });
+        navigation.navigate('Tabs', { screen: 'Progress', params: { initial: false, screen: 'ProgressBlock', params: {} } });
       }}
       style={({ pressed }) => ({ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: theme.space['2'], opacity: pressed ? 0.7 : 1 })}
     >

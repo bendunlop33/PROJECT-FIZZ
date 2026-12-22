@@ -32,7 +32,7 @@ export function MuscleOffer({ surface, weekMonday }: { surface: 'apply' | 'revie
         <TextButton
           label={PLAN_MUSCLES_COPY.rebalance}
           onPress={() => {
-            navigation.navigate('Tabs', { screen: 'Library', params: { screen: 'LibraryPlanMuscles' } });
+            navigation.navigate('Tabs', { screen: 'Library', params: { initial: false, screen: 'LibraryPlanMuscles' } });
           }}
         />
         <TextButton

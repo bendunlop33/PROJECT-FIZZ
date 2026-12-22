@@ -23,7 +23,7 @@ export function LiftsOverall({ active, choice, compare, previousName }: { active
   const [picking, setPicking] = useState(false);
   const lifts = data.state === 'ready' ? (data.value?.lifts ?? []) : [];
   const open = (exerciseId: string, name?: string) => {
-    navigation.navigate('Tabs', { screen: 'Progress', params: { screen: 'ProgressExercise', params: { exerciseId, ...(name === undefined ? {} : { name }), period: choice, compare: compare.on } } });
+    navigation.navigate('Tabs', { screen: 'Progress', params: { initial: false, screen: 'ProgressExercise', params: { exerciseId, ...(name === undefined ? {} : { name }), period: choice, compare: compare.on } } });
   };
   if (data.state === 'error') return <StatusLine icon="exclamationmark.triangle" tone="warning" text="Couldn’t open your training data." info={data.message} infoLabel="Error details" action={<TextButton label="Try again" onPress={reload} />} />;
   if (data.state !== 'ready') return null;

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "bodyweight-wall-drive",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Wall drive",
   "aliases": ["Wall drill", "Wall march", "Sled wall drill", "Wall drive drill"],
   "family": "sled",
@@ -15,5 +15,68 @@
   "laterality": "bilateral",
   "defaultRestS": 60,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Hands on a wall at chest height, arms straight", "Walk your feet back until you lean in", "Make a straight line from head to heels"],
+    "execution": ["Drive one knee up, toes up", "Push the floor away with your other leg", "Switch legs fast, starting slowly"],
+    "faults": ["Don't bend at your hips", "Don't let your lower back sag", "Don't lose the lean as you speed up"]
+  },
+  "safety": {
+    "notes": ["Use a solid wall and a floor that isn't slippery.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, figure facing right with the wall on the right. The figure stays in place. Draw the far leg in a lighter tone.",
+    "keyPositions": [
+      {
+        "label": "Near knee up",
+        "describe": "Leaning into the wall with straight arms, one line from head to the far heel. Near thigh driven up to about level with the hips, toes up.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 40, "nearHipFlexion": 95, "nearKneeFlexion": 95, "farHipFlexion": 0, "farKneeFlexion": 3, "elbowFlexion": 3 }
+      },
+      {
+        "label": "Switch",
+        "describe": "Legs passing each other under the hips, trunk angle and arms unchanged.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 40, "nearHipFlexion": 48, "nearKneeFlexion": 60, "farHipFlexion": 48, "farKneeFlexion": 60, "elbowFlexion": 3 }
+      },
+      {
+        "label": "Far knee up",
+        "describe": "Mirror position: near leg straight and pushing into the floor, far knee driven up.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 40, "nearHipFlexion": 0, "nearKneeFlexion": 3, "farHipFlexion": 95, "farKneeFlexion": 95, "elbowFlexion": 3 }
+      }
+    ],
+    "ikHints": ["Hands fixed on the wall", "The ball of the standing foot lands in the same spot each time"],
+    "tempo": { "stepMs": 800, "stepsPerCycle": 2 },
+    "props": ["wall"],
+    "emphasise": ["Straight line from head to heel", "Knee drives up", "Body angle never changes"],
+    "doNotShow": ["Hips bending or sagging", "Standing upright", "Arms bending"]
+  },
+  "sources": [
+    {
+      "url": "https://runningmagazine.ca/sections/training/3-acceleration-drills-to-unleash-your-maximum-velocity/",
+      "title": "Canadian Running: 3 Acceleration Drills",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://passport.world.rugby/conditioning-for-rugby/introduction-to-conditioning-youth/speed-and-agility/practical-speed-drills/drills/",
+      "title": "World Rugby Passport: Speed drills",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.execution[0]; cues.faults[1]"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data. Neither page gives a lean angle; 40 degrees from upright is an estimate."
+    },
+    {
+      "field": "guideBrief.tempo",
+      "note": "Shown slowly so the switch can be seen. The real drill gets much faster."
+    },
+    {
+      "field": "safety.notes[0]; cues.faults[0,2]",
+      "note": "Standard gym practice; not covered by the cited pages."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

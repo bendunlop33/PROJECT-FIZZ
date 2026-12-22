@@ -218,7 +218,7 @@ export function HistoryScreen() {
 
   /** `New best`s open that lift's Progress directly (same destination for a pill attached under a workout, or standalone). */
   const openRecord = (exerciseId: string, sessionId: string) => {
-    navigation.navigate('Tabs', { screen: 'Progress', params: { screen: 'ProgressExercise', params: { exerciseId, sessionId } } });
+    navigation.navigate('Tabs', { screen: 'Progress', params: { initial: false, screen: 'ProgressExercise', params: { exerciseId, sessionId } } });
   };
 
   /**
@@ -286,8 +286,8 @@ export function HistoryScreen() {
           title={item.title}
           subtitle={item.value}
           onPress={() => {
-            if (item.reviewKind === 'weekly') navigation.navigate('Tabs', { screen: 'Progress', params: { screen: 'ProgressReview', params: { reviewId: item.reviewId } } });
-            else if (item.reviewKind === 'training') navigation.navigate('Tabs', { screen: 'Progress', params: { screen: 'ProgressTrainingReview', params: { reviewId: item.reviewId } } });
+            if (item.reviewKind === 'weekly') navigation.navigate('Tabs', { screen: 'Progress', params: { initial: false, screen: 'ProgressReview', params: { reviewId: item.reviewId } } });
+            else if (item.reviewKind === 'training') navigation.navigate('Tabs', { screen: 'Progress', params: { initial: false, screen: 'ProgressTrainingReview', params: { reviewId: item.reviewId } } });
             else navigation.navigate('BlockReview', { blockKey: item.reviewId });
           }}
         />

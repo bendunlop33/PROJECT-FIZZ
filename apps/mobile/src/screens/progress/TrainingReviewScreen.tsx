@@ -75,7 +75,7 @@ export function TrainingReviewScreen() {
             <View>
               {v.blockKey !== null ? <Link label="Block in full" onPress={() => { navigation.navigate('BlockReview', { blockKey: v.blockKey ?? '' }); }} /> : null}
               {reviewId === undefined && v.state !== 'none' ? <Link label={asking || v.state === 'writing' ? 'Reviewing…' : 'Review now'} onPress={ask} /> : null}
-              <Link label="Past reviews" onPress={() => { navigation.navigate('Tabs', { screen: 'Progress', params: { screen: 'ProgressPastReviews' } }); }} />
+              <Link label="Past reviews" onPress={() => { navigation.navigate('Tabs', { screen: 'Progress', params: { initial: false, screen: 'ProgressPastReviews' } }); }} />
             </View>
             {note !== null ? (
               <AppText variant="callout" color="text.secondary" accessibilityLiveRegion="polite">
@@ -300,7 +300,7 @@ export function PastReviewsScreen() {
       accessibilityRole="button"
       accessibilityLabel={`${title}. ${detail}`}
       onPress={() => {
-        navigation.navigate('Tabs', { screen: 'Progress', params: { screen, params: { reviewId: key } } });
+        navigation.navigate('Tabs', { screen: 'Progress', params: { initial: false, screen, params: { reviewId: key } } });
       }}
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: theme.space['3'], minHeight: 60, paddingVertical: theme.space['2'], borderTopWidth: first ? 0 : theme.dividerWidth, borderTopColor: theme.colors['border.divider'], opacity: pressed ? 0.6 : 1 })}
     >

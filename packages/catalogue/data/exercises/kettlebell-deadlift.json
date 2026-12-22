@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "kettlebell-deadlift",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Kettlebell deadlift",
   "aliases": ["KB deadlift", "Kettlebell DL", "KB DL"],
   "family": "deadlift",
@@ -16,5 +16,70 @@
   "laterality": "bilateral",
   "defaultRestS": 90,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Stand with the bell between your feet", "Push your hips back and soften your knees", "Grip with both hands, back flat, and brace"],
+    "execution": ["Push the floor away and stand tall", "Squeeze your glutes at the top", "Hips back to put it down in the same spot"],
+    "faults": ["Don't round your back", "Don't lift with your arms", "Don't lean back at the top"]
+  },
+  "safety": {
+    "notes": ["If you can't reach the handle with a flat back, put the bell on a step or block.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, figure facing right, camera at hip height. The bell sits between the feet, in line with the ankles.",
+    "keyPositions": [
+      {
+        "label": "Bottom",
+        "describe": "Hips back, knees bent, back flat, straight arms down to the bell on the floor between the feet.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 60, "hipFlexion": 105, "kneeFlexion": 60, "shoulderFlexion": 50, "elbowFlexion": 0 }
+      },
+      {
+        "label": "Halfway",
+        "describe": "Hips and knees straightening together, bell just below knee height and close to the body.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 35, "hipFlexion": 58, "kneeFlexion": 32, "shoulderFlexion": 33, "elbowFlexion": 0 }
+      },
+      {
+        "label": "Top",
+        "describe": "Standing tall, hips and knees straight, bell hanging in front of the thighs.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 0, "hipFlexion": 0, "kneeFlexion": 0, "shoulderFlexion": 5, "elbowFlexion": 0 }
+      }
+    ],
+    "ikHints": ["Feet planted flat", "Both hands fixed on the handle, arms always straight", "Bell rests on the floor at the start of each rep"],
+    "barPath": "Straight up and down between the legs",
+    "tempo": { "downMs": 1500, "holdMs": 400, "upMs": 1100 },
+    "props": ["kettlebell"],
+    "emphasise": ["Hips go back", "Back stays flat", "Arms stay straight"],
+    "doNotShow": ["Rounded back", "Bell out in front of the toes", "Leaning back at the top"]
+  },
+  "sources": [
+    {
+      "url": "https://barbend.com/kettlebell-deadlift/",
+      "title": "BarBend: Kettlebell Deadlift",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution; cues.faults[0]; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://www.acefitness.org/resources/everyone/exercise-library/33/hip-hinge/",
+      "title": "ACE: Hip Hinge",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[1]; cues.faults[0]",
+      "note": "Hinge drill without a kettlebell."
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data."
+    },
+    {
+      "field": "guideBrief.tempo",
+      "note": "Hold is at the top, before the bell goes back down."
+    },
+    {
+      "field": "safety.notes[0]; cues.faults[1,2]",
+      "note": "Standard gym practice; not covered by the cited pages."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

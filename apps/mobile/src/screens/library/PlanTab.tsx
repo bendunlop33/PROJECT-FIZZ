@@ -239,7 +239,7 @@ export function PlanTab({ scrollTopKey, planApplied, onPlanApplied }: { scrollTo
                   label={`${BLOCKS_COPY.blocksLink} ›`}
                   tone="secondary"
                   onPress={() => {
-                    navigation.navigate('Tabs', { screen: 'Progress', params: { screen: 'ProgressBlocks' } });
+                    navigation.navigate('Tabs', { screen: 'Progress', params: { initial: false, screen: 'ProgressBlocks' } });
                   }}
                 />
               ) : null}

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "kettlebell-snatch",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Kettlebell snatch",
   "aliases": ["KB snatch", "Single-arm kettlebell snatch", "One-arm kettlebell snatch"],
   "family": "kettlebell_snatch",
@@ -16,5 +16,74 @@
   "implements": 1,
   "defaultRestS": 90,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Put the bell a short step in front of you", "Feet wider than your hips", "Hinge, back flat, and grip it with one hand"],
+    "execution": ["Swing it back between your legs", "Stand up hard and pull your elbow back", "Punch your hand up through the handle", "Lock out overhead, then guide it back down"],
+    "faults": ["Don't swing it up with a straight arm", "Don't let it flop onto your forearm", "Don't let it drop straight down"]
+  },
+  "safety": {
+    "notes": ["Learn the swing, clean and press first, then start light.", "Clear the space in front of you. If you lose the bell, let it go and move away.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, figure facing right, headroom for the bell overhead. The working arm is nearest the camera. Match the kettlebell clean framing.",
+    "keyPositions": [
+      {
+        "label": "Back of swing",
+        "describe": "Hinged with a flat back, near arm straight, bell between and just behind the thighs.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 60, "hipFlexion": 82, "kneeFlexion": 32, "shoulderFlexion": 25, "elbowFlexion": 0 }
+      },
+      {
+        "label": "Drive",
+        "describe": "Hips snapping straight, bell rising in front at about waist height, arm still long.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 8, "hipFlexion": 12, "kneeFlexion": 6, "shoulderFlexion": 45, "elbowFlexion": 15 }
+      },
+      {
+        "label": "High pull",
+        "describe": "Standing tall, elbow bent and drawn back, bell close in front at about head height.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 0, "hipFlexion": 0, "kneeFlexion": 0, "shoulderFlexion": 80, "elbowFlexion": 110 }
+      },
+      {
+        "label": "Lockout",
+        "describe": "Arm straight overhead beside the ear, bell resting on the back of the forearm, standing tall and still.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 0, "hipFlexion": 0, "kneeFlexion": 0, "shoulderFlexion": 177, "elbowFlexion": 0 }
+      }
+    ],
+    "ikHints": ["Feet planted flat", "Bell hangs in line with the arm in the swing, then rests on the forearm overhead"],
+    "barPath": "Forward from between the legs, up close to the body and overhead; the same way back",
+    "tempo": { "downMs": 1300, "holdMs": 600, "upMs": 1100 },
+    "props": ["kettlebell"],
+    "emphasise": ["Hips launch the bell", "Bell stays close", "Hand punches through at the top"],
+    "doNotShow": ["Straight-arm swing overhead", "Bell crashing onto the forearm", "Pressing out the last part"]
+  },
+  "sources": [
+    {
+      "url": "https://www.strengthlog.com/kettlebell-snatch/",
+      "title": "StrengthLog: Kettlebell Snatch",
+      "checkedOn": "2026-12-22",
+      "supports": "cues; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://barbend.com/kettlebell-snatch/",
+      "title": "BarBend: Kettlebell Snatch",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.execution; cues.faults[0,1]; safety.notes[0]; guideBrief.keyPositions"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data."
+    },
+    {
+      "field": "guideBrief.keyPositions[3]",
+      "note": "The bell turning over the hand can't be shown clearly on a flat figure. Move it smoothly round to the back of the forearm."
+    },
+    {
+      "field": "safety.notes[0-1]",
+      "note": "BarBend warns against trying it too soon; the rest is standard gym practice."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

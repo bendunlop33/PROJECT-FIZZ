@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "smith-machine-bulgarian-split-squat",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Smith machine Bulgarian split squat",
   "aliases": ["Smith Bulgarian split squat", "Smith machine BSS", "Smith BSS", "Smith rear-foot-elevated split squat"],
   "family": "split_squat",
@@ -16,5 +16,76 @@
   "laterality": "unilateral",
   "defaultRestS": 90,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Put a bench one long step behind the bar", "Rest the bar on your upper back, not your neck", "Put your back foot on the bench"],
+    "execution": ["Unlock the bar and brace", "Drop straight down on your front leg", "Push up through your front heel"],
+    "faults": ["Don't let your front heel lift", "Don't push off your back leg", "Don't let your front knee cave in"]
+  },
+  "safety": {
+    "notes": ["Set the safety stops just below your lowest point. Do one rep with an empty bar to check your foot position.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, figure facing right inside the Smith machine, bench behind on the left. The front (working) leg is nearest the camera. Match the barbell version.",
+    "keyPositions": [
+      {
+        "label": "Start",
+        "describe": "Tall on the near front leg, bar on the upper back, far leg behind with the top of the foot on the bench.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 3, "frontHipFlexion": 20, "frontKneeFlexion": 15, "rearKneeFlexion": 60 }
+      },
+      {
+        "label": "Halfway",
+        "describe": "Hips dropping straight down with the bar on its rails, near heel flat.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 5, "frontHipFlexion": 57, "frontKneeFlexion": 55, "rearKneeFlexion": 85 }
+      },
+      {
+        "label": "Bottom",
+        "describe": "Near thigh about level, shin close to vertical, heel flat, far knee just above the floor.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 8, "frontHipFlexion": 95, "frontKneeFlexion": 95, "rearKneeFlexion": 110 }
+      }
+    ],
+    "ikHints": ["Front foot planted flat", "Top of the rear foot stays on the bench", "Bar moves only along the rails"],
+    "barPath": "Straight line along the rails",
+    "tempo": { "downMs": 1700, "holdMs": 200, "upMs": 1100 },
+    "props": ["smith_machine", "bench_flat", "safety_stops"],
+    "emphasise": ["Front leg does the work", "Front heel stays flat", "Bar stays on its rails"],
+    "doNotShow": ["Front heel lifting", "Bar on the neck", "Bar drifting off the rails"]
+  },
+  "sources": [
+    {
+      "url": "https://sweat.com/exercises/smith-machine-bulgarian-split-squat",
+      "title": "Sweat: Smith Machine Bulgarian Split Squat",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution; cues.faults[0]; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://www.strengthlog.com/smith-machine-bulgarian-split-squat/",
+      "title": "StrengthLog: Smith Machine Bulgarian Split Squat",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://www.strengthlog.com/bulgarian-split-squat/",
+      "title": "StrengthLog: Bulgarian Split Squat",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.faults[1,2]",
+      "note": "Free-weight version."
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data."
+    },
+    {
+      "field": "guideBrief.barPath",
+      "note": "Some machines run on slightly angled rails. Vertical rails are drawn."
+    },
+    {
+      "field": "safety.notes[0]",
+      "note": "Standard gym practice; not covered by the cited pages."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

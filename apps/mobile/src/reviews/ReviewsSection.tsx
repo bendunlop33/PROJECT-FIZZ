@@ -342,7 +342,7 @@ export function ReviewsSection({ onOpenLifts, onOpenTraining, active = true }: {
   const showGoal = !d.lifts.empty || !d.muscles.empty || showWeek;
   if (!showWeek && !showGoal && d.changes === null) return recapCard;
   const openReview = (reviewId: string) => {
-    navigation.navigate('Tabs', { screen: 'Progress', params: { screen: 'ProgressReview', params: { reviewId } } });
+    navigation.navigate('Tabs', { screen: 'Progress', params: { initial: false, screen: 'ProgressReview', params: { reviewId } } });
   };
   return (
     <View style={{ gap: 14 }}>
@@ -388,7 +388,7 @@ export function ReviewsSection({ onOpenLifts, onOpenTraining, active = true }: {
           hasPast={d.hasPast}
           onReload={reload}
           onPast={() => {
-            navigation.navigate('Tabs', { screen: 'Progress', params: { screen: 'ProgressPastWeeks' } });
+            navigation.navigate('Tabs', { screen: 'Progress', params: { initial: false, screen: 'ProgressPastWeeks' } });
           }}
         />
       ) : null}

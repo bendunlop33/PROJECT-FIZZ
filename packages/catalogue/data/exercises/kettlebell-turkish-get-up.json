@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "kettlebell-turkish-get-up",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Turkish get-up",
   "aliases": ["TGU", "Turkish get up", "Kettlebell get-up", "Get-up", "KB Turkish get-up"],
   "family": "turkish_get_up",
@@ -16,5 +16,93 @@
   "implements": 1,
   "defaultRestS": 90,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Lie down and press the bell up over you", "Bend the knee on the same side", "Other arm and leg out to the side"],
+    "execution": ["Roll up to your elbow, then your hand", "Lift your hips and sweep your leg under", "Kneel tall, then stand up", "Go back down the same way, slowly"],
+    "faults": ["Don't let the bell arm bend or tip", "Don't rush the steps", "Don't sit straight up like a crunch"]
+  },
+  "safety": {
+    "notes": ["Learn every step with no weight first, then start light. The bell is over your face for part of it.", "Clear the space around you. If you lose the bell, push it away and move.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, head on the left, feet on the right. The bell arm and the bent leg are nearest the camera. Works better as a step-by-step set of stills than as a loop. Show the way up only; the way down is the reverse.",
+    "keyPositions": [
+      {
+        "label": "Lying",
+        "describe": "On the back, near arm straight up with the bell, near knee bent with the foot flat, far arm and far leg resting on the floor.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": -90, "bellArmFromVertical": 0, "nearKneeFlexion": 100, "farKneeFlexion": 0 }
+      },
+      {
+        "label": "Elbow",
+        "describe": "Rolled up onto the far elbow and forearm, chest lifted, bell arm still vertical.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": -55, "bellArmFromVertical": 0, "nearKneeFlexion": 100, "farKneeFlexion": 0 }
+      },
+      {
+        "label": "Hand",
+        "describe": "Sitting up with the far arm straight, hand on the floor behind the hips, bell arm vertical.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": -30, "bellArmFromVertical": 0, "nearKneeFlexion": 95, "farKneeFlexion": 0 }
+      },
+      {
+        "label": "Hips up",
+        "describe": "Hips lifted off the floor, weight on the far hand, near foot and far heel.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": -40, "bellArmFromVertical": 0, "nearKneeFlexion": 85, "farKneeFlexion": 0 }
+      },
+      {
+        "label": "Leg under",
+        "describe": "Far leg swept back under the hips so the far knee is on the floor, far hand still down, bell arm vertical.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": -40, "bellArmFromVertical": 0, "nearKneeFlexion": 90, "farKneeFlexion": 100 }
+      },
+      {
+        "label": "Kneel tall",
+        "describe": "Far hand off the floor, torso upright, near foot in front, far knee down, bell straight overhead.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 0, "bellArmFromVertical": 0, "nearKneeFlexion": 90, "farKneeFlexion": 90 }
+      },
+      {
+        "label": "Stand",
+        "describe": "Standing tall, feet together, bell straight overhead beside the ear.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 0, "bellArmFromVertical": 0, "nearKneeFlexion": 0, "farKneeFlexion": 0 }
+      }
+    ],
+    "ikHints": ["Bell arm straight and vertical in every position", "Near foot stays in the same place from Lying to Kneel tall", "Far hand stays in the same place from Hand to Leg under"],
+    "barPath": "Bell rises in steps, always above the shoulder",
+    "tempo": { "downMs": 0, "holdMs": 800, "upMs": 5000 },
+    "props": ["kettlebell", "floor_mat"],
+    "emphasise": ["Bell arm stays vertical", "One clear step at a time", "Near foot stays put"],
+    "doNotShow": ["Straight sit-up", "Bell arm tipping", "Smooth fast rise that hides the steps"]
+  },
+  "sources": [
+    {
+      "url": "https://barbend.com/turkish-get-up/",
+      "title": "BarBend: Turkish Get-Up",
+      "checkedOn": "2026-12-22",
+      "supports": "cues; safety.notes[0]; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://www.strengthlog.com/turkish-get-up/",
+      "title": "StrengthLog: Turkish Get-Up",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution; safety.notes[0]; guideBrief.keyPositions"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data."
+    },
+    {
+      "field": "guideBrief.view",
+      "note": "A flat single figure can't show this honestly in motion: the body rolls, turns and sweeps a leg under itself. Recommend stills with labels, not a loop."
+    },
+    {
+      "field": "guideBrief.tempo",
+      "note": "A real rep takes far longer. The tempo only fits the way up into one short loop, and the descent is left out."
+    },
+    {
+      "field": "safety.notes[1]",
+      "note": "Standard gym practice; not covered by the cited pages."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "kettlebell-clean",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Kettlebell clean",
   "aliases": ["KB clean", "Single-arm kettlebell clean", "One-arm kettlebell clean", "KB clean to rack"],
   "family": "kettlebell_clean",
@@ -16,5 +16,74 @@
   "implements": 1,
   "defaultRestS": 90,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Put the bell a short step in front of you", "Feet wider than your hips", "Hinge, back flat, and grip it with one hand"],
+    "execution": ["Swing it back between your legs", "Stand up hard and keep the bell close", "Slip your hand under it as it rises", "Finish at your shoulder, wrist straight"],
+    "faults": ["Don't curl it up", "Don't let it swing out in front", "Don't squeeze the handle too hard"]
+  },
+  "safety": {
+    "notes": ["Learn the kettlebell swing first, then start light. If the bell bangs your forearm, slow down and keep it closer.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, figure facing right. The working arm is nearest the camera. Match the kettlebell swing framing.",
+    "keyPositions": [
+      {
+        "label": "Back of swing",
+        "describe": "Hinged with a flat back, near arm straight, bell between and just behind the thighs.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 60, "hipFlexion": 82, "kneeFlexion": 32, "shoulderFlexion": 25, "elbowFlexion": 0 }
+      },
+      {
+        "label": "Drive",
+        "describe": "Standing up hard, hips nearly straight, bell rising close to the front of the body at about hip height, elbow starting to bend.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 10, "hipFlexion": 15, "kneeFlexion": 8, "shoulderFlexion": 10, "elbowFlexion": 35 }
+      },
+      {
+        "label": "Hand under",
+        "describe": "Standing tall, elbow tucked by the ribs, hand slipping under the handle as the bell passes the lower chest.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 0, "hipFlexion": 0, "kneeFlexion": 0, "shoulderFlexion": 5, "elbowFlexion": 105 }
+      },
+      {
+        "label": "Rack",
+        "describe": "Bell resting on the forearm against the shoulder, elbow tucked, wrist straight, standing tall.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 0, "hipFlexion": 0, "kneeFlexion": 0, "shoulderFlexion": 20, "elbowFlexion": 140 }
+      }
+    ],
+    "ikHints": ["Feet planted flat", "Bell hangs in line with the arm in the swing, then sits on the outside of the forearm in the rack"],
+    "barPath": "Forward from between the legs, then close to the body up to the shoulder. No wide arc.",
+    "tempo": { "downMs": 1200, "holdMs": 600, "upMs": 900 },
+    "props": ["kettlebell"],
+    "emphasise": ["Hips lift the bell, not the arm", "Bell stays close", "Soft landing in the rack"],
+    "doNotShow": ["Biceps curl", "Wide swing out in front", "Bell flipping over onto the forearm"]
+  },
+  "sources": [
+    {
+      "url": "https://www.strengthlog.com/kettlebell-clean/",
+      "title": "StrengthLog: Kettlebell Clean",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://barbend.com/kettlebell-clean/",
+      "title": "BarBend: Kettlebell Clean",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.execution; cues.faults; guideBrief.keyPositions"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data."
+    },
+    {
+      "field": "guideBrief.keyPositions[2]",
+      "note": "The hand turning under the handle can't be shown clearly on a flat figure. Move the bell smoothly round to the outside of the forearm."
+    },
+    {
+      "field": "safety.notes[0]",
+      "note": "Standard gym practice; not covered by the cited pages."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

@@ -84,7 +84,7 @@ export function ExerciseDetailScreen() {
             <TextButton
               label="Exercise info"
               onPress={() => {
-                navigation.navigate('Tabs', { screen: 'Progress', params: { screen: 'ProgressExerciseInfo', params: { exerciseId, name: view.title } } });
+                navigation.navigate('Tabs', { screen: 'Progress', params: { initial: false, screen: 'ProgressExerciseInfo', params: { exerciseId, name: view.title } } });
               }}
             />
           </View>

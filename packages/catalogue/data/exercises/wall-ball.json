@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "wall-ball",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Wall ball",
   "aliases": ["Wall balls", "Wall ball shot", "Wall-ball", "HYROX wall balls", "Medicine ball wall ball"],
   "family": "wall_ball",
@@ -16,5 +16,79 @@
   "laterality": "bilateral",
   "defaultRestS": 90,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Stand about an arm's length from the wall", "Hold the ball at your chest, elbows tucked", "Feet shoulder width, toes out a little"],
+    "execution": ["Squat until your hips are below your knees", "Drive up hard, then throw to the target", "Catch it at your chest", "Drop straight into the next squat"],
+    "faults": ["Don't cut the squat short", "Don't throw before your legs finish", "Don't let your chest tip forward"]
+  },
+  "safety": {
+    "notes": ["Keep your eyes on the ball. If you miss the catch, step back and let it bounce.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, figure facing right towards the wall, target line high on the wall and in frame. The figure will look smaller than usual to fit the target.",
+    "keyPositions": [
+      {
+        "label": "Start",
+        "describe": "Standing tall facing the wall, ball held at the chest in both hands, elbows tucked.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 0, "hipFlexion": 0, "kneeFlexion": 3, "shoulderFlexion": 35, "elbowFlexion": 130 }
+      },
+      {
+        "label": "Bottom",
+        "describe": "Hips just below the knees, chest up, heels flat, ball still at the chest.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 25, "hipFlexion": 120, "kneeFlexion": 123, "shoulderFlexion": 45, "elbowFlexion": 130 }
+      },
+      {
+        "label": "Release",
+        "describe": "Legs and hips straight, arms reaching up, ball just leaving the hands towards the target.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 0, "hipFlexion": 0, "kneeFlexion": 0, "shoulderFlexion": 160, "elbowFlexion": 5 }
+      },
+      {
+        "label": "Hit",
+        "describe": "Standing tall with hands still up, ball touching the target on the wall.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 0, "hipFlexion": 0, "kneeFlexion": 3, "shoulderFlexion": 145, "elbowFlexion": 25 }
+      },
+      {
+        "label": "Catch",
+        "describe": "Ball back in the hands at the upper chest, knees starting to bend into the next squat.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 5, "hipFlexion": 25, "kneeFlexion": 28, "shoulderFlexion": 55, "elbowFlexion": 115 }
+      }
+    ],
+    "ikHints": ["Feet planted flat", "Hands fixed on the ball except from Release to Catch", "Ball flies up to the target and falls back freely"],
+    "barPath": "Up from the chest to the target, then back down to the hands",
+    "tempo": { "downMs": 1700, "holdMs": 100, "upMs": 1200 },
+    "props": ["medicine_ball", "wall", "wall_target"],
+    "emphasise": ["Full squat depth", "Legs finish before the throw", "Catch flows into the next squat"],
+    "doNotShow": ["Half squat", "Arms throwing from the bottom", "Ball missing the target"]
+  },
+  "sources": [
+    {
+      "url": "https://www.crossfit.com/essentials/the-wall-ball",
+      "title": "CrossFit: The Wall Ball",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[1]; cues.execution; cues.faults[0,1]; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://www.puregym.com/blog/hyrox-wall-ball/",
+      "title": "PureGym: Hyrox Wall Ball",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[1,2]; cues.execution; guideBrief.keyPositions"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data."
+    },
+    {
+      "field": "guideBrief.tempo",
+      "note": "Up covers the drive and throw. Down covers the ball's flight back, the catch and the squat."
+    },
+    {
+      "field": "cues.setup[0]; cues.faults[2]; safety.notes[0]",
+      "note": "Standard gym practice; not confirmed on the cited pages."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

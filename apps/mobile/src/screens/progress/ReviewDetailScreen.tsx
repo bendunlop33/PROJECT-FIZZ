@@ -36,7 +36,7 @@ export function PastWeeksScreen() {
           accessibilityRole="button"
           accessibilityLabel={h.accessibilityLabel}
           onPress={() => {
-            navigation.navigate('Tabs', { screen: 'Progress', params: { screen: 'ProgressReview', params: { reviewId: h.reviewId } } });
+            navigation.navigate('Tabs', { screen: 'Progress', params: { initial: false, screen: 'ProgressReview', params: { reviewId: h.reviewId } } });
           }}
           style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: theme.space['3'], minHeight: 56, paddingVertical: theme.space['2'], borderTopWidth: i === 0 ? 0 : theme.dividerWidth, borderColor: theme.colors['border.divider'], opacity: pressed ? 0.7 : 1 })}
         >

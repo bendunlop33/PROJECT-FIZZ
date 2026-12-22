@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "kettlebell-goblet-squat",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Kettlebell goblet squat",
   "aliases": ["KB goblet squat", "Kettlebell squat", "KB squat"],
   "family": "goblet_squat",
@@ -16,5 +16,65 @@
   "laterality": "bilateral",
   "defaultRestS": 90,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Hold the sides of the handle at your chest", "Elbows tucked, wrists straight", "Feet shoulder width, toes out a little"],
+    "execution": ["Brace and sit down between your hips", "Keep your chest up and heels down", "Push the floor away to stand"],
+    "faults": ["Don't let your chest tip forward", "Don't let the bell drift away from you", "Don't let your knees cave in"]
+  },
+  "safety": {
+    "notes": ["Get the bell to your chest with a flat back and put it down the same way.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, figure facing right, camera at hip height. Match the dumbbell goblet squat, with a kettlebell.",
+    "keyPositions": [
+      {
+        "label": "Start",
+        "describe": "Standing tall, bell held against the chest in both hands, elbows tucked underneath.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 0, "hipFlexion": 0, "kneeFlexion": 3, "shoulderFlexion": 25, "elbowFlexion": 130 }
+      },
+      {
+        "label": "Halfway",
+        "describe": "Hips and knees bending together, chest up, bell still against the chest, heels down.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 14, "hipFlexion": 65, "kneeFlexion": 73, "shoulderFlexion": 28, "elbowFlexion": 130 }
+      },
+      {
+        "label": "Bottom",
+        "describe": "Thighs level or just below, elbows inside the knees, chest up, heels flat.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 22, "hipFlexion": 115, "kneeFlexion": 123, "shoulderFlexion": 32, "elbowFlexion": 130 }
+      }
+    ],
+    "ikHints": ["Feet planted flat", "Both hands fixed on the sides of the handle", "Bell stays against the chest"],
+    "barPath": "Straight down and up over mid-foot",
+    "tempo": { "downMs": 1600, "holdMs": 200, "upMs": 1100 },
+    "props": ["kettlebell"],
+    "emphasise": ["Bell stays at the chest", "Chest stays up", "Heels stay down"],
+    "doNotShow": ["Bell drifting forward", "Heels lifting", "Rounded back"]
+  },
+  "sources": [
+    {
+      "url": "https://www.onepeloton.com/blog/kettlebell-squats",
+      "title": "Peloton: Kettlebell Squats",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution; cues.faults[0]; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://www.strengthlog.com/goblet-squat/",
+      "title": "StrengthLog: Goblet Squat",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data."
+    },
+    {
+      "field": "safety.notes[0]; cues.faults[1,2]",
+      "note": "Standard gym practice; not covered by the cited pages."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

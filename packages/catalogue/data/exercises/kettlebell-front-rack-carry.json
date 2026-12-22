@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "kettlebell-front-rack-carry",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Kettlebell front-rack carry",
   "aliases": ["KB front-rack carry", "Front-rack carry", "Rack carry", "Rack walk", "Double kettlebell rack carry"],
   "family": "carry",
@@ -15,5 +15,71 @@
   "laterality": "bilateral",
   "defaultRestS": 90,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Bring two bells up to your shoulders", "Rest them on your forearms, wrists straight", "Elbows close, abs and glutes tight"],
+    "execution": ["Stand tall, ribs down", "Walk with short, steady steps", "Keep breathing into your belly"],
+    "faults": ["Don't lean back", "Don't bend your wrists back", "Don't let your elbows flare out"]
+  },
+  "safety": {
+    "notes": ["Put the bells down as soon as you start leaning back.", "Learn to clean one bell to your shoulder before you use two.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, figure facing right, camera at hip height. Locomotion: the floor scrolls left while the figure stays centred. Match the farmer's carry, with the bells at the shoulders. The far bell is mostly hidden.",
+    "keyPositions": [
+      {
+        "label": "Near step",
+        "describe": "Walking tall, near foot landing a short step in front, far foot pushing off behind. Bells rest on the forearms at the shoulders, elbows tucked.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 1, "nearHipFlexion": 20, "nearKneeFlexion": 8, "farHipFlexion": -12, "farKneeFlexion": 20, "shoulderFlexion": 20, "elbowFlexion": 140 }
+      },
+      {
+        "label": "Far step",
+        "describe": "Mirror step: far foot landing in front, near foot pushing off behind. Torso and bells unchanged.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 1, "nearHipFlexion": -12, "nearKneeFlexion": 20, "farHipFlexion": 20, "farKneeFlexion": 8, "shoulderFlexion": 20, "elbowFlexion": 140 }
+      }
+    ],
+    "ikHints": ["Hands and bells fixed at the shoulders", "The planted foot moves back with the floor and never slides"],
+    "barPath": "Bells travel in a level line",
+    "tempo": { "stepMs": 700, "stepsPerCycle": 2 },
+    "props": ["kettlebell_pair", "floor_line_scrolling"],
+    "emphasise": ["Tall posture, no lean back", "Bells rest on the forearms", "Straight wrists"],
+    "doNotShow": ["Leaning back", "Bells held away from the body", "Long strides"]
+  },
+  "sources": [
+    {
+      "url": "https://www.dummies.com/article/intermediate-carry-for-paleo-fitness-the-racked-carry-203917",
+      "title": "Dummies: The Racked Carry",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[0,2]; cues.execution; cues.faults[0]; safety.notes[0]"
+    },
+    {
+      "url": "https://www.onnit.com/academy/how-to-properly-rack-a-kettlebell",
+      "title": "Onnit: How to Properly Rack a Kettlebell",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[1]; cues.faults[1]; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://experiencelife.lifetime.life/article/break-it-down-how-to-do-a-kettlebell-carry/",
+      "title": "Experience Life: How to Do a Kettlebell Carry",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.execution[0,1]",
+      "note": "Covers carries in general, not the front rack."
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data."
+    },
+    {
+      "field": "cues.setup[0]",
+      "note": "Also done with one bell. Two are shown, matching the entry's laterality and aliases."
+    },
+    {
+      "field": "safety.notes[1]; cues.faults[2]",
+      "note": "Standard gym practice; not covered by the cited pages."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

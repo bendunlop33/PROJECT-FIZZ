@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "machine-single-leg-press",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Single-leg press",
   "aliases": ["Single-leg leg press", "One-leg leg press", "Unilateral leg press", "Single leg press"],
   "family": "leg_press",
@@ -16,5 +16,70 @@
   "laterality": "unilateral",
   "defaultRestS": 90,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Sit with your back and hips flat on the pad", "One foot in the middle of the plate", "Rest your other foot out of the way"],
+    "execution": ["Lower until your knee is at about 90 degrees", "Push through your whole foot", "Stop just before your knee locks"],
+    "faults": ["Don't let your knee cave in", "Don't let your hips lift or twist", "Don't snap your knee straight"]
+  },
+  "safety": {
+    "notes": ["Use less than half of what you press with both legs to start.", "Set the safety stops, and keep your free leg clear of the sled.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, seat on the left, rail rising to the right. Match the 45-degree leg press framing. The working leg is nearest the camera; the far foot rests on the floor.",
+    "keyPositions": [
+      {
+        "label": "Start",
+        "describe": "Back and hips on the pad, near foot in the middle of the plate, near knee just short of straight, far foot on the floor.",
+        "approxAnglesDeg": { "hipFlexion": 80, "kneeFlexion": 10 }
+      },
+      {
+        "label": "Halfway",
+        "describe": "Sled sliding down, near knee bending in line with the foot, hips still on the pad.",
+        "approxAnglesDeg": { "hipFlexion": 100, "kneeFlexion": 50 }
+      },
+      {
+        "label": "Bottom",
+        "describe": "Near knee at about 90 degrees, heel flat on the plate, hips and lower back flat on the pad.",
+        "approxAnglesDeg": { "hipFlexion": 122, "kneeFlexion": 90 }
+      }
+    ],
+    "ikHints": ["Near foot fixed flat on the plate", "Plate moves only along the rail", "Hips and back fixed on the pad; far foot stays still"],
+    "barPath": "Straight line along the 45-degree rail",
+    "tempo": { "downMs": 1700, "holdMs": 200, "upMs": 1100 },
+    "props": ["machine_sled_45deg", "seat_reclined", "plates_on_sled_horns"],
+    "emphasise": ["Only one leg pushes", "Hips stay on the pad", "Knee stops short of locking"],
+    "doNotShow": ["Hips curling off the pad", "Knee locked out", "Both feet on the plate"]
+  },
+  "sources": [
+    {
+      "url": "https://www.nasm.org/resource-center/exercise-library/single-leg-press",
+      "title": "NASM: Single-Leg Press",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.execution; cues.faults[0,2]; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://scienceinsights.org/how-to-do-a-single-leg-leg-press-correctly/",
+      "title": "Science Insights: How to Do a Single-Leg Leg Press Correctly",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.faults[1]",
+      "note": "General health site, not a recognised coaching body."
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data."
+    },
+    {
+      "field": "guideBrief.props",
+      "note": "A 45-degree plate-loaded press is drawn, matching the entry's equipment. Machines vary."
+    },
+    {
+      "field": "safety.notes[0-1]",
+      "note": "Standard gym practice; not covered by the cited pages."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

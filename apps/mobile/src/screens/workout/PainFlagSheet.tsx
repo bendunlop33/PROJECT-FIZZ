@@ -129,7 +129,7 @@ export function PainFlagSheet() {
             label="All pain flags"
             onPress={() => {
               navigation.goBack();
-              navigation.navigate('Tabs', { screen: 'Profile', params: { screen: 'PainFlags' } });
+              navigation.navigate('Tabs', { screen: 'Profile', params: { initial: false, screen: 'PainFlags' } });
             }}
           />
         )}

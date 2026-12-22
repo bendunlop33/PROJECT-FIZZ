@@ -142,7 +142,7 @@ export function ExerciseFormScreen() {
                   label={EXERCISE_FORM_COPY.useIt}
                   onPress={() => {
                     navigation.goBack();
-                    navigation.navigate('Tabs', { screen: 'Library', params: { screen: 'LibraryExercise', params: { exerciseId: clash.exerciseId, name: clash.name } } });
+                    navigation.navigate('Tabs', { screen: 'Library', params: { initial: false, screen: 'LibraryExercise', params: { exerciseId: clash.exerciseId, name: clash.name } } });
                   }}
                 />
               ) : undefined

@@ -1017,16 +1017,16 @@ export function TodayScreen() {
         navigation.dispatch(openBlockReview());
         return;
       case 'changes':
-        navigation.navigate('Tabs', { screen: 'Library', params: { screen: 'LibraryChanges' } });
+        navigation.navigate('Tabs', { screen: 'Library', params: { initial: false, screen: 'LibraryChanges' } });
         return;
       case 'muscles':
-        navigation.navigate('Tabs', { screen: 'Library', params: { screen: 'LibraryPlanMuscles' } });
+        navigation.navigate('Tabs', { screen: 'Library', params: { initial: false, screen: 'LibraryPlanMuscles' } });
         return;
       case 'plan':
         openPlan();
         return;
       case 'block_progress':
-        navigation.navigate('Tabs', { screen: 'Progress', params: { screen: 'ProgressBlock' } });
+        navigation.navigate('Tabs', { screen: 'Progress', params: { initial: false, screen: 'ProgressBlock' } });
         return;
     }
   };
@@ -1463,7 +1463,7 @@ export function TodayScreen() {
           <BlockHighlightLine
             parts={blockHighlight}
             onPress={() => {
-              navigation.navigate('Tabs', { screen: 'Progress', params: { screen: 'ProgressBlock', params: {} } });
+              navigation.navigate('Tabs', { screen: 'Progress', params: { initial: false, screen: 'ProgressBlock', params: {} } });
             }}
           />
         ) : null}
@@ -1500,8 +1500,8 @@ export function TodayScreen() {
                       value: e.value,
                       accessibilityLabel: e.accessibilityLabel,
                       onPress: () => {
-                        if (e.item.reviewKind === 'weekly') navigation.navigate('Tabs', { screen: 'Progress', params: { screen: 'ProgressReview', params: { reviewId: e.item.reviewId } } });
-                        else if (e.item.reviewKind === 'training') navigation.navigate('Tabs', { screen: 'Progress', params: { screen: 'ProgressTrainingReview', params: { reviewId: e.item.reviewId } } });
+                        if (e.item.reviewKind === 'weekly') navigation.navigate('Tabs', { screen: 'Progress', params: { initial: false, screen: 'ProgressReview', params: { reviewId: e.item.reviewId } } });
+                        else if (e.item.reviewKind === 'training') navigation.navigate('Tabs', { screen: 'Progress', params: { initial: false, screen: 'ProgressTrainingReview', params: { reviewId: e.item.reviewId } } });
                         else navigation.navigate('BlockReview', { blockKey: e.item.reviewId });
                       },
                     };
@@ -1525,7 +1525,7 @@ export function TodayScreen() {
                       accessibilityLabel: pr.accessibilityLabel,
                       onPress: () => {
                         if (it.kind !== 'workout') return;
-                        navigation.navigate('Tabs', { screen: 'Progress', params: { screen: 'ProgressExercise', params: { exerciseId: pr.exerciseId, sessionId: it.sessionId } } });
+                        navigation.navigate('Tabs', { screen: 'Progress', params: { initial: false, screen: 'ProgressExercise', params: { exerciseId: pr.exerciseId, sessionId: it.sessionId } } });
                       },
                     })),
                     onPress: () => {
