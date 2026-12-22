@@ -19,7 +19,13 @@ export interface ReviewReaderDeps {
 
 /** A coach call's error as the review says it. */
 export const errorState = (error: string): 'offline' | 'not_connected' | 'failed' =>
-  error === 'network' || error === 'timeout' ? 'offline' : error === 'auth_expired' || error === 'not_eligible' || error === 'model_gone' || error === 'unavailable' ? 'not_connected' : 'failed';
+  error === 'network' ? 'offline' : error === 'auth_expired' || error === 'not_eligible' || error === 'model_gone' || error === 'unavailable' ? 'not_connected' : 'failed';
+
+/** Why it failed, in a few words, when Ben can do something with it; null: only `Not reviewed.` (App status has the rest). */
+export type ReviewFailedWhy = 'Took too long' | 'ChatGPT limit reached';
+export const failedWhy = (error: string): ReviewFailedWhy | null => (error === 'timeout' ? 'Took too long' : error === 'usage_limit' ? 'ChatGPT limit reached' : null);
+/** `Not reviewed. Took too long.` */
+export const withWhy = (line: string, why: ReviewFailedWhy | null | undefined): string => (why == null ? line : `${line} ${why}.`);
 
 export function createReviewReader(deps: ReviewReaderDeps) {
   const repos = () => deps.store().repos;

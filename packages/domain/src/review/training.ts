@@ -257,6 +257,14 @@ export function trainingLiftLine(l: TrainingLift, weeks: number): string {
   return `${d > 0 ? 'Up' : 'Down'} ${formatNumber(Math.abs(d))} ${l.unit ?? 'reps'} in ${span}`;
 }
 
+/** The same without the goal, for beside a chart that labels it: `Likely 103 to 107`; null: only the goal to say. */
+export function trainingLiftLineByChart(l: TrainingLift, weeks: number): string | null {
+  const line = trainingLiftLine(l, weeks);
+  if (l.goal === null || l.now === null) return line;
+  const rest = line.slice(`Goal ${formatNumber(l.goal.value)}`.length).replace(/^, /, '');
+  return rest === '' ? null : rest.charAt(0).toUpperCase() + rest.slice(1);
+}
+
 /** What stands over a review: `Block 3 · Week 4 of 6`, `Last 8 weeks`. */
 export function trainingReviewMeta(c: Pick<TrainingReviewContent, 'block' | 'weeks'>, end: boolean): string {
   if (c.block === null) return c.weeks.length === 1 ? 'This week' : `Last ${weeksText(c.weeks.length)}`;

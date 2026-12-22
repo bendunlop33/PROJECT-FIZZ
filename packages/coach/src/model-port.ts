@@ -33,6 +33,8 @@ export interface ModelRequest {
    * takes it. Absent: the route's default.
    */
   effort?: 'low' | 'medium' | 'high';
+  /** (22 Dec) The longest the whole call may take, for work nobody waits on. Absent: the port's own limit (2 minutes). */
+  timeoutMs?: number;
   signal?: AbortSignal;
 }
 

@@ -19,7 +19,7 @@ import type { ModelRequest } from '../model-port';
 import { EFFORT_WORDS_LINE } from '../numbers';
 import { OTHER_EQUIPMENT_LINE, trainingLogText, WORKOUT_REVIEW_INSTRUCTIONS, type CoachLogExercise, type CoachLogSession, type CoachLogSet } from './coach-review';
 import { builderToolDefinition } from './requests';
-import { guardReviewText, inSentence, ordinal, type GuardExercise, type ReviewGuardFacts } from './review-guard';
+import { guardReview, inSentence, ordinal, REVIEW_LENGTHS, type DroppedText, type GuardExercise, type ReviewGuardFacts } from './review-guard';
 
 /**
  * (Ben, 21–22 Dec; build-22dec S3) The after-workout review, pure: the log the coach reads (this workout and earlier
@@ -239,9 +239,9 @@ const setNumbers = (e: ReviewLogExercise): number[] => Array.from({ length: Math
 
 /** What a number in the coach's words is checked against. Notes and answers are Ben's words, never a source of numbers. */
 export function workoutGuardFacts(input: WorkoutReviewInput): ReviewGuardFacts {
-  const by = new Map<string, { name: string; numbers: number[]; loads: number[]; places: number[]; sets: [number, number][]; pain: boolean }>();
+  const by = new Map<string, { name: string; numbers: number[]; totals: number[]; loads: number[]; places: number[]; sets: [number, number][]; pain: boolean; changes: number[] }>();
   const of = (id: string, name: string) => {
-    const x = by.get(id) ?? { name, numbers: [], loads: [], places: [], sets: [], pain: input.painFlagged.has(id) };
+    const x = by.get(id) ?? { name, numbers: [], totals: [], loads: [], places: [], sets: [], pain: input.painFlagged.has(id), changes: [] };
     by.set(id, x);
     return x;
   };
@@ -255,6 +255,9 @@ export function workoutGuardFacts(input: WorkoutReviewInput): ReviewGuardFacts {
       x.numbers.push(...exerciseNumbers(e));
       x.loads.push(...[...e.planned, ...e.done].flatMap((d) => (d.load === null ? [] : [d.load])));
       x.places.push(e.position, ...setNumbers(e));
+      // `two short of eighteen`: the reps planned in all.
+      x.totals.push(sum(e.done.map(valueOf)));
+      if (s === input.today) x.totals.push(sum(e.planned.map(valueOf)), Math.abs(sum(e.planned.map(valueOf)) - sum(e.done.map(valueOf))));
       x.sets.push(...e.done.flatMap((d): [number, number][] => (d.load === null ? [] : [[d.load, valueOf(d)]])));
       if (s === input.today && e.pain === true) x.pain = true;
     }
@@ -265,6 +268,14 @@ export function workoutGuardFacts(input: WorkoutReviewInput): ReviewGuardFacts {
       x.numbers.push(e.sets, ...(e.reps?.match(/\d+/g) ?? []).map(Number));
       // Any place in that day: a move names where to.
       x.places.push(...d.exercises.map((_, k) => k + 1), i + 1);
+    }
+  }
+  // `up 5 kg since 30 November`: today's best set against each earlier time on the same equipment.
+  for (const e of input.today.exercises) {
+    const now = bestSet(e)?.load;
+    for (const p of past(input, e.exerciseId)) {
+      const was = bestSet(p.e)?.load;
+      if (now != null && was != null && now !== was && p.e.unit === e.unit) by.get(e.exerciseId)?.changes.push(round(now - was));
     }
   }
   for (const d of workoutDifferences(input)) {
@@ -399,6 +410,8 @@ export interface CheckedWorkoutReview {
   /** `code`: the coach's own couldn't be used. */
   headlineBy: 'coach' | 'code';
   suggestion: CheckedChange<NonNullable<WorkoutReviewArgs['suggestion']>['change']> | null;
+  /** What the check left out, by part. */
+  dropped: DroppedText[];
 }
 
 export const workoutDoneHeadline = (name: string): string => `${name} done.`;
@@ -420,9 +433,15 @@ export function evidenceLines(sessions: readonly ReviewLogSession[], exerciseId:
 /** The coach's answer as it can be shown. Never empty: with no usable headline it reads `Push A done.` */
 export function checkWorkoutReview(args: WorkoutReviewArgs, input: WorkoutReviewInput): CheckedWorkoutReview {
   const facts = workoutGuardFacts(input);
-  const own = guardReviewText(args.headline, facts, { max: 1, length: 80 });
+  const dropped: DroppedText[] = [];
+  const guard = (field: keyof typeof REVIEW_LENGTHS, text: string | null): string | null => {
+    const g = guardReview(text, facts, REVIEW_LENGTHS[field]);
+    dropped.push(...g.dropped.map((d) => ({ field, ...d })));
+    return g.text;
+  };
+  const own = guard('headline', args.headline);
   const headline = own ?? workoutDoneHeadline(input.today.name).slice(0, 80);
-  const lead = guardReviewText(args.lead, facts, { max: 2, length: 260 });
+  const lead = guard('lead', args.lead);
   const names = new Map<string, string>();
   for (const s of [input.today, ...input.earlier]) for (const e of s.exercises) names.set(e.exerciseId, e.name);
   for (const d of input.plan ?? []) for (const e of d.exercises) names.set(e.exerciseId, e.name);
@@ -432,14 +451,14 @@ export function checkWorkoutReview(args: WorkoutReviewArgs, input: WorkoutReview
   if (args.suggestion !== null) {
     const c = args.suggestion.change;
     const title = planChangeTitle(c, { plan: input.plan, names, painFlagged: pain, swappedIn });
-    const why = guardReviewText(args.suggestion.why, facts, { max: 2, length: 200 });
+    const why = guard('why', args.suggestion.why);
     if (title !== null && why !== null) suggestion = { change: c, title: title.slice(0, 120), why, evidence: evidenceLines([input.today, ...input.earlier], c.type === 'swap' ? c.addExerciseId : c.exerciseId) };
   }
-  const q = args.question === null ? null : guardReviewText(args.question.text, facts, { max: 2, length: 120 });
-  const replies = (args.question?.replies ?? []).map((r) => r.trim()).filter((r) => r !== '' && !/\d|https?:/i.test(r) && guardReviewText(r, facts, { max: 1, length: 24 }) !== null);
+  const q = args.question === null ? null : guard('question', args.question.text);
+  const replies = (args.question?.replies ?? []).map((r) => r.trim()).filter((r) => r !== '' && !/\d|https?:/i.test(r) && guard('reply', r) !== null);
   const question = q === null || !q.endsWith('?') ? null : { text: q, replies: [...new Set(replies)].slice(0, 2), answer: null };
   const content = WorkoutReviewContentSchema.parse({ v: 1, headline, lead, win: reviewWin(input, args.winExerciseId), compare: reviewCompare(input, args.compareExerciseId), suggestion: null, question });
-  return { content, headlineBy: own === null ? 'code' : 'coach', suggestion };
+  return { content, headlineBy: own === null ? 'code' : 'coach', suggestion, dropped };
 }
 
 /** The facts line with no coach: `12 of 14 planned sets`; never written as the coach. */

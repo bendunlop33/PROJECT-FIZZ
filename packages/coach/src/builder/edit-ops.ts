@@ -262,7 +262,7 @@ function applyOne(st: Working, op: BuilderEditOp, env: BuilderCoachEnv, snapshot
       const pair = st.w.blocks.find((b) => b.slots.some((x) => x.key === next.key));
       const split = splitInvalidAutoPairs(st.w.blocks, ctx.info);
       const alone = split.find((b) => b.slots.some((x) => x.key === next.key))?.slots.length === 1;
-      if (pair !== undefined && pair.slots.length > 1 && alone) st.structure.push(`Unlink ${pair.slots.map((x) => name(x.exerciseId)).join(' + ')}`);
+      if (pair !== undefined && pair.slots.length > 1 && alone) st.structure.push(`Do ${pair.slots.map((x) => name(x.exerciseId)).join(' and ')} separately`);
       st.w = { ...st.w, blocks: split };
       const origin = [...st.swapped.entries()].find(([, v]) => v === s.key)?.[0] ?? s.key;
       st.swapped.set(origin, next.key);
@@ -472,7 +472,7 @@ function applyOne(st: Working, op: BuilderEditOp, env: BuilderCoachEnv, snapshot
         return;
       }
       st.w = { ...st.w, blocks: split };
-      st.structure.push(`Unlink ${block.slots.map((x) => name(x.exerciseId)).join(' + ')}`);
+      st.structure.push(`Do ${block.slots.map((x) => name(x.exerciseId)).join(' and ')} separately`);
       return;
     }
     case 'rest': {

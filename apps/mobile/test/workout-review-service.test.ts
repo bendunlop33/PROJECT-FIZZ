@@ -152,13 +152,19 @@ describe('the after-workout review', () => {
     for (const [answer, state] of [
       [() => [{ type: 'error', error: 'auth_expired' }], 'not_connected'],
       [() => [{ type: 'error', error: 'usage_limit' }], 'failed'],
-      [() => toolCall('workout_review', { headline: 'x' }), 'failed'],
-      [() => toolCall('workout_review', { headline: 'ok', lead: null, winExerciseId: null, compareExerciseId: null, question: null, suggestion: { change: { type: 'delete_history' }, why: 'x' } }), 'failed'],
+      [() => [{ type: 'error', error: 'timeout' }], 'failed'],
+      [() => toolCall('workout_review', { headline: 5 }), 'failed'],
+      [() => toolCall('workout_review', { headline: 'Up 40% already!', lead: null, winExerciseId: null, compareExerciseId: null, question: null, suggestion: null }), 'failed'],
     ] satisfies [() => ModelEvent[], string][]) {
       model.answer = answer;
       await s.workoutReview.retry(id);
       expect(await s.workoutReview.view(id)).toMatchObject({ state, canRetry: true });
     }
+    expect((await s.reviewFailures.list()).map((f) => [f.review, f.kind, f.detail])).toEqual([['workout', 'guard', 'headline: number'], ['workout', 'invalid_args', 'headline invalid_type'], ['workout', 'timeout', null], ['workout', 'usage_limit', null], ['workout', 'auth_expired', null]]);
+    // A change of a kind that doesn't exist costs only itself.
+    model.answer = () => toolCall('workout_review', { headline: 'A solid day.', lead: null, winExerciseId: null, compareExerciseId: null, question: null, suggestion: { change: { type: 'delete_history' }, why: 'x' } });
+    await s.workoutReview.retry(id);
+    expect(await s.workoutReview.view(id)).toMatchObject({ state: 'done', by: 'coach', headline: 'A solid day.', suggestion: null });
     // With no coach in the build at all.
     const bare = await app(null);
     const other = await logWorkout(bare.h, bare.s, bare.gymId, BENCH);

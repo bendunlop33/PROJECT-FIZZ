@@ -4,6 +4,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 
 import type { ProgressStackParams } from '../../navigation/types';
 import { TRAINING_REVIEW_KEPT_COPY, type TrainingChangeView, type TrainingLiftView, type TrainingReviewView } from '../../reviews/training-review-service';
+import { withWhy } from '../../reviews/review-inputs';
 import { BuiltIn, ChangeAsk, MuscleSets, ReviewSection, ShapesView, TextTap } from '../../reviews/ui/kit';
 import { reviewChartLayout } from '../../reviews/ui/review-chart-layout';
 import { useDataChanged, useScreenData, useServices } from '../../shell/context';
@@ -46,7 +47,7 @@ export function TrainingReviewScreen() {
     void services.trainingReview
       .reviewNow()
       .then((r) => {
-        setNote(r.kind === 'nothing_new' ? 'Nothing new since this review' : r.kind === 'not_reviewed' && v?.state === 'done' ? TRAINING_REVIEW_KEPT_COPY[r.status] : null);
+        setNote(r.kind === 'nothing_new' ? 'Nothing new since this review' : r.kind === 'not_reviewed' && v?.state === 'done' ? withWhy(TRAINING_REVIEW_KEPT_COPY[r.status], r.why) : null);
       })
       .finally(() => {
         setAsking(false);
@@ -101,7 +102,7 @@ function Head({ view: v, asking, latest, onAsk }: { view: TrainingReviewView; as
       </AppText>
       <AppText variant="title1" accessibilityRole="header">
         {v.headline}
-        {v.by === 'code' ? <BuiltIn /> : null}
+        {v.by === 'code' && !writing ? <BuiltIn /> : null}
       </AppText>
       {v.lead !== null ? (
         <AppText variant="callout" color="text.secondary" numeric>
@@ -144,9 +145,11 @@ function Lifts({ lifts }: { lifts: readonly TrainingLiftView[] }) {
               </AppText>
             )}
           </View>
-          <AppText variant="callout" color="text.secondary" numeric>
-            {l.line}
-          </AppText>
+          {l.shown === null ? null : (
+            <AppText variant="callout" color="text.secondary" numeric>
+              {l.shown}
+            </AppText>
+          )}
         </View>
         <LiftChart lift={l} />
       </View>

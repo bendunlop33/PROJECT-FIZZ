@@ -3,7 +3,7 @@ import { daysBetween } from '../calendar';
 import { comparableItems, type LoggedItem } from '../comparable-item';
 import { formatNumber } from '../display';
 import { collectExerciseSeries, type ExerciseSeries } from './exercise';
-import { exerciseTabSeries, measuresFor, measureValue, type ExerciseMeasure } from './exercise-tab';
+import { exerciseTabSeries, measuresFor, measureValue, workingWeight, type ExerciseMeasure } from './exercise-tab';
 import { periodBar, periodRange, type PeriodBarView, type PeriodSpan } from './period-bar';
 import type { ProgressSession } from './projection';
 import { buildTrainingHeadlines, type TrainingSeriesPoint } from './training-period';
@@ -19,6 +19,8 @@ import type { DateRange } from './window';
  *   measure (est. 1RM where it has one). `previousChange` is the same for the period before. Null: one side has nothing.
  *   The two bests must be on comparable items (`comparableItems`): one machine's stack is never a gain on another's, so
  *   the best before is that of the machine this period's best was done on. The line still shows every gym (Ben, 20 Oct).
+ *   On a lift done with and without added weight (pull-ups), the two are never set against each other, and with no
+ *   added weight in either period it is read in reps, not `0 kg`.
  *   An Easier, deload or pain-held workout (`skip`) never counts, so a lighter week isn't a fall.
  * - **Lines one over the other:** each point's `x` is its place in its own whole period, 0 to 1, so the first day of
  *   November sits under the first day of December whatever their lengths. A period with nothing is null, never zeros.
@@ -123,6 +125,8 @@ export interface CompareLiftRequest {
 interface MeasuredPoint {
   value: number;
   items: readonly LoggedItem[];
+  /** Bodyweight only on a lift that also takes added weight. */
+  bare: boolean;
 }
 
 function bestOf(points: readonly MeasuredPoint[], lower: boolean): MeasuredPoint | null {
@@ -130,7 +134,7 @@ function bestOf(points: readonly MeasuredPoint[], lower: boolean): MeasuredPoint
 }
 
 /** Every item of one workout's figure compares with every item of the other's. */
-const comparable = (a: MeasuredPoint, b: MeasuredPoint): boolean => a.items.every((x) => b.items.every((y) => comparableItems(x, y)));
+const comparable = (a: MeasuredPoint, b: MeasuredPoint): boolean => a.bare === b.bare && a.items.every((x) => b.items.every((y) => comparableItems(x, y)));
 
 /** One lift this period and the one before; null when it has never been logged. */
 export function liftCompare(input: CompareInput, req: CompareLiftRequest): LiftCompare | null {
@@ -140,12 +144,15 @@ export function liftCompare(input: CompareInput, req: CompareLiftRequest): LiftC
   if (series === null) return null;
   const impl = input.implementsOf?.(req.exerciseId) ?? null;
   const offered = measuresFor(series.kind);
+  const bareIn = (ss: ExerciseSeries['sessions'][number]): boolean => series.kind === 'added_bodyweight' && (workingWeight(ss, series)?.value ?? 0) === 0;
   const valuesOf = (m: ExerciseMeasure, r: DateRange) => series.sessions.flatMap((ss) => {
     const v = inRange(ss.date, r) ? measureValue(ss, series, m, impl) : null;
-    return v === null ? [] : [{ sessionId: ss.sessionId, date: ss.date, value: v.value, estimate: v.estimate, items: ss.rows.map((x): LoggedItem => ({ equipmentId: x.equipmentId, equipmentKind: x.equipmentKind, convention: x.convention, imported: ss.source === 'import' })) }];
+    return v === null ? [] : [{ sessionId: ss.sessionId, date: ss.date, value: v.value, estimate: v.estimate, bare: bareIn(ss), items: ss.rows.map((x): LoggedItem => ({ equipmentId: x.equipmentId, equipmentKind: x.equipmentKind, convention: x.convention, imported: ss.source === 'import' })) }];
   });
   const has = (m: ExerciseMeasure): boolean => valuesOf(m, { from: older.from, to: now.to }).length > 0;
-  const measure = req.measure != null && offered.includes(req.measure) ? req.measure : (offered.find(has) ?? offered[0] ?? 'reps');
+  const lately = series.sessions.filter((ss) => inRange(ss.date, now));
+  const allBare = lately.length > 0 && lately.every(bareIn) && offered.includes('reps');
+  const measure = req.measure != null && offered.includes(req.measure) ? req.measure : allBare ? 'reps' : (offered.find(has) ?? offered[0] ?? 'reps');
   const lower = series.kind === 'assisted' && (measure === 'weight' || measure === 'top_set');
   const counted = (r: DateRange) => valuesOf(measure, r).filter((p) => input.skip?.(p.sessionId, req.exerciseId) !== true);
   const change = (r: DateRange, before: DateRange): CompareChange | null => {

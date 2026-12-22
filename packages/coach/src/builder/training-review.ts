@@ -5,7 +5,7 @@ import type { ModelRequest } from '../model-port';
 import { EFFORT_WORDS_LINE } from '../numbers';
 import { OTHER_EQUIPMENT_LINE, trainingLogText, TRAINING_REVIEW_INSTRUCTIONS } from './coach-review';
 import { builderToolDefinition } from './requests';
-import { guardReviewText, inSentence, type GuardExercise, type ReviewGuardFacts } from './review-guard';
+import { guardReview, inSentence, REVIEW_LENGTHS, type DroppedText, type GuardExercise, type ReviewGuardFacts } from './review-guard';
 import { evidenceLines, markOtherEquipment, planChangeTitle, type CheckedChange, type ReviewLogSession, type ReviewPlanDayView } from './workout-review';
 
 /**
@@ -96,17 +96,33 @@ function namesOf(input: TrainingReviewCoachInput): Map<string, string> {
 
 const round1 = (n: number): number => Math.round(n * 10) / 10;
 
+/** Newer less older: the newest against each one before it, and each step on the way. */
+function pairsOf(values: readonly number[]): [number, number][] {
+  const last = values.at(-1);
+  return last === undefined ? [] : values.slice(0, -1).flatMap((v, i): [number, number][] => [[v, last], [v, values[i + 1] ?? last]]);
+}
+const changesOf = (values: readonly number[]): number[] => [...new Set(pairsOf(values).map(([a, b]) => Math.round((b - a) * 100) / 100))].filter((d) => d !== 0);
+/** Whole-period only, first to newest: a percentage of a step says little and lets more numbers by. */
+const percentsOf = (values: readonly number[]): number[] => {
+  const [a, b] = [values[0], values.at(-1)];
+  return a === undefined || b === undefined || a <= 0 || a === b ? [] : [round1(((b - a) / a) * 100)];
+};
+
 /** What a number in the coach's words is checked against: the log, the figures and the differences code can vouch for. */
 export function trainingGuardFacts(input: TrainingReviewCoachInput): ReviewGuardFacts {
   const { facts } = input;
-  interface Row { name: string; numbers: number[]; loads: number[]; estimates: number[]; places: number[]; sets: [number, number][]; pain: boolean }
+  interface Row { name: string; numbers: number[]; totals: number[]; loads: number[]; estimates: number[]; places: number[]; sets: [number, number][]; pain: boolean; changes: number[]; estimateChanges: number[]; percents: number[]; estimatePercents: number[]; weekly: number[] }
   const by = new Map<string, Row>();
   const of = (id: string, name: string): Row => {
-    const x = by.get(id) ?? { name, numbers: [], loads: [], estimates: [], places: [], sets: [], pain: input.painFlagged.has(id) };
+    const x = by.get(id) ?? { name, numbers: [], totals: [], loads: [], estimates: [], places: [], sets: [], pain: input.painFlagged.has(id), changes: [], estimateChanges: [], percents: [], estimatePercents: [], weekly: [] };
     by.set(id, x);
     return x;
   };
-  for (const s of markOtherEquipment(input.sessions)) {
+  /** Each lift's heaviest set done a session, oldest first: what `up 7.5 kg` is measured on. */
+  const tops = new Map<string, number[]>();
+  const weeks = facts.weeks.length - 1;
+  const weekly = (v: readonly number[]): number[] => (weeks < 1 || v.length < 2 ? [] : [((v.at(-1) ?? 0) - (v[0] ?? 0)) / weeks]);
+  for (const s of markOtherEquipment(input.sessions).sort((a, b) => a.date.localeCompare(b.date))) {
     for (const e of s.exercises) {
       const x = of(e.exerciseId, e.name);
       // Another machine's weights beside the newest one's would read as a gain or a loss.
@@ -117,7 +133,11 @@ export function trainingGuardFacts(input: TrainingReviewCoachInput): ReviewGuard
       }
       for (const d of e.done) if (d.load !== null) x.sets.push([d.load, d.seconds ?? d.reps]);
       x.numbers.push(e.done.length, e.planned.length);
+      x.totals.push(e.done.reduce((n, d) => n + (d.seconds ?? d.reps), 0));
       x.places.push(e.position);
+      const done = e.done.flatMap((d) => (d.load === null || !d.counts ? [] : [d.load]));
+      // An assisted lift's hardest set is the one with least help.
+      if (done.length > 0) tops.set(e.exerciseId, [...(tops.get(e.exerciseId) ?? []), e.convention === 'assistance' ? Math.min(...done) : Math.max(...done)]);
     }
   }
   for (const d of input.plan ?? []) {
@@ -127,22 +147,46 @@ export function trainingGuardFacts(input: TrainingReviewCoachInput): ReviewGuard
       x.places.push(...d.exercises.map((_, k) => k + 1));
     }
   }
+  for (const [id, values] of tops) {
+    const x = by.get(id);
+    x?.changes.push(...changesOf(values));
+    x?.percents.push(...percentsOf(values));
+    x?.weekly.push(...weekly(values));
+  }
+  // `twice a week`: the plan days it is on.
+  for (const [id, x] of by) x.numbers.push((input.plan ?? []).filter((d) => d.exercises.some((e) => e.exerciseId === id)).length);
   for (const l of facts.lifts) {
     const x = of(l.exerciseId, l.name);
+    if (l.metric === 'e1rm') {
+      const known = l.series.filter((v): v is number => v !== null);
+      x.estimateChanges.push(...changesOf(known));
+      x.estimatePercents.push(...percentsOf(known));
+      const now = known.at(-1);
+      // What is left to the goal, and what the likely range would add.
+      if (now !== undefined && l.goal !== null) x.estimates.push(Math.abs(round1(l.goal.value - now)));
+      if (now !== undefined && l.likely !== null) x.estimateChanges.push(round1(l.likely.low - now), round1(l.likely.high - now));
+    }
     const known = l.series.filter((v): v is number => v !== null);
     const change = known.length < 2 ? [] : [Math.abs(round1((known.at(-1) ?? 0) - (known[0] ?? 0)))];
-    const shown = [...known, ...change].flatMap((v) => [v, Math.round(v)]);
+    const shown = [...known, ...change].flatMap((v) => (l.metric === 'load' ? [v] : [v, Math.round(v)]));
     (l.metric === 'e1rm' ? x.estimates : l.metric === 'load' ? x.loads : x.numbers).push(...shown);
     if (l.likely !== null) x.estimates.push(l.likely.low, l.likely.high);
     if (l.goal !== null) x.loads.push(l.goal.value);
     x.numbers.push(l.sessions);
   }
   const muscles = facts.muscles.map((m): GuardExercise => ({ name: m.group, numbers: [m.perWeek, Math.round(m.perWeek), m.weeksTrained, ...(m.range === null ? [] : [m.range.min, m.range.max, round1(Math.abs(m.range.min - m.perWeek))])], loads: [] }));
+  // `19 of 20 workouts`, one missed.
+  const sum = (xs: readonly number[]): number => xs.reduce((a, b) => a + b, 0);
+  const did = sum(input.attendance.map((a) => a.done));
+  const meant = input.attendance.every((a) => a.planned !== null) ? sum(input.attendance.map((a) => a.planned ?? 0)) : null;
+  const totals = [did, ...(meant === null ? [] : [meant, Math.abs(meant - did)])];
   const statusCounts = [...new Set(facts.lifts.map((l) => l.status))].map((s) => facts.lifts.filter((l) => l.status === s).length);
   return {
     scope: 'training',
     exercises: [...by.values(), ...muscles],
-    general: [1, facts.weeks.length, facts.ahead, facts.sessions, facts.lifts.length, ...statusCounts, facts.muscles.filter((m) => m.status === 'below').length, ...(facts.block === null ? [] : [facts.block.n, facts.block.week, facts.block.of]), ...input.attendance.flatMap((a) => [a.done, ...(a.planned === null ? [] : [a.planned, Math.abs(a.planned - a.done)])])],
+    general: [...facts.weeks.map((_, i) => i + 1), ...totals, facts.weeks.length, facts.ahead, facts.sessions, facts.lifts.length, ...statusCounts, facts.muscles.filter((m) => m.status === 'below').length, ...(facts.block === null ? [] : [facts.block.n, facts.block.week, facts.block.of]), ...input.attendance.flatMap((a) => [a.done, ...(a.planned === null ? [] : [a.planned, Math.abs(a.planned - a.done)])])],
+    minutes: input.sessions.flatMap((s) => s.minutes ?? []),
+    ...(meant === null || meant === 0 ? {} : { percents: [(did / meant) * 100] }),
     names: [...new Set([...input.sessions.map((s) => s.name), ...(input.plan ?? []).map((d) => d.name)])],
     dates: [...new Set([...input.sessions.map((s) => s.date), ...facts.weeks, ...facts.lifts.flatMap((l) => l.goal?.byDate ?? [])])],
   };
@@ -209,6 +253,8 @@ export interface CheckedTrainingReview {
   headline: string | null;
   lead: string | null;
   changes: CheckedTrainingChange[];
+  /** What the check left out, by part: for the one repair and the failure record. */
+  dropped: DroppedText[];
 }
 
 /** The coach's answer as it can be shown. */
@@ -216,6 +262,14 @@ export function checkTrainingReview(args: TrainingReviewArgs, input: TrainingRev
   const facts = trainingGuardFacts(input);
   const names = namesOf(input);
   const taken = new Set(input.already.map((a) => a.exerciseId));
+  const dropped: DroppedText[] = [];
+  const guard = (field: keyof typeof REVIEW_LENGTHS, text: string | null, f: ReviewGuardFacts): string | null => {
+    const g = guardReview(text, f, REVIEW_LENGTHS[field]);
+    dropped.push(...g.dropped.map((d) => ({ field, ...d })));
+    return g.text;
+  };
+  const headline = guard('headline', args.headline, facts);
+  const lead = guard('lead', args.lead, facts);
   const changes: CheckedTrainingChange[] = [];
   for (const { change: c, why } of args.changes) {
     const target = targetOf(c);
@@ -231,10 +285,10 @@ export function checkTrainingReview(args: TrainingReviewArgs, input: TrainingRev
           : c.type === 'days_per_week'
             ? { ...facts, general: [...facts.general, c.days] }
             : facts;
-    const reason = guardReviewText(why, own, { max: 2, length: 200 });
+    const reason = guard('why', why, own);
     if (reason === null) continue;
     taken.add(target);
     changes.push({ change: c, title: title.slice(0, 120), why: reason, evidence: evidenceOf(c, input).map((e) => e.slice(0, 240)) });
   }
-  return { headline: guardReviewText(args.headline, facts, { max: 1, length: 80 }), lead: guardReviewText(args.lead, facts, { max: 2, length: 260 }), changes };
+  return { headline, lead, changes, dropped };
 }

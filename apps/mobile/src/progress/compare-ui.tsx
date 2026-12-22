@@ -18,10 +18,12 @@ import { useAx } from './components';
  */
 export const CHANGE_COLOR: Readonly<Record<CompareChange['tone'], ColorToken>> = { up: 'status.done', down: 'status.danger', flat: 'text.secondary' };
 
-/** A lift's colour: its change's, but never a gain's beside a line that falls. */
+/** A lift's colour: its change's, but never a gain's beside a line that falls, nor a fall's beside one that doesn't. */
 export function liftTone(l: LiftCompare): ColorToken {
   if (l.change === null) return 'text.secondary';
   if (l.change.tone === 'up' && l.falls) return 'text.primary';
+  // (Ben, build 789: a flat red line) Under the last period's best but level or rising in this one: not drawn as a fall.
+  if (l.change.tone === 'down' && !l.falls) return 'text.primary';
   return l.change.tone === 'flat' ? 'status.warning' : CHANGE_COLOR[l.change.tone];
 }
 
@@ -78,7 +80,7 @@ const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 export function ReviewRow({ view, onOpen }: { view: TrainingReviewView; onOpen: () => void }) {
   const theme = useTheme();
   const open = view.changes.filter((c) => c.status === 'open').length;
-  const sub = [view.state === 'done' || view.state === 'none' ? view.meta : (view.statusText ?? view.meta), view.by === 'code' ? 'built-in' : null, open === 0 ? null : `${String(open)} ${open === 1 ? 'change' : 'changes'}`].filter((x) => x !== null).join(', ');
+  const sub = [view.state === 'done' || view.state === 'none' ? view.meta : (view.statusText ?? view.meta), view.by === 'code' && view.state !== 'writing' ? 'built-in' : null, open === 0 ? null : `${String(open)} ${open === 1 ? 'change' : 'changes'}`].filter((x) => x !== null).join(', ');
   const headline = view.headline.replace(/\.$/, '');
   return (
     <Pressable
@@ -156,7 +158,7 @@ export function LiftHead({ lift: l, names, compare }: { lift: LiftCompare; names
       </AppText>
       {c === null ? null : (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space['1'] }}>
-          {c.tone === 'flat' || (c.tone === 'up' && l.falls) ? null : <Icon name={c.value > 0 ? 'arrow.up' : 'arrow.down'} size={14} color={CHANGE_COLOR[c.tone]} />}
+          {c.tone === 'flat' || (c.tone === 'up' && l.falls) ? null : <Icon name={c.value > 0 ? 'arrow.up' : 'arrow.down'} size={14} color={liftTone(l)} />}
           <AppText variant="callout" numeric color="text.secondary" style={{ flex: 1 }}>
             <AppText variant="callout" numeric color={c.tone === 'flat' ? 'text.secondary' : liftTone(l)}>
               {c.tone === 'flat' ? `Best same as ${names.previous}` : `Best ${c.text} on ${names.previous}`}

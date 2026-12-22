@@ -28,6 +28,7 @@ import { AppBoundary, AppErrorScreen, SafeStartScreen } from './SafeStart';
 import { containerBackupFiles, containerTextFile, emptyTemporaryFiles, removeContainerFiles } from '../device/files';
 import { createPersonalFiles, DEVICE_PREFS_FILE } from '../device/personal-files';
 import { REVIEW_ATTEMPTS_FILE } from '../reviews/review-attempts';
+import { REVIEW_FAILURES_FILE } from '../reviews/review-failures';
 import { expoDatabaseHost, removeDatabaseFiles } from '../data/expo-sqlite-host';
 import { deleteUnfinishedView } from '../backup/data-domain-view';
 import { DevicePrefsProvider, useDevicePrefs } from '../device/DevicePrefsContext';
@@ -307,6 +308,7 @@ function Launch() {
       location: expoLocationPort(),
       dataLedger: containerTextFile(DATA_LEDGER),
       reviewAttempts: containerTextFile(REVIEW_ATTEMPTS_FILE),
+      reviewFailures: containerTextFile(REVIEW_FAILURES_FILE),
       credentials: deviceCredentials(),
       interruptedDelete: attempt.interruptedDelete,
       // Your-data files outside SQLite: coach connection settings, this phone's look and alert answers,

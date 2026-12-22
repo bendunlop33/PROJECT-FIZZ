@@ -213,7 +213,7 @@ export function builderChangeLine(c: BuilderChange, nameOf: (exerciseId: string)
     case 'pair':
       return `Superset ${nameOf(c.a)} with ${nameOf(c.b)}`;
     case 'unpair':
-      return `Unlink ${nameOf(c.exerciseId)}`;
+      return `Do ${nameOf(c.exerciseId)} on its own`;
     case 'order':
       return 'New order';
   }

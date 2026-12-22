@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { coachEditStepOpId, type PlanDayDraft, type RoutineExercise, type SessionAggregate, type SetTemplate } from '@fizz/schemas';
 import {
+  builderChangeLine,
   buildPlanFromAnswers,
   pbDayEstimateS,
   pbDayWarmups,
@@ -12,6 +13,7 @@ import {
   pbSupersetLabels,
   storedTemplateWorkout,
   withMidWorkoutEdits,
+  type BuilderChange,
   type BuilderWorkout,
   type KeepBaseItem,
   type KeepCurrentItem,
@@ -96,6 +98,7 @@ describe('Keep for next time?: Ben’s own supersets and order', () => {
       { kind: 'unpair', exerciseId: id(2) },
       { kind: 'pair', a: id(3), b: id(4) },
     ]);
+    expect(builderChangeLine(r.diff.changes[0] as BuilderChange, (x) => (x === id(2) ? 'Fly' : x))).toBe('Do Fly on its own');
     expect(groups(r.out)).toEqual(['bench:-', 'fly:-', 'pushdown:A', 'crunch:A']);
     expect(r.out.filter((e) => e.structureChangedAtUtc !== undefined).map((e) => e.exerciseId).sort()).toEqual([id(2), id(4)].sort());
   });

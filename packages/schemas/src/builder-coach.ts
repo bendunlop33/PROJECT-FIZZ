@@ -291,22 +291,28 @@ export const TrainingReviewChangeSchema = z.discriminatedUnion('type', [
 ]);
 export type TrainingReviewChange = z.infer<typeof TrainingReviewChangeSchema>;
 
+/**
+ * Safety only: the lengths wanted are in the prompts, and the check shortens what runs over (build 789: one long line lost
+ * the whole review).
+ */
+const REVIEW_ANSWER_MAX = 4000;
+
 /** `workout_review` (after a workout): code draws the win and the comparison for the lifts named; every number is checked. */
 export const WorkoutReviewArgsSchema = z.strictObject({
-  headline: coachText(80),
-  lead: coachText(260).nullable(),
+  headline: coachText(REVIEW_ANSWER_MAX),
+  lead: coachText(REVIEW_ANSWER_MAX).nullable(),
   winExerciseId: RefSchema.nullable(),
   compareExerciseId: RefSchema.nullable(),
-  suggestion: z.strictObject({ change: WorkoutReviewChangeSchema, why: coachText(200) }).nullable(),
-  question: z.strictObject({ text: coachText(120), replies: z.array(coachText(24)).max(2) }).nullable(),
+  suggestion: z.strictObject({ change: WorkoutReviewChangeSchema, why: coachText(REVIEW_ANSWER_MAX) }).nullable(),
+  question: z.strictObject({ text: coachText(REVIEW_ANSWER_MAX), replies: z.array(coachText(REVIEW_ANSWER_MAX)).max(2) }).nullable(),
 });
 export type WorkoutReviewArgs = z.infer<typeof WorkoutReviewArgsSchema>;
 
 /** `training_review` (weekly, end of block, Review now): the verdict and up to 3 changes; the figures are code's. */
 export const TrainingReviewArgsSchema = z.strictObject({
-  headline: coachText(80),
-  lead: coachText(260).nullable(),
-  changes: z.array(z.strictObject({ change: TrainingReviewChangeSchema, why: coachText(200) })).max(3),
+  headline: coachText(REVIEW_ANSWER_MAX),
+  lead: coachText(REVIEW_ANSWER_MAX).nullable(),
+  changes: z.array(z.strictObject({ change: TrainingReviewChangeSchema, why: coachText(REVIEW_ANSWER_MAX) })).max(3),
 });
 export type TrainingReviewArgs = z.infer<typeof TrainingReviewArgsSchema>;
 

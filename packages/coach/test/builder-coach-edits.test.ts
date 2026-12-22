@@ -335,7 +335,7 @@ describe('swap and add follow the builder order and pairing rules (review builde
     const swapped = o.workout.blocks.find((b) => b.slots.some((s) => s.exerciseId === 'incline_bb'));
     expect(swapped?.slots).toHaveLength(1);
     expect(o.workout.blocks.some((b) => b.slots.length > 1 && b.slots.some((s) => F.info(s.exerciseId)?.heavy === true))).toBe(false);
-    expect(o.lines.some((l) => l.startsWith('Unlink Incline barbell press + '))).toBe(true);
+    expect(o.lines.some((l) => /^Do Incline barbell press and .+ separately$/.test(l))).toBe(true);
   });
 
   it('a swap between light lifts keeps the pair', () => {

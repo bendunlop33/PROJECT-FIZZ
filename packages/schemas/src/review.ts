@@ -282,6 +282,8 @@ export type BlockReviewState = z.infer<typeof BlockReviewStateSchema>;
 const ReviewAnswerSchema = z.enum(['open', 'applied', 'skipped', 'undone', 'stale']);
 export type ReviewAnswer = z.infer<typeof ReviewAnswerSchema>;
 const shortLine = (max: number) => z.string().trim().min(1).max(max);
+/** The longest coach text a review keeps (`ReviewCoachSchema` holds the same: verdict 200, lines 300). */
+export const REVIEW_TEXT_MAX = { headline: 140, lead: 300, why: 280, question: 160, reply: 32 } as const;
 
 /** One suggested change: code's title, the coach's checked reason, the log lines behind it, and its saved proposal. */
 const suggested = <T extends z.ZodType>(change: T) =>
@@ -313,13 +315,13 @@ export type ReviewCompare = z.infer<typeof ReviewCompareSchema>;
 /** (S3) The after-workout review as shown, on its `post_session` review. */
 export const WorkoutReviewContentSchema = z.object({
   v: z.literal(1),
-  headline: shortLine(80),
-  lead: shortLine(260).nullable(),
+  headline: shortLine(REVIEW_TEXT_MAX.headline),
+  lead: shortLine(REVIEW_TEXT_MAX.lead).nullable(),
   win: z.object({ exerciseId: IdSchema, name: shortLine(120), before: shortLine(60), now: shortLine(60) }).nullable(),
   compare: ReviewCompareSchema.nullable(),
   suggestion: suggested(WorkoutReviewChangeSchema).nullable(),
   /** `answer`: Ben's reply, his own words (data, rule 8). */
-  question: z.object({ text: shortLine(120), replies: z.array(shortLine(24)).max(2), answer: z.string().trim().min(1).max(500).nullable() }).nullable(),
+  question: z.object({ text: shortLine(REVIEW_TEXT_MAX.question), replies: z.array(shortLine(REVIEW_TEXT_MAX.reply)).max(2), answer: z.string().trim().min(1).max(500).nullable() }).nullable(),
 });
 export type WorkoutReviewContent = z.infer<typeof WorkoutReviewContentSchema>;
 
@@ -363,8 +365,8 @@ export const TrainingReviewContentSchema = z.object({
   /** Code's own verdict: shown when the coach hasn't reviewed it. */
   codeHeadline: shortLine(80),
   codeLead: shortLine(260).nullable(),
-  headline: shortLine(80).nullable(),
-  lead: shortLine(260).nullable(),
+  headline: shortLine(REVIEW_TEXT_MAX.headline).nullable(),
+  lead: shortLine(REVIEW_TEXT_MAX.lead).nullable(),
   changes: z.array(suggested(TrainingReviewChangeSchema)).max(6),
 });
 export type TrainingReviewContent = z.infer<typeof TrainingReviewContentSchema>;

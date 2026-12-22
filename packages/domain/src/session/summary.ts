@@ -480,6 +480,10 @@ export function buildWorkoutSummary(input: SummaryInput): WorkoutSummary {
     const first = result.sets.find((x) => x.setType === 'working' || x.setType === 'top') ?? result.sets[0];
     const offer = result.resetOffer;
     const basis = nextFrom[ex.exerciseId];
+    // (Build 789: `112.5×6 → 112.5×3–6`) A plan day or routine keeps its own rep count for the top set, and Start plans
+    // that, not the range the rule judges by.
+    const own = basis?.target.reps ?? null;
+    const kept = topBackoff && (s.planDay !== undefined || s.routineId !== null) && own !== null && own.min === own.max && first?.reps != null && own.min >= first.reps.min && own.max <= first.reps.max ? own : null;
     const plates = isPlatesAddedKind(eq?.kind) ? { plates: true as const } : {};
     // The rule keeps the plan's set count: both sides say it, so only a load or rep change shows.
     const loadTarget = kind !== 'no_load' && first !== undefined && (first.load !== null || ex.loadConvention === 'bodyweight' || ex.loadConvention === 'added');
@@ -495,7 +499,7 @@ export function buildWorkoutSummary(input: SummaryInput): WorkoutSummary {
       ...(offer !== undefined && first !== undefined ? { resetOffer: { text: `Reset to ${loadText(offer, ex.loadConvention, eq)}${NBSP}×${NBSP}${repRangeText(first.reps)}?`, load: offer, reps: first.reps, hold: { load: first.load, reps: first.reps }, ...(topBackoff ? { backoff: resetBackoff(result.sets.find((x, i) => i > 0 && x.setType !== 'warmup')?.load ?? null, first.load, offer, eq) } : {}) } } : {}),
       ...(result.decision === 'reduce_load' && input.acceptedResets?.has(ex.exerciseId) === true ? { resetApplied: true as const } : {}),
       from: loadTarget && basis !== undefined ? { ...basis, sets: topBackoff ? null : block.prescribedSets } : null,
-      to: loadTarget ? { target: { load: first.load, reps: first.reps }, sets: topBackoff ? null : block.prescribedSets, ...plates } : null,
+      to: loadTarget ? { target: { load: first.load, reps: kept ?? first.reps }, sets: topBackoff ? null : block.prescribedSets, ...plates } : null,
       ...(topBackoff && loadTarget ? { topBackoff: { from: backoffToday(topSets), to: result.sets.find((x, i) => i > 0 && x.setType !== 'warmup')?.load ?? null } } : {}),
     });
   }

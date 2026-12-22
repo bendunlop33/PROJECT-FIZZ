@@ -221,6 +221,10 @@ describe('topBackoffLine (decision 1): the main lift’s one line', () => {
     const lbs = (v: number) => ({ target: { load: { value: v, unit: 'lb' as const, convention: 'total' as const }, reps: { min: 5, max: 5 } }, sets: null });
     expect(topBackoffLine(lbs(225), lbs(230), { from: null, to: { value: 205, unit: 'lb', convention: 'total' } }).text).toBe('Top 225×5 → 230×5 lb · back-off 205');
   });
+  it('back-offs at the top set’s own load: said once while they stay there (build 789)', () => {
+    expect(topBackoffLine(side(112.5, 6), side(112.5, 6), { from: kgL(112.5), to: kgL(112.5) })).toMatchObject({ text: 'Top 112.5×6 kg', same: true });
+    expect(topBackoffLine(side(110, 6), side(112.5, 6), { from: kgL(110), to: kgL(112.5) })).toMatchObject({ text: 'Top 110×6 → 112.5×6 kg · back-off 112.5', same: false });
+  });
   it('no back-off known: the top alone', () => {
     expect(topBackoffLine(side(100, 5), side(102.5, 5), { from: null, to: null }).text).toBe('Top 100×5 → 102.5×5 kg');
   });

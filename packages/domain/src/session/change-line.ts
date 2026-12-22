@@ -226,7 +226,7 @@ export function doneLine(sets: readonly { load: Load | null; reps: number | null
  * (Ben, 31 Oct: decision 1) A top set + back-offs main lift's one line: `Top 100×5 → 102.5×5 kg · back-off 85`, or
  * with nothing changed `Top 100×5 kg · back-off 85` (`same`). The top set from → to (load and reps, always both, the
  * unit once), then the back-off load next time (same unit). A back-off of another unit or convention is spelled in
- * full; none known: the top alone.
+ * full; none known, or the back-offs staying at the top set's own load: the top alone.
  */
 export function topBackoffLine(from: ChangeSide | null, to: ChangeSide, backoff: { from: Load | null; to: Load | null }): FromToLine {
   const t = to.target;
@@ -251,7 +251,8 @@ export function topBackoffLine(from: ChangeSide | null, to: ChangeSide, backoff:
   const back = backoff.to === null || isBodyweight(backoff.to) ? null : backoff.to;
   const backSame = back === null || (backoff.from !== null && !isBodyweight(backoff.from) && sameUnit(backoff.from, back) && backoff.from.value === back.value);
   const head: Num = { text: `Top ${top.text}`, spoken: `Top set ${top.spoken}` };
-  if (back === null) return { ...head, same };
+  // Staying at the top set's load (as they were logged): `back-off 112.5` beside `112.5` says nothing.
+  if (back === null || (backSame && tl !== null && sameUnit(tl, back) && tl.value === back.value)) return { ...head, same };
   const bn = num(back, plates);
   const tail: Num = tl !== null && sameUnit(tl, back) ? { text: `back-off ${bn.text}`, spoken: `back-off ${bn.spoken}` } : { text: `back-off ${bn.text} ${unit(back).text}`, spoken: `back-off ${bn.spoken} ${unit(back).spoken}` };
   return { ...join([head, tail]), same: same && backSame };

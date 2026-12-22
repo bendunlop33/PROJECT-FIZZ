@@ -1,7 +1,7 @@
 import type { LiftTarget, TrainingLift } from '@fizz/schemas';
 import { describe, expect, it } from 'vitest';
 
-import { addDays, likelyRange, recentReviewWeeks, trainingChartEnds, trainingLiftLine, trainingReviewFacts, trainingReviewMeta, type ReviewSession, type TrainingReviewInput } from '../src/index';
+import { addDays, likelyRange, recentReviewWeeks, trainingChartEnds, trainingLiftLine, trainingLiftLineByChart, trainingReviewFacts, trainingReviewMeta, type ReviewSession, type TrainingReviewInput } from '../src/index';
 
 /** The Training review's figures (build-22dec S4). */
 const M = (i: number) => addDays('2026-10-26', 7 * i);
@@ -39,6 +39,12 @@ describe('lifts', () => {
     const few = lift({ sessions: weekly([80, null, 82, null, null, null, 84, null]) });
     expect(few).toMatchObject({ status: 'too_few', likely: null, sessions: 3 });
     expect(trainingLiftLine(few, 8)).toBe('3 sessions in 8 weeks');
+    expect(trainingLiftLineByChart(few, 8)).toBe('3 sessions in 8 weeks');
+    // The chart labels the goal, so the line beside it doesn't (build 789).
+    const goal = { ...flat, goal: { value: 115, byDate: null } };
+    expect(trainingLiftLineByChart({ ...goal, likely: { low: 110, high: 114 } }, 8)).toBe('Likely 110 to 114');
+    expect(trainingLiftLineByChart({ ...goal, likely: null, status: 'on_course' }, 8)).toBeNull();
+    expect(trainingLiftLineByChart({ ...goal, likely: null, status: 'on_course', now: null }, 8)).toBe('Goal 115');
     expect(trainingLiftLine(lift({ sessions: [] }), 8)).toBe('Not done in 8 weeks');
     // Four sessions in one week are not a direction.
     expect(lift({ sessions: [0, 1, 2, 3].map((d) => session(addDays(M(7), d), 'bench', 80 + d, 5)) }).status).toBe('too_few');

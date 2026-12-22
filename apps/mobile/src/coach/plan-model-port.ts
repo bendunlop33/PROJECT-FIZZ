@@ -196,6 +196,7 @@ export function createPlanModelPort(deps: PlanModelDeps): CoachModelPort {
               fetch: deps.fetch,
               accessToken: fresh.value.tokens.accessToken,
               nowMs: deps.nowMs,
+              ...(request.timeoutMs === undefined ? {} : { timeoutMs: request.timeoutMs }),
               ...(request.signal === undefined ? {} : { signal: request.signal }),
               onEvent: (p) => {
                 events += 1;

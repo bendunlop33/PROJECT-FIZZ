@@ -30,3 +30,4 @@ export * from './coach-review';
 export * from './review-guard';
 export * from './workout-review';
 export * from './training-review';
+export * from './review-ask';

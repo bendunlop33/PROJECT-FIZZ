@@ -3,6 +3,7 @@ import { createBlockProgressService } from './block-progress-service';
 import { createLibraryChangesService } from '../library/library-changes-service';
 import { createWeeklyReviewService } from '../reviews/weekly-review-service';
 import { createReviewAttempts } from '../reviews/review-attempts';
+import { createReviewFailures } from '../reviews/review-failures';
 import { createReviewChanges } from '../reviews/review-changes';
 import { createTrainingReviewService } from '../reviews/training-review-service';
 import { createWorkoutReviewService } from '../reviews/workout-review-service';
@@ -161,6 +162,8 @@ export interface AppServicesDeps {
   dataLedger?: TextFile;
   /** (22 Dec) How often each finished workout's review was tried by itself. Absent: in memory. */
   reviewAttempts?: TextFile;
+  /** (22 Dec) Why the last reviews failed (`review-failures`), for App status; absent: kept in memory. */
+  reviewFailures?: TextFile;
   /** Tests of weekly coach reviews stored before 22 Dec: the retired weekly call still runs. */
   weeklyCoach?: boolean;
   credentials?: CredentialPort;
@@ -1564,8 +1567,10 @@ export function createAppServices(deps: AppServicesDeps) {
   /** (22 Dec, build-22dec S3) The after-workout review, and the plan proposals reviews suggest. */
   const reviewChanges = createReviewChanges({ store: () => deps.manager.store, profile: getProfile, now: deps.now, planSwap, planChange, liftTargets });
   const reviewAttempts = createReviewAttempts(deps.reviewAttempts ?? memoryTextFile(), deps.now);
+  const reviewFailures = createReviewFailures(deps.reviewFailures ?? memoryTextFile(), deps.now);
+  const reviewAsk = { attempts: reviewAttempts, failures: reviewFailures, ...(deps.coach?.lifecycle === undefined ? {} : { timers: deps.coach.lifecycle.timers }) };
   const workoutReview = createWorkoutReviewService({
-    attempts: reviewAttempts,
+    ...reviewAsk,
     store: () => deps.manager.store,
     profile: getProfile,
     now: deps.now,
@@ -1649,7 +1654,7 @@ export function createAppServices(deps: AppServicesDeps) {
     planMainLifts: planMainLiftsNow,
     muscleGoal: muscleGoalNow,
     changes: reviewChanges,
-    attempts: reviewAttempts,
+    ...reviewAsk,
     saved: () => void backups.backUpOnPhone('review_saved'),
   });
 
@@ -1791,6 +1796,7 @@ export function createAppServices(deps: AppServicesDeps) {
     workoutReview,
     /** (22 Dec, S4) The Training review: `view`, `reviewNow`, `past`, `apply`, `skip`, `undo`. */
     trainingReview,
+    reviewFailures,
     /** (22 Dec, S4) Progress › Compare: `lifts`, `lift`, `training`, `body`. */
     progressCompare,
     libraryChanges,

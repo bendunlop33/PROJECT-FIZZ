@@ -16,7 +16,7 @@
  *
  * Not proven on the device: the request has to run on Ben's iPhone, on his plan, before it counts as working.
  */
-import { builderModelFor, buildTrainingReviewRequest, checkTrainingReview, requestBuilderTool, type CoachModelPort, type TrainingReviewCoachInput } from '@fizz/coach';
+import { askForReview, builderModelFor, buildTrainingReviewRequest, checkTrainingReview, type CoachModelPort, type ReviewFailure, type TrainingReviewCoachInput, type TurnTimers } from '@fizz/coach';
 import {
   addDays,
   defaultLiftPicks,
@@ -41,6 +41,7 @@ import {
   trackedLiftPicks,
   trainingChartEnds,
   trainingLiftLine,
+  trainingLiftLineByChart,
   trainingReviewFacts,
   trainingReviewMeta,
   TRAINING_REVIEW,
@@ -60,8 +61,9 @@ import type { CoachAvailability } from '../coach/coach-service';
 import type { BlockProgressService } from '../services/block-progress-service';
 import { slotKits } from '../services/plan-edit-read';
 import { harderOn, REVIEW_CHANGE_COPY, type ReviewChangeOutcome, type ReviewChanges } from './review-changes';
-import { createReviewReader, errorState, type ReviewReaderDeps } from './review-inputs';
+import { createReviewReader, errorState, failedWhy, withWhy, type ReviewFailedWhy, type ReviewReaderDeps } from './review-inputs';
 import type { ReviewAttempts } from './review-attempts';
+import type { ReviewFailures } from './review-failures';
 
 export interface TrainingReviewServiceDeps extends ReviewReaderDeps {
   newId: () => string;
@@ -74,6 +76,10 @@ export interface TrainingReviewServiceDeps extends ReviewReaderDeps {
   changes: ReviewChanges;
   /** Automatic tries, remembered on this phone (`review-attempts`). */
   attempts: ReviewAttempts;
+  /** Why one failed, for App status. */
+  failures?: Pick<ReviewFailures, 'record'>;
+  /** The app's timers: they stop while it is in the background. */
+  timers?: TurnTimers;
   /** Called once the coach's review is stored. */
   saved?: () => void;
 }
@@ -86,6 +92,8 @@ export interface TrainingLiftView {
   name: string;
   /** `Goal 105, likely 103 to 107`, `Up 11 kg in 8 weeks`. */
   line: string;
+  /** The same where the chart under it labels the goal: `Likely 103 to 107`; null: nothing more. */
+  shown: string | null;
   status: { word: string; tone: 'good' | 'warn' | 'neutral' };
   now: number | null;
   unit: 'kg' | 'lb' | 'reps';
@@ -147,12 +155,13 @@ export interface TrainingReviewView {
   changes: TrainingChangeView[];
 }
 
-export type TrainingReviewNow = { kind: 'reviewed'; newChanges: number } | { kind: 'nothing_new' } | { kind: 'no_data' } | { kind: 'not_reviewed'; status: 'offline' | 'not_connected' | 'failed' };
+export type TrainingReviewNow = { kind: 'reviewed'; newChanges: number } | { kind: 'nothing_new' } | { kind: 'no_data' } | { kind: 'not_reviewed'; status: 'offline' | 'not_connected' | 'failed'; why?: ReviewFailedWhy };
 
 export const TRAINING_REVIEW_COPY = { writing: 'Reviewing…', offline: 'Not reviewed. You’re offline.', not_connected: 'Not reviewed. Coach not connected.', failed: 'Not reviewed.' } as const;
 /** The same, over a review that stays as it was. */
 export const TRAINING_REVIEW_KEPT_COPY = { offline: 'Not updated. You’re offline.', not_connected: 'Not updated. Coach not connected.', failed: 'Not updated.' } as const;
 
+type Asked = { coach: ReviewCoach; content?: TrainingReviewContent; failure?: ReviewFailure };
 type TrainingSubject = Extract<ReviewSubject, { kind: 'training' }>;
 
 interface Gathered {
@@ -176,7 +185,7 @@ export function createTrainingReviewService(deps: TrainingReviewServiceDeps) {
   /** The coach is being asked now. */
   let asking = false;
   /** Why the last try gave no review, this run of the app only: nothing is stored until there is one. */
-  let missed: 'offline' | 'not_connected' | 'failed' | null = null;
+  let missed: { status: 'offline' | 'not_connected' | 'failed'; why?: ReviewFailedWhy } | null = null;
   const listeners = new Set<() => void>();
   const emit = () => {
     for (const l of listeners) {
@@ -310,18 +319,28 @@ export function createTrainingReviewService(deps: TrainingReviewServiceDeps) {
     };
   }
 
-  async function ask(g: Gathered, reviewId: string): Promise<{ coach: ReviewCoach; content?: TrainingReviewContent }> {
-    const failed = (): { coach: ReviewCoach } => ({ coach: { status: 'failed' } });
+  async function ask(g: Gathered, reviewId: string): Promise<Asked> {
     if (deps.model === undefined) return { coach: { status: 'not_connected' } };
     const a = await deps.availability().catch((): CoachAvailability => ({ status: 'not_connected', model: null }));
     if (a.status !== 'ok' || a.model === null) return { coach: { status: a.status === 'offline' ? 'offline' : 'not_connected' } };
     const model = builderModelFor('review', { main: a.model, light: a.workoutModelGone === true ? null : (a.workoutModel ?? null) });
-    const answer = await requestBuilderTool(deps.model(), buildTrainingReviewRequest(g.coach, model), BUILDER_COACH_TOOL.trainingReview);
+    const answer = await askForReview({
+      port: deps.model(),
+      request: buildTrainingReviewRequest(g.coach, model),
+      tool: BUILDER_COACH_TOOL.trainingReview,
+      ...(deps.timers === undefined ? {} : { timers: deps.timers }),
+      now: () => toMs(deps.now().utc),
+      check: (args) => {
+        const c = checkTrainingReview(args, g.coach);
+        // A lead is never shown under code's headline, so the headline is what counts.
+        return { value: c, good: c.headline !== null, some: c.changes.length > 0, dropped: c.dropped };
+      },
+    });
     if (!answer.ok) {
-      const status = errorState(answer.error);
-      return status === 'failed' ? failed() : { coach: { status } };
+      await deps.failures?.record('training', answer.failure);
+      return { coach: { status: errorState(answer.failure.kind) }, failure: answer.failure };
     }
-    const checked = checkTrainingReview(answer.args, g.coach);
+    const checked = answer.value;
     const changes: TrainingReviewContent['changes'] = [];
     for (const c of checked.changes) {
       const id = deriveId(`training-review-change:${reviewId}:${deps.newId()}`);
@@ -330,7 +349,10 @@ export function createTrainingReviewService(deps: TrainingReviewServiceDeps) {
       changes.push({ id, change: c.change, title: c.title, why: c.why, evidence: c.evidence, actionId, status: 'open' });
     }
     // Nothing it wrote could be used: that is no review.
-    if (checked.headline === null && checked.lead === null && changes.length === 0) return failed();
+    if (checked.headline === null && changes.length === 0) {
+      await deps.failures?.record('training', { kind: 'guard', detail: 'its changes couldn’t be offered', sizes: null, ms: 0, tries: 1 });
+      return { coach: { status: 'failed' } };
+    }
     return {
       coach: { status: 'reviewed', verdict: checked.headline, lines: checked.lead === null ? [] : [checked.lead], actionIds: changes.flatMap((c) => c.actionId ?? []), numbersChecked: true },
       content: { ...g.facts, headline: checked.headline, lead: checked.lead, changes },
@@ -352,7 +374,7 @@ export function createTrainingReviewService(deps: TrainingReviewServiceDeps) {
       if (!g.subject.end && g.inWeek === 0) return { kind: 'no_data' };
       const week = (await stored(g.owner.id, 6)).filter((r) => r.subject.kind === 'training' && r.subject.weekMonday === g.subject.weekMonday && (!g.subject.end || r.subject.end));
       if (week.length > 0) return { kind: 'nothing_new' };
-      if (!(await deps.attempts.due(tryId))) return { kind: 'not_reviewed', status: missed ?? 'failed' };
+      if (!(await deps.attempts.due(tryId))) return { kind: 'not_reviewed', ...(missed ?? { status: 'failed' as const }) };
     }
     if (previous !== null && previous.inputsHash === g.hash && reviewCoachSettled(previous.coach)) return { kind: 'nothing_new' };
     const opId = `training-review:${deps.newId()}`;
@@ -360,10 +382,20 @@ export function createTrainingReviewService(deps: TrainingReviewServiceDeps) {
     asking = true;
     emit();
     await deps.attempts.started(tryId);
-    const asked = await ask(g, id).catch((): { coach: ReviewCoach; content?: TrainingReviewContent } => ({ coach: { status: 'failed' } }));
+    const askedAtMs = toMs(deps.now().utc);
+    const broken = async (kind: 'app_error' | 'not_saved', detail: string | null): Promise<void> => {
+      await deps.failures?.record('training', { kind, detail, sizes: null, ms: toMs(deps.now().utc) - askedAtMs, tries: 1 });
+    };
+    const asked = await ask(g, id).catch(async (e: unknown): Promise<Asked> => {
+      await broken('app_error', e instanceof Error ? e.name : null);
+      return { coach: { status: 'failed' } };
+    });
     const s = asked.coach.status;
     await deps.attempts.ended(tryId, s === 'reviewed' ? 'done' : s === 'offline' || s === 'not_connected' ? 'free' : 'failed');
-    if (asked.content === undefined) return { kind: 'not_reviewed', status: s === 'offline' || s === 'not_connected' ? s : 'failed' };
+    if (asked.content === undefined) {
+      const why = asked.failure === undefined ? null : failedWhy(asked.failure.kind);
+      return { kind: 'not_reviewed', status: s === 'offline' || s === 'not_connected' ? s : 'failed', ...(why === null ? {} : { why }) };
+    }
     // Changes Ben answered in the review this replaces stay, with their Undo: read now, he may have tapped while it was written.
     const kept = ((await current())?.training?.changes ?? []).filter((c) => answered(c.status)).slice(0, 3);
     const training: TrainingReviewContent = { ...asked.content, changes: [...kept, ...asked.content.changes].slice(0, 6) };
@@ -372,7 +404,10 @@ export function createTrainingReviewService(deps: TrainingReviewServiceDeps) {
     const w = await repos().reviews.record(g.owner.id, review).catch(() => null);
     // One left unanswered by an earlier build, from the same data: filled in.
     const filled = w?.status === 'retry_coach' ? await change(w.review.id, `${opId}:coach`, (r) => ({ ...r, coach: asked.coach, training })) : null;
-    if (w?.status !== 'written' && filled === null) return { kind: 'not_reviewed', status: 'failed' };
+    if (w?.status !== 'written' && filled === null) {
+      await broken('not_saved', w?.status ?? null);
+      return { kind: 'not_reviewed', status: 'failed' };
+    }
     deps.saved?.();
     return { kind: 'reviewed', newChanges: asked.content.changes.length };
   }
@@ -381,7 +416,7 @@ export function createTrainingReviewService(deps: TrainingReviewServiceDeps) {
     running ??= run(now)
       .catch((): TrainingReviewNow => ({ kind: 'not_reviewed', status: 'failed' }))
       .then((r) => {
-        missed = r.kind === 'not_reviewed' ? r.status : null;
+        missed = r.kind === 'not_reviewed' ? { status: r.status, ...(r.why === undefined ? {} : { why: r.why }) } : null;
         return r;
       })
       .finally(() => {
@@ -416,7 +451,7 @@ export function createTrainingReviewService(deps: TrainingReviewServiceDeps) {
   async function viewOf(c: TrainingReviewContent, subject: TrainingSubject, review: TrainingReview | null, newest: boolean): Promise<TrainingReviewView> {
     const coach = review?.coach.status;
     // Nothing stored: this run's own reason. A stored one with no answer was cut off or failed: never called offline.
-    const unanswered: TrainingReviewState = review === null ? (missed ?? 'none') : coach === 'offline' || coach === 'not_connected' ? coach : 'failed';
+    const unanswered: TrainingReviewState = review === null ? (missed?.status ?? 'none') : coach === 'offline' || coach === 'not_connected' ? coach : 'failed';
     const state: TrainingReviewState = asking && newest ? 'writing' : review !== null && reviewCoachSettled(review.coach) ? 'done' : unanswered;
     const draft = review !== null && c.changes.some((x) => x.change.type === 'draft_plan') ? await draftOf(review, subject) : null;
     const ends = trainingChartEnds(c);
@@ -430,7 +465,7 @@ export function createTrainingReviewService(deps: TrainingReviewServiceDeps) {
       scope: c.block === null ? `last ${String(c.weeks.length)} ${c.weeks.length === 1 ? 'week' : 'weeks'}` : 'this block',
       blockKey: subject.end ? subject.planId : null,
       state,
-      statusText: state === 'none' || state === 'done' ? null : TRAINING_REVIEW_COPY[state],
+      statusText: state === 'none' || state === 'done' ? null : withWhy(TRAINING_REVIEW_COPY[state], state === 'failed' && review === null ? missed?.why : null),
       headline: c.headline ?? c.codeHeadline,
       // Never the coach's words under code's headline, or the other way round.
       lead: byCoach ? (c.headline === null ? null : c.lead) : c.codeLead,
@@ -439,6 +474,7 @@ export function createTrainingReviewService(deps: TrainingReviewServiceDeps) {
         exerciseId: l.exerciseId,
         name: l.name,
         line: trainingLiftLine(l, c.weeks.length),
+        shown: trainingLiftLineByChart(l, c.weeks.length),
         status: { word: TRAINING_STATUS_WORD[l.status], tone: TRAINING_STATUS_TONE[l.status] },
         now: l.now,
         unit: l.unit ?? 'reps',

@@ -4,7 +4,7 @@ import { compareChange, lineFalls, liftCompare, placeIn, trainingCompare, type C
 
 /** Progress against the period before (build-22dec S4). */
 let n = 0;
-type Convention = 'total' | 'assistance';
+type Convention = 'total' | 'assistance' | 'added' | 'bodyweight';
 function session(date: string, load: number, reps: number, convention: Convention = 'total'): ProgressSession {
   n += 1;
   const id = `s${String(n)}`;
@@ -46,6 +46,18 @@ describe('a lift against the period before', () => {
     const skipped = liftCompare(input(only, { skip: (id) => id === light.sessionId }), { exerciseId: 'lift' });
     expect(skipped?.change).toBeNull();
     expect(skipped?.points).toHaveLength(1);
+  });
+
+  it('pull-ups with and without added weight are never set against each other (build 789: a flat red `Best −10 kg`)', () => {
+    const added = (date: string, load: number, reps = 6) => session(date, load, reps, 'added');
+    const bare = (date: string, reps: number) => session(date, 0, reps, 'bodyweight');
+    const mixed = liftCompare(input([added('2026-11-03', 10), bare('2026-12-01', 12), bare('2026-12-08', 12)]), { exerciseId: 'lift' });
+    expect(mixed).toMatchObject({ measure: 'reps', unit: 'reps', best: 12, change: null });
+    // Two bodyweight periods compare in reps; two weighted ones in kg.
+    expect(liftCompare(input([added('2026-10-06', 10), bare('2026-11-03', 10), bare('2026-12-01', 12)]), { exerciseId: 'lift' })?.change).toMatchObject({ value: 2, tone: 'up' });
+    expect(liftCompare(input([added('2026-11-03', 10), added('2026-12-01', 5)]), { exerciseId: 'lift' })?.change).toMatchObject({ value: -5, tone: 'down' });
+    // Asked for in kg (the lift page): still no comparison.
+    expect(liftCompare(input([added('2026-11-03', 10), bare('2026-12-01', 12)]), { exerciseId: 'lift', measure: 'weight' })?.change).toBeNull();
   });
 
   it('one gym’s stack is never a gain on another’s: the change is on the same machine, the line keeps every gym', () => {

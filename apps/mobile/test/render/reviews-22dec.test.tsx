@@ -7,6 +7,7 @@ import { ExerciseDetailScreen } from '../../src/screens/progress/ExerciseDetailS
 import { ProgressScreen } from '../../src/screens/progress/ProgressScreen';
 import { PastReviewsScreen, TrainingReviewScreen } from '../../src/screens/progress/TrainingReviewScreen';
 import { HistoryScreen } from '../../src/screens/history/HistoryScreen';
+import { AppStatusScreen } from '../../src/screens/profile/AppStatusScreen';
 import { TodayScreen } from '../../src/screens/TodayScreen';
 import { SummaryScreen } from '../../src/screens/workout/SummaryScreen';
 import type { AppServices } from '../../src/services/app-services';
@@ -205,6 +206,8 @@ describe('the after-workout review on the Summary', () => {
     await written(s, id);
     const r = await summary(h, launched, id);
     dumpHtml(r, 'summary-change');
+    // Build 789: the main lift stays where it is, so it folds into `unchanged`; never `70×6 → 70×3–6 kg · back-off 70`.
+    expect(r.text()).not.toMatch(/→ 70×3–6|back-off 70(?!\.)/);
     await r.press('Apply');
     await r.waitFor((t) => t.includes('Undo'), 'Undo');
     dumpHtml(r, 'summary-applied');
@@ -290,6 +293,37 @@ describe('the Training review and Progress', () => {
     expect(r.text()).toContain('Apply');
     dumpHtml(r, 'training-review-kept');
     expectHealthy(r);
+  });
+
+  it('build 789: writing is never `built-in`; a timeout says so, and App status has why, to copy or clear', async () => {
+    const coach = new Coach();
+    const { h, s, launched } = await blocks(coach);
+    coach.training = 'hang';
+    void s.trainingReview.reviewNow();
+    await new Promise((ok) => setTimeout(ok, 300));
+    const r = await renderScreen(h, launched, TrainingReviewScreen, { name: 'ProgressTrainingReview' }, (t) => t.includes('Reviewing…'));
+    expect(r.text()).not.toContain('built-in');
+    await r.unmount();
+    const row = await renderScreen(h, launched, ProgressScreen, { name: 'ProgressHome' }, (t) => t.includes('Reviewing…'));
+    expect(row.text()).not.toContain('Reviewing…, built-in');
+    await row.unmount();
+
+    const other = new Coach();
+    const b = await blocks(other);
+    other.training = () => [{ type: 'error', error: 'timeout' }];
+    await b.s.trainingReview.reviewNow();
+    const f = await renderScreen(b.h, b.launched, TrainingReviewScreen, { name: 'ProgressTrainingReview' }, (t) => t.includes('Took too long'));
+    expect(f.text()).toContain('Not reviewed. Took too long.');
+    expect(f.text()).toContain('Try again');
+    expect(f.text()).not.toContain('offline');
+    await f.unmount();
+    const a = await renderScreen(b.h, b.launched, AppStatusScreen, { name: 'AppStatus' }, (t) => t.includes('Last review not made'));
+    expect(a.text()).toContain('Training review: took too long');
+    expect(a.text()).toContain('Copy or share');
+    dumpHtml(a, 'app-status-review');
+    await a.press('Clear');
+    await a.waitFor((t) => !t.includes('Last review not made'), 'cleared');
+    expectHealthy(a);
   });
 
   it('See draft opens the builder on the finished block’s plan (second pass 6)', async () => {

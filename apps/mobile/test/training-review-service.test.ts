@@ -84,7 +84,7 @@ describe('the Training review', () => {
     const { h, s } = await noPlan(model, 5);
     expect(await s.trainingReview.runOnOpen()).toEqual({ kind: 'not_reviewed', status: 'offline' });
     expect(await s.trainingReview.view()).toMatchObject({ state: 'offline', by: 'code', headline: 'Getting stronger.', statusText: 'Not reviewed. You’re offline.', changes: [] });
-    model.answer = () => toolCall('training_review', { headline: 'x' });
+    model.answer = () => toolCall('training_review', { headline: 5 });
     expect(await s.trainingReview.reviewNow()).toEqual({ kind: 'not_reviewed', status: 'failed' });
     const n = model.asked.length;
     model.answer = review();
@@ -96,6 +96,31 @@ describe('the Training review', () => {
     model.answer = review();
     h.clockMs += 7 * 3_600_000;
     expect(await s.trainingReview.runOnOpen()).toEqual({ kind: 'reviewed', newChanges: 0 });
+  });
+
+  it('build 789: a long answer is a review; one repair is the same try; a timeout says so, never offline; why is kept for App status', async () => {
+    const model = new TrainingModel();
+    const { h, s } = await noPlan(model, 5);
+    const long = `Bench press is moving, and it has kept moving every week, which is what this stretch was meant to do and ${'the way to keep it going '.repeat(3)}is to change nothing.`;
+    // Wrong twice: two calls, one try, and no words kept.
+    model.answer = review({ headline: 'Up 40% already!' });
+    expect(await s.trainingReview.runOnOpen()).toEqual({ kind: 'not_reviewed', status: 'failed' });
+    expect(model.asked).toHaveLength(2);
+    const kept = async () => (await s.reviewFailures.list()).filter((f) => f.review === 'training');
+    expect(await kept()).toMatchObject([{ kind: 'guard', detail: 'headline: number', tries: 2 }]);
+    model.answer = () => [{ type: 'error', error: 'timeout' }];
+    expect(await s.trainingReview.reviewNow()).toEqual({ kind: 'not_reviewed', status: 'failed', why: 'Took too long' });
+    expect(await s.trainingReview.view()).toMatchObject({ state: 'failed', statusText: 'Not reviewed. Took too long.' });
+    expect((await kept()).map((f) => f.kind)).toEqual(['timeout', 'guard']);
+    expect(JSON.stringify(await s.reviewFailures.list())).not.toMatch(/40|already/);
+    // Put right the second time, and long: stored and shown.
+    let n = 0;
+    model.answer = () => ((n += 1) === 1 ? review({ headline: 'Up 40% already!' })() : review({ headline: 'Bench press is moving.', lead: long })());
+    expect(long.length).toBeLessThanOrEqual(300);
+    expect(await s.trainingReview.reviewNow()).toEqual({ kind: 'reviewed', newChanges: 0 });
+    expect(await s.trainingReview.view()).toMatchObject({ state: 'done', by: 'coach', headline: 'Bench press is moving.', lead: long });
+    await h.settle(s);
+    expect([...h.backupFiles.values()].some((t) => t.includes('headline: number'))).toBe(false);
   });
 
   it('a force-close while writing is picked up on the next open; two asks at once make one call; backup keeps it', async () => {
@@ -209,7 +234,7 @@ describe('the Training review', () => {
       await logWorkout(h, s, b.gymId, [{ exercise: 'Lat pulldown', sets: [{ load: 59, reps: 10, rpe: 8 }] }]);
       h.clockMs = now;
       model.answer = answer;
-      expect(await s.trainingReview.reviewNow()).toEqual({ kind: 'not_reviewed', status });
+      expect(await s.trainingReview.reviewNow()).toMatchObject({ kind: 'not_reviewed', status });
       expect(await s.trainingReview.view()).toEqual(before);
       expect(await s.trainingReview.past()).toEqual(past);
       // The new answer replaces it.

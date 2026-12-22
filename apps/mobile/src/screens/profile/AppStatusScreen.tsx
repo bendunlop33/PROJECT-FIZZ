@@ -9,6 +9,7 @@ import { toMs } from '@fizz/domain';
 import { clearLastError, readLastError } from '../../diagnostics/crash-capture';
 import { launchTimingLine } from '../../diagnostics/launch-timing';
 import { errorOutcome, errorStatusDetail, formatErrorReport } from '../../diagnostics/error-record';
+import { formatReviewFailures, reviewFailureDetail, reviewFailureTitle } from '../../reviews/review-failures';
 import { useDataChanged, useLaunchInfo, useScreenData, useServices } from '../../shell/context';
 import { useInstallStatus } from '../../shell/useInstallStatus';
 import { formatWhen } from '../../format/dates';
@@ -49,9 +50,9 @@ export function AppStatusScreen() {
       setLastError(readLastError());
     }, []),
   );
-  const [data] = useScreenData(async (s) => {
-    const [backup, counts, playbook] = await Promise.all([s.backups.getStatus(), s.yourData.counts(), s.coach.playbookRules().catch(() => null)]);
-    return { backup, counts, integrity: s.integrity.last(), playbook: playbookStatusLine(playbook) };
+  const [data, reload] = useScreenData(async (s) => {
+    const [backup, counts, playbook, reviewFailures] = await Promise.all([s.backups.getStatus(), s.yourData.counts(), s.coach.playbookRules().catch(() => null), s.reviewFailures.list()]);
+    return { backup, counts, reviewFailures, integrity: s.integrity.last(), playbook: playbookStatusLine(playbook) };
   });
   const now = services.now();
   const nowMs = toMs(now.utc);
@@ -67,7 +68,8 @@ export function AppStatusScreen() {
   }
 
   if (data.state !== 'ready') return <Screen quiet>{null}</Screen>;
-  const { backup, counts, integrity } = data.value;
+  const { backup, counts, integrity, reviewFailures } = data.value;
+  const lastReview = reviewFailures[0];
   const toDataBackup = () => {
     navigation.navigate('DataBackup');
   };
@@ -169,6 +171,29 @@ export function AppStatusScreen() {
           </>
         )}
       </View>
+
+      {lastReview === undefined ? null : (
+        <>
+          <SectionHeader title="Last review not made" />
+          <View style={{ gap: theme.space['2'] }}>
+            <StatusLine
+              icon="exclamationmark.triangle"
+              tone="warning"
+              text={`${reviewFailureTitle(lastReview)} · ${formatWhen(toMs(lastReview.atUtc), nowMs, now.tz)}`}
+              detail={reviewFailureDetail(lastReview)}
+              action={
+                <TextButton
+                  label="Copy or share"
+                  onPress={() => {
+                    void Share.share({ message: formatReviewFailures(reviewFailures, install === null ? null : `${install.appVersion} (${install.buildNumber})`) }).catch(() => undefined);
+                  }}
+                />
+              }
+            />
+            <TextButton label="Clear" accessibilityLabel="Clear reviews not made" tone="secondary" onPress={() => void services.reviewFailures.clear().then(reload)} />
+          </View>
+        </>
+      )}
 
       {capabilityGroups(probe.results, now.tz).map((group) => (
         <Fragment key={group.title}>

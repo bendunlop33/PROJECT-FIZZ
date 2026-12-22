@@ -12,7 +12,7 @@
  *
  * Not proven on the device: the request has to run on Ben's iPhone, on his plan, before it counts as working.
  */
-import { buildWorkoutReviewRequest, builderModelFor, checkWorkoutReview, requestBuilderTool, WORKOUT_REVIEW_EARLIER_MAX, workoutDoneHeadline, workoutFactsLine, type CoachModelPort, type WorkoutReviewInput } from '@fizz/coach';
+import { askForReview, buildWorkoutReviewRequest, builderModelFor, checkWorkoutReview, WORKOUT_REVIEW_EARLIER_MAX, workoutDoneHeadline, workoutFactsLine, type CoachModelPort, type ReviewFailure, type TurnTimers, type WorkoutReviewInput } from '@fizz/coach';
 import { comparableItems, deriveId, feedWorkoutTitle, formatMinutes, isInHistory, stableStringify, toIso, toMs, workoutDurationMs, workoutMapMuscles, type HistoryWorkout, type WorkoutMapView } from '@fizz/domain';
 import type { Store } from '@fizz/persistence';
 import { BUILDER_COACH_TOOL, type Exercise, type ReviewAnswer, type ReviewCoach, type ReviewCompare, type SessionAggregate, type TrainingReview, type UserProfile, type WorkoutReviewChange, type WorkoutReviewContent, type ZonedTimestamp } from '@fizz/schemas';
@@ -20,7 +20,8 @@ import { BUILDER_COACH_TOOL, type Exercise, type ReviewAnswer, type ReviewCoach,
 import type { CoachAvailability } from '../coach/coach-service';
 import type { NextTimeView } from '../coach/next-time-view';
 import type { PlanSwapService } from '../services/plan-swap-service';
-import { createReviewReader, errorState } from './review-inputs';
+import { createReviewReader, errorState, failedWhy, withWhy, type ReviewFailedWhy } from './review-inputs';
+import type { ReviewFailures } from './review-failures';
 import type { ReviewAttempts } from './review-attempts';
 import { harderOn, REVIEW_CHANGE_COPY, type ReviewChangeOutcome, type ReviewChanges } from './review-changes';
 
@@ -36,6 +37,10 @@ export interface WorkoutReviewServiceDeps {
   changes: ReviewChanges;
   /** Automatic tries, remembered on this phone (`review-attempts`). */
   attempts: ReviewAttempts;
+  /** Why one failed, for App status. */
+  failures?: Pick<ReviewFailures, 'record'>;
+  /** The app's timers: they stop while it is in the background. */
+  timers?: TurnTimers;
   /** Called once a review is stored: the workout's own backup was made before it. */
   saved?: () => void;
   /** The Summary's own `Next time` (`nextTimeView`), as it stands. */
@@ -100,7 +105,8 @@ export const WORKOUT_REVIEW_COPY = {
 const DAY_MS = 86_400_000;
 const LOOK_BACK_DAYS = 70;
 
-type Run = { status: 'reviewed' | 'cached' | 'offline' | 'not_connected' | 'failed' | 'nothing' };
+type Run = { status: 'reviewed' | 'cached' | 'offline' | 'not_connected' | 'failed' | 'nothing'; why?: ReviewFailedWhy };
+type Asked = { coach: ReviewCoach; content?: WorkoutReviewContent; failure?: ReviewFailure };
 
 /** What the review was made from: a corrected set, order, pain mark or Start choice changes it; feel and notes don't. */
 export function workoutReviewHash(a: Pick<SessionAggregate, 'session' | 'exercises' | 'sets'>): string {
@@ -118,6 +124,7 @@ export function createWorkoutReviewService(deps: WorkoutReviewServiceDeps) {
   const running = new Map<string, Promise<Run>>();
   /** Why a workout has no review yet, this run of the app only: nothing is stored until there is a review to keep. */
   const unsettled = new Map<string, 'offline' | 'not_connected' | 'failed'>();
+  const failedFor = new Map<string, ReviewFailedWhy>();
   const listeners = new Set<(sessionId: string) => void>();
   const emit = (sessionId: string) => {
     for (const l of listeners) {
@@ -168,17 +175,28 @@ export function createWorkoutReviewService(deps: WorkoutReviewServiceDeps) {
 
   const currentOf = (ownerId: string, sessionId: string): Promise<TrainingReview | null> => repos().reviews.current(ownerId, { kind: 'post_session', sessionId }).catch(() => null);
 
-  async function ask(input: WorkoutReviewInput, reviewId: string): Promise<{ coach: ReviewCoach; content?: WorkoutReviewContent }> {
+  async function ask(input: WorkoutReviewInput, reviewId: string): Promise<Asked> {
     if (deps.model === undefined) return { coach: { status: 'not_connected' } };
     const a = await deps.availability().catch((): CoachAvailability => ({ status: 'not_connected', model: null }));
     if (a.status !== 'ok' || a.model === null) return { coach: { status: a.status === 'offline' ? 'offline' : 'not_connected' } };
     const model = builderModelFor('review', { main: a.model, light: a.workoutModelGone === true ? null : (a.workoutModel ?? null) });
-    const answer = await requestBuilderTool(deps.model(), buildWorkoutReviewRequest(input, model), BUILDER_COACH_TOOL.workoutReview);
+    const answer = await askForReview({
+      port: deps.model(),
+      request: buildWorkoutReviewRequest(input, model),
+      tool: BUILDER_COACH_TOOL.workoutReview,
+      ...(deps.timers === undefined ? {} : { timers: deps.timers }),
+      now: () => toMs(deps.now().utc),
+      check: (args) => {
+        const c = checkWorkoutReview(args, input);
+        return { value: c, good: c.headlineBy === 'coach', some: c.content.lead !== null || c.content.question !== null || c.content.win !== null || c.content.compare !== null || c.suggestion !== null, dropped: c.dropped };
+      },
+    });
     if (!answer.ok) {
-      const status = errorState(answer.error);
-      return { coach: status === 'failed' ? { status, atUtc: deps.now().utc } : { status } };
+      await deps.failures?.record('workout', answer.failure);
+      const status = errorState(answer.failure.kind);
+      return { coach: status === 'failed' ? { status, atUtc: deps.now().utc } : { status }, failure: answer.failure };
     }
-    const checked = checkWorkoutReview(answer.args, input);
+    const checked = answer.value;
     let content = checked.content;
     if (checked.suggestion !== null) {
       const s = checked.suggestion;
@@ -200,15 +218,29 @@ export function createWorkoutReviewService(deps: WorkoutReviewServiceDeps) {
     const opId = `workout-review:${deps.newId()}`;
     const id = deriveId(opId);
     const input = await gather(owner, a).catch(() => null);
-    const asked = input === null ? null : await ask(input, id).catch(() => null);
+    const askedAtMs = toMs(deps.now().utc);
+    const broken = async (kind: 'app_error' | 'not_saved', detail: string | null): Promise<void> => {
+      await deps.failures?.record('workout', { kind, detail, sizes: null, ms: toMs(deps.now().utc) - askedAtMs, tries: 1 });
+    };
+    if (input === null) await broken('app_error', 'reading the log');
+    const asked = input === null ? null : await ask(input, id).catch(async (e: unknown) => {
+      await broken('app_error', e instanceof Error ? e.name : null);
+      return null;
+    });
     const status = asked?.coach.status;
-    if (asked?.content === undefined) return { status: status === 'offline' || status === 'not_connected' ? status : 'failed' };
+    if (asked?.content === undefined) {
+      const why = asked?.failure === undefined ? null : failedWhy(asked.failure.kind);
+      return { status: status === 'offline' || status === 'not_connected' ? status : 'failed', ...(why === null ? {} : { why }) };
+    }
     // A change Ben applied from the review this one replaces stays, with its Undo.
     const applied = previous?.workout?.suggestion?.status === 'applied' ? previous.workout.suggestion : null;
     const at = deps.now();
     const review: TrainingReview = { id, ownerId: owner.id, version: 1, createdAtUtc: at.utc, updatedAtUtc: at.utc, subject: { kind: 'post_session', sessionId }, inputsHash, facts: [], coach: asked.coach, status: 'current', supersededById: null, opIds: [opId], createdAt: at, workout: { ...asked.content, suggestion: applied ?? asked.content.suggestion } };
     const w = await repos().reviews.record(owner.id, review).catch(() => null);
-    if (w === null || w.status === 'invalid' || w.status === 'stale') return { status: 'failed' };
+    if (w === null || w.status === 'invalid' || w.status === 'stale') {
+      await broken('not_saved', w?.status ?? null);
+      return { status: 'failed' };
+    }
     if (w.status !== 'written') return { status: 'cached' };
     deps.saved?.();
     return { status: 'reviewed' };
@@ -222,6 +254,8 @@ export function createWorkoutReviewService(deps: WorkoutReviewServiceDeps) {
       .then((r) => {
         if (r.status === 'offline' || r.status === 'not_connected' || r.status === 'failed') unsettled.set(sessionId, r.status);
         else unsettled.delete(sessionId);
+        if (r.why === undefined) failedFor.delete(sessionId);
+        else failedFor.set(sessionId, r.why);
         return r;
       })
       .finally(() => {
@@ -326,7 +360,7 @@ export function createWorkoutReviewService(deps: WorkoutReviewServiceDeps) {
         title,
         meta: [...(ms === null ? [] : [formatMinutes(ms)]), `${String(sets)} ${sets === 1 ? 'set' : 'sets'}`].join(' · '),
         state,
-        statusText: state === 'done' || state === 'none' ? null : WORKOUT_REVIEW_COPY[state],
+        statusText: state === 'done' || state === 'none' ? null : withWhy(WORKOUT_REVIEW_COPY[state], state === 'failed' ? failedFor.get(sessionId) : null),
         canRetry: (state === 'none' && sets > 0) || state === 'offline' || state === 'not_connected' || state === 'failed' || state === 'out_of_date',
         headline: c?.headline ?? workoutDoneHeadline(title),
         by: c !== null && headlineByCoach(r) ? 'coach' : 'code',

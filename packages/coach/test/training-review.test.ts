@@ -63,7 +63,7 @@ describe('the Training review', () => {
     expect(problem('You did 12 workouts in 4 weeks.')).toBeNull();
     expect(problem('That looks like tendinitis.')).toBe('diagnosis');
     const all = checkTrainingReview(args({ headline: 'Up 40 kg!', lead: 'I’ve changed your plan.' }), input());
-    expect(all).toEqual({ headline: null, lead: null, changes: [] });
+    expect(all).toMatchObject({ headline: null, lead: null, changes: [] });
   });
 
   it('changes that can’t be made, or not twice, are never offered', () => {
