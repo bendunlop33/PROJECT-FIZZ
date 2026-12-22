@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "barbell-close-grip-bench-press",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Close-grip bench press",
   "aliases": ["Close grip bench press", "Close-grip bench", "CGBP", "Narrow-grip bench press"],
   "family": "bench_press",
@@ -16,5 +16,64 @@
   "laterality": "bilateral",
   "defaultRestS": 150,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Lie with your eyes under the bar", "Grip at shoulder width", "Pull your shoulder blades back and down", "Feet flat, hips on the bench"],
+    "execution": ["Unrack and hold the bar over your shoulders", "Lower to your lower chest", "Keep your elbows close to your ribs", "Press up to straight arms"],
+    "faults": ["Don't grip so narrow your wrists bend", "Don't flare your elbows", "Don't bounce the bar off your chest"]
+  },
+  "safety": {
+    "notes": ["Set safety arms just below your chest at the bottom of the rep, or use a spotter.", "Wrap your thumbs around the bar.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, head on the left, bench along the floor line, camera at bench height. Match the bench press framing.",
+    "keyPositions": [
+      {
+        "label": "Start",
+        "describe": "Lying on a flat bench, head, upper back and glutes on the pad, feet flat. Arms straight and vertical, bar over the shoulders.",
+        "approxAnglesDeg": { "shoulderFlexion": 90, "elbowFlexion": 0, "hipFlexion": -15, "kneeFlexion": 90 }
+      },
+      {
+        "label": "Chest touch",
+        "describe": "Bar lightly touching the lower chest. Elbows close to the ribs and below the torso line, forearms close to vertical, wrists straight.",
+        "approxAnglesDeg": { "shoulderFlexion": -20, "elbowFlexion": 105, "hipFlexion": -15, "kneeFlexion": 90 }
+      }
+    ],
+    "ikHints": ["Hands fixed to the bar at shoulder width"],
+    "barPath": "Slight diagonal from over the shoulders to the lower chest and back",
+    "tempo": { "downMs": 1500, "holdMs": 150, "upMs": 1000 },
+    "props": ["barbell_loaded", "bench_flat", "rack_uprights_optional"],
+    "emphasise": ["Elbows stay close to the ribs", "Bar touches the lower chest", "Wrists stay straight"],
+    "doNotShow": ["Hands touching in the middle of the bar", "Bounce off the chest", "Hips lifting"]
+  },
+  "sources": [
+    {
+      "url": "https://www.strengthlog.com/close-grip-bench-press/",
+      "title": "StrengthLog: Close-Grip Bench Press",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[1-2]; cues.execution[1,3]; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://www.acefitness.org/resources/everyone/exercise-library/311/close-grip-bench-press/",
+      "title": "ACE Exercise Library: Close-grip Bench Press",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[1,3]; cues.execution[1-3]; cues.faults[1]"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.view",
+      "note": "A side view can't show grip width, the main difference from the bench press. The text cues carry it; the elbow path is the visible difference."
+    },
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Side-view drawing targets, not measured data."
+    },
+    {
+      "field": "safety.notes[0-1]",
+      "note": "Standard gym practice, as for the bench press; not covered by the cited pages."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

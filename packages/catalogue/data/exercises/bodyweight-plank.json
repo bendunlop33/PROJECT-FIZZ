@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "bodyweight-plank",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Plank",
   "aliases": ["Front plank", "Forearm plank", "Elbow plank", "Prone plank", "Plank hold"],
   "family": "plank",
@@ -15,5 +15,63 @@
   "laterality": "bilateral",
   "defaultRestS": 60,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Forearms down, elbows under your shoulders", "Legs straight, toes tucked"],
+    "execution": ["Lift into one line, head to heels", "Brace your stomach, squeeze your glutes", "Push the floor away", "Keep breathing"],
+    "faults": ["Don't let your hips sag", "Don't lift your hips", "Don't shrug your shoulders"]
+  },
+  "safety": {
+    "notes": ["End the hold when your hips start to sag.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Lower back pain", "Sharp, pinching or sudden pain", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view at floor level, head on the right, whole body in frame. A still hold: the animation lifts once, holds, and lowers.",
+    "keyPositions": [
+      {
+        "label": "Set up",
+        "describe": "On the forearms with elbows under the shoulders, knees resting on the floor, toes tucked.",
+        "approxAnglesDeg": { "elbowFlexion": 90, "hipFlexion": 10, "kneeFlexion": 25 }
+      },
+      {
+        "label": "Hold",
+        "describe": "Knees lifted, legs straight. Head, shoulders, hips and heels in one line, elbows under the shoulders, forearms flat.",
+        "approxAnglesDeg": { "bodyAngleFromFloor": 8, "elbowFlexion": 90, "hipFlexion": 0, "kneeFlexion": 0 }
+      }
+    ],
+    "ikHints": ["Forearms and toes fixed on the floor"],
+    "tempo": { "downMs": 900, "holdMs": 3200, "upMs": 900 },
+    "props": [],
+    "emphasise": ["One straight line from head to heels", "Elbows under the shoulders", "Body stays still in the hold"],
+    "doNotShow": ["Hips sagging or lifting", "Head hanging", "Bouncing during the hold"]
+  },
+  "sources": [
+    {
+      "url": "https://www.strengthlog.com/plank/",
+      "title": "StrengthLog: Plank",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution[0-2]; cues.faults; safety.notes[0]; guideBrief.keyPositions[1]"
+    },
+    {
+      "url": "https://www.acefitness.org/resources/everyone/exercise-library/32/front-plank/",
+      "title": "ACE Exercise Library: Front Plank",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution[0]; cues.faults; safety.stopIf[0]; guideBrief.keyPositions[1]"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.tempo",
+      "note": "The hold is shortened so the loop fits in 6 seconds. It is not a target time and must not be read as one. upMs is the lift, downMs the return to the knees."
+    },
+    {
+      "field": "cues.execution[3]",
+      "note": "Standard practice; not covered by the cited pages."
+    },
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

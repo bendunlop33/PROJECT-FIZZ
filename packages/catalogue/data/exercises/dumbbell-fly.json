@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "dumbbell-fly",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Dumbbell fly",
   "aliases": ["Dumbbell flye", "DB fly", "Flat dumbbell fly", "Dumbbell chest fly"],
   "family": "chest_fly",
@@ -17,5 +17,64 @@
   "implements": 2,
   "defaultRestS": 60,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Lie flat, feet on the floor", "Dumbbells over your chest, palms in", "Pull your shoulder blades back and down"],
+    "execution": ["Soft bend in your elbows; keep it fixed", "Open your arms in a wide arc", "Stop at about chest level", "Bring them back over your chest"],
+    "faults": ["Don't turn it into a press", "Don't drop the weights too deep", "Don't straighten your elbows"]
+  },
+  "safety": {
+    "notes": ["Go much lighter than for a press.", "To finish, bring the dumbbells to your chest before sitting up.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "front",
+    "cameraNote": "Needs an end-on view of a lying figure, seen from the feet, camera just above bench height, so the arms open left and right. The side view can't show this movement: the arms open straight at the camera.",
+    "keyPositions": [
+      {
+        "label": "Top",
+        "describe": "Lying on a flat bench. Arms up over the chest, dumbbells close together, elbows softly bent and pointing out.",
+        "approxAnglesDeg": { "shoulderHorizontalAbduction": 0, "elbowFlexion": 15 }
+      },
+      {
+        "label": "Stretch",
+        "describe": "Arms opened wide in an arc, dumbbells level with the chest, elbows still softly bent. Shoulder blades on the bench.",
+        "approxAnglesDeg": { "shoulderHorizontalAbduction": 85, "elbowFlexion": 20 }
+      }
+    ],
+    "ikHints": ["Elbow angle stays nearly constant", "Head, back and glutes stay on the bench"],
+    "barPath": "Each dumbbell travels in a wide arc out and down, then back up and in",
+    "tempo": { "downMs": 1900, "holdMs": 250, "upMs": 1200 },
+    "props": ["bench_flat", "dumbbell_pair"],
+    "emphasise": ["Wide arc, not a press", "Elbow bend stays the same", "Stop at chest level"],
+    "doNotShow": ["Locked elbows", "Dumbbells dropping below the bench", "Weights banging together"]
+  },
+  "sources": [
+    {
+      "url": "https://www.acefitness.org/resources/everyone/exercise-library/21/lying-chest-fly/",
+      "title": "ACE Exercise Library: Lying Chest Fly",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[0,2]; cues.execution; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://www.strengthlog.com/dumbbell-chest-fly/",
+      "title": "StrengthLog: Dumbbell Chest Fly",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[0,2]; cues.execution[0-1]; cues.faults[0]; safety.notes[0]"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.view",
+      "note": "Can't be shown honestly with a side-view figure. It needs an end-on lying view the figure may not have; leave it out until then (same reason as the incline dumbbell fly)."
+    },
+    {
+      "field": "cues.execution[2]",
+      "note": "Depth varies: StrengthLog goes as deep as possible, ACE stops at chest level. The more cautious one is used."
+    },
+    {
+      "field": "safety.notes[1]",
+      "note": "Standard gym practice; not covered by the cited pages."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

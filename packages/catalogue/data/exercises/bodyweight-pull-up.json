@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "bodyweight-pull-up",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Pull-up",
   "aliases": ["Pullup", "Pull up", "Overhand pull-up", "Pronated pull-up", "Bodyweight pull-up"],
   "family": "pull_up",
@@ -16,5 +16,64 @@
   "laterality": "bilateral",
   "defaultRestS": 120,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Palms facing away from you", "Grip just wider than your shoulders", "Hang with straight arms", "Brace your stomach"],
+    "execution": ["Pull your shoulders down first", "Drive your elbows down", "Get your chin over the bar", "Lower slowly to straight arms"],
+    "faults": ["Don't swing or kick", "Don't cut the bottom short", "Don't shrug at the top"]
+  },
+  "safety": {
+    "notes": ["Use a step to reach a high bar, and to get down when you're tired.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "front",
+    "cameraNote": "Front-view rig seen from behind, as for the lat pulldown, so the back shows. Camera at chest height, whole body and bar in frame.",
+    "keyPositions": [
+      {
+        "label": "Hang",
+        "describe": "Hanging with straight arms in a slight V, overhand grip just wider than the shoulders. Body straight, feet off the floor.",
+        "approxAnglesDeg": { "shoulderAbduction": 165, "elbowFlexion": 5, "hipFlexion": 0, "kneeFlexion": 10 }
+      },
+      {
+        "label": "Halfway",
+        "describe": "Elbows bent and travelling down and out, shoulders pulled down, head approaching the bar.",
+        "approxAnglesDeg": { "shoulderAbduction": 110, "elbowFlexion": 75, "hipFlexion": 0, "kneeFlexion": 10 }
+      },
+      {
+        "label": "Top",
+        "describe": "Chin over the bar, elbows down beside the ribs, shoulders away from the ears. Body still straight.",
+        "approxAnglesDeg": { "shoulderAbduction": 40, "elbowFlexion": 130, "hipFlexion": 0, "kneeFlexion": 10 }
+      }
+    ],
+    "ikHints": ["Hands fixed on the bar; the bar never moves", "Body travels straight up and down"],
+    "tempo": { "downMs": 1800, "holdMs": 300, "upMs": 1200 },
+    "props": ["pullup_bar"],
+    "emphasise": ["Full hang to chin over the bar", "Elbows drive down", "Body stays still, no swing"],
+    "doNotShow": ["Kipping or leg kick", "Half reps", "Head poking forward to reach the bar"]
+  },
+  "sources": [
+    {
+      "url": "https://www.strengthlog.com/pull-up/",
+      "title": "StrengthLog: Pull-Up",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[0-2]; cues.execution[0,2-3]; cues.faults[0]; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://www.acefitness.org/resources/everyone/exercise-library/191/pull-ups/",
+      "title": "ACE Exercise Library: Pull-ups",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[0,2-3]; cues.execution[1-3]; cues.faults[0-1]"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets as seen from behind, not measured data. The elbows also sit slightly forward, which this view can't show; solve the arms from the fixed hands."
+    },
+    {
+      "field": "safety.notes[0]",
+      "note": "Standard gym practice; not covered by the cited pages."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

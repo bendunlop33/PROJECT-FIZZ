@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "cable-rope-triceps-pushdown",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Rope triceps pushdown",
   "aliases": ["Rope pushdown", "Tricep rope pushdown", "Triceps rope pushdown", "Rope pressdown", "Cable rope pushdown", "Rope push down"],
   "family": "triceps_pushdown",
@@ -16,5 +16,60 @@
   "laterality": "bilateral",
   "defaultRestS": 60,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Rope on the high pulley", "Step back, feet about hip width", "Elbows tucked to your sides"],
+    "execution": ["Push the rope down to straight arms", "Keep your elbows still", "Pause at the bottom", "Let the rope rise slowly"],
+    "faults": ["Don't let your elbows drift forward", "Don't lean your weight onto the rope", "Don't let the stack pull you up"]
+  },
+  "safety": {
+    "notes": ["Check the clip and rope are secure before the set.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, figure facing right toward the cable column, camera at elbow height. Match the triceps pushdown framing.",
+    "keyPositions": [
+      {
+        "label": "Start",
+        "describe": "Standing with a slight lean from the hips, upper arms vertical beside the ribs, forearms raised, hands at about chest height on the rope.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 10, "hipFlexion": 10, "kneeFlexion": 10, "shoulderFlexion": 10, "elbowFlexion": 105 }
+      },
+      {
+        "label": "Bottom",
+        "describe": "Arms straight, hands beside the front of the thighs, rope ends slightly apart. Upper arms and torso unmoved.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 10, "hipFlexion": 10, "kneeFlexion": 10, "shoulderFlexion": 10, "elbowFlexion": 3 }
+      }
+    ],
+    "ikHints": ["Elbows fixed beside the ribs", "Cable straight from the rope to the high pulley"],
+    "barPath": "Hands travel in an arc around the fixed elbow",
+    "tempo": { "downMs": 900, "holdMs": 300, "upMs": 1400 },
+    "props": ["cable_high_anchor", "rope_handle"],
+    "emphasise": ["Only the elbows move", "Arms finish straight", "Slow return"],
+    "doNotShow": ["Elbows travelling forward", "Body rocking", "Heavy lean over the rope"]
+  },
+  "sources": [
+    {
+      "url": "https://www.strengthlog.com/tricep-pushdown-with-rope/",
+      "title": "StrengthLog: Tricep Pushdown With Rope",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution; cues.faults[1]; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://www.acefitness.org/resources/everyone/exercise-library/185/triceps-pushdowns/",
+      "title": "ACE Exercise Library: Triceps Pushdowns",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[0-2]; cues.execution; cues.faults[0,2]; guideBrief.keyPositions"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[1].describe",
+      "note": "Spreading the rope ends at the bottom is common but optional, and a side view barely shows it. ACE says to straighten the arms without locking hard."
+    },
+    {
+      "field": "safety.notes[0]",
+      "note": "Standard gym practice; not covered by the cited pages."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

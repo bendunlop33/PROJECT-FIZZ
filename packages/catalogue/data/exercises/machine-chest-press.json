@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "machine-chest-press",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Chest press machine",
   "aliases": ["Machine chest press", "Seated chest press", "Seated machine chest press", "Chest press"],
   "family": "chest_press",
@@ -16,5 +16,60 @@
   "laterality": "bilateral",
   "defaultRestS": 90,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Set the seat so the handles are at mid-chest", "Back on the pad, feet flat", "Pull your shoulder blades back and down"],
+    "execution": ["Press the handles forward", "Stop just short of locking your elbows", "Return slowly to your chest"],
+    "faults": ["Don't let your shoulders roll forward", "Don't arch your back off the pad", "Don't let the stack slam"]
+  },
+  "safety": {
+    "notes": ["Set the start position so the handles sit no deeper than the front of your chest.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, figure seated facing right, camera at chest height. Seat, back pad, handle and lever visible.",
+    "keyPositions": [
+      {
+        "label": "Start",
+        "describe": "Seated, back on the pad, feet flat. Handles beside the mid-chest, elbows bent and level with or just behind the torso, wrists straight.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": -10, "hipFlexion": 80, "kneeFlexion": 90, "shoulderFlexion": 5, "elbowFlexion": 100 }
+      },
+      {
+        "label": "Press",
+        "describe": "Arms almost straight in front at chest height. Shoulder blades and back still on the pad.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": -10, "hipFlexion": 80, "kneeFlexion": 90, "shoulderFlexion": 75, "elbowFlexion": 8 }
+      }
+    ],
+    "ikHints": ["Hands fixed to the handles", "Hips and back fixed on the pads"],
+    "barPath": "Handles travel forward at mid-chest height",
+    "tempo": { "downMs": 1600, "holdMs": 200, "upMs": 1000 },
+    "props": ["chest_press_machine"],
+    "emphasise": ["Handles level with the mid-chest", "Back stays on the pad", "Slow return"],
+    "doNotShow": ["Shoulders rolling forward", "Back lifting off the pad", "Weight stack slamming"]
+  },
+  "sources": [
+    {
+      "url": "https://www.acefitness.org/resources/everyone/exercise-library/188/seated-chest-press/",
+      "title": "ACE Exercise Library: Seated Chest Press",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution; cues.faults[0-1]; safety.notes[0]; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://www.strengthlog.com/machine-chest-press/",
+      "title": "StrengthLog: Machine Chest Press",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.execution[0,2]"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Side-view drawing targets, not measured data. The elbows also move out to the side, which this view can't show. Machines differ in back angle and handle path."
+    },
+    {
+      "field": "guideBrief.tempo",
+      "note": "upMs is the press, downMs the return."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

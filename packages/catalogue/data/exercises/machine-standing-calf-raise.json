@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "machine-standing-calf-raise",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Standing calf raise",
   "aliases": ["Calf raise", "Machine standing calf raise", "Standing calf raise machine", "Standing calf raises"],
   "family": "calf_raise",
@@ -16,5 +16,54 @@
   "laterality": "bilateral",
   "defaultRestS": 60,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Shoulders under the pads", "Balls of your feet on the step, heels free", "Stand tall, knees almost straight"],
+    "execution": ["Lower your heels slowly below the step", "Pause in the stretch", "Push up as high as you can"],
+    "faults": ["Don't bounce at the bottom", "Don't bend your knees to push", "Don't cut the reps short"]
+  },
+  "safety": {
+    "notes": ["Bend your knees to get under and out from the pads, not your back.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, figure facing right, whole body in frame, camera at hip height. Shoulder pads and foot step visible. Match the barbell calf raise framing.",
+    "keyPositions": [
+      {
+        "label": "Stretch",
+        "describe": "Standing upright under the shoulder pads, knees almost straight. Balls of the feet on the step, heels lowered below it.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 0, "kneeFlexion": 5, "ankleDorsiflexion": 15 }
+      },
+      {
+        "label": "Top",
+        "describe": "Heels raised as high as they go, whole body and pads lifted, knees unchanged.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 0, "kneeFlexion": 5, "ankleDorsiflexion": -30 }
+      }
+    ],
+    "ikHints": ["Balls of the feet fixed on the step edge", "Pads stay on the shoulders"],
+    "barPath": "Pads move straight up and down with the body",
+    "tempo": { "downMs": 1600, "holdMs": 500, "upMs": 900 },
+    "props": ["standing_calf_machine", "calf_block"],
+    "emphasise": ["Only the ankles move", "Heels go below the step, then as high as possible", "Knees stay almost straight"],
+    "doNotShow": ["Knees bending and pushing", "Bouncing", "Tiny half reps"]
+  },
+  "sources": [
+    {
+      "url": "https://www.strengthlog.com/standing-calf-raise/",
+      "title": "StrengthLog: Standing Calf Raise",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[0-1]; cues.execution[0,2]; guideBrief.keyPositions"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "sources",
+      "note": "Only one instruction page was opened. It gives no knee position, range, mistakes or safety advice; those lines are standard practice."
+    },
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets matched to the barbell calf raise entry, not measured data."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "cable-face-pull",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Face pull",
   "aliases": ["Cable face pull", "Rope face pull", "Facepull", "Face pulls"],
   "family": "face_pull",
@@ -16,5 +16,58 @@
   "laterality": "bilateral",
   "defaultRestS": 60,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Rope on a high pulley", "Hold the ends, step back, arms straight", "Stand tall, brace your stomach"],
+    "execution": ["Pull the rope to your forehead", "Elbows high and out to the sides", "Turn your hands up and back", "Return slowly to straight arms"],
+    "faults": ["Don't let your elbows drop", "Don't pull to your chest", "Don't lean back to move the weight"]
+  },
+  "safety": {
+    "notes": ["Go light. If you have to lean back, drop the weight.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, figure facing right toward the cable column, camera at shoulder height. The elbows finish out toward the camera, so the near upper arm is foreshortened at the end.",
+    "keyPositions": [
+      {
+        "label": "Start",
+        "describe": "Standing upright, arms straight in front and slightly up toward the high pulley, hands on the rope ends.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 0, "kneeFlexion": 5, "shoulderFlexion": 100, "elbowFlexion": 0 }
+      },
+      {
+        "label": "Finish",
+        "describe": "Rope at forehead height, hands beside the head, elbows out to the sides at shoulder height, forearms pointing up. Torso unmoved.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 0, "kneeFlexion": 5, "shoulderAbduction": 90, "elbowFlexion": 100 }
+      }
+    ],
+    "ikHints": ["Hands stay on the rope ends", "Cable straight from the rope to the pulley"],
+    "barPath": "Hands travel back and slightly down along the cable line to beside the forehead",
+    "tempo": { "downMs": 1600, "holdMs": 400, "upMs": 1000 },
+    "props": ["cable_high_anchor", "rope_handle"],
+    "emphasise": ["Rope finishes at forehead height", "Elbows stay at shoulder height", "Torso stays still"],
+    "doNotShow": ["Elbows dropping to the ribs", "Leaning back", "Rope pulled to the chest"]
+  },
+  "sources": [
+    {
+      "url": "https://www.strengthlog.com/face-pull/",
+      "title": "StrengthLog: Face Pull",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[0-1]; cues.execution; cues.faults; safety.notes[0]; guideBrief.keyPositions"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.view",
+      "note": "Hard to show honestly: from the side the elbows point at the camera at the finish, and from the front the pull itself is hidden. Leave it out if the foreshortened arm looks like a stump."
+    },
+    {
+      "field": "guideBrief.tempo",
+      "note": "upMs is the pull, downMs the return."
+    },
+    {
+      "field": "sources",
+      "note": "Only one instruction page was opened for this exercise. Pulley height varies in practice; the guide follows the high pulley in the source."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

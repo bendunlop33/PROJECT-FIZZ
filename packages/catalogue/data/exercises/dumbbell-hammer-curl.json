@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "dumbbell-hammer-curl",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Hammer curl",
   "aliases": ["Dumbbell hammer curl", "DB hammer curl", "Neutral-grip curl", "Neutral-grip dumbbell curl"],
   "family": "curl",
@@ -16,5 +16,59 @@
   "implements": 2,
   "defaultRestS": 60,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Stand tall, arms straight at your sides", "Palms facing your thighs"],
+    "execution": ["Curl up with your thumbs on top", "Keep your elbows by your sides", "Lower slowly to straight arms"],
+    "faults": ["Don't twist your wrists", "Don't swing your body", "Don't let your elbows drift forward"]
+  },
+  "safety": {
+    "notes": ["Use a weight you can curl without leaning back.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, figure facing right, camera at elbow height. Both arms curl together. The dumbbell handle lies in the view plane, so its full length shows, at right angles to the forearm.",
+    "keyPositions": [
+      {
+        "label": "Start",
+        "describe": "Standing upright, knees soft, arms straight beside the thighs, dumbbells pointing front to back.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 0, "kneeFlexion": 5, "shoulderFlexion": 0, "elbowFlexion": 5 }
+      },
+      {
+        "label": "Top",
+        "describe": "Dumbbells near the front of the shoulders, handles still at right angles to the forearms, elbows beside the ribs. Body unmoved.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 0, "kneeFlexion": 5, "shoulderFlexion": 5, "elbowFlexion": 130 }
+      }
+    ],
+    "barPath": "Arc around the fixed elbow",
+    "tempo": { "downMs": 1700, "holdMs": 250, "upMs": 1000 },
+    "props": ["dumbbell_pair"],
+    "emphasise": ["Only the elbows move", "Dumbbells keep the same angle to the forearms"],
+    "doNotShow": ["Torso swing", "Dumbbells rotating", "Elbows travelling forward"]
+  },
+  "sources": [
+    {
+      "url": "https://www.acefitness.org/resources/everyone/exercise-library/10/hammer-curl/",
+      "title": "ACE Exercise Library: Hammer Curl",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution; cues.faults[1-2]; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://www.strengthlog.com/hammer-curl/",
+      "title": "StrengthLog: Hammer Curl",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[1]; cues.execution[1-2]; cues.faults; safety.notes[0]"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.view",
+      "note": "The fist can't show the grip. The dumbbell's direction does: full length here, end-on in a palms-up curl. If the figure can't draw that difference, the text cues carry it."
+    },
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "barbell-front-squat",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Front squat",
   "aliases": ["Barbell front squat", "BB front squat", "Clean-grip front squat", "Front rack squat"],
   "family": "front_squat",
@@ -16,5 +16,69 @@
   "laterality": "bilateral",
   "defaultRestS": 180,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Rest the bar on the front of your shoulders", "Lift your elbows high, pointing forward", "Loose grip, just outside your shoulders", "Feet shoulder width, toes slightly out"],
+    "execution": ["Brace, then sit straight down", "Keep your elbows up and chest tall", "Hips just below your knees, heels down", "Drive up, elbows leading"],
+    "faults": ["Don't let your elbows drop", "Don't let your heels lift", "Don't let your knees cave in", "Don't round your back"]
+  },
+  "safety": {
+    "notes": ["Squat inside a rack with the safety arms just below your lowest point.", "If you lose the bar, let it go forward onto the safety arms and step back.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, figure facing right, camera at hip height, whole body in frame. Match the back squat framing.",
+    "keyPositions": [
+      {
+        "label": "Start",
+        "describe": "Standing tall, bar on the front of the shoulders over mid-foot, elbows high and pointing forward, feet flat.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 0, "hipFlexion": 3, "kneeFlexion": 5, "ankleDorsiflexion": 2, "shoulderFlexion": 80, "elbowFlexion": 140 }
+      },
+      {
+        "label": "Halfway",
+        "describe": "Hips and knees bending together, knees moving forward over the toes, torso nearly upright, elbows still high.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 10, "hipFlexion": 55, "kneeFlexion": 67, "ankleDorsiflexion": 22, "shoulderFlexion": 85, "elbowFlexion": 140 }
+      },
+      {
+        "label": "Bottom",
+        "describe": "Hip crease just below the top of the knee, heels flat, knees well forward, torso still tall, elbows high. Bar over mid-foot.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 17, "hipFlexion": 112, "kneeFlexion": 130, "ankleDorsiflexion": 35, "shoulderFlexion": 90, "elbowFlexion": 140 }
+      }
+    ],
+    "ikHints": ["Bar rests on the front of the shoulders, not in the hands", "Feet planted"],
+    "barPath": "Vertical line over mid-foot",
+    "tempo": { "downMs": 1600, "holdMs": 200, "upMs": 1100 },
+    "props": ["barbell_loaded", "rack_optional"],
+    "emphasise": ["Elbows stay high", "Torso stays more upright than in a back squat", "Heels stay flat"],
+    "doNotShow": ["Elbows dropping", "Heels lifting", "Rounded back", "Bar held away from the shoulders"]
+  },
+  "sources": [
+    {
+      "url": "https://www.crossfit.com/essentials/the-front-squat",
+      "title": "CrossFit: The Front Squat",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution; cues.faults; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://www.strengthlog.com/front-squat/",
+      "title": "StrengthLog: Front Squat",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[0,2]; cues.execution[0]"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets worked out from the depth and torso cues, not measured data."
+    },
+    {
+      "field": "cues.setup[2]",
+      "note": "Arm position varies. If the wrists won't allow this grip, crossed arms or straps are common alternatives. The guide shows the standard grip."
+    },
+    {
+      "field": "safety.notes[0-1]",
+      "note": "Standard gym practice; not covered by the cited pages."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

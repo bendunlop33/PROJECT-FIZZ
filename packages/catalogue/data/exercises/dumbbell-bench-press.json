@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "dumbbell-bench-press",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Dumbbell bench press",
   "aliases": ["DB bench press", "DB bench", "Flat dumbbell bench press", "Flat dumbbell press", "Flat DB press", "Dumbbell chest press"],
   "family": "bench_press",
@@ -17,5 +17,60 @@
   "implements": 2,
   "defaultRestS": 120,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Lie flat, feet planted", "Pull your shoulder blades back and down", "Dumbbells over your shoulders, palms forward"],
+    "execution": ["Lower to the sides of your chest", "Keep your wrists over your elbows", "Press up to straight arms"],
+    "faults": ["Don't bounce the dumbbells off your chest", "Don't lift your hips or head", "Don't let your wrists bend back"]
+  },
+  "safety": {
+    "notes": ["Rest the dumbbells on your thighs, then use your legs to help them up as you lie back.", "Use a spotter for heavy sets. If you fail alone, lower the dumbbells to your sides.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, head on the left, bench along the floor line, camera at bench height. Match the barbell bench press framing.",
+    "keyPositions": [
+      {
+        "label": "Top",
+        "describe": "Lying on a flat bench, head, upper back and glutes on the pad, feet flat. Arms straight and vertical, a dumbbell in each hand over the shoulders.",
+        "approxAnglesDeg": { "shoulderFlexion": 90, "elbowFlexion": 0, "hipFlexion": -15, "kneeFlexion": 90 }
+      },
+      {
+        "label": "Bottom",
+        "describe": "Dumbbells beside the mid-chest, forearms vertical, elbows just below the torso line. Shoulder blades, glutes and feet still planted.",
+        "approxAnglesDeg": { "shoulderFlexion": -10, "elbowFlexion": 90, "hipFlexion": -15, "kneeFlexion": 90 }
+      }
+    ],
+    "ikHints": ["Forearms stay vertical under the dumbbells"],
+    "barPath": "Down to beside the mid-chest, then up over the shoulders",
+    "tempo": { "downMs": 1500, "holdMs": 150, "upMs": 1000 },
+    "props": ["dumbbell_pair", "bench_flat"],
+    "emphasise": ["Forearms stay vertical", "Dumbbells reach chest level", "Body stays planted on the bench"],
+    "doNotShow": ["Bounce at the bottom", "Hips lifting", "Dumbbells banging together"]
+  },
+  "sources": [
+    {
+      "url": "https://www.acefitness.org/resources/everyone/exercise-library/19/chest-press/",
+      "title": "ACE Exercise Library: Chest Press (dumbbells, bench)",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution; cues.faults; safety.notes[1] (spotter); guideBrief.keyPositions"
+    },
+    {
+      "url": "https://www.strengthlog.com/dumbbell-chest-press/",
+      "title": "StrengthLog: Dumbbell Chest Press",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.execution[0,2]"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data. Shoulder angles are the side-view projection: the elbows also move out to the side, which this view can't show."
+    },
+    {
+      "field": "safety.notes[0]",
+      "note": "Standard gym practice; not covered by the cited pages."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

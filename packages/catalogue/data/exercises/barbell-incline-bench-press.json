@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "barbell-incline-bench-press",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Incline bench press",
   "aliases": ["Incline barbell bench press", "Incline barbell press", "Incline BB bench", "Incline bench"],
   "family": "bench_press",
@@ -16,5 +16,71 @@
   "laterality": "bilateral",
   "defaultRestS": 150,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Set the bench to about 30 to 45 degrees", "Feet flat, glutes and upper back on the pad", "Grip a little wider than your shoulders", "Pull your shoulder blades back and down"],
+    "execution": ["Unrack and hold the bar over your shoulders", "Lower to your upper chest", "Press up to straight arms"],
+    "faults": ["Don't bounce the bar off your chest", "Don't lift your hips off the seat", "Don't let your wrists bend back"]
+  },
+  "safety": {
+    "notes": ["Set safety arms just below your chest at the bottom of the rep, or use a spotter.", "Wrap your thumbs around the bar.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, bench inclined about 35° with the head end up on the left, camera at bench height. Uprights optional, drawn behind.",
+    "keyPositions": [
+      {
+        "label": "Start",
+        "describe": "Lying back on the incline, head, upper back and glutes on the pad, feet flat. Arms straight and vertical, bar over the shoulders.",
+        "approxAnglesDeg": { "benchIncline": 35, "shoulderFlexion": 125, "elbowFlexion": 0, "kneeFlexion": 80 }
+      },
+      {
+        "label": "Bottom",
+        "describe": "Bar lightly touching the upper chest, forearms close to vertical, elbows just below the torso line. Glutes and upper back still on the pad.",
+        "approxAnglesDeg": { "benchIncline": 35, "shoulderFlexion": 10, "elbowFlexion": 100, "kneeFlexion": 80 }
+      }
+    ],
+    "ikHints": ["Hands fixed to the bar", "Forearms vertical at the bottom"],
+    "barPath": "Near-vertical, from over the shoulders to the upper chest and back",
+    "tempo": { "downMs": 1500, "holdMs": 150, "upMs": 1000 },
+    "props": ["barbell_loaded", "bench_incline", "rack_uprights_optional"],
+    "emphasise": ["Bar touches the upper chest", "Forearms vertical at the bottom", "Body stays on the pad"],
+    "doNotShow": ["Bounce off the chest", "Hips lifting", "Bar drifting toward the feet"]
+  },
+  "sources": [
+    {
+      "url": "https://www.strengthlog.com/incline-bench-press/",
+      "title": "StrengthLog: Incline Bench Press",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.execution; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://www.acefitness.org/resources/everyone/exercise-library/25/incline-chest-press/",
+      "title": "ACE Exercise Library: Incline Chest Press (dumbbells)",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[1,3]; cues.faults; guideBrief.keyPositions (upper-chest touch point, body contact)",
+      "note": "Dumbbell version; used for body position and touch point."
+    },
+    {
+      "url": "https://www.strengthlog.com/dumbbell-incline-press/",
+      "title": "StrengthLog: Dumbbell Incline Press",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[0] (30 to 45 degrees)"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "cues.setup[0]",
+      "note": "Sources differ: StrengthLog 30 to 45 degrees, ACE 45 to 60. The lower range is used; steeper becomes more of a shoulder press."
+    },
+    {
+      "field": "safety.notes[0-1]",
+      "note": "Standard gym practice, as for the flat bench press; not covered by the cited pages."
+    },
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Side-view drawing targets, not measured data. The elbows also move out to the side, which this view can't show."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

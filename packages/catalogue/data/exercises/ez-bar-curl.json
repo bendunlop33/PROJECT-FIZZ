@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "ez-bar-curl",
-  "tier": "basic",
+  "tier": "rich",
   "name": "EZ-bar curl",
   "aliases": ["EZ bar curl", "EZ curl", "Cambered-bar curl", "EZ-bar biceps curl"],
   "family": "curl",
@@ -15,5 +15,61 @@
   "laterality": "bilateral",
   "defaultRestS": 60,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Stand tall, feet about hip width", "Hold the angled parts of the bar, palms up", "Arms straight, bar at your thighs"],
+    "execution": ["Curl the bar toward your chest", "Keep your elbows by your sides", "Pause, then lower slowly"],
+    "faults": ["Don't swing or lean back", "Don't let your elbows drift forward", "Don't bend your wrists"]
+  },
+  "safety": {
+    "notes": ["Use a weight you can curl without leaning back.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, figure facing right, camera at elbow height. Match the barbell curl framing.",
+    "keyPositions": [
+      {
+        "label": "Start",
+        "describe": "Standing upright, knees soft, arms straight, bar resting against the front of the thighs.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 0, "kneeFlexion": 5, "shoulderFlexion": 8, "elbowFlexion": 5 }
+      },
+      {
+        "label": "Top",
+        "describe": "Bar near the upper chest, elbows still beside the ribs, wrists straight. Body unmoved.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 0, "kneeFlexion": 5, "shoulderFlexion": 10, "elbowFlexion": 130 }
+      }
+    ],
+    "ikHints": ["Hands fixed to the bar"],
+    "barPath": "Arc around the fixed elbow",
+    "tempo": { "downMs": 1700, "holdMs": 250, "upMs": 1000 },
+    "props": ["ez_bar_loaded"],
+    "emphasise": ["Only the elbows move", "Full straightening at the bottom"],
+    "doNotShow": ["Torso swing", "Elbows travelling forward", "Half reps"]
+  },
+  "sources": [
+    {
+      "url": "https://www.strengthlog.com/ez-curl/",
+      "title": "StrengthLog: EZ Curl",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[1]; cues.execution; cues.faults; safety.notes[0]; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://www.acefitness.org/resources/everyone/exercise-library/70/bicep-curl/",
+      "title": "ACE Exercise Library: Bicep Curl (barbell)",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.execution[0-1]; cues.faults[0]",
+      "note": "Straight-bar version; same movement."
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.view",
+      "note": "A side view can't show the bar's bends or which way the palms face, so it looks like the barbell curl. The text cues carry the grip."
+    },
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

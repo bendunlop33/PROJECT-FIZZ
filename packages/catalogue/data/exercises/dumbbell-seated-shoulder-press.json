@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "dumbbell-seated-shoulder-press",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Dumbbell shoulder press",
   "aliases": ["Seated dumbbell shoulder press", "Seated dumbbell press", "DB shoulder press", "Seated DB press", "Seated DB shoulder press"],
   "family": "overhead_press",
@@ -17,5 +17,69 @@
   "implements": 2,
   "defaultRestS": 120,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Set the backrest nearly upright", "Back on the pad, feet flat", "Dumbbells at your shoulders, palms forward"],
+    "execution": ["Brace your stomach", "Press up to straight arms", "Keep your elbows slightly in front of you", "Lower under control to your shoulders"],
+    "faults": ["Don't arch your lower back", "Don't bounce out of the bottom", "Don't let your wrists bend back"]
+  },
+  "safety": {
+    "notes": ["Kick the dumbbells up from your thighs one at a time.", "For heavy sets, have a spotter stand behind you with hands near your wrists.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "front",
+    "cameraNote": "Front view, seated, camera at shoulder height, dumbbells at full reach in frame. Bench drawn behind the figure.",
+    "keyPositions": [
+      {
+        "label": "Start",
+        "describe": "Seated upright, feet flat. Dumbbells at shoulder height just outside the shoulders, palms forward, forearms vertical, elbows below the hands.",
+        "approxAnglesDeg": { "shoulderAbduction": 45, "elbowFlexion": 135, "kneeFlexion": 90 }
+      },
+      {
+        "label": "Halfway",
+        "describe": "Dumbbells at about the top of the head, elbows near shoulder height, forearms still vertical.",
+        "approxAnglesDeg": { "shoulderAbduction": 90, "elbowFlexion": 90, "kneeFlexion": 90 }
+      },
+      {
+        "label": "Top",
+        "describe": "Arms straight overhead, dumbbells above the shoulders. Torso upright, shoulders not shrugged to the ears.",
+        "approxAnglesDeg": { "shoulderAbduction": 172, "elbowFlexion": 3, "kneeFlexion": 90 }
+      }
+    ],
+    "ikHints": ["Forearms stay vertical", "Hips fixed on the seat"],
+    "barPath": "Up and slightly inward from beside the shoulders to above them",
+    "tempo": { "downMs": 1500, "holdMs": 200, "upMs": 1000 },
+    "props": ["dumbbell_pair", "bench_upright"],
+    "emphasise": ["Forearms stay vertical", "Dumbbells start at shoulder height and finish overhead", "Torso stays still"],
+    "doNotShow": ["Dumbbells banging together", "Arched back", "Half reps"]
+  },
+  "sources": [
+    {
+      "url": "https://www.acefitness.org/resources/everyone/exercise-library/45/seated-shoulder-press/",
+      "title": "ACE Exercise Library: Seated Overhead Press (dumbbells)",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[1-2]; cues.execution; cues.faults[0,2]; safety.notes[1]; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://www.strengthlog.com/seated-dumbbell-shoulder-press/",
+      "title": "StrengthLog: Seated Dumbbell Shoulder Press",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[0-1]; cues.execution[0-1,3]; cues.faults[0-1]"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "cues.setup[0]",
+      "note": "Neither page gives a backrest angle. Nearly upright is common practice."
+    },
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Front-view drawing targets, not measured data. The elbows sit slightly forward, so the true elbow bend differs from the drawn one."
+    },
+    {
+      "field": "safety.notes[0]",
+      "note": "Standard gym practice; not covered by the cited pages."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

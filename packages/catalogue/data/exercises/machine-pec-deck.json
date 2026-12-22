@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "machine-pec-deck",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Pec deck",
   "aliases": ["Pec deck fly", "Machine fly", "Pec fly", "Butterfly", "Machine chest fly", "Pec dec", "Seated machine fly"],
   "family": "chest_fly",
@@ -16,5 +16,62 @@
   "laterality": "bilateral",
   "defaultRestS": 60,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Set the seat so your upper arms are level", "Back on the pad, feet flat", "Forearms or elbows on the pads"],
+    "execution": ["Bring the pads together in front of you", "Squeeze your chest", "Open slowly to a comfortable stretch"],
+    "faults": ["Don't let your back leave the pad", "Don't let the stack pull your arms back", "Don't shrug your shoulders"]
+  },
+  "safety": {
+    "notes": ["Set the arms so they don't start behind a comfortable stretch.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "front",
+    "cameraNote": "Front view, seated figure facing the camera, camera at chest height. Machine arms and pads visible at both sides.",
+    "keyPositions": [
+      {
+        "label": "Open",
+        "describe": "Seated, back on the pad. Upper arms level and out to the sides, elbows bent about 90°, forearms upright against the pads. Chest open.",
+        "approxAnglesDeg": { "shoulderAbduction": 85, "elbowFlexion": 90, "shoulderHorizontalAbduction": 85 }
+      },
+      {
+        "label": "Together",
+        "describe": "Pads together in front of the chest, forearms upright and side by side, upper arms level and pointing forward. Back still on the pad.",
+        "approxAnglesDeg": { "elbowFlexion": 90, "shoulderHorizontalAbduction": 5 }
+      }
+    ],
+    "ikHints": ["Forearms stay on the pads", "Pads swing around fixed pivots above the shoulders"],
+    "barPath": "Pads swing in from the sides to meet at the midline at chest height",
+    "tempo": { "downMs": 1700, "holdMs": 400, "upMs": 1000 },
+    "props": ["pec_deck_machine"],
+    "emphasise": ["Pads meet in front of the chest", "Upper arms stay level", "Slow opening"],
+    "doNotShow": ["Back lifting off the pad", "Arms pulled far behind the body", "Pads banging together"]
+  },
+  "sources": [
+    {
+      "url": "https://www.strengthlog.com/pec-deck/",
+      "title": "StrengthLog: Pec Deck",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[0,2]; cues.execution[0,2]; guideBrief.keyPositions"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.view",
+      "note": "At the finish the upper arms point straight at the camera and are foreshortened. The upright forearms still read clearly; leave it out if the upper arms look like stumps."
+    },
+    {
+      "field": "guideBrief.keyPositions[*].describe",
+      "note": "Two machine types share this name: elbow or forearm pads (shown) and long handles held with near-straight arms."
+    },
+    {
+      "field": "sources",
+      "note": "Only one instruction page was opened. Mistakes and the safety note are standard practice, not covered by it."
+    },
+    {
+      "field": "guideBrief.tempo",
+      "note": "upMs is the squeeze together, downMs the opening."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

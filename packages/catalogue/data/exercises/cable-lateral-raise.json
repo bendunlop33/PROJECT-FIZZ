@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "cable-lateral-raise",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Cable lateral raise",
   "aliases": ["Single-arm cable lateral raise", "One-arm cable lateral raise", "Cable side raise", "Cable lat raise"],
   "family": "lateral_raise",
@@ -16,5 +16,61 @@
   "laterality": "unilateral",
   "defaultRestS": 60,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Handle on the lowest pulley", "Stand side-on, close to the machine", "Hold the handle in your outside hand"],
+    "execution": ["Raise your arm out to the side", "Keep a soft bend in your elbow", "Stop at shoulder height", "Lower slowly"],
+    "faults": ["Don't lean or swing", "Don't shrug your shoulder", "Don't go above shoulder height"]
+  },
+  "safety": {
+    "notes": ["Go light. If you have to swing, drop the weight.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "front",
+    "cameraNote": "Front view, camera at chest height. Cable column on one side of the figure; the working arm is the one furthest from the column, and the cable crosses low in front of the body.",
+    "keyPositions": [
+      {
+        "label": "Start",
+        "describe": "Standing upright beside the column. Working hand low in front of the thighs holding the handle, elbow softly bent. Other hand resting on the hip or holding the column.",
+        "approxAnglesDeg": { "workingShoulderAbduction": 0, "workingElbowFlexion": 15 }
+      },
+      {
+        "label": "Top",
+        "describe": "Working arm out to the side at shoulder height, same soft elbow bend, cable running down across the body to the low pulley. Torso still.",
+        "approxAnglesDeg": { "workingShoulderAbduction": 88, "workingElbowFlexion": 15 }
+      }
+    ],
+    "ikHints": ["Elbow angle stays constant", "Cable straight from the handle to the low pulley, in front of the body"],
+    "barPath": "Handle travels in a wide arc out to shoulder height",
+    "tempo": { "downMs": 1700, "holdMs": 250, "upMs": 1000 },
+    "props": ["cable_low_anchor", "d_handle"],
+    "emphasise": ["Outside arm works", "Arm stops at shoulder height", "Torso stays still"],
+    "doNotShow": ["Leaning away", "Arm above shoulder height", "Cable passing through the body"]
+  },
+  "sources": [
+    {
+      "url": "https://www.strengthlog.com/cable-lateral-raise/",
+      "title": "StrengthLog: Cable Lateral Raise",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution[0,2-3]; safety.notes[0]; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://www.acefitness.org/resources/everyone/exercise-library/26/lateral-raise/",
+      "title": "ACE Exercise Library: Lateral Raise (dumbbells)",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.execution[0-2]",
+      "note": "Dumbbell version; used for the arm path and elbow bend."
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.cameraNote",
+      "note": "The cable can run in front of or behind the body, and some people lean away. In front with an upright torso is shown."
+    },
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "machine-lying-leg-curl",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Lying leg curl",
   "aliases": ["Prone leg curl", "Lying hamstring curl", "Machine lying leg curl", "Lying leg curl machine"],
   "family": "leg_curl",
@@ -16,5 +16,56 @@
   "laterality": "bilateral",
   "defaultRestS": 60,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Lie face down, knees level with the pivot", "Pad just above your heels", "Hold the handles, brace your stomach"],
+    "execution": ["Curl your heels toward your glutes", "Keep your hips on the pad", "Lower slowly until your legs are straight"],
+    "faults": ["Don't lift your hips", "Don't arch your lower back", "Don't let the weight drop"]
+  },
+  "safety": {
+    "notes": ["Drop the weight if your hips or lower back lift.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view at bench height, head on the left. Both legs move together. Match the single-leg curl framing.",
+    "keyPositions": [
+      {
+        "label": "Start",
+        "describe": "Lying face down, hips flat on the pad, legs almost straight, roller on the backs of the lower shins just above the heels.",
+        "approxAnglesDeg": { "hipFlexion": 10, "kneeFlexion": 5 }
+      },
+      {
+        "label": "Top",
+        "describe": "Knees bent past 90°, shins past vertical, roller close to the glutes. Hips and lower back unmoved.",
+        "approxAnglesDeg": { "hipFlexion": 10, "kneeFlexion": 110 }
+      }
+    ],
+    "ikHints": ["Knee joint sits on the machine's pivot", "Roller stays on the lower shins"],
+    "barPath": "Roller travels in an arc around the knee",
+    "tempo": { "downMs": 1800, "holdMs": 300, "upMs": 1000 },
+    "props": ["lying_leg_curl_machine"],
+    "emphasise": ["Only the knees move", "Hips stay down", "Slow lowering"],
+    "doNotShow": ["Hips rising off the pad", "Weight dropping back"]
+  },
+  "sources": [
+    {
+      "url": "https://www.acefitness.org/resources/everyone/exercise-library/153/lying-hamstrings-curl/",
+      "title": "ACE Exercise Library: Lying Hamstrings Curl",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution; cues.faults[1]; safety.notes[0]; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://www.strengthlog.com/lying-leg-curl/",
+      "title": "StrengthLog: Lying Leg Curl",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[0]; cues.execution[0,2]"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data. Hip angle depends on whether the bench is flat or angled."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

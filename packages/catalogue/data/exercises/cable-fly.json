@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "cable-fly",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Cable fly",
   "aliases": ["Cable crossover", "Cable chest fly", "Cable flye", "Standing cable fly", "Cable crossover fly"],
   "family": "chest_fly",
@@ -16,5 +16,64 @@
   "laterality": "bilateral",
   "defaultRestS": 60,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Both pulleys high, one handle in each hand", "Step forward, one foot in front", "Lean forward slightly, brace your stomach"],
+    "execution": ["Soft bend in your elbows; keep it fixed", "Sweep your hands down and together", "Squeeze your chest", "Open slowly until your chest stretches"],
+    "faults": ["Don't turn it into a press", "Don't swing your body", "Don't let the cables yank your arms back"]
+  },
+  "safety": {
+    "notes": ["Set both pulleys to the same height and weight.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "front",
+    "cameraNote": "Front view, figure facing the camera, camera at chest height. High pulleys at both sides, set slightly behind the figure; both cables in frame.",
+    "keyPositions": [
+      {
+        "label": "Open",
+        "describe": "Arms wide with hands at about shoulder height, elbows softly bent, a cable running from each hand up and out to its pulley. Chest open, slight forward lean, split stance.",
+        "approxAnglesDeg": { "shoulderAbduction": 85, "elbowFlexion": 20 }
+      },
+      {
+        "label": "Together",
+        "describe": "Hands together in front of the body at about lower-chest height, elbows still softly bent. Torso unmoved.",
+        "approxAnglesDeg": { "shoulderAbduction": 25, "elbowFlexion": 20 }
+      }
+    ],
+    "ikHints": ["Elbow angle stays nearly constant", "Hands meet on the midline", "Each cable straight from hand to pulley"],
+    "barPath": "Each hand sweeps in a wide arc down and in to the midline",
+    "tempo": { "downMs": 1000, "holdMs": 300, "upMs": 1700 },
+    "props": ["cable_columns_pair", "d_handles"],
+    "emphasise": ["Wide arc, not a press", "Hands meet in front of the lower chest", "Slow opening"],
+    "doNotShow": ["Elbows bending and straightening", "Body rocking", "Hands crossing far over"]
+  },
+  "sources": [
+    {
+      "url": "https://www.strengthlog.com/standing-cable-chest-fly/",
+      "title": "StrengthLog: Standing Cable Chest Fly",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution; cues.faults; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://www.acefitness.org/resources/everyone/exercise-library/160/standing-chest-fly/",
+      "title": "ACE Exercise Library: Standing Chest Fly",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.execution[0-1,3]; guideBrief.keyPositions"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "cues.setup[0]",
+      "note": "Pulley height varies: StrengthLog sets it at the top, ACE just above the shoulders. High is used here."
+    },
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Front-view projections, not measured data. The hands finish in front of the body, toward the camera, which this view flattens; solve the arms from the hand positions."
+    },
+    {
+      "field": "guideBrief.tempo",
+      "note": "downMs is the sweep together, upMs the opening."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

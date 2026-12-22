@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "dumbbell-goblet-squat",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Goblet squat",
   "aliases": ["Dumbbell goblet squat", "DB goblet squat", "Goblet squats"],
   "family": "goblet_squat",
@@ -16,5 +16,56 @@
   "implements": 1,
   "defaultRestS": 90,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Hold one dumbbell upright against your chest", "Elbows close to your ribs", "Feet shoulder width, toes slightly out"],
+    "execution": ["Brace, then sit down between your knees", "Hips just below your knees, heels down", "Push through both feet to stand"],
+    "faults": ["Don't let the dumbbell drift away from you", "Don't round your back", "Don't let your heels lift"]
+  },
+  "safety": {
+    "notes": ["Only go as deep as you can with heels down and back flat.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, figure facing right, camera at hip height, whole body in frame. Match the back squat framing.",
+    "keyPositions": [
+      {
+        "label": "Start",
+        "describe": "Standing tall, one dumbbell held upright against the chest with both hands under its top end, elbows down by the ribs, feet flat.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 0, "hipFlexion": 3, "kneeFlexion": 5, "ankleDorsiflexion": 2, "shoulderFlexion": 25, "elbowFlexion": 140 }
+      },
+      {
+        "label": "Bottom",
+        "describe": "Hip crease just below the top of the knee, heels flat, knees forward over the toes, torso fairly upright. Dumbbell still against the chest.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 20, "hipFlexion": 115, "kneeFlexion": 128, "ankleDorsiflexion": 33, "shoulderFlexion": 30, "elbowFlexion": 140 }
+      }
+    ],
+    "ikHints": ["Both hands on the one dumbbell, close to the chest", "Feet planted"],
+    "barPath": "Dumbbell travels straight up and down over mid-foot",
+    "tempo": { "downMs": 1500, "holdMs": 250, "upMs": 1000 },
+    "props": ["dumbbell"],
+    "emphasise": ["Dumbbell stays against the chest", "Torso stays tall", "Heels stay flat"],
+    "doNotShow": ["Arms reaching forward", "Rounded back", "Heels lifting"]
+  },
+  "sources": [
+    {
+      "url": "https://www.acefitness.org/resources/everyone/exercise-library/362/goblet-squat/",
+      "title": "ACE Exercise Library: Goblet Squat",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution[1-2]; cues.faults[1]; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://www.strengthlog.com/goblet-squat/",
+      "title": "StrengthLog: Goblet Squat",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[0,2]; cues.execution[1]"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets worked out from the depth cue, not measured data."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "machine-seated-leg-curl",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Seated leg curl",
   "aliases": ["Leg curl", "Machine seated leg curl", "Seated hamstring curl", "Seated leg curl machine"],
   "family": "leg_curl",
@@ -16,5 +16,61 @@
   "laterality": "bilateral",
   "defaultRestS": 60,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Line your knees up with the machine's pivot", "Lower pad just above your heels", "Lock the thigh pad down snugly", "Back flat on the pad, hold the handles"],
+    "execution": ["Curl your heels down and back", "Bend your knees as far as you can", "Let your legs straighten slowly"],
+    "faults": ["Don't lift your hips off the seat", "Don't jerk your body forward", "Don't let the weight snap back"]
+  },
+  "safety": {
+    "notes": ["Reset the seat if your knees don't line up with the pivot.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view at seat height, figure facing right. Both legs move together. Thigh pad and ankle roller visible.",
+    "keyPositions": [
+      {
+        "label": "Start",
+        "describe": "Seated, back on the pad, thigh pad snug above the knees. Legs almost straight in front, roller under the lower calves just above the heels.",
+        "approxAnglesDeg": { "hipFlexion": 80, "kneeFlexion": 8 }
+      },
+      {
+        "label": "Curl",
+        "describe": "Knees bent past 90°, heels pulled under the seat. Hips, back and thighs unmoved.",
+        "approxAnglesDeg": { "hipFlexion": 80, "kneeFlexion": 105 }
+      }
+    ],
+    "ikHints": ["Knee joint sits on the machine's pivot", "Roller stays on the lower calves"],
+    "barPath": "Roller travels down and back in an arc around the knee",
+    "tempo": { "downMs": 1000, "holdMs": 300, "upMs": 1800 },
+    "props": ["seated_leg_curl_machine"],
+    "emphasise": ["Only the knees move", "Thighs stay pinned", "Slow return"],
+    "doNotShow": ["Hips lifting", "Torso rocking forward", "Legs snapping straight"]
+  },
+  "sources": [
+    {
+      "url": "https://www.strengthlog.com/seated-leg-curl/",
+      "title": "StrengthLog: Seated Leg Curl",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[0,3]; cues.execution; safety.notes[0]; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://liftvault.com/exercises/gym-machines-legs/",
+      "title": "Lift Vault: Gym Machines for Legs",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[1-3]; cues.execution[0,2]; cues.faults",
+      "note": "Commercial site."
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data. End range depends on the machine."
+    },
+    {
+      "field": "guideBrief.tempo",
+      "note": "downMs is the curl (the roller moves down), upMs the return."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

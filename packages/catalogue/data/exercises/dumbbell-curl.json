@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "dumbbell-curl",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Dumbbell curl",
   "aliases": ["DB curl", "Dumbbell biceps curl", "Biceps curl", "Bicep curl", "Alternating dumbbell curl", "Standing dumbbell curl"],
   "family": "curl",
@@ -16,5 +16,60 @@
   "implements": 2,
   "defaultRestS": 60,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Stand tall, feet shoulder width", "Arms straight at your sides, palms forward"],
+    "execution": ["Bend your elbows and curl up", "Keep your elbows by your sides", "Lower slowly to straight arms"],
+    "faults": ["Don't swing your body", "Don't let your elbows drift forward", "Don't bend your wrists"]
+  },
+  "safety": {
+    "notes": ["Use a weight you can curl without leaning back.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, figure facing right, camera at elbow height. Both arms curl together.",
+    "keyPositions": [
+      {
+        "label": "Start",
+        "describe": "Standing upright, knees soft, arms straight beside the thighs, a dumbbell in each hand with palms forward.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 0, "kneeFlexion": 5, "shoulderFlexion": 0, "elbowFlexion": 5 }
+      },
+      {
+        "label": "Top",
+        "describe": "Dumbbells near the front of the shoulders, palms toward the shoulders, elbows still beside the ribs, wrists straight. Body unmoved.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 0, "kneeFlexion": 5, "shoulderFlexion": 5, "elbowFlexion": 130 }
+      }
+    ],
+    "barPath": "Arc around the fixed elbow",
+    "tempo": { "downMs": 1700, "holdMs": 250, "upMs": 1000 },
+    "props": ["dumbbell_pair"],
+    "emphasise": ["Only the elbows move", "Full straightening at the bottom"],
+    "doNotShow": ["Torso swing", "Elbows travelling forward"]
+  },
+  "sources": [
+    {
+      "url": "https://www.strengthlog.com/dumbbell-curl/",
+      "title": "StrengthLog: Dumbbell Curl",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution; cues.faults; safety.notes[0]; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://www.acefitness.org/resources/everyone/exercise-library/44/seated-biceps-curl/",
+      "title": "ACE Exercise Library: Seated Biceps Curl (dumbbells)",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[1]; cues.execution[1-2]; cues.faults[1-2]",
+      "note": "Seated version; same arm action."
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data."
+    },
+    {
+      "field": "guideBrief.view",
+      "note": "The figure can't show which way the palms face. The palms-forward grip is carried by the text cues only."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "dumbbell-romanian-deadlift",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Dumbbell Romanian deadlift",
   "aliases": ["DB RDL", "Dumbbell RDL", "DB Romanian deadlift", "Dumbbell stiff-leg deadlift"],
   "family": "romanian_deadlift",
@@ -16,5 +16,61 @@
   "implements": 2,
   "defaultRestS": 120,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Stand tall, dumbbells in front of your thighs", "Feet about hip width, knees slightly bent", "Brace, back flat"],
+    "execution": ["Push your hips back", "Keep the dumbbells close to your legs", "Stop when your hamstrings feel tight", "Drive through your heels to stand"],
+    "faults": ["Don't round your back", "Don't turn it into a squat", "Don't let the weights drift forward"]
+  },
+  "safety": {
+    "notes": ["Go only as low as your back stays flat. You don't need to reach the floor.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, figure facing right, camera at hip height, whole body in frame. Match the Romanian deadlift framing.",
+    "keyPositions": [
+      {
+        "label": "Start",
+        "describe": "Standing tall, knees softly bent, arms straight, a dumbbell in each hand against the front of the thighs. Back flat.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 0, "hipFlexion": 8, "kneeFlexion": 15, "ankleDorsiflexion": 7, "elbowFlexion": 0 }
+      },
+      {
+        "label": "Bottom",
+        "describe": "Hips pushed well back, torso close to horizontal, back flat. Dumbbells just below the knees, close to the shins. Knee bend almost unchanged, shins near vertical.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 75, "hipFlexion": 90, "kneeFlexion": 20, "ankleDorsiflexion": 5, "elbowFlexion": 0 }
+      }
+    ],
+    "ikHints": ["Arms hang straight down from the shoulders", "Feet flat"],
+    "barPath": "Near-vertical, close to the thighs and shins",
+    "tempo": { "downMs": 1600, "holdMs": 200, "upMs": 1200 },
+    "props": ["dumbbell_pair"],
+    "emphasise": ["Hips travel back", "Knee angle barely changes", "Back stays flat"],
+    "doNotShow": ["Rounded back", "Dumbbells resting on the floor", "Knees bending into a squat"]
+  },
+  "sources": [
+    {
+      "url": "https://www.strengthlog.com/dumbbell-romanian-deadlift/",
+      "title": "StrengthLog: Dumbbell Romanian Deadlift",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[2]; cues.execution[0]; cues.faults[0-1]; safety.notes[0]; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://www.acefitness.org/resources/everyone/exercise-library/317/romanian-deadlift/",
+      "title": "ACE Exercise Library: Romanian Deadlift (barbell)",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[1]; cues.execution; cues.faults[2]",
+      "note": "Barbell version; same hinge."
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, matched to the barbell Romanian deadlift entry. Depth depends on hamstring flexibility."
+    },
+    {
+      "field": "cues.setup[1]",
+      "note": "Knee bend varies: StrengthLog keeps the legs almost straight, ACE a slight bend. The guide shows a slight bend."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

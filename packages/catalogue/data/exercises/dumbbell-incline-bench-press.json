@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "dumbbell-incline-bench-press",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Incline dumbbell press",
   "aliases": ["Incline DB press", "Incline dumbbell bench press", "Incline DB bench", "Incline dumbbell chest press"],
   "family": "bench_press",
@@ -17,5 +17,64 @@
   "implements": 2,
   "defaultRestS": 120,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Set the bench to about 30 to 45 degrees", "Feet flat, back on the pad", "Pull your shoulder blades back and down"],
+    "execution": ["Start with the dumbbells over your shoulders", "Lower to the sides of your upper chest", "Keep your elbows under your wrists", "Press up to straight arms"],
+    "faults": ["Don't cut the reps short", "Don't bounce at the bottom", "Don't let your wrists bend back"]
+  },
+  "safety": {
+    "notes": ["Rest the dumbbells on your thighs, then use your legs to help them up as you lie back.", "If you fail alone, lower the dumbbells to your sides.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, bench inclined about 35° with the head end up on the left, camera at bench height. Match the incline bench press framing.",
+    "keyPositions": [
+      {
+        "label": "Top",
+        "describe": "Lying back on the incline, feet flat. Arms straight and vertical, a dumbbell in each hand over the shoulders.",
+        "approxAnglesDeg": { "benchIncline": 35, "shoulderFlexion": 125, "elbowFlexion": 0, "kneeFlexion": 80 }
+      },
+      {
+        "label": "Bottom",
+        "describe": "Dumbbells beside the upper chest, forearms vertical, elbows just below the torso line. Back and glutes still on the pad.",
+        "approxAnglesDeg": { "benchIncline": 35, "shoulderFlexion": 10, "elbowFlexion": 100, "kneeFlexion": 80 }
+      }
+    ],
+    "ikHints": ["Forearms stay vertical under the dumbbells"],
+    "barPath": "Near-vertical, from over the shoulders to beside the upper chest and back",
+    "tempo": { "downMs": 1500, "holdMs": 150, "upMs": 1000 },
+    "props": ["dumbbell_pair", "bench_incline"],
+    "emphasise": ["Dumbbells reach upper-chest level", "Forearms stay vertical", "Body stays on the pad"],
+    "doNotShow": ["Dumbbells banging together", "Hips lifting", "Half reps"]
+  },
+  "sources": [
+    {
+      "url": "https://www.strengthlog.com/dumbbell-incline-press/",
+      "title": "StrengthLog: Dumbbell Incline Press",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution[0-1,3]; cues.faults[0,2]; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://www.acefitness.org/resources/everyone/exercise-library/25/incline-chest-press/",
+      "title": "ACE Exercise Library: Incline Chest Press (dumbbells)",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[1-2]; cues.execution[1-3]; cues.faults[1-2]"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "cues.setup[0]",
+      "note": "Sources differ: StrengthLog 30 to 45 degrees, ACE 45 to 60. The lower range is used."
+    },
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Side-view drawing targets, not measured data. The elbows also move out to the side, which this view can't show."
+    },
+    {
+      "field": "safety.notes[0-1]",
+      "note": "Standard gym practice; not covered by the cited pages."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

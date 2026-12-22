@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "bodyweight-chin-up",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Chin-up",
   "aliases": ["Chinup", "Chin up", "Underhand pull-up", "Supinated pull-up", "Bodyweight chin-up"],
   "family": "pull_up",
@@ -16,5 +16,63 @@
   "laterality": "bilateral",
   "defaultRestS": 120,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Palms facing you, hands shoulder width", "Hang with straight arms", "Shoulders down, brace your stomach"],
+    "execution": ["Drive your elbows down in front of you", "Get your chin over the bar", "Lower slowly to straight arms"],
+    "faults": ["Don't swing or kick", "Don't flare your elbows", "Don't drop out of the top"]
+  },
+  "safety": {
+    "notes": ["Use a step to reach a high bar, and to get down when you're tired.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, figure facing right, camera at chest height, whole body and bar in frame.",
+    "keyPositions": [
+      {
+        "label": "Hang",
+        "describe": "Hanging with straight arms, hands shoulder width on the bar. Body straight, knees slightly bent, feet off the floor.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 0, "shoulderFlexion": 175, "elbowFlexion": 5, "hipFlexion": 5, "kneeFlexion": 20 }
+      },
+      {
+        "label": "Top",
+        "describe": "Chin over the bar, elbows bent and pointing down just in front of the ribs, chest close to the bar. Legs unmoved.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": -10, "shoulderFlexion": 30, "elbowFlexion": 140, "hipFlexion": 5, "kneeFlexion": 20 }
+      }
+    ],
+    "ikHints": ["Hands fixed on the bar; the bar never moves", "Body travels close to straight up and down"],
+    "tempo": { "downMs": 1800, "holdMs": 300, "upMs": 1200 },
+    "props": ["pullup_bar"],
+    "emphasise": ["Full hang to chin over the bar", "Elbows travel down in front of the body", "Body stays still, no swing"],
+    "doNotShow": ["Kipping or leg kick", "Half reps", "Head poking forward to reach the bar"]
+  },
+  "sources": [
+    {
+      "url": "https://www.acefitness.org/resources/everyone/exercise-library/190/chin-ups/",
+      "title": "ACE Exercise Library: Chin-ups",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution; cues.faults[0-1]; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://www.strengthlog.com/chin-up/",
+      "title": "StrengthLog: Chin-Up",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[0]; cues.execution[1-2]; cues.faults[2]"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.view",
+      "note": "The figure can't show which way the palms face. The side view separates it from the pull-up by the elbows travelling in front of the body; the grip is carried by the text cues."
+    },
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data."
+    },
+    {
+      "field": "safety.notes[0]",
+      "note": "Standard gym practice; not covered by the cited pages."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

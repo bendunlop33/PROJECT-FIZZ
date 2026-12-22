@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "bodyweight-push-up",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Push-up",
   "aliases": ["Press-up", "Pushup", "Push up", "Press up", "Bodyweight push-up"],
   "family": "push_up",
@@ -15,5 +15,59 @@
   "laterality": "bilateral",
   "defaultRestS": 60,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Hands flat, just wider than your shoulders", "Body straight from head to heels", "Squeeze your glutes, brace your stomach"],
+    "execution": ["Lower your chest to the floor", "Keep your body in one line", "Push up to straight arms"],
+    "faults": ["Don't let your hips sag", "Don't push your hips up", "Don't drop your head"]
+  },
+  "safety": {
+    "notes": ["Put your hands on a bench if you can't hold a straight line.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view at floor level, head on the right, whole body in frame.",
+    "keyPositions": [
+      {
+        "label": "Top",
+        "describe": "Straight arms, hands under the shoulders, on the balls of the feet. Head, hips and heels in one line.",
+        "approxAnglesDeg": { "bodyAngleFromFloor": 20, "elbowFlexion": 0, "hipFlexion": 0, "kneeFlexion": 0 }
+      },
+      {
+        "label": "Bottom",
+        "describe": "Chest just above the floor, elbows bent past 90° and pointing back and out. Body still in one line.",
+        "approxAnglesDeg": { "bodyAngleFromFloor": 5, "elbowFlexion": 105, "hipFlexion": 0, "kneeFlexion": 0 }
+      }
+    ],
+    "ikHints": ["Palms and balls of the feet fixed on the floor", "Body turns about the toes as one straight piece"],
+    "tempo": { "downMs": 1500, "holdMs": 150, "upMs": 1000 },
+    "props": [],
+    "emphasise": ["One straight body line throughout", "Chest reaches just above the floor", "Arms finish straight"],
+    "doNotShow": ["Hips sagging or lifting", "Half reps", "Head hanging"]
+  },
+  "sources": [
+    {
+      "url": "https://www.acefitness.org/resources/everyone/exercise-library/41/push-up/",
+      "title": "ACE Exercise Library: Push-up",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[1-2]; cues.execution; cues.faults; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://www.strengthlog.com/push-up/",
+      "title": "StrengthLog: Push-Up",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data. How far the elbows go out varies and can't be seen from the side."
+    },
+    {
+      "field": "safety.notes[0]",
+      "note": "Standard gym practice; not covered by the cited pages."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "machine-hack-squat",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Hack squat",
   "aliases": ["Machine hack squat", "Hack squat machine", "Plate-loaded hack squat", "Sled hack squat"],
   "family": "hack_squat",
@@ -16,5 +16,65 @@
   "laterality": "bilateral",
   "defaultRestS": 120,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Back flat on the pad, shoulders under the pads", "Feet shoulder width on the plate", "Straighten your legs, release the locks"],
+    "execution": ["Brace, then lower slowly", "Go to just below 90 degrees at the knees", "Push through your whole foot", "Stop just short of locking your knees"],
+    "faults": ["Don't let your hips or back leave the pad", "Don't let your heels lift", "Don't let your knees cave in", "Don't drop into the bottom"]
+  },
+  "safety": {
+    "notes": ["Set the safety stops, and find the locks before you load up.", "Lock the sled before you step out.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, figure facing right and leaning back on the angled sled, whole machine in frame, camera at hip height.",
+    "keyPositions": [
+      {
+        "label": "Top",
+        "describe": "Back and hips flat on the angled pad, shoulders under the shoulder pads, legs almost straight, feet flat on the plate slightly in front of the hips.",
+        "approxAnglesDeg": { "sledAngleFromVertical": 45, "hipFlexion": 15, "kneeFlexion": 8 }
+      },
+      {
+        "label": "Bottom",
+        "describe": "Sled lowered along its rails, knees bent just past 90° and tracking over the toes, heels flat. Back and hips still on the pad.",
+        "approxAnglesDeg": { "sledAngleFromVertical": 45, "hipFlexion": 90, "kneeFlexion": 105 }
+      }
+    ],
+    "ikHints": ["Feet fixed on the plate", "Back fixed to the sled; the sled moves only along its rails"],
+    "barPath": "Straight line along the machine's rails",
+    "tempo": { "downMs": 1700, "holdMs": 200, "upMs": 1100 },
+    "props": ["hack_squat_machine", "weight_plates"],
+    "emphasise": ["Back and hips stay on the pad", "Heels stay flat", "Knees just past 90° at the bottom"],
+    "doNotShow": ["Hips rolling off the pad", "Heels lifting", "Knees snapping straight"]
+  },
+  "sources": [
+    {
+      "url": "https://www.strengthlog.com/hack-squat-machine/",
+      "title": "StrengthLog: Hack Squat Machine",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution[0]; cues.faults[0]; safety.notes[0]; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://liftvault.com/exercises/gym-machines-legs/",
+      "title": "Lift Vault: Gym Machines for Legs",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution[0-1,3]; cues.faults[0,3]; guideBrief.keyPositions",
+      "note": "Commercial site."
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data. Sled angle differs by machine. Depth varies: StrengthLog says as deep as good form allows."
+    },
+    {
+      "field": "cues.faults[1-2]",
+      "note": "General squat cues; not covered by the cited machine pages."
+    },
+    {
+      "field": "safety.notes[1]",
+      "note": "Standard gym practice; not covered by the cited pages."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

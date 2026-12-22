@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "barbell-hip-thrust",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Hip thrust",
   "aliases": ["Barbell hip thrust", "BB hip thrust", "Bench hip thrust", "Glute thrust"],
   "family": "hip_thrust",
@@ -16,5 +16,66 @@
   "laterality": "bilateral",
   "defaultRestS": 120,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Upper back against a bench that can't slide", "Roll a padded bar into the crease of your hips", "Feet flat, about shoulder width", "Hold the bar steady with both hands"],
+    "execution": ["Brace, then drive through your heels", "Lift until your body is level", "Squeeze your glutes at the top", "Lower under control"],
+    "faults": ["Don't arch your lower back at the top", "Don't let the bar roll", "Don't stop short of level hips"]
+  },
+  "safety": {
+    "notes": ["Set the bench against a wall or rack so it can't slide.", "Pad the bar.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, bench and head on the left, feet on the right, camera at bench height.",
+    "keyPositions": [
+      {
+        "label": "Bottom",
+        "describe": "Upper back on the bench edge, hips low and just off the floor, knees bent, feet flat. Padded bar in the hip crease, hands holding it.",
+        "approxAnglesDeg": { "trunkAngleFromFloor": 40, "hipFlexion": 75, "kneeFlexion": 110 }
+      },
+      {
+        "label": "Top",
+        "describe": "Shoulders, hips and knees level in one straight line. Shins vertical, knees about 90°, feet flat. Ribs down, no arch in the lower back.",
+        "approxAnglesDeg": { "trunkAngleFromFloor": 0, "hipFlexion": 0, "kneeFlexion": 90 }
+      }
+    ],
+    "ikHints": ["Upper back pivots on the bench edge", "Feet planted", "Bar stays in the hip crease"],
+    "barPath": "Up in a shallow arc with the hips",
+    "tempo": { "downMs": 1400, "holdMs": 500, "upMs": 900 },
+    "props": ["barbell_loaded", "bar_pad", "bench_flat"],
+    "emphasise": ["Body level at the top", "Shins vertical at the top", "Hips do the lifting"],
+    "doNotShow": ["Hips pushed past level", "Feet lifting", "Bar rolling on the hips"]
+  },
+  "sources": [
+    {
+      "url": "https://www.strengthlog.com/hip-thrust/",
+      "title": "StrengthLog: Hip Thrust",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution[1,3]; safety.notes[1]; guideBrief.keyPositions (90° knees at the top)"
+    },
+    {
+      "url": "https://barbend.com/hip-thrust/",
+      "title": "BarBend: Hip Thrust",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[0-1]; cues.execution[0-1]; cues.faults[0,2]; guideBrief.keyPositions[1] (torso level, 90° knees)"
+    },
+    {
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8006986",
+      "title": "A comprehensive biomechanical analysis of the barbell hip thrust (2021), PLOS One",
+      "checkedOn": "2026-12-22",
+      "supports": "guideBrief.keyPositions (hip range about 75°, knee range about 21°)"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets. The hip and knee ranges follow the study's averages, which varied between lifters; the start and end angles are worked out, not measured."
+    },
+    {
+      "field": "safety.notes[0]",
+      "note": "Standard gym practice; not covered by the cited pages."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "bodyweight-dip",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Dip",
   "aliases": ["Parallel-bar dip", "Parallel bar dip", "Bar dip", "Chest dip", "Bodyweight dip", "Chest dips"],
   "family": "dip",
@@ -16,5 +16,57 @@
   "laterality": "bilateral",
   "defaultRestS": 120,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Grip the bars about shoulder width apart", "Straight arms, shoulders down", "Bend your knees, brace your stomach"],
+    "execution": ["Lower with your elbows pointing back", "Go down to about elbow height, if comfortable", "Press up to straight arms"],
+    "faults": ["Don't shrug your shoulders", "Don't flare your elbows wide", "Don't swing your legs", "Don't cut the reps short"]
+  },
+  "safety": {
+    "notes": ["Go only as deep as your shoulders stay comfortable.", "Step up to the bars and step down at the end. Don't drop off.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, figure facing right, camera at bar height, whole body in frame. Near bar drawn in front of the hand line, far bar behind.",
+    "keyPositions": [
+      {
+        "label": "Top",
+        "describe": "Supported on straight arms, hands under the shoulders, shoulders down. Slight forward lean, knees bent, ankles crossed behind.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 10, "shoulderFlexion": 10, "elbowFlexion": 0, "hipFlexion": 10, "kneeFlexion": 70 }
+      },
+      {
+        "label": "Bottom",
+        "describe": "Upper arms about level with the floor, shoulders at or just below elbow height, elbows pointing back, forearms close to vertical. Torso leaning slightly forward.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 25, "shoulderFlexion": -65, "elbowFlexion": 95, "hipFlexion": 20, "kneeFlexion": 70 }
+      }
+    ],
+    "ikHints": ["Hands fixed on the bars", "Forearms stay close to vertical"],
+    "tempo": { "downMs": 1600, "holdMs": 200, "upMs": 1000 },
+    "props": ["dip_bars"],
+    "emphasise": ["Shoulders reach about elbow height", "Elbows point back", "Shoulders stay away from the ears"],
+    "doNotShow": ["Very deep stretch below the bars", "Leg swing", "Half reps"]
+  },
+  "sources": [
+    {
+      "url": "https://www.strengthlog.com/bar-dip/",
+      "title": "StrengthLog: Bar Dip",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution; cues.faults; safety.notes[0]; guideBrief.keyPositions"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "sources",
+      "note": "Only one instruction page was opened for this exercise."
+    },
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data. Torso lean varies: more lean is commonly used for the chest, more upright for the triceps. The guide shows a slight lean."
+    },
+    {
+      "field": "safety.notes[1]",
+      "note": "Standard gym practice; not covered by the cited page."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

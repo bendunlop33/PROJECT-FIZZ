@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "barbell-sumo-deadlift",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Sumo deadlift",
   "aliases": ["Sumo DL", "Barbell sumo deadlift", "BB sumo deadlift", "Wide-stance deadlift"],
   "family": "deadlift",
@@ -15,5 +15,64 @@
   "laterality": "bilateral",
   "defaultRestS": 180,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Wide stance, toes turned out", "Bar over the middle of your feet", "Grip inside your knees, arms straight", "Chest up, back flat"],
+    "execution": ["Brace, then push the floor away", "Push your knees out over your toes", "Stand tall, hips and knees together", "Lower the bar under control"],
+    "faults": ["Don't let your hips shoot up first", "Don't let your knees cave in", "Don't round your back", "Don't rush the setup"]
+  },
+  "safety": {
+    "notes": ["Keep your toes clear of the plates.", "End the set when you can't keep your back flat.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "front",
+    "cameraNote": "Front view, camera at hip height, both plates in frame. The front view shows the wide stance, knees out and hands inside the knees; it can't show the flat back.",
+    "keyPositions": [
+      {
+        "label": "Start",
+        "describe": "Wide stance, toes out, shins vertical from the front, knees over the feet. Hips low, chest up, arms hanging straight between the knees to the bar on the floor.",
+        "approxAnglesDeg": { "hipAbduction": 40, "kneeFlexion": 80, "elbowFlexion": 0 }
+      },
+      {
+        "label": "Top",
+        "describe": "Standing tall in the same wide stance, hips and knees straight, bar against the upper thighs, arms straight.",
+        "approxAnglesDeg": { "hipAbduction": 30, "kneeFlexion": 0, "elbowFlexion": 0 }
+      }
+    ],
+    "ikHints": ["Hands fixed to the bar, inside the knees", "Feet planted; plates rest on the floor at the start"],
+    "barPath": "Straight up, close to the legs",
+    "tempo": { "downMs": 1500, "holdMs": 300, "upMs": 1300 },
+    "props": ["barbell_loaded"],
+    "emphasise": ["Knees stay out over the toes", "Hands inside the knees", "Hips and chest rise together"],
+    "doNotShow": ["Knees caving in", "Leaning back at the top", "Dropping the bar"]
+  },
+  "sources": [
+    {
+      "url": "https://barbend.com/sumo-deadlift/",
+      "title": "BarBend: Sumo Deadlift",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution[0-2]; cues.faults[0,3]; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://www.strengthlog.com/sumo-deadlift/",
+      "title": "StrengthLog: Sumo Deadlift",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[0-1,3]; cues.execution[0,2-3]; cues.faults[2]; guideBrief.keyPositions[0] (vertical shins from the front)"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.view",
+      "note": "No single view shows it all: the side view hides the stance, the front view hides the hip hinge. The front view is chosen because the stance is what makes it a sumo deadlift. The torso is foreshortened at the start."
+    },
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data. Stance width varies between lifters."
+    },
+    {
+      "field": "safety.notes[0]",
+      "note": "Standard gym practice; not covered by the cited pages."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

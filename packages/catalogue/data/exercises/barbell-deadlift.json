@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "barbell-deadlift",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Deadlift",
   "aliases": ["Conventional deadlift", "Barbell deadlift", "BB deadlift", "DL", "Conventional DL"],
   "family": "deadlift",
@@ -15,5 +15,66 @@
   "laterality": "bilateral",
   "defaultRestS": 180,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Bar over the middle of your feet", "Feet about hip width", "Grip just outside your knees, arms straight", "Chest up, back flat"],
+    "execution": ["Brace, then push the floor away", "Keep the bar close to your legs", "Stand tall, hips and knees straight", "Hips back, lower the bar under control"],
+    "faults": ["Don't round your back", "Don't let your hips shoot up first", "Don't jerk the bar off the floor", "Don't bend your arms"]
+  },
+  "safety": {
+    "notes": ["End the set when you can't keep your back flat.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, figure facing right, camera at hip height, whole body and floor line in frame.",
+    "keyPositions": [
+      {
+        "label": "Start",
+        "describe": "Loaded bar on the floor over mid-foot, almost touching the shins. Hips above the knees and below the shoulders, back flat, arms straight and near vertical, feet flat.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 60, "hipFlexion": 115, "kneeFlexion": 65, "ankleDorsiflexion": 10, "shoulderFlexion": 60, "elbowFlexion": 0 }
+      },
+      {
+        "label": "Knee level",
+        "describe": "Bar at the knees, close to the legs. Shins vertical, knees mostly straight, torso still leaning forward, back flat.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 45, "hipFlexion": 70, "kneeFlexion": 25, "ankleDorsiflexion": 0, "shoulderFlexion": 45, "elbowFlexion": 0 }
+      },
+      {
+        "label": "Top",
+        "describe": "Standing tall, hips and knees straight, bar against the thighs, arms straight, shoulders back. No lean backwards.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 0, "hipFlexion": 0, "kneeFlexion": 0, "ankleDorsiflexion": 0, "shoulderFlexion": 0, "elbowFlexion": 0 }
+      }
+    ],
+    "ikHints": ["Hands fixed to the bar", "Plates rest on the floor at the start"],
+    "barPath": "Near-vertical over mid-foot, close to the shins and thighs",
+    "tempo": { "downMs": 1500, "holdMs": 300, "upMs": 1200 },
+    "props": ["barbell_loaded"],
+    "emphasise": ["Hips and chest rise together off the floor", "Bar stays close to the legs", "Back stays flat"],
+    "doNotShow": ["Rounded back", "Leaning back at the top", "Dropping the bar", "Plates bouncing off the floor"]
+  },
+  "sources": [
+    {
+      "url": "https://www.strengthlog.com/deadlift/",
+      "title": "StrengthLog: Deadlift",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution; cues.faults; guideBrief.keyPositions",
+      "note": "The first part of a long page was read, including technique and mistakes."
+    },
+    {
+      "url": "https://www.acefitness.org/resources/everyone/exercise-library/6/deadlift/",
+      "title": "ACE Exercise Library: Deadlift",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[0,3]; cues.execution[2-3]; safety.notes[0] (flat back)"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data. Start hip height varies with body proportions."
+    },
+    {
+      "field": "cues.setup[2]",
+      "note": "Grip style varies: ACE shows one palm each way, StrengthLog lists several. The guide uses a plain overhand grip."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "machine-shoulder-press",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Machine shoulder press",
   "aliases": ["Shoulder press machine", "Seated machine shoulder press", "Machine overhead press"],
   "family": "overhead_press",
@@ -16,5 +16,56 @@
   "laterality": "bilateral",
   "defaultRestS": 90,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Set the handles level with your shoulders", "Back on the pad, feet flat", "Elbows slightly in front of you"],
+    "execution": ["Brace, then press up", "Stop just short of locking your elbows", "Lower slowly to shoulder height"],
+    "faults": ["Don't arch your back off the pad", "Don't let the weight drop", "Don't bend your wrists back"]
+  },
+  "safety": {
+    "notes": ["Raise the seat if the handles start below your shoulders.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, figure seated facing right, camera at shoulder height, handles at full reach in frame. Seat, back pad and lever visible.",
+    "keyPositions": [
+      {
+        "label": "Start",
+        "describe": "Seated, back on the pad, feet flat. Handles at shoulder height, elbows bent below the hands and slightly in front of the torso.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": -5, "hipFlexion": 85, "kneeFlexion": 90, "shoulderFlexion": 30, "elbowFlexion": 135 }
+      },
+      {
+        "label": "Top",
+        "describe": "Arms almost straight overhead, hands above the shoulders. Back still on the pad.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": -5, "hipFlexion": 85, "kneeFlexion": 90, "shoulderFlexion": 165, "elbowFlexion": 10 }
+      }
+    ],
+    "ikHints": ["Hands fixed to the handles", "Hips and back fixed on the pads"],
+    "barPath": "Handles travel up in a near-vertical line from shoulder height",
+    "tempo": { "downMs": 1600, "holdMs": 200, "upMs": 1000 },
+    "props": ["shoulder_press_machine"],
+    "emphasise": ["Handles start at shoulder height", "Back stays on the pad", "Slow lowering"],
+    "doNotShow": ["Lower back arching off the pad", "Weight stack slamming", "Half reps"]
+  },
+  "sources": [
+    {
+      "url": "https://www.acefitness.org/resources/everyone/exercise-library/186/seated-shoulder-press/",
+      "title": "ACE Exercise Library: Seated Shoulder Press (machine)",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution; cues.faults; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://www.strengthlog.com/machine-shoulder-press/",
+      "title": "StrengthLog: Machine Shoulder Press",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.execution[0,2]"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Side-view drawing targets, not measured data. The elbows also sit out to the side, which this view can't show. Handle path differs by machine."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

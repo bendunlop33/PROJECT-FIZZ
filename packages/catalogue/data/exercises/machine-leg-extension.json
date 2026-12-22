@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "machine-leg-extension",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Leg extension",
   "aliases": ["Machine leg extension", "Leg extensions", "Quad extension", "Seated leg extension", "Knee extension machine", "Leg extension machine"],
   "family": "leg_extension",
@@ -16,5 +16,56 @@
   "laterality": "bilateral",
   "defaultRestS": 60,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Line your knees up with the machine's pivot", "Pad on the front of your ankles", "Back against the seat, hold the handles"],
+    "execution": ["Straighten your legs under control", "Squeeze your thighs at the top", "Lower slowly"],
+    "faults": ["Don't kick the weight up", "Don't lift your hips off the seat", "Don't let the weight drop"]
+  },
+  "safety": {
+    "notes": ["Reset the seat if your knees don't line up with the pivot.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view at seat height, figure facing right. Both legs move together. Match the single-leg extension framing.",
+    "keyPositions": [
+      {
+        "label": "Start",
+        "describe": "Seated, back on the pad, hands on the side handles, knees at the seat edge bent about 90°, ankle pad on the front of the lower shins.",
+        "approxAnglesDeg": { "hipFlexion": 85, "kneeFlexion": 90 }
+      },
+      {
+        "label": "Top",
+        "describe": "Legs straight, shins level with the thighs, thighs and hips still on the seat.",
+        "approxAnglesDeg": { "hipFlexion": 85, "kneeFlexion": 3 }
+      }
+    ],
+    "ikHints": ["Knee joint sits on the machine's pivot", "Pad stays on the lower shins"],
+    "barPath": "Pad travels in an arc around the knee",
+    "tempo": { "downMs": 1800, "holdMs": 400, "upMs": 1000 },
+    "props": ["leg_extension_machine"],
+    "emphasise": ["Only the knees move", "Legs finish straight", "Slow lowering"],
+    "doNotShow": ["Hips lifting", "Kicking the weight up", "Knees bending backward past straight"]
+  },
+  "sources": [
+    {
+      "url": "https://www.strengthlog.com/leg-extension/",
+      "title": "StrengthLog: Leg Extension",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[0,2]; cues.execution[0,2]; cues.faults[0]; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://barbend.com/leg-extension/",
+      "title": "BarBend: Leg Extension",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[1-2]; cues.execution; cues.faults[2]; guideBrief.keyPositions[0] (90° knee bend)"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data. The start angle depends on the machine."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

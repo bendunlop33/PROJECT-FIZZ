@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "machine-seated-calf-raise",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Seated calf raise",
   "aliases": ["Machine seated calf raise", "Seated calf machine", "Seated calf raises", "Bent-knee calf raise", "Seated calf raise machine"],
   "family": "calf_raise",
@@ -16,5 +16,60 @@
   "laterality": "bilateral",
   "defaultRestS": 60,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Balls of your feet on the plate, heels free", "Pad snug on your thighs, near the knees", "Knees bent to about 90 degrees"],
+    "execution": ["Release the lock, lower your heels slowly", "Pause in the stretch", "Push up as high as you can", "Squeeze at the top"],
+    "faults": ["Don't bounce at the bottom", "Don't cut the reps short", "Don't pull on the pad with your arms"]
+  },
+  "safety": {
+    "notes": ["Put the lock back before you take your legs out.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, figure seated facing right, camera at knee height. Foot plate, thigh pad and lever visible.",
+    "keyPositions": [
+      {
+        "label": "Stretch",
+        "describe": "Seated upright, knees about 90°, pad on the lower thighs. Balls of the feet on the plate, heels lowered below it.",
+        "approxAnglesDeg": { "hipFlexion": 90, "kneeFlexion": 90, "ankleDorsiflexion": 15 }
+      },
+      {
+        "label": "Top",
+        "describe": "Heels raised as high as they go, knees and pad lifted slightly by the ankles. Torso still.",
+        "approxAnglesDeg": { "hipFlexion": 95, "kneeFlexion": 92, "ankleDorsiflexion": -30 }
+      }
+    ],
+    "ikHints": ["Balls of the feet fixed on the plate edge", "Pad stays on the thighs"],
+    "barPath": "Knees and pad rise and fall a short way as the ankles move",
+    "tempo": { "downMs": 1600, "holdMs": 500, "upMs": 900 },
+    "props": ["seated_calf_machine", "weight_plates"],
+    "emphasise": ["Only the ankles do the work", "Heels go below the plate, then as high as possible", "Slow lowering"],
+    "doNotShow": ["Bouncing", "Torso rocking", "Tiny half reps"]
+  },
+  "sources": [
+    {
+      "url": "https://www.strengthlog.com/seated-calf-raise/",
+      "title": "StrengthLog: Seated Calf Raise",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[0-1]; cues.execution[0,2]; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://barbend.com/calf-raise/",
+      "title": "BarBend: Calf Raise",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[1-2]; cues.execution; guideBrief.keyPositions (90° knees, full range)"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data. Ankle range varies between people."
+    },
+    {
+      "field": "cues.faults; safety.notes[0]",
+      "note": "Standard gym practice; the cited pages list no mistakes or lock advice."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }
