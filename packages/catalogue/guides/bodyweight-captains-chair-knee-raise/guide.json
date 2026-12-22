@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "bodyweight-captains-chair-knee-raise",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 2800,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"back","type":"cushion","x":-0.068,"y":1.03,"length":0.36,"angleDeg":-90},
+    {"id":"post","type":"frame","points":[[-0.135,1],[-0.135,0.008]],"width":0.026},
+    {"id":"foot","type":"frame","points":[[-0.2,0.008],[0.24,0.008]]},
+    {"id":"rest","type":"cushion","x":0.0764,"y":0.771,"length":0.12,"angleDeg":0,"thickness":0.03},
+    {"id":"restArm","type":"frame","points":[[-0.135,0.73],[0.1614,0.73]]},
+    {"id":"grip","type":"frame","points":[[0.2224,0.735],[0.2224,0.845]],"paint":"implement","width":0.014}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Hang","caption":"Forearms on the rests, back on the pad","root":{"x":0,"y":0.6924,"pelvisDeg":0},"joints":{"lumbar":0,"thoracic":0,"neck":0,"hipNear":5,"kneeNear":10,"ankleNear":-20,"hipFar":3,"kneeFar":10,"ankleFar":-20,"shoulderNear":6,"elbowNear":84,"shoulderFar":6,"elbowFar":84},"ease":"smooth"},
+    {"t":0.1155,"pass":true,"root":{"x":0.0094,"y":0.6927,"pelvisDeg":-4.5},"joints":{"lumbar":2.25,"thoracic":2.25,"hipNear":31.75,"kneeNear":32.5,"hipFar":29.75,"kneeFar":32.5},"ease":"smooth"},
+    {"t":0.1607,"pass":true,"root":{"x":0.0188,"y":0.6936,"pelvisDeg":-9},"joints":{"lumbar":4.5,"thoracic":4.5,"hipNear":58.5,"kneeNear":55,"hipFar":56.5,"kneeFar":55},"ease":"smooth"},
+    {"t":0.2059,"pass":true,"root":{"x":0.0281,"y":0.695,"pelvisDeg":-13.5},"joints":{"lumbar":6.75,"thoracic":6.75,"hipNear":85.25,"kneeNear":77.5,"hipFar":83.25,"kneeFar":77.5},"ease":"smooth"},
+    {"t":0.3214,"label":"Knees up","caption":"Knees above the hips, pelvis tipped up","holdMs":300,"root":{"x":0.0373,"y":0.6971,"pelvisDeg":-18},"joints":{"lumbar":9,"thoracic":9,"hipNear":112,"kneeNear":100,"hipFar":110,"kneeFar":100},"ease":"smooth"},
+    {"t":0.634,"sameAs":3,"ease":"smooth"},
+    {"t":0.7143,"sameAs":2,"caption":"Lower slowly without swinging","ease":"smooth"},
+    {"t":0.7946,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "focus": {"workPhase":[{"from":0,"to":0.3214}]},
+  "checks": {"planted":[],"besideProps":["armFar","legNear","legFar"],"rests":[{"part":"armNear","on":"rest"}],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view in a captain’s chair, back on the pad and forearms on the rests, legs hanging. Raise the bent knees above hip height and tip the pelvis up, pause, then lower slowly without swinging. The shoulders stay down."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

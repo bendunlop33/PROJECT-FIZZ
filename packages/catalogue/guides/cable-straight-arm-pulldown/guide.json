@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "cable-straight-arm-pulldown",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 3000,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"cable","type":"cable_stack","x":0.62,"pulleyY":1.12,"hand":"near","handle":"bar","restLength":0.32}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Start","caption":"Long arms up in front, bar at head height","root":{"x":-0.0381,"y":0.5243,"pelvisDeg":25},"joints":{"neck":-10,"shoulderNear":135,"elbowNear":9,"shoulderFar":135,"elbowFar":9},"ik":{"footNear":{"x":0,"y":0,"planted":true},"footFar":{"x":-0.012,"y":0,"planted":true}},"ease":"smooth"},
+    {"t":0.1318,"pass":true,"joints":{"shoulderNear":106.5,"shoulderFar":106.5},"ease":"smooth"},
+    {"t":0.1833,"pass":true,"label":"Halfway","caption":"Sweep down, elbows softly bent and still","joints":{"shoulderNear":78,"shoulderFar":78},"ease":"smooth"},
+    {"t":0.2349,"pass":true,"joints":{"shoulderNear":49.5,"shoulderFar":49.5},"ease":"smooth"},
+    {"t":0.3667,"label":"Bottom","caption":"Bar at the front of the thighs, arms long","holdMs":300,"joints":{"shoulderNear":21,"shoulderFar":21},"ease":"smooth"},
+    {"t":0.6584,"sameAs":3,"ease":"smooth"},
+    {"t":0.7333,"sameAs":2,"caption":"Let the bar rise slowly, torso still","ease":"smooth"},
+    {"t":0.8083,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "overlays": [{"type":"path","of":"cable","showIn":["static"]}],
+  "focus": {"workPhase":[{"from":0,"to":0.3667}]},
+  "checks": {"planted":["footNear","footFar"],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, facing a high cable with a slight forward lean, soft knees and long arms reaching up to the bar. Sweep the bar down in a wide arc to the front of the thighs without bending the elbows further, pause, then let it rise slowly."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "dumbbell-incline-y-raise",
+  "format": "fizz-figure-guide@1",
+  "rig": "adult-v1",
+  "view": "side",
+  "durationMs": 3600,
+  "keyframes": 9,
+  "renderFps": 30,
+  "frames": 108,
+  "guideBytes": 2780,
+  "attribution": "Original figure animation made for Fizz; no third-party media.",
+  "reviewStatus": "draft",
+  "check": {
+    "status": "pass",
+    "failed": [],
+    "warnings": []
+  },
+  "focus": [
+    {
+      "muscle": "traps",
+      "level": "strong",
+      "shown": true
+    },
+    {
+      "muscle": "rear_delts",
+      "level": "strong",
+      "shown": true
+    },
+    {
+      "muscle": "upper_back",
+      "level": "strong",
+      "shown": true
+    },
+    {
+      "muscle": "side_delts",
+      "level": "soft",
+      "shown": true
+    }
+  ],
+  "faintGroups": [
+    "chest",
+    "abs",
+    "obliques",
+    "lowerBack",
+    "lats",
+    "glutes",
+    "frontArm",
+    "triceps",
+    "forearm",
+    "quads",
+    "hamstrings",
+    "calves"
+  ]
+}

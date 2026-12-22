@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "smith-machine-hip-thrust",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 3100,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"railA","type":"frame","points":[[0.223,0.01],[0.223,0.95]],"width":0.008,"faint":true},
+    {"id":"railB","type":"frame","points":[[0.247,0.01],[0.247,0.95]],"width":0.008,"faint":true},
+    {"id":"railFoot","type":"frame","points":[[0.035,0.008],[0.435,0.008]]},
+    {"id":"railTop","type":"frame","points":[[0.185,0.95],[0.285,0.95]]},
+    {"id":"stop","type":"block","x":0.205,"y":0.188,"w":0.06,"h":0.022,"layer":"back","solid":false},
+    {"id":"bench","type":"cushion","x":-0.16,"y":0.24,"length":0.18,"angleDeg":0},
+    {"id":"benchLeg","type":"frame","points":[[-0.07,0.19],[-0.07,0.008]]},
+    {"id":"benchFoot","type":"frame","points":[[-0.14,0.008],[0,0.008]]},
+    {"id":"bar","type":"barbell","plates":"large","anchor":{"kind":"segment","segment":"pelvis","at":0.15,"front":0.08}}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Bottom","caption":"Upper back on the bench, bar on the hip crease","root":{"x":0.199,"y":0.1878,"pelvisDeg":-56},"joints":{"neck":26},"ik":{"footNear":{"x":0.4905,"y":0,"planted":true},"footFar":{"x":0.4785,"y":0,"planted":true},"handNear":{"prop":"bar","bend":"cw"},"handFar":{"prop":"bar","bend":"cw"}},"projection":{"armNear":0.598,"armFar":0.598,"forearmNear":0.9421,"forearmFar":0.9421},"ease":"smooth"},
+    {"t":0.1159,"pass":true,"root":{"x":0.21,"y":0.2152,"pelvisDeg":-64.5},"joints":{"neck":27},"projection":{"armNear":0.5995,"armFar":0.5995,"forearmNear":0.9424,"forearmFar":0.9424},"ease":"smooth"},
+    {"t":0.1613,"pass":true,"root":{"x":0.2217,"y":0.2433,"pelvisDeg":-73},"joints":{"neck":28},"projection":{"armNear":0.6,"armFar":0.6,"forearmNear":0.9426,"forearmFar":0.9426},"ease":"smooth"},
+    {"t":0.2066,"pass":true,"root":{"x":0.2336,"y":0.2738,"pelvisDeg":-81.5},"joints":{"neck":29},"projection":{"armNear":0.5993,"armFar":0.5993,"forearmNear":0.9424,"forearmFar":0.9424},"ease":"smooth"},
+    {"t":0.3226,"label":"Top","caption":"Level from knees to shoulders, shins vertical","holdMs":600,"root":{"x":0.2455,"y":0.308,"pelvisDeg":-90},"joints":{"neck":30},"projection":{"armNear":0.5976,"armFar":0.5976,"forearmNear":0.9419,"forearmFar":0.9419},"ease":"smooth"},
+    {"t":0.69,"sameAs":3,"ease":"smooth"},
+    {"t":0.7581,"sameAs":2,"caption":"Lower the hips under control","ease":"smooth"},
+    {"t":0.8261,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "overlays": [{"type":"path","of":"bar","showIn":["static"]}],
+  "focus": {"workPhase":[{"from":0,"to":0.3226}]},
+  "checks": {"barProp":"bar","barDriftMax":0.004,"planted":["footNear","footFar"],"rests":[{"part":"trunk","on":"bench"}],"romProfile":"adult-inclined"},
+  "a11y": {"summary":"Side view, upper back on the edge of a bench in a Smith machine, knees bent, feet flat and the bar across the hip crease. Drive the hips up until the body is level from knees to shoulders with the shins vertical, squeeze, then lower under control."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

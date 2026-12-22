@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "bodyweight-bench-dip",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 2700,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"bench","type":"bench","x":-0.52,"length":0.445,"height":0.24}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Top","caption":"Arms straight, hips just in front of the bench","root":{"x":-0.007,"y":0.2723,"pelvisDeg":-1},"joints":{"neck":1},"ik":{"footNear":{"x":0.255,"y":0,"planted":true},"footFar":{"x":0.243,"y":0,"planted":true},"handNear":{"x":-0.095,"y":0.24,"contact":"palm","bend":"cw"},"handFar":{"x":-0.095,"y":0.24,"contact":"palm","bend":"cw"}},"projection":{"armNear":1,"armFar":1,"forearmNear":1,"forearmFar":1},"ease":"smooth"},
+    {"t":0.1997,"pass":true,"root":{"x":-0.012,"y":0.2445,"pelvisDeg":0},"joints":{"neck":0},"ease":"smooth"},
+    {"t":0.2778,"pass":true,"root":{"x":-0.017,"y":0.2167,"pelvisDeg":1},"joints":{"neck":-1},"ease":"smooth"},
+    {"t":0.3559,"pass":true,"root":{"x":-0.022,"y":0.1891,"pelvisDeg":2},"joints":{"neck":-2},"ease":"smooth"},
+    {"t":0.5556,"label":"Bottom","caption":"Elbows about 90°, pointing straight back","holdMs":200,"root":{"x":-0.027,"y":0.1615,"pelvisDeg":3},"joints":{"neck":-3},"ease":"smooth"},
+    {"t":0.7628,"sameAs":3,"ease":"smooth"},
+    {"t":0.8148,"sameAs":2,"caption":"Press up, back close to the bench","ease":"smooth"},
+    {"t":0.8669,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "focus": {"workPhase":[{"from":0.6296,"to":1}]},
+  "checks": {"planted":["footNear","footFar"],"besideProps":["armNear","armFar"],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, hands on the edge of a flat bench behind the hips, knees bent and feet flat. Lower the hips straight down close to the bench until the elbows are bent about 90 degrees and point back, then press up to straight arms."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

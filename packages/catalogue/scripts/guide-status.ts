@@ -26,6 +26,16 @@ const LEFT_OUT: Readonly<Record<string, string>> = {
   'machine-lateral-raise': 'Drafted: the bent forearms point at the camera and look like stumps. Needs a foreshortened forearm drawing.',
   'dumbbell-incline-fly': 'The arms open towards the camera, out of the side view. Needs a front or head-end view.',
   'dumbbell-suitcase-carry': 'Walking towards the camera needs a foreshortened gait the figure does not have.',
+  'dumbbell-shrug': 'Drafted: the brief asks for the front view, where the traps are a thin line and the raised shoulders come away from the trunk. Needs a front-view shoulder girdle drawing (or approval to use the side view).',
+  'cable-hip-abduction': 'Drafted: the side glutes are a sliver in the front view, so the colour reads as an ab exercise. Needs a front-view hip muscle shape.',
+  'bodyweight-scapular-pull-up': 'Drafted: the shoulder passes straight overhead and fails the joint limit check.',
+  'barbell-landmine-squat': 'Drafted: keeping the hands on the bar arc made the trunk lean back at the bottom, against the brief.',
+  'barbell-meadows-row': 'The staggered stance in the brief contradicts its side view.',
+  'bodyweight-side-plank': 'A static hold: a loop would show movement that should not be there. Needs a static-hold guide type.',
+  'cable-pallof-press': 'The cable pulls sideways, straight at the camera in the side view, so the pull being resisted cannot be seen.',
+  'machine-hip-abduction': 'Seated front view: the thighs point at the camera. Needs a foreshortened leg drawing.',
+  'machine-hip-adduction': 'Seated front view: the thighs point at the camera. Needs a foreshortened leg drawing.',
+  'machine-reverse-pec-deck': 'The arms start pointing at the camera. Needs a foreshortened arm drawing.',
   'bodyweight-wall-sit': 'A 5 s hold does not fit the 6 s loop limit. Needs a static-hold guide type.',
 };
 

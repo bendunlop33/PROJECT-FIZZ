@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "cable-neutral-grip-pulldown",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 2900,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"seat","type":"cushion","x":-0.1,"y":0.249,"length":0.27,"angleDeg":0},
+    {"id":"seatLeg","type":"frame","points":[[0.035,0.199],[0.035,0.006]]},
+    {"id":"padPost","type":"frame","points":[[0.33,0.008],[0.33,0.38],[0.17,0.38]],"width":0.018},
+    {"id":"base","type":"frame","points":[[0,0.008],[0.4,0.008]]},
+    {"id":"thighPad","type":"pad","x":0.16,"y":0.386,"w":0.07,"h":0.045,"front":true},
+    {"id":"cable","type":"cable_stack","x":0.42,"pulleyY":1.2,"hand":"near","handle":"stirrup","restLength":0.3}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Start","caption":"Arms long overhead, thighs under the pad","root":{"x":0,"y":0.317,"pelvisDeg":-10},"joints":{"neck":4},"ik":{"footNear":{"x":0.262,"y":0,"planted":true},"footFar":{"x":0.25,"y":0,"planted":true},"handNear":{"x":0.0351,"y":0.9468,"bend":"cw"},"handFar":{"x":0.0351,"y":0.9468,"bend":"cw"}},"projection":{"armNear":0.9852,"armFar":0.9852,"forearmNear":0.9848,"forearmFar":0.9848},"ease":"smooth"},
+    {"t":0.0914,"pass":true,"root":{"pelvisDeg":-10.6},"joints":{"neck":4.48},"ik":{"handNear":{"x":0.0345,"y":0.9041},"handFar":{"x":0.0345,"y":0.9041}},"projection":{"armNear":0.9845,"armFar":0.9845,"forearmNear":0.9855,"forearmFar":0.9855},"ease":"smooth"},
+    {"t":0.1303,"pass":true,"root":{"pelvisDeg":-11.4},"joints":{"neck":5.12},"ik":{"handNear":{"x":0.0337,"y":0.8472},"handFar":{"x":0.0337,"y":0.8472}},"projection":{"armNear":0.983,"armFar":0.983,"forearmNear":0.9868,"forearmFar":0.9868},"ease":"smooth"},
+    {"t":0.1724,"pass":true,"label":"Halfway","caption":"Elbows drive down in front of the body","root":{"pelvisDeg":-12.5},"joints":{"neck":6},"ik":{"handNear":{"x":0.0326,"y":0.7689},"handFar":{"x":0.0326,"y":0.7689}},"projection":{"armNear":0.9831,"armFar":0.9831},"ease":"smooth"},
+    {"t":0.2209,"pass":true,"root":{"pelvisDeg":-13.75},"joints":{"neck":7},"ik":{"handNear":{"x":0.0314,"y":0.6799},"handFar":{"x":0.0314,"y":0.6799}},"projection":{"armNear":0.9965,"armFar":0.9965,"forearmNear":0.966,"forearmFar":0.966},"ease":"smooth"},
+    {"t":0.3448,"label":"Bottom","caption":"Handle at the upper chest, elbows by the sides","holdMs":300,"root":{"pelvisDeg":-15},"joints":{"neck":8},"ik":{"handNear":{"x":0.0301,"y":0.5909},"handFar":{"x":0.0301,"y":0.5909}},"projection":{"armNear":0.9505,"armFar":0.9505,"forearmNear":0.7659,"forearmFar":0.7659},"ease":"smooth"},
+    {"t":0.6466,"sameAs":4,"ease":"smooth"},
+    {"t":0.7241,"sameAs":3,"caption":"Let the handle rise slowly to a full stretch","ease":"smooth"},
+    {"t":0.7915,"sameAs":2,"ease":"smooth"},
+    {"t":0.8538,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "overlays": [{"type":"path","of":"cable","showIn":["static"]}],
+  "focus": {"workPhase":[{"from":0,"to":0.3448}]},
+  "checks": {"planted":["footNear","footFar"],"besideProps":["legNear","legFar","armNear","armFar"],"rests":[{"part":"trunk","on":"seat"}],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, seated with the thighs under a pad and a slight lean back, holding a close-grip handle overhead with the palms facing. Pull it down to the upper chest with the elbows driving down to the sides, pause, then let it rise slowly."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

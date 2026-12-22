@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "bodyweight-inverted-row",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 2800,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"post","type":"frame","points":[[-0.5686,0.01],[-0.5686,0.86]],"width":0.024,"faint":true},
+    {"id":"postFoot","type":"frame","points":[[-0.6886,0.008],[-0.4486,0.008]]},
+    {"id":"bar","type":"barbell","plates":"none","anchor":{"kind":"fixed","x":-0.5686,"y":0.5284}}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Bottom","caption":"Arms straight, body in one line, heels down","root":{"x":-0.5002,"y":0.1703,"pelvisDeg":-78.89},"joints":{"neck":8,"hipNear":0,"kneeNear":3,"ankleNear":-12,"hipFar":-1,"kneeFar":3,"ankleFar":-12},"ik":{"handNear":{"x":-0.5686,"y":0.5284,"bend":"cw"},"handFar":{"x":-0.5686,"y":0.5284,"bend":"cw"}},"projection":{"armNear":0.917,"armFar":0.917,"forearmNear":0.9949,"forearmFar":0.9949},"ease":"smooth"},
+    {"t":0.0947,"pass":true,"root":{"x":-0.4936,"y":0.191,"pelvisDeg":-76.51},"projection":{"armNear":0.8323,"armFar":0.8323,"forearmNear":0.9678,"forearmFar":0.9678},"ease":"smooth"},
+    {"t":0.135,"pass":true,"root":{"x":-0.4835,"y":0.2182,"pelvisDeg":-73.32},"projection":{"armNear":0.7993,"armFar":0.7993,"forearmNear":0.9548,"forearmFar":0.9548},"ease":"smooth"},
+    {"t":0.1786,"pass":true,"label":"Halfway","caption":"Elbows drive down past the body","root":{"x":-0.4671,"y":0.2545,"pelvisDeg":-68.95},"projection":{"armNear":0.8264,"armFar":0.8264,"forearmNear":0.9655,"forearmFar":0.9655},"ease":"smooth"},
+    {"t":0.2288,"pass":true,"root":{"x":-0.4452,"y":0.2941,"pelvisDeg":-63.97},"projection":{"armNear":0.8906,"armFar":0.8906,"forearmNear":0.9879,"forearmFar":0.9879},"ease":"smooth"},
+    {"t":0.3571,"label":"Top","caption":"Lower chest at the bar, still one straight line","holdMs":300,"root":{"x":-0.4199,"y":0.3317,"pelvisDeg":-59},"projection":{"armNear":0.9779,"armFar":0.9779,"forearmNear":0.9964,"forearmFar":0.9964},"ease":"smooth"},
+    {"t":0.6568,"sameAs":4,"ease":"smooth"},
+    {"t":0.7321,"sameAs":3,"caption":"Lower slowly to straight arms","ease":"smooth"},
+    {"t":0.7976,"sameAs":2,"ease":"smooth"},
+    {"t":0.858,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "focus": {"workPhase":[{"from":0,"to":0.3571}]},
+  "checks": {"planted":[],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, hanging face up under a fixed low bar with the head on the left, heels on the floor and the body straight. Pull the chest up to the bar with the elbows driving down past the body, pause, then lower to straight arms."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

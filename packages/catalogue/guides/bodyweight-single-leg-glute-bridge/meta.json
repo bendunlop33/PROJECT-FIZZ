@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "bodyweight-single-leg-glute-bridge",
+  "format": "fizz-figure-guide@1",
+  "rig": "adult-v1",
+  "view": "side",
+  "durationMs": 2900,
+  "keyframes": 11,
+  "renderFps": 30,
+  "frames": 87,
+  "guideBytes": 2385,
+  "attribution": "Original figure animation made for Fizz; no third-party media.",
+  "reviewStatus": "draft",
+  "check": {
+    "status": "pass",
+    "failed": [],
+    "warnings": []
+  },
+  "focus": [
+    {
+      "muscle": "glutes",
+      "level": "strong",
+      "shown": true
+    },
+    {
+      "muscle": "hamstrings",
+      "level": "strong",
+      "shown": true
+    },
+    {
+      "muscle": "core",
+      "level": "soft",
+      "shown": true
+    },
+    {
+      "muscle": "abductors",
+      "level": "soft",
+      "shown": true
+    }
+  ],
+  "faintGroups": [
+    "chest",
+    "lowerBack",
+    "lats",
+    "upperBack",
+    "deltoid",
+    "frontArm",
+    "triceps",
+    "forearm",
+    "quads",
+    "calves"
+  ]
+}

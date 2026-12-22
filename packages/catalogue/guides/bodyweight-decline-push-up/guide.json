@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "bodyweight-decline-push-up",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "left",
+  "units": "bodyHeight",
+  "durationMs": 2700,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"bench","type":"bench","x":-0.34,"length":0.46,"height":0.3}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Top","caption":"Feet on the bench, body in one straight line","root":{"x":0.5144,"y":0.3654,"pelvisDeg":92.88},"joints":{"neck":-6},"ik":{"footNear":{"x":0,"y":0.3,"soleDeg":80.88,"pivot":"ball","planted":true},"footFar":{"x":0,"y":0.3,"soleDeg":80.88,"pivot":"ball","planted":true},"handNear":{"x":0.8361,"y":0,"contact":"palm","bend":"cw"},"handFar":{"x":0.8361,"y":0,"contact":"palm","bend":"cw"}},"projection":{"armNear":0.9585,"armFar":0.9585,"forearmNear":0.9999,"forearmFar":0.9999},"ease":"smooth"},
+    {"t":0.1997,"pass":true,"root":{"x":0.5169,"y":0.3416,"pelvisDeg":95.54},"ik":{"footNear":{"soleDeg":83.54},"footFar":{"soleDeg":83.54}},"projection":{"armNear":0.899,"armFar":0.899,"forearmNear":0.9835,"forearmFar":0.9835},"ease":"smooth"},
+    {"t":0.2778,"pass":true,"root":{"x":0.5183,"y":0.3176,"pelvisDeg":98.19},"ik":{"footNear":{"soleDeg":86.19},"footFar":{"soleDeg":86.19}},"projection":{"armNear":0.8516,"armFar":0.8516,"forearmNear":0.9567,"forearmFar":0.9567},"ease":"smooth"},
+    {"t":0.3333,"pass":true,"root":{"x":0.5186,"y":0.3,"pelvisDeg":100.13},"ik":{"footNear":{"soleDeg":88.13},"footFar":{"soleDeg":88.13}},"projection":{"armNear":0.8201,"armFar":0.8201,"forearmNear":0.9359,"forearmFar":0.9359},"ease":"smooth"},
+    {"t":0.5556,"label":"Bottom","caption":"Chest just above the floor, elbows angled back","holdMs":200,"root":{"x":0.5177,"y":0.2696,"pelvisDeg":103.5},"ik":{"footNear":{"soleDeg":91.5},"footFar":{"soleDeg":91.5}},"projection":{"armNear":0.7668,"armFar":0.7668,"forearmNear":0.8975,"forearmFar":0.8975},"ease":"smooth"},
+    {"t":0.7778,"sameAs":3,"ease":"smooth"},
+    {"t":0.8148,"sameAs":2,"caption":"Push the floor away, hips in line","ease":"smooth"},
+    {"t":0.8669,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "focus": {"workPhase":[{"from":0.6296,"to":1}]},
+  "checks": {"planted":["footNear","footFar"],"besideProps":["legNear","legFar"],"romProfile":"adult-inclined"},
+  "a11y": {"summary":"Side view, head on the left, hands on the floor and feet on a flat bench. Lower the chest to just above the floor with the elbows angled back, then push back up to straight arms. The body stays straight from head to heels."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

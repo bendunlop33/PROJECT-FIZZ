@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "bodyweight-calf-raise",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 3300,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"wall","type":"block","x":0.3,"y":0,"w":0.05,"h":1.05,"layer":"back"}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Bottom","caption":"Stand tall, feet flat, fingertips on the wall","holdMs":200,"root":{"x":-0.0301,"y":0.526,"pelvisDeg":7.44},"joints":{"neck":-5.95},"ik":{"footNear":{"x":0,"y":0,"soleDeg":0,"pivot":"ball","planted":true},"footFar":{"x":0,"y":0,"soleDeg":0,"pivot":"ball","planted":true},"handNear":{"x":0.278,"y":0.8396,"bend":"cw"},"handFar":{"x":0.278,"y":0.8396,"bend":"cw"}},"projection":{"armNear":0.9863,"armFar":0.9863,"forearmNear":0.9909,"forearmFar":0.9909},"ease":"smooth"},
+    {"t":0.1586,"pass":true,"root":{"x":-0.028,"y":0.5382,"pelvisDeg":7.06},"joints":{"neck":-5.65},"ik":{"footNear":{"soleDeg":8.2},"footFar":{"soleDeg":8.2}},"projection":{"armNear":0.9866,"armFar":0.9866,"forearmNear":0.9912,"forearmFar":0.9912},"ease":"smooth"},
+    {"t":0.197,"pass":true,"root":{"x":-0.0253,"y":0.5499,"pelvisDeg":6.56},"joints":{"neck":-5.24},"ik":{"footNear":{"soleDeg":16.78},"footFar":{"soleDeg":16.78}},"projection":{"armNear":0.9869,"armFar":0.9869,"forearmNear":0.9914,"forearmFar":0.9914},"ease":"smooth"},
+    {"t":0.2353,"pass":true,"root":{"x":-0.0218,"y":0.5609,"pelvisDeg":5.91},"joints":{"neck":-4.73},"ik":{"footNear":{"soleDeg":25.94},"footFar":{"soleDeg":25.94}},"projection":{"armNear":0.9872,"armFar":0.9872,"forearmNear":0.9916,"forearmFar":0.9916},"ease":"smooth"},
+    {"t":0.3333,"label":"Top","caption":"Heels as high as they go, knees still","holdMs":600,"root":{"x":-0.0175,"y":0.5708,"pelvisDeg":5.11},"joints":{"neck":-4.09},"ik":{"footNear":{"soleDeg":36},"footFar":{"soleDeg":36}},"projection":{"armNear":0.9874,"armFar":0.9874,"forearmNear":0.9918,"forearmFar":0.9918},"ease":"smooth"},
+    {"t":0.6894,"sameAs":3,"ease":"smooth"},
+    {"t":0.7576,"sameAs":2,"caption":"Lower slowly until the heels touch","ease":"smooth"},
+    {"t":0.8257,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "focus": {"workPhase":[{"from":0.0606,"to":0.3333}]},
+  "checks": {"planted":["footNear","footFar"],"besideProps":["armNear","armFar"],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, standing tall with the feet flat and the fingertips on a wall for balance. Rise onto the balls of the feet as high as possible with the knees still, pause, then lower slowly until the heels touch the floor."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

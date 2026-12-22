@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "cable-curl",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 2900,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"cable","type":"cable_stack","x":0.46,"pulleyY":0.1,"hand":"near","handle":"bar","restLength":0.4,"cableFront":true},
+    {"id":"mast","type":"frame","points":[[0.46,0.01],[0.46,1]],"width":0.03}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Bottom","caption":"Arms straight, bar in front of the thighs","root":{"x":-0.0042,"y":0.5291,"pelvisDeg":0},"joints":{"neck":0,"shoulderNear":9,"elbowNear":6,"shoulderFar":9,"elbowFar":6},"ik":{"footNear":{"x":0,"y":0,"planted":true},"footFar":{"x":-0.012,"y":0,"planted":true}},"ease":"smooth"},
+    {"t":0.1239,"pass":true,"joints":{"shoulderNear":9.75,"elbowNear":37.5,"shoulderFar":9.75,"elbowFar":37.5},"ease":"smooth"},
+    {"t":0.1724,"pass":true,"label":"Halfway","caption":"Only the forearms move","joints":{"shoulderNear":10.5,"elbowNear":69,"shoulderFar":10.5,"elbowFar":69},"ease":"smooth"},
+    {"t":0.2209,"pass":true,"joints":{"shoulderNear":11.25,"elbowNear":100.5,"shoulderFar":11.25,"elbowFar":100.5},"ease":"smooth"},
+    {"t":0.3448,"label":"Top","caption":"Bar near the shoulders, elbows at the sides","holdMs":300,"joints":{"shoulderNear":12,"elbowNear":132,"shoulderFar":12,"elbowFar":132},"ease":"smooth"},
+    {"t":0.6466,"sameAs":3,"ease":"smooth"},
+    {"t":0.7241,"sameAs":2,"caption":"Lower slowly to straight arms","ease":"smooth"},
+    {"t":0.8017,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "overlays": [{"type":"path","of":"cable","showIn":["static"]}],
+  "focus": {"workPhase":[{"from":0,"to":0.3448}]},
+  "checks": {"planted":["footNear","footFar"],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, standing tall and facing a low cable with the bar in front of the thighs. Bend only the elbows to curl the bar up near the shoulders, pause, then lower slowly to straight arms. The upper body stays still."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

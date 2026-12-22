@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "trap-bar-deadlift",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 3000,
+  "loop": "cycle",
+  "motion": "phases",
+  "drive": {"joint":"legNear","solves":"root.xy"},
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"bar","type":"barbell","plates":"large","anchor":{"kind":"hang","x":0.03,"elbowDeg":4},"bar":"trap"}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Start","caption":"Stand inside the bar, back flat, arms straight","holdMs":200,"root":{"x":-0.135,"y":0.3589,"pelvisDeg":60.71},"joints":{"neck":-15.18},"ik":{"footNear":{"x":0,"y":0,"planted":true},"footFar":{"x":-0.012,"y":0,"planted":true},"handNear":{"prop":"bar","bend":"cw"},"handFar":{"prop":"bar","bend":"cw"}},"ease":"smooth"},
+    {"t":0.1826,"pass":true,"root":{"x":-0.1293,"y":0.388,"pelvisDeg":55.79},"joints":{"neck":-13.95},"ease":"smooth"},
+    {"t":0.2273,"pass":true,"root":{"x":-0.1193,"y":0.4197,"pelvisDeg":49.63},"joints":{"neck":-12.41},"ease":"smooth"},
+    {"t":0.2667,"pass":true,"label":"Halfway","caption":"Hips and shoulders rise together","root":{"x":-0.104,"y":0.4519,"pelvisDeg":42.13},"joints":{"neck":-10.53},"ease":"smooth"},
+    {"t":0.3061,"pass":true,"root":{"x":-0.0828,"y":0.4823,"pelvisDeg":33},"joints":{"neck":-8.25},"ease":"smooth"},
+    {"t":0.3507,"pass":true,"root":{"x":-0.0541,"y":0.5089,"pelvisDeg":21.34},"joints":{"neck":-5.34},"ease":"smooth"},
+    {"t":0.4667,"label":"Top","caption":"Stand tall, handles at the sides of the thighs","holdMs":300,"root":{"x":-0.0085,"y":0.5287,"pelvisDeg":2},"joints":{"neck":-0.5},"ease":"smooth"},
+    {"t":0.6923,"sameAs":5,"ease":"smooth"},
+    {"t":0.7406,"sameAs":4,"ease":"smooth"},
+    {"t":0.7833,"sameAs":3,"caption":"Hips back and down, bar beside the legs","ease":"smooth"},
+    {"t":0.826,"sameAs":2,"ease":"smooth"},
+    {"t":0.8744,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "overlays": [{"type":"path","of":"bar","showIn":["static"]}],
+  "focus": {"workPhase":[{"from":0.0667,"to":0.4667}]},
+  "checks": {"barProp":"bar","barDriftMax":0.002,"planted":["footNear","footFar"],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, facing right, standing inside a trap bar with the plates on the floor, hips and knees bent, back flat and arms straight. Push the floor away so the hips and shoulders rise together, stand tall, then lower the bar the same way beside the legs."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

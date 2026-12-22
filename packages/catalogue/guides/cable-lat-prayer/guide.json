@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "cable-lat-prayer",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "left",
+  "units": "bodyHeight",
+  "durationMs": 3300,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"mat","type":"block","x":-0.36,"y":-0.014,"w":0.6,"h":0.014,"solid":false},
+    {"id":"cable","type":"cable_stack","x":0.74,"pulleyY":0.84,"hand":"near","handle":"bar","restLength":0.28,"cableFront":true},
+    {"id":"mast","type":"frame","points":[[0.74,0.01],[0.74,1]],"width":0.03}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Stretch","caption":"Kneel and lean forward, arms long to the cable","root":{"x":-0.0675,"y":0.2715,"pelvisDeg":50},"joints":{"hipNear":66,"kneeNear":113,"ankleNear":-48,"hipFar":66,"kneeFar":113,"ankleFar":-48,"neck":-10,"shoulderNear":168,"elbowNear":14,"shoulderFar":168,"elbowFar":14},"ease":"smooth"},
+    {"t":0.1089,"pass":true,"root":{"x":-0.0593,"y":0.2737,"pelvisDeg":42},"joints":{"hipNear":56,"kneeNear":111,"hipFar":56,"kneeFar":111,"neck":-9,"shoulderNear":127.5,"shoulderFar":127.5},"ease":"smooth"},
+    {"t":0.1515,"pass":true,"label":"Halfway","caption":"Sweep down in an arc, elbows nearly straight","root":{"x":-0.0509,"y":0.2756,"pelvisDeg":34},"joints":{"hipNear":46,"kneeNear":109,"hipFar":46,"kneeFar":109,"neck":-8,"shoulderNear":87,"shoulderFar":87},"ease":"smooth"},
+    {"t":0.1941,"pass":true,"root":{"x":-0.0425,"y":0.2773,"pelvisDeg":26},"joints":{"hipNear":36,"kneeNear":107,"hipFar":36,"kneeFar":107,"neck":-7,"shoulderNear":46.5,"shoulderFar":46.5},"ease":"smooth"},
+    {"t":0.303,"label":"Finish","caption":"Handle at the thighs, chest lifted","holdMs":300,"root":{"x":-0.0341,"y":0.2786,"pelvisDeg":18},"joints":{"hipNear":26,"kneeNear":105,"hipFar":26,"kneeFar":105,"neck":-6,"shoulderNear":6,"shoulderFar":6},"ease":"smooth"},
+    {"t":0.6118,"sameAs":3,"ease":"smooth"},
+    {"t":0.697,"sameAs":2,"caption":"Return slowly to the stretch","ease":"smooth"},
+    {"t":0.7822,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "overlays": [{"type":"path","of":"cable","showIn":["static"]}],
+  "focus": {"workPhase":[{"from":0,"to":0.303}]},
+  "checks": {"planted":[],"rests":[{"part":"legNear","on":"floor"}],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, kneeling and facing a cable column on the left, leaning forward with long arms reaching to the handle. Sweep the handle down in an arc to the thighs with nearly straight elbows as the chest lifts, pause, then return slowly to the stretch."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

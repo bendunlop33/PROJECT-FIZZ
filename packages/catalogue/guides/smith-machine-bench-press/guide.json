@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "smith-machine-bench-press",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 2900,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"railA","type":"frame","points":[[-0.1096,0.01],[-0.1096,0.98]],"width":0.008,"faint":true},
+    {"id":"railB","type":"frame","points":[[-0.0856,0.01],[-0.0856,0.98]],"width":0.008,"faint":true},
+    {"id":"railFoot","type":"frame","points":[[-0.2976,0.008],[0.1024,0.008]]},
+    {"id":"railTop","type":"frame","points":[[-0.1476,0.98],[-0.0476,0.98]]},
+    {"id":"stop","type":"block","x":-0.1276,"y":0.35,"w":0.06,"h":0.022,"layer":"back","solid":false},
+    {"id":"bench","type":"bench","x":-0.45,"length":0.7,"height":0.24},
+    {"id":"bar","type":"barbell","plates":"large","anchor":{"kind":"keyframed"}}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Top","caption":"Arms straight, bar over the chest","root":{"x":0.12,"y":0.308,"pelvisDeg":-90},"joints":{"neck":-10},"ik":{"footNear":{"x":0.337,"y":0,"planted":true},"footFar":{"x":0.325,"y":0,"planted":true},"handNear":{"prop":"bar","bend":"cw"},"handFar":{"prop":"bar","bend":"cw"}},"props":{"bar":{"x":-0.0976,"y":0.6746}},"projection":{"armNear":0.9378,"armFar":0.9378,"forearmNear":0.9943,"forearmFar":0.9943},"ease":"smooth"},
+    {"t":0.1983,"pass":true,"props":{"bar":{"y":0.6055}},"projection":{"armNear":0.7579,"armFar":0.7579,"forearmNear":0.9817,"forearmFar":0.9817},"ease":"smooth"},
+    {"t":0.2759,"pass":true,"label":"Halfway","caption":"Bar stays on its rail, forearms vertical","props":{"bar":{"y":0.5363}},"projection":{"armNear":0.6166,"armFar":0.6166,"forearmNear":0.9469,"forearmFar":0.9469},"ease":"smooth"},
+    {"t":0.3534,"pass":true,"props":{"bar":{"y":0.4672}},"projection":{"armNear":0.5629,"armFar":0.5629,"forearmNear":0.933,"forearmFar":0.933},"ease":"smooth"},
+    {"t":0.5517,"label":"Bottom","caption":"Light touch on the chest, just above the stops","holdMs":200,"props":{"bar":{"y":0.398}},"projection":{"armNear":0.6974,"armFar":0.6974,"forearmNear":0.9675,"forearmFar":0.9675},"ease":"smooth"},
+    {"t":0.757,"sameAs":3,"ease":"smooth"},
+    {"t":0.8103,"sameAs":2,"caption":"Press straight up on the rails","ease":"smooth"},
+    {"t":0.8637,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "overlays": [{"type":"path","of":"bar","showIn":["static"]}],
+  "focus": {"workPhase":[{"from":0.6207,"to":1}],"adjust":{"chest":{"s":[0.2,0.86],"d":0.8}}},
+  "checks": {"planted":["footNear","footFar"],"besideProps":["armNear","armFar"],"rests":[{"part":"trunk","on":"bench"},{"part":"head","on":"bench"}],"barProp":"bar","barDriftMax":0.002,"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, lying on a flat bench inside a Smith machine with the head on the left, feet flat. Lower the bar straight down its rails to a light touch on the chest, just above the stops, then press it straight back up. The back and hips stay on the bench."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "bodyweight-v-up",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 3000,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"mat","type":"block","x":-0.66,"y":-0.014,"w":1.25,"h":0.014,"solid":false}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Hover","caption":"Arms and legs just off the mat, back pressed down","root":{"x":0,"y":0.07,"pelvisDeg":-90},"joints":{"lumbar":4,"thoracic":8,"neck":-2,"hipNear":9,"kneeNear":4,"ankleNear":-35,"hipFar":8,"kneeFar":4,"ankleFar":-35,"shoulderNear":178,"elbowNear":4,"shoulderFar":178,"elbowFar":4},"ease":"smooth"},
+    {"t":0.1078,"pass":true,"root":{"y":0.071,"pelvisDeg":-83},"joints":{"lumbar":5.5,"thoracic":12.5,"neck":-1,"hipNear":29.25,"hipFar":28.25,"shoulderNear":159,"shoulderFar":159},"ease":"smooth"},
+    {"t":0.15,"pass":true,"root":{"y":0.072,"pelvisDeg":-76},"joints":{"lumbar":7,"thoracic":17,"neck":0,"hipNear":49.5,"hipFar":48.5,"shoulderNear":140,"shoulderFar":140},"ease":"smooth"},
+    {"t":0.1922,"pass":true,"root":{"y":0.073,"pelvisDeg":-69},"joints":{"lumbar":8.5,"thoracic":21.5,"neck":1,"hipNear":69.75,"hipFar":68.75,"shoulderNear":121,"shoulderFar":121},"ease":"smooth"},
+    {"t":0.3,"label":"Top","caption":"Balanced in a V, hands beside the shins","holdMs":300,"root":{"y":0.074,"pelvisDeg":-62},"joints":{"lumbar":10,"thoracic":26,"neck":2,"hipNear":90,"hipFar":89,"shoulderNear":102,"shoulderFar":102},"ease":"smooth"},
+    {"t":0.6157,"sameAs":3,"ease":"smooth"},
+    {"t":0.7,"sameAs":2,"caption":"Lower slowly back to the hover","ease":"smooth"},
+    {"t":0.7843,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "focus": {"workPhase":[{"from":0,"to":0.3}]},
+  "checks": {"planted":[],"rests":[{"part":"trunk","on":"floor"}],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, lying on the back with the head on the left, straight arms overhead and straight legs both just off the mat. Raise the arms and legs together to meet over the hips in a V, pause, then lower slowly back to the hover."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

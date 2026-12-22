@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "barbell-seated-overhead-press",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 2900,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"seat","type":"cushion","x":-0.07,"y":0.232,"length":0.27,"angleDeg":0},
+    {"id":"seatLeg","type":"frame","points":[[0.065,0.182],[0.065,0.006]]},
+    {"id":"back","type":"cushion","x":-0.1202,"y":0.6668,"length":0.36,"angleDeg":-82},
+    {"id":"backPost","type":"frame","points":[[-0.143,0.5968],[-0.1502,0.006],[0.1,0.006]]},
+    {"id":"bar","type":"barbell","plates":"large","anchor":{"kind":"keyframed"}}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Bottom","caption":"Bar at chin height just in front of the face","root":{"x":0,"y":0.3,"pelvisDeg":-8},"joints":{"neck":0},"ik":{"footNear":{"x":0.262,"y":0,"planted":true},"footFar":{"x":0.25,"y":0,"planted":true},"handNear":{"prop":"bar","bend":"cw"},"handFar":{"prop":"bar","bend":"cw"}},"props":{"bar":{"x":0.0427,"y":0.6387}},"projection":{"armNear":0.8578,"armFar":0.8578,"forearmNear":0.9985,"forearmFar":0.9985},"ease":"smooth"},
+    {"t":0.1363,"pass":true,"props":{"bar":{"x":0.0421,"y":0.7156}},"projection":{"armNear":0.6695,"armFar":0.6695,"forearmNear":0.9605,"forearmFar":0.9605},"ease":"smooth"},
+    {"t":0.1897,"pass":true,"label":"Halfway","caption":"Bar clears the forehead, back on the pad","props":{"bar":{"x":0.0382,"y":0.7925}},"projection":{"armNear":0.6381,"armFar":0.6381,"forearmNear":0.9524,"forearmFar":0.9524},"ease":"smooth"},
+    {"t":0.243,"pass":true,"props":{"bar":{"x":0.0276,"y":0.8694}},"projection":{"armNear":0.7305,"armFar":0.7305,"forearmNear":0.9755,"forearmFar":0.9755},"ease":"smooth"},
+    {"t":0.3793,"label":"Top","caption":"Arms straight, bar over the shoulders","holdMs":200,"props":{"bar":{"x":0.0069,"y":0.9463}},"projection":{"armNear":0.9304,"armFar":0.9304,"forearmNear":0.9961,"forearmFar":0.9961},"ease":"smooth"},
+    {"t":0.6466,"sameAs":3,"ease":"smooth"},
+    {"t":0.7241,"sameAs":2,"caption":"Lower in front of the face to the chin","ease":"smooth"},
+    {"t":0.8017,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "overlays": [{"type":"path","of":"bar","showIn":["static"]}],
+  "focus": {"workPhase":[{"from":0,"to":0.3793}]},
+  "checks": {"planted":["footNear","footFar"],"besideProps":["armNear","armFar"],"rests":[{"part":"trunk","on":"back"},{"part":"trunk","on":"seat"}],"barProp":"bar","barDriftMax":0.09,"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, seated upright with the back on the pad and feet flat. Press the bar from chin height up past the face until the arms are straight and the bar is over the shoulders, then lower it the same way. The back stays on the pad."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "bodyweight-decline-crunch",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 3000,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"bench","type":"cushion","x":-0.3082,"y":0.164,"length":0.52,"angleDeg":25},
+    {"id":"legA","type":"frame","points":[[-0.2182,0.149],[-0.2182,0.008],[0.32,0.008],[0.1958,0.5693]]},
+    {"id":"legB","type":"frame","points":[[0.1958,0.5693],[0.3776,0.6146]]},
+    {"id":"kneePad","type":"pad","x":0.1958,"y":0.5693,"w":0.06,"h":0.06},
+    {"id":"anklePad","type":"pad","x":0.3776,"y":0.6146,"w":0.056,"h":0.056,"front":true}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Down","caption":"Feet hooked, head lower than the hips","root":{"x":0.08,"y":0.42,"pelvisDeg":-115},"joints":{"lumbar":0,"thoracic":0,"neck":-10,"hipNear":45,"kneeNear":92,"ankleNear":5,"hipFar":45,"kneeFar":92,"ankleFar":5},"ik":{"handNear":{"x":-0.2794,"y":0.2465,"bend":"cw"},"handFar":{"x":-0.2794,"y":0.2465,"bend":"cw"}},"projection":{"armNear":0.5427,"armFar":0.5427,"forearmNear":0.2221,"forearmFar":0.2221},"ease":"smooth"},
+    {"t":0.1198,"pass":true,"joints":{"lumbar":1.75,"thoracic":7,"neck":-6},"ik":{"handNear":{"x":-0.2956,"y":0.2877},"handFar":{"x":-0.2956,"y":0.2877}},"projection":{"armNear":0.5848,"armFar":0.5848,"forearmNear":0.3211,"forearmFar":0.3211},"ease":"smooth"},
+    {"t":0.1667,"pass":true,"joints":{"lumbar":3.5,"thoracic":14,"neck":-2},"ik":{"handNear":{"x":-0.3044,"y":0.3309},"handFar":{"x":-0.3044,"y":0.3309}},"projection":{"armNear":0.6251,"armFar":0.6251,"forearmNear":0.3984,"forearmFar":0.3984},"ease":"smooth"},
+    {"t":0.1957,"pass":true,"joints":{"lumbar":4.62,"thoracic":18.48,"neck":0.56},"ik":{"handNear":{"x":-0.3059,"y":0.3591},"handFar":{"x":-0.3059,"y":0.3591}},"projection":{"armNear":0.6461,"armFar":0.6461,"forearmNear":0.4352,"forearmFar":0.4352},"ease":"smooth"},
+    {"t":0.3333,"label":"Curled","caption":"Upper back off the pad, lower back down","holdMs":400,"joints":{"lumbar":7,"thoracic":28,"neck":6},"ik":{"handNear":{"x":-0.2988,"y":0.4181},"handFar":{"x":-0.2988,"y":0.4181}},"projection":{"armNear":0.675,"armFar":0.675,"forearmNear":0.4832,"forearmFar":0.4832},"ease":"smooth"},
+    {"t":0.6869,"sameAs":3,"ease":"smooth"},
+    {"t":0.7333,"sameAs":2,"caption":"Lower slowly to the pad","ease":"smooth"},
+    {"t":0.8083,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "focus": {"workPhase":[{"from":0,"to":0.3333}]},
+  "checks": {"planted":[],"rests":[{"part":"trunk","on":"bench"}],"besideProps":["legNear","legFar"],"romProfile":"adult-inclined"},
+  "a11y": {"summary":"Side view, lying on a shallow decline bench with the head low on the left, knees bent and feet hooked under the rollers. Curl the head and upper back off the pad towards the hips, pause, then lower slowly. The lower back and hips stay down."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

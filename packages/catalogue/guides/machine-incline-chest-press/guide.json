@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "machine-incline-chest-press",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 3200,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"seat","type":"cushion","x":-0.05,"y":0.232,"length":0.25,"angleDeg":0},
+    {"id":"seatLeg","type":"frame","points":[[0.075,0.182],[0.075,0.006]]},
+    {"id":"back","type":"cushion","x":-0.3425,"y":0.6706,"length":0.5,"angleDeg":-55},
+    {"id":"backPost","type":"frame","points":[[-0.3519,0.6006],[-0.3725,0.006],[0.1,0.006]]},
+    {"id":"mast","type":"frame","points":[[-0.4203,0.01],[-0.4203,0.8425]],"width":0.024},
+    {"id":"mastFoot","type":"frame","points":[[-0.5003,0.008],[0,0.008]]},
+    {"id":"arm","type":"lever","pivotX":-0.4203,"pivotY":0.8425,"end":{"kind":"hand","hand":"near"},"tip":"handle"}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Start","caption":"Handles level with the upper chest, feet flat","root":{"x":0,"y":0.3,"pelvisDeg":-35},"joints":{"neck":0},"ik":{"footNear":{"x":0.262,"y":0,"planted":true},"footFar":{"x":0.25,"y":0,"planted":true},"handNear":{"x":-0.0695,"y":0.5648,"bend":"cw"},"handFar":{"x":-0.0695,"y":0.5648,"bend":"cw"}},"projection":{"armNear":0.8402,"armFar":0.8402,"forearmNear":0.9563,"forearmFar":0.9563},"ease":"smooth"},
+    {"t":0.1123,"pass":true,"ik":{"handNear":{"x":-0.0263,"y":0.6305},"handFar":{"x":-0.0263,"y":0.6305}},"projection":{"armNear":0.7828,"armFar":0.7828,"forearmNear":0.9289,"forearmFar":0.9289},"ease":"smooth"},
+    {"t":0.1563,"pass":true,"ik":{"handNear":{"x":0.0047,"y":0.7027},"handFar":{"x":0.0047,"y":0.7027}},"projection":{"armNear":0.8152,"armFar":0.8152,"forearmNear":0.9445,"forearmFar":0.9445},"ease":"smooth"},
+    {"t":0.2002,"pass":true,"ik":{"handNear":{"x":0.0226,"y":0.7792},"handFar":{"x":0.0226,"y":0.7792}},"projection":{"armNear":0.8806,"armFar":0.8806,"forearmNear":0.9742,"forearmFar":0.9742},"ease":"smooth"},
+    {"t":0.2545,"pass":true,"ik":{"handNear":{"x":0.0271,"y":0.8428},"handFar":{"x":0.0271,"y":0.8428}},"projection":{"armNear":0.9481,"armFar":0.9481,"forearmNear":0.9972,"forearmFar":0.9972},"ease":"smooth"},
+    {"t":0.3125,"label":"Lockout","caption":"Arms straight, shoulder blades on the pad","holdMs":200,"ik":{"handNear":{"x":0.0269,"y":0.8577},"handFar":{"x":0.0269,"y":0.8577}},"projection":{"armNear":0.9674,"armFar":0.9674,"forearmNear":0.9999,"forearmFar":0.9999},"ease":"smooth"},
+    {"t":0.491,"sameAs":4,"ease":"smooth"},
+    {"t":0.5996,"sameAs":3,"ease":"smooth"},
+    {"t":0.6875,"sameAs":2,"caption":"Return slowly to a light stretch","ease":"smooth"},
+    {"t":0.7754,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "overlays": [{"type":"path","of":"arm","showIn":["static"]}],
+  "focus": {"workPhase":[{"from":0,"to":0.3125}],"adjust":{"upper_chest":{"s":[0.55,0.95],"d":0.7}}},
+  "checks": {"planted":["footNear","footFar"],"besideProps":["armNear","armFar"],"rests":[{"part":"trunk","on":"back"},{"part":"trunk","on":"seat"}],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, seated against the reclined pad of an incline chest press, feet flat. Press the handles up and forward from the upper chest until the arms are straight, then return slowly. The shoulder blades and hips stay on the pad."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

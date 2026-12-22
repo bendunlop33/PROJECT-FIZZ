@@ -347,7 +347,7 @@ describe('drawing (§4.11.6–4.11.7)', () => {
     expect(faintOps(ops('cable-triceps-pushdown', 0.2, { px: 115, definition: 'neutral', definitionCompact: true })).length).toBeGreaterThan(0);
   });
 
-  it('D11: with definition on, no frame exceeds 220 ops, growth stays under 20, and no faint op is stroked', () => {
+  it('D11: with definition on, no frame exceeds 220 ops, growth stays under 20, and no faint op is stroked', { timeout: 180_000 }, () => {
     for (const key of GUIDE_KEYS) {
       const { prepared, camera } = loaded(key);
       for (const t of playbackTimes(prepared.guide).filter((_, i) => i % 3 === 0)) {

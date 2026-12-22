@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "dumbbell-chest-supported-row",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 2800,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"pad","type":"cushion","x":0.0284,"y":0.3951,"length":0.31,"angleDeg":40},
+    {"id":"legA","type":"frame","points":[[0.1484,0.4451],[0.1484,0.008]]},
+    {"id":"legFoot","type":"frame","points":[[0.0084,0.008],[0.2884,0.008]]},
+    {"id":"dbFar","type":"dumbbell","size":"medium","seen":"side","anchor":{"kind":"hand","hand":"far"}},
+    {"id":"dbNear","type":"dumbbell","size":"medium","seen":"side","anchor":{"kind":"hand","hand":"near"}}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Bottom","caption":"Chest on the pad, arms hanging straight","root":{"x":0,"y":0.46,"pelvisDeg":50},"joints":{"neck":-10},"ik":{"footNear":{"x":-0.215,"y":0,"planted":true},"footFar":{"x":-0.227,"y":0,"planted":true},"handNear":{"x":0.228,"y":0.2684,"bend":"cw"},"handFar":{"x":0.228,"y":0.2684,"bend":"cw"}},"projection":{"armNear":0.9716,"armFar":0.9716,"forearmNear":0.9983,"forearmFar":0.9983},"ease":"smooth"},
+    {"t":0.1284,"pass":true,"ik":{"handNear":{"x":0.1955,"y":0.3165},"handFar":{"x":0.1955,"y":0.3165}},"projection":{"armNear":0.9207,"armFar":0.9207,"forearmNear":0.9958,"forearmFar":0.9958},"ease":"smooth"},
+    {"t":0.1786,"pass":true,"label":"Halfway","caption":"Elbows drive back, forearms vertical","ik":{"handNear":{"x":0.163,"y":0.3645},"handFar":{"x":0.163,"y":0.3645}},"projection":{"armNear":0.9019,"armFar":0.9019,"forearmNear":0.9912,"forearmFar":0.9912},"ease":"smooth"},
+    {"t":0.2288,"pass":true,"ik":{"handNear":{"x":0.1305,"y":0.4126},"handFar":{"x":0.1305,"y":0.4126}},"projection":{"armNear":0.9035,"armFar":0.9035,"forearmNear":0.9916,"forearmFar":0.9916},"ease":"smooth"},
+    {"t":0.3571,"label":"Top","caption":"Dumbbells beside the ribs, chest on the pad","holdMs":300,"ik":{"handNear":{"x":0.098,"y":0.4607},"handFar":{"x":0.098,"y":0.4607}},"projection":{"armNear":0.9187,"armFar":0.9187,"forearmNear":0.9953,"forearmFar":0.9953},"ease":"smooth"},
+    {"t":0.6568,"sameAs":3,"ease":"smooth"},
+    {"t":0.7321,"sameAs":2,"caption":"Lower to straight arms","ease":"smooth"},
+    {"t":0.8074,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "overlays": [{"type":"path","of":"dbNear","showIn":["static"]}],
+  "focus": {"workPhase":[{"from":0,"to":0.3571}]},
+  "checks": {"planted":["footNear","footFar"],"besideProps":["armNear","armFar"],"rests":[{"part":"trunk","on":"pad"}],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, lying chest-down on an incline bench with the head on the right and a dumbbell in each hand hanging straight. Row both up beside the lower ribs with the elbows driving back, pause, then lower to straight arms. The chest stays on the pad."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

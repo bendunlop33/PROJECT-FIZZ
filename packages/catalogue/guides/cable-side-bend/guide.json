@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "cable-side-bend",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "front",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 2800,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "legGroove": "wide",
+  "props": [
+    {"id":"cable","type":"cable_stack","x":-0.5,"pulleyY":0.12,"hand":"far","handle":"stirrup","restLength":0.4,"cableFront":true},
+    {"id":"mast","type":"frame","points":[[-0.5,0.01],[-0.5,1]],"width":0.03}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Stretch","caption":"Arm long, body bent a little to the cable","root":{"x":0,"y":0.527,"pelvisDeg":0},"joints":{"lumbar":-7,"thoracic":-7,"neck":4.9},"ik":{"footNear":{"x":0.09,"y":0,"planted":true},"footFar":{"x":-0.09,"y":0,"planted":true},"handFar":{"x":-0.1722,"y":0.4091,"bend":"cw"},"handNear":{"x":0.104,"y":0.555,"bend":"ccw"}},"projection":{"armNear":0.9962,"forearmNear":0.9702},"ease":"smooth"},
+    {"t":0.1284,"pass":true,"joints":{"lumbar":-2.75,"thoracic":-2.75,"neck":1.92},"ik":{"handFar":{"x":-0.1668,"y":0.4307}},"projection":{"armNear":0.9958,"forearmNear":0.9693},"ease":"smooth"},
+    {"t":0.1786,"pass":true,"joints":{"lumbar":1.5,"thoracic":1.5,"neck":-1.05},"ik":{"handFar":{"x":-0.1586,"y":0.4501}},"projection":{"armNear":0.9956,"forearmNear":0.9686},"ease":"smooth"},
+    {"t":0.2288,"pass":true,"joints":{"lumbar":5.75,"thoracic":5.75,"neck":-4.02},"ik":{"handFar":{"x":-0.148,"y":0.467}},"projection":{"armNear":0.9954,"forearmNear":0.9682},"ease":"smooth"},
+    {"t":0.3571,"label":"Top","caption":"Bend away from the cable, hips still","holdMs":300,"joints":{"lumbar":10,"thoracic":10,"neck":-7},"ik":{"handFar":{"x":-0.1355,"y":0.4811}},"ease":"smooth"},
+    {"t":0.6568,"sameAs":3,"ease":"smooth"},
+    {"t":0.7321,"sameAs":2,"caption":"Return under control to the stretch","ease":"smooth"},
+    {"t":0.8074,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "overlays": [{"type":"path","of":"cable","showIn":["static"]}],
+  "focus": {"workPhase":[{"from":0,"to":0.3571}],"side":"near"},
+  "checks": {"planted":["footNear","footFar"],"romProfile":"adult-default"},
+  "a11y": {"summary":"Front view, standing side-on to a low cable that the right hand holds with a long arm, left hand on the hip. From a small bend towards the cable, bend the body straight away from it, pause, then return slowly. The hips stay still."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

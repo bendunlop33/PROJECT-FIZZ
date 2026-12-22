@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "dumbbell-side-bend",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "front",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 3000,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "legGroove": "wide",
+  "props": [
+    {"id":"db","type":"dumbbell","size":"medium","seen":"end","anchor":{"kind":"hand","hand":"far"}}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Upright","caption":"Stand tall, one dumbbell, other hand on the hip","root":{"x":0,"y":0.527,"pelvisDeg":0},"joints":{"lumbar":0,"thoracic":0,"neck":0},"ik":{"footNear":{"x":0.09,"y":0,"planted":true},"footFar":{"x":-0.09,"y":0,"planted":true},"handFar":{"x":-0.16,"y":0.4433,"bend":"cw"},"handNear":{"x":0.104,"y":0.555,"bend":"ccw"}},"projection":{"armNear":0.9956,"forearmNear":0.9688},"ease":"smooth"},
+    {"t":0.1797,"pass":true,"joints":{"lumbar":-3.13,"thoracic":-3.13,"neck":2.19},"ik":{"handFar":{"x":-0.1693,"y":0.429}},"projection":{"armNear":0.9959,"forearmNear":0.9694},"ease":"smooth"},
+    {"t":0.25,"pass":true,"joints":{"lumbar":-6.25,"thoracic":-6.25,"neck":4.38},"ik":{"handFar":{"x":-0.1771,"y":0.4134}},"projection":{"armNear":0.9961,"forearmNear":0.9701},"ease":"smooth"},
+    {"t":0.3203,"pass":true,"joints":{"lumbar":-9.38,"thoracic":-9.38,"neck":6.56},"ik":{"handFar":{"x":-0.1832,"y":0.3966}},"projection":{"armNear":0.9964,"forearmNear":0.9709},"ease":"smooth"},
+    {"t":0.5,"label":"Bend","caption":"Bend straight to the side, hips still","holdMs":300,"joints":{"lumbar":-12.5,"thoracic":-12.5,"neck":8.75},"ik":{"handFar":{"x":-0.1876,"y":0.3788}},"projection":{"armNear":0.9967,"forearmNear":0.9718},"ease":"smooth"},
+    {"t":0.7438,"sameAs":3,"ease":"smooth"},
+    {"t":0.8,"sameAs":2,"caption":"Pull back up with the other side","ease":"smooth"},
+    {"t":0.8562,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "overlays": [{"type":"path","of":"db","showIn":["static"]}],
+  "focus": {"workPhase":[{"from":0.6,"to":1}],"side":"near"},
+  "checks": {"planted":["footNear","footFar"],"romProfile":"adult-default"},
+  "a11y": {"summary":"Front view, standing tall with one dumbbell in the right hand and the left hand on the hip. Bend straight to the right so the dumbbell slides down the leg, then pull back up with the left side of the waist. The hips stay still, with no lean or twist."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

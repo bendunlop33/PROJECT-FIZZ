@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "machine-ab-crunch",
+  "format": "fizz-figure-guide@1",
+  "rig": "adult-v1",
+  "view": "side",
+  "durationMs": 3300,
+  "keyframes": 9,
+  "renderFps": 30,
+  "frames": 99,
+  "guideBytes": 3376,
+  "attribution": "Original figure animation made for Fizz; no third-party media.",
+  "reviewStatus": "draft",
+  "check": {
+    "status": "pass",
+    "failed": [],
+    "warnings": []
+  },
+  "focus": [
+    {
+      "muscle": "abs",
+      "level": "strong",
+      "shown": true
+    },
+    {
+      "muscle": "obliques",
+      "level": "soft",
+      "shown": true
+    }
+  ],
+  "faintGroups": [
+    "chest",
+    "lowerBack",
+    "lats",
+    "upperBack",
+    "glutes",
+    "deltoid",
+    "frontArm",
+    "triceps",
+    "forearm",
+    "quads",
+    "hamstrings",
+    "calves"
+  ]
+}

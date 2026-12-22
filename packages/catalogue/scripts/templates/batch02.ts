@@ -7,18 +7,18 @@ import { BENCH_BODY, BENCH_LEGS, bodyOf, SEATED, SIT, STANDING, trunk } from './
 import { calfRaise, elbowHinge, handPath, hipThrust, MOTION, pushUp, reach, reachOnLine } from './families.ts';
 
 type Lever = Extract<Props[number], { type: 'lever' }>;
-const lever = (pivot: Vec, rest: Omit<Lever, 'id' | 'type' | 'pivotX' | 'pivotY'>): Lever => ({ id: 'arm', type: 'lever', pivotX: r4(pivot.x), pivotY: r4(pivot.y), ...rest });
-const NEAR_HAND = { kind: 'hand', hand: 'near' } as const;
-const ANKLE = v(0, R.foot.ankleHeight);
+export const lever = (pivot: Vec, rest: Omit<Lever, 'id' | 'type' | 'pivotX' | 'pivotY'>): Lever => ({ id: 'arm', type: 'lever', pivotX: r4(pivot.x), pivotY: r4(pivot.y), ...rest });
+export const NEAR_HAND = { kind: 'hand', hand: 'near' } as const;
+export const ANKLE = v(0, R.foot.ankleHeight);
 /** Smooth curve through three positions: start, half way, end. */
-const through = (a: number, m: number, b: number) => (p: number): number => a * (1 - p) * (1 - 2 * p) + m * 4 * p * (1 - p) + b * p * (2 * p - 1);
+export const through = (a: number, m: number, b: number) => (p: number): number => a * (1 - p) * (1 - 2 * p) + m * 4 * p * (1 - p) + b * p * (2 * p - 1);
 
 /** Closer keys where a nearly straight arm folds: the elbow moves fast there. */
-const FINE = [0.12, 0.28, 0.5, 0.75];
-const EVEN = [0.15, 0.32, 0.5, 0.68, 0.85];
+export const FINE = [0.12, 0.28, 0.5, 0.75];
+export const EVEN = [0.15, 0.32, 0.5, 0.68, 0.85];
 
 /** An arm rigid with the trunk (hands on a load held to the chest): joint angles from the solved arm on an upright trunk. */
-function heldArm(H: Vec, gripZ: number, toward: readonly [number, number, number]): Pick<Frame, 'joints' | 'projection'> {
+export function heldArm(H: Vec, gripZ: number, toward: readonly [number, number, number]): Pick<Frame, 'joints' | 'projection'> {
   const S = trunkOf({ root: { x: 0, y: 0, pelvisDeg: 0 } }).shoulderNear;
   const a = arm3(S, H, SHOULDER_Z, gripZ, toward);
   const shoulder = angleOf(S, a.elbow);
@@ -28,8 +28,8 @@ function heldArm(H: Vec, gripZ: number, toward: readonly [number, number, number
 
 /* ---------- Bench presses ---------- */
 
-const ON_BENCH: GuideSpec['checks'] = { planted: ['footNear', 'footFar'], besideProps: ['armNear', 'armFar'], rests: [{ part: 'trunk', on: 'bench' }, { part: 'head', on: 'bench' }] };
-const ON_INCLINE: GuideSpec['checks'] = { planted: ['footNear', 'footFar'], besideProps: ['armNear', 'armFar'], rests: [{ part: 'trunk', on: 'back' }, { part: 'trunk', on: 'seat' }] };
+export const ON_BENCH: GuideSpec['checks'] = { planted: ['footNear', 'footFar'], besideProps: ['armNear', 'armFar'], rests: [{ part: 'trunk', on: 'bench' }, { part: 'head', on: 'bench' }] };
+export const ON_INCLINE: GuideSpec['checks'] = { planted: ['footNear', 'footFar'], besideProps: ['armNear', 'armFar'], rests: [{ part: 'trunk', on: 'back' }, { part: 'trunk', on: 'seat' }] };
 
 function closeGripBench(): GuideSpec {
   const t = trunk(BENCH_BODY);
@@ -357,8 +357,8 @@ function dip(): GuideSpec {
 
 /* ---------- Raises (front view) ---------- */
 
-const FRONT_HIP = 0.527;
-const FRONT_FEET: Ik = { footNear: { x: 0.1, y: 0, planted: true }, footFar: { x: -0.1, y: 0, planted: true } };
+export const FRONT_HIP = 0.527;
+export const FRONT_FEET: Ik = { footNear: { x: 0.1, y: 0, planted: true }, footFar: { x: -0.1, y: 0, planted: true } };
 
 function lateralRaise(): GuideSpec {
   return {
@@ -420,7 +420,7 @@ function uprightSquat(goblet: boolean): GuideSpec {
   const [startX, loadX] = goblet ? [0.085, 0.075] : [0.055, 0.045];
   const rest = trunkOf({ root: { x: 0, y: 0, pelvisDeg: 0 } });
   const load = onTrunk(rest, 'thorax', at, front);
-  const arms = goblet ? heldArm(add(load, v(0, 0.022)), 0.035, [0.1, -1, 0.3]) : heldArm(load, 0.19, [1, -0.2, 0.1]);
+  const arms = goblet ? heldArm(add(load, v(0, 0.036)), 0.035, [0.1, -1, 0.3]) : heldArm(load, 0.19, [1, -0.2, 0.1]);
   // The knees go forward early, so the hips don't swing back and the torso stays tall; the lean keeps the load over mid-foot.
   const move = (p: number): Frame => {
     const hip = hipFrom(ANKLE, through(6, 24, 35)(p), lerp(knee[0], knee[1], p));
@@ -458,8 +458,8 @@ function deadlift(): GuideSpec {
   const barY = (f: Frame): number => { const S = trunkOf(f).shoulderNear; return S.y - Math.sqrt(reachDown ** 2 - (x - S.x) ** 2); };
   // On the floor: the plates touch, so the lean follows from the hip height.
   const floorLean = solve((l) => barY(at(12, 78, l)) - 0.126, 40, 85);
-  const [shin, knee, lean] = [through(12, 4, 2), through(78, 40, 7), through(floorLean, 46, 2)];
-  const move = timedBy((p) => at(shin(p), knee(p), lean(p)), barY, 0.7);
+  const [shin, knee, lean] = [through(12, 4, 2), through(78, 28, 7), through(floorLean, 48, 2)];
+  const move = timedBy((p) => at(shin(p), knee(p), lean(p)), barY, 0.85);
   return {
     key: 'barbell-deadlift',
     props: barbell('large', { kind: 'hang', x, elbowDeg: 4 }),

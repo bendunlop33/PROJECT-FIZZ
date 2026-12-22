@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "cable-side-bend",
+  "format": "fizz-figure-guide@1",
+  "rig": "adult-v1",
+  "view": "front",
+  "durationMs": 2800,
+  "keyframes": 9,
+  "renderFps": 30,
+  "frames": 84,
+  "guideBytes": 2487,
+  "attribution": "Original figure animation made for Fizz; no third-party media.",
+  "reviewStatus": "draft",
+  "check": {
+    "status": "pass",
+    "failed": [],
+    "warnings": []
+  },
+  "focus": [
+    {
+      "muscle": "obliques",
+      "level": "strong",
+      "shown": true
+    },
+    {
+      "muscle": "core",
+      "level": "soft",
+      "shown": true
+    }
+  ],
+  "faintGroups": [
+    "chest",
+    "lats",
+    "upperBack",
+    "outerHip",
+    "deltoid",
+    "frontArm",
+    "forearm",
+    "quads",
+    "adductors",
+    "calves"
+  ]
+}

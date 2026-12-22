@@ -14,7 +14,7 @@
     {"id":"db","type":"dumbbell","size":"large","seen":"upright","anchor":{"kind":"segment","segment":"thorax","at":0.56,"front":0.098}}
   ],
   "keyframes": [
-    {"t":0,"label":"Start","caption":"Stand tall, dumbbell against the chest","root":{"x":-0.0041,"y":0.5268,"pelvisDeg":-2.03},"joints":{"shoulderNear":16.45,"elbowNear":151.72,"shoulderFar":16.45,"elbowFar":151.72,"neck":1.01},"ik":{"footNear":{"x":0,"y":0,"planted":true},"footFar":{"x":-0.006,"y":0,"planted":true}},"projection":{"armNear":0.9952,"armFar":0.9952,"forearmNear":0.8576,"forearmFar":0.8576},"ease":"smooth"},
+    {"t":0,"label":"Start","caption":"Stand tall, dumbbell against the chest","root":{"x":-0.0041,"y":0.5268,"pelvisDeg":-2.03},"joints":{"shoulderNear":21.22,"elbowNear":152.51,"shoulderFar":21.22,"elbowFar":152.51,"neck":1.01},"ik":{"footNear":{"x":0,"y":0,"planted":true},"footFar":{"x":-0.006,"y":0,"planted":true}},"projection":{"armNear":0.9997,"armFar":0.9997,"forearmNear":0.8961,"forearmFar":0.8961},"ease":"smooth"},
     {"t":0.1997,"pass":true,"root":{"x":-0.0507,"y":0.4793,"pelvisDeg":8.17},"joints":{"neck":-4.09},"ease":"smooth"},
     {"t":0.2778,"pass":true,"root":{"x":-0.086,"y":0.4069,"pelvisDeg":16.68},"joints":{"neck":-8.34},"ease":"smooth"},
     {"t":0.3559,"pass":true,"root":{"x":-0.1047,"y":0.324,"pelvisDeg":21.35},"joints":{"neck":-10.68},"ease":"smooth"},

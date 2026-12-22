@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "dumbbell-incline-curl",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 3000,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"seat","type":"cushion","x":-0.05,"y":0.292,"length":0.25,"angleDeg":0},
+    {"id":"seatLeg","type":"frame","points":[[0.075,0.242],[0.075,0.006]]},
+    {"id":"back","type":"cushion","x":-0.3253,"y":0.706,"length":0.47,"angleDeg":-55},
+    {"id":"backPost","type":"frame","points":[[-0.3358,0.636],[-0.3553,0.006],[0.1,0.006]]},
+    {"id":"dbFar","type":"dumbbell","size":"medium","seen":"end","anchor":{"kind":"hand","hand":"far"}},
+    {"id":"dbNear","type":"dumbbell","size":"medium","seen":"end","anchor":{"kind":"hand","hand":"near"}}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Bottom","caption":"Arms hang straight down behind the body","root":{"x":0,"y":0.36,"pelvisDeg":-35},"joints":{"neck":6,"shoulderNear":-35,"elbowNear":5,"shoulderFar":-35,"elbowFar":5},"ik":{"footNear":{"x":0.24,"y":0,"planted":true},"footFar":{"x":0.228,"y":0,"planted":true}},"ease":"smooth"},
+    {"t":0.1198,"pass":true,"joints":{"shoulderNear":-34.25,"elbowNear":36.75,"shoulderFar":-34.25,"elbowFar":36.75},"ease":"smooth"},
+    {"t":0.1667,"pass":true,"label":"Halfway","caption":"Upper arms stay hanging","joints":{"shoulderNear":-33.5,"elbowNear":68.5,"shoulderFar":-33.5,"elbowFar":68.5},"ease":"smooth"},
+    {"t":0.2135,"pass":true,"joints":{"shoulderNear":-32.75,"elbowNear":100.25,"shoulderFar":-32.75,"elbowFar":100.25},"ease":"smooth"},
+    {"t":0.3333,"label":"Top","caption":"Dumbbells up, elbows still pointing down","holdMs":300,"joints":{"shoulderNear":-32,"elbowNear":132,"shoulderFar":-32,"elbowFar":132},"ease":"smooth"},
+    {"t":0.637,"sameAs":3,"ease":"smooth"},
+    {"t":0.7167,"sameAs":2,"caption":"Lower slowly to a full stretch","ease":"smooth"},
+    {"t":0.7963,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "overlays": [{"type":"path","of":"dbNear","showIn":["static"]}],
+  "focus": {"workPhase":[{"from":0,"to":0.3333}]},
+  "checks": {"planted":["footNear","footFar"],"besideProps":["armNear","armFar"],"rests":[{"part":"trunk","on":"back"},{"part":"trunk","on":"seat"}],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, lying back on an incline bench with the head on the left, feet flat and the arms hanging straight down. Curl both dumbbells by bending only the elbows, pause, then lower slowly to a full stretch. The upper arms keep hanging straight down."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

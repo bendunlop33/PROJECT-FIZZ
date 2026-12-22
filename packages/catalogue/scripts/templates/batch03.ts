@@ -1,14 +1,11 @@
-/** Batch 03 (work in progress, not in the index: no guide is built from it yet): one spec per exercise. Numbers follow each entry's guide brief. */
+/** Batch 03: one spec per exercise. Numbers follow each entry's guide brief. */
 import { add, dist, fromDown, fromUp, scale, sub, v, type Vec } from '../../src/figure/math.ts';
 import { ankleOnBall, angleOf, arcBetween, arm3, BACK_DEPTH, bothArms, bothHands, circleThrough, flatFeet, FORE, frontOf, hipFrom, lerp, mix, onTrunk, polar, r4, R, SHOULDER_Z, solve, timedBy, trunkOf, UPPER, type Frame, type GuideSpec, type Ik } from './kit.ts';
-import { backRest, barbell, dumbbells, flatBench, mat, pts, seat, smithFrame, type Props } from './equipment.ts';
+import { backRest, barbell, dumbbells, flatBench, mat, pts, seat, smithFrame } from './equipment.ts';
 import { uprightRow } from './batch01.ts';
+import { lever, NEAR_HAND } from './batch02.ts';
 import { bodyOf, SEATED, SIT, SUPINE_NECK, trunk } from './common.ts';
 import { bridge, elbowHinge, handPath, hipThrust, MOTION, palmArm, pushUp, reach } from './families.ts';
-
-type Lever = Extract<Props[number], { type: 'lever' }>;
-const lever = (pivot: Vec, rest: Omit<Lever, 'id' | 'type' | 'pivotX' | 'pivotY'>): Lever => ({ id: 'arm', type: 'lever', pivotX: r4(pivot.x), pivotY: r4(pivot.y), ...rest });
-const NEAR_HAND = { kind: 'hand', hand: 'near' } as const;
 
 /* ---------- Press ---------- */
 
@@ -159,41 +156,6 @@ function chestSupportedRow(): GuideSpec {
 
 /* ---------- Hanging and kneeling pulls ---------- */
 
-function scapularPullUp(): GuideSpec {
-  const H = v(0.02, 1.3);
-  const S = v(H.x - 0.03, H.y - 0.373);
-  const out = (p: number): Frame => {
-    const lift = lerp(0.036, -0.026, p);
-    const lean = lerp(-1, -4, p);
-    const at = trunkOf({ root: { x: 0, y: 0, pelvisDeg: lean }, shoulderLift: lift }).shoulderNear;
-    const hip = sub(S, at);
-    const legs = { hip: 5, knee: 10, ankle: -28 };
-    return {
-      root: { x: hip.x, y: hip.y, pelvisDeg: lean },
-      shoulderLift: lift,
-      joints: { neck: lerp(0, -4, p), hipNear: legs.hip, kneeNear: legs.knee, ankleNear: legs.ankle, hipFar: legs.hip - 2, kneeFar: legs.knee + 2, ankleFar: legs.ankle },
-      ik: bothHands({ x: H.x, y: H.y }),
-    };
-  };
-  return {
-    key: 'bodyweight-scapular-pull-up',
-    props: [
-      { id: 'post', type: 'frame', points: pts([-0.34, 0.01], [-0.34, 1.36], [H.x, 1.36], [H.x, H.y]), width: 0.024 },
-      { id: 'foot', type: 'frame', points: pts([-0.48, 0.008], [-0.12, 0.008]) },
-      { id: 'bar', type: 'barbell', plates: 'none', anchor: { kind: 'fixed', x: H.x, y: H.y } },
-    ],
-    out,
-    start: ['Hang', 'Straight arms, shoulders up by the ears'],
-    end: ['Pulled down', 'Shoulders down, arms still straight'],
-    backMid: { p: 0.5, caption: 'Let the shoulders rise slowly' },
-    ms: { out: 900, hold: 800, back: 1500 },
-    work: 'out',
-    checks: { planted: [] },
-    summary: 'Side view, hanging from a bar with straight arms and the shoulders up by the ears. Draw the shoulders down so the body rises a few centimetres with the arms still straight, hold, then let the shoulders rise slowly. The legs stay still.',
-    motion: { main: [{ point: 'hip' }], primary: [], pairs: [] },
-  };
-}
-
 /** Kneeling on both shins: knee at the origin, thigh tilted `back` degrees behind upright. */
 const KNEE = v(0, 0.036);
 const kneel = (back: number, lean: number): { hip: Vec; joints: NonNullable<Frame['joints']> } => {
@@ -325,14 +287,14 @@ function smithHipThrust(): GuideSpec {
 
 function machineHipThrust(): GuideSpec {
   const edge = v(0, 0.24);
-  const pivot = v(0.66, 0.24);
-  const radius = 0.44;
+  const pivot = v(0.66, 0.19);
+  const radius = 0.448;
   const g = hipThrust(edge, -60, (hip, lean) => dist(loadAt(hip, lean, 0.095), pivot) - radius);
   return {
     key: 'machine-hip-thrust',
     props: [
       { id: 'pad', type: 'cushion', x: -0.17, y: 0.24, length: 0.19, angleDeg: 0 },
-      { id: 'padLeg', type: 'frame', points: pts([-0.075, 0.19], [-0.075, 0.008], [0.66, 0.008], [0.66, 0.24]) },
+      { id: 'padLeg', type: 'frame', points: pts([-0.075, 0.19], [-0.075, 0.008], [0.66, 0.008], [0.66, 0.19]) },
       lever(pivot, { end: { kind: 'segment', segment: 'pelvis', at: 0.15, front: 0.095 }, tip: 'roller', tipR: 0.032 }),
     ],
     out: g.move,
@@ -640,43 +602,6 @@ function reverseNordic(): GuideSpec {
   };
 }
 
-function landmineSquat(): GuideSpec {
-  const ankle = v(0, R.foot.ankleHeight);
-  const pivot = v(1.02, 0.03);
-  const grip = (f: Frame): Vec => onTrunk(trunkOf(f), 'thorax', 0.62, 0.105);
-  const at = (p: number, lean: number): Frame => {
-    const hip = hipFrom(ankle, lerp(6, 36, p), lerp(12, 110, p));
-    return { root: { x: hip.x, y: hip.y, pelvisDeg: lean }, joints: { neck: -lean * 0.5 } };
-  };
-  const radius = dist(grip(at(0, 14)), pivot);
-  const move = (p: number): Frame => {
-    // The bar end stays against the chest and on its arc: that fixes the lean.
-    const lean = solve((l) => dist(grip(at(p, l)), pivot) - radius, -15, 60);
-    const f = at(p, lean);
-    const t = trunkOf(f);
-    const H = grip(f);
-    const a = arm3(t.shoulderNear, H, SHOULDER_Z, 0.03, [0.1, -1, 0.35]);
-    return { ...f, ik: { ...flatFeet(0, 0, 0.006), ...bothHands({ x: H.x, y: H.y, bend: a.bend }) }, projection: bothArms(a) };
-  };
-  return {
-    key: 'barbell-landmine-squat',
-    props: [
-      { id: 'landmine', type: 'block', x: 0.97, y: 0, w: 0.1, h: 0.022, layer: 'back', solid: false },
-      lever(pivot, { end: NEAR_HAND, tip: 'handle', plates: 'medium', platesAt: 0.88 }),
-    ],
-    out: timedBy(move, (f) => f.root.y, 0.6),
-    start: ['Standing', 'Stand tall, bar end held at the chest'],
-    end: ['Bottom', 'Thighs about level, heels down, bar at the chest'],
-    backMid: { p: 0.5, caption: 'Drive up, leaning slightly into the bar' },
-    ms: { out: 1600, hold: 200, back: 1200 },
-    work: 'back',
-    trace: 'arm',
-    checks: { planted: ['footNear', 'footFar'] },
-    summary: 'Side view, facing right towards a bar that pivots on the floor, its loaded end held at the chest. Squat until the thighs are about level with the heels down and the bar still on the chest, then drive back up with a slight lean into the bar.',
-    motion: { main: [{ point: 'hip' }], primary: ['hipNear', 'kneeNear'], pairs: [['hipNear', 'kneeNear']] },
-  };
-}
-
 /* ---------- Raises ---------- */
 
 function yRaise(): GuideSpec {
@@ -779,43 +704,6 @@ function cableSideBend(): GuideSpec {
   };
 }
 
-function cableHipAbduction(): GuideSpec {
-  const hold = v(-0.3, 0.6);
-  return {
-    key: 'cable-hip-abduction',
-    view: 'front',
-    legGroove: 'wide',
-    props: [
-      { id: 'mast', type: 'frame', points: pts([-0.42, 0.01], [-0.42, 1.0]), width: 0.03 },
-      { id: 'mastFoot', type: 'frame', points: pts([-0.5, 0.008], [-0.32, 0.008]) },
-      { id: 'handle', type: 'frame', points: pts([-0.42, hold.y], [hold.x, hold.y]), width: 0.016 },
-      { id: 'cable', type: 'band', from: { kind: 'fixed', x: -0.42, y: 0.07 }, to: { kind: 'limb', segment: 'shankNear', at: 0.95 }, cable: true },
-    ],
-    out: (p) => {
-      const hip = v(0.012, 0.529);
-      const t = trunkOf({ root: { x: hip.x, y: hip.y, pelvisDeg: 0 } }, 'front');
-      const far = arm3(t.shoulderFar, hold, 0, 0.1, [-0.5, -1, 0]);
-      const onHip = v(0.115, 0.555);
-      const n = arm3(t.shoulderNear, onHip, 0, 0.03, [1, 0, -0.25]);
-      return {
-        root: { x: hip.x, y: hip.y, pelvisDeg: 0 },
-        joints: { hipNear: lerp(-12, 34, p), kneeNear: 0, ankleNear: 0 },
-        ik: { footFar: { x: -0.06, y: 0, planted: true }, handFar: { x: hold.x, y: hold.y, bend: far.bend === 'cw' ? 'ccw' : 'cw' }, handNear: { x: onHip.x, y: onHip.y, bend: n.bend } },
-        projection: { armNear: n.k.arm, forearmNear: n.k.fore, armFar: far.k.arm, forearmFar: far.k.fore },
-      };
-    },
-    start: ['Start', 'Stand tall, outside leg crossed in front'],
-    end: ['Top', 'Leg out to the side, body upright'],
-    backMid: { p: 0.5, caption: 'Return slowly, hips level' },
-    ms: { out: 900, hold: 400, back: 1500 },
-    work: 'out',
-    focus: { side: 'near' },
-    checks: { planted: ['footFar'], besideProps: ['armFar'] },
-    summary: 'Front view, standing side-on to a low cable fixed to the ankle of the outside leg, one hand on the frame. Lift the straight leg out to the side with the body upright and the hips level, pause, then return slowly across the standing leg.',
-    motion: { main: [{ point: 'ankleNear' }], primary: ['hipNear'], pairs: [] },
-  };
-}
-
 /* ---------- Plank ---------- */
 
 function bodySaw(): GuideSpec {
@@ -851,7 +739,7 @@ function bodySaw(): GuideSpec {
 }
 
 export const BATCH_03: readonly (() => GuideSpec)[] = [
-  pinPress, machineInclinePress, declinePushUp, tBarRow, chestSupportedRow, scapularPullUp, latPrayer, machinePreacher, benchDip,
+  pinPress, machineInclinePress, declinePushUp, tBarRow, chestSupportedRow, latPrayer, machinePreacher, benchDip,
   smithHipThrust, machineHipThrust, singleLegBridge, singleLegCalf, captainsChair, reverseCrunch, declineCrunch, vUp, abCrunchMachine,
-  backExtensionMachine, reverseNordic, landmineSquat, yRaise, uprightRow, dumbbellSideBend, cableSideBend, cableHipAbduction, bodySaw,
+  backExtensionMachine, reverseNordic, yRaise, uprightRow, dumbbellSideBend, cableSideBend, bodySaw,
 ];

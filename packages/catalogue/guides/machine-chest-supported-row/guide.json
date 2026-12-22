@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "machine-chest-supported-row",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 2800,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"seat","type":"cushion","x":-0.12,"y":0.232,"length":0.27,"angleDeg":0},
+    {"id":"seatLeg","type":"frame","points":[[0.015,0.182],[0.015,0.006]]},
+    {"id":"chestPad","type":"cushion","x":0.0772,"y":0.4732,"length":0.1078,"angleDeg":87},
+    {"id":"padArm","type":"frame","points":[[0.1272,0.5332],[0.42,0.5332],[0.42,0.008]],"width":0.024},
+    {"id":"mast","type":"frame","points":[[0.42,0.5332],[0.42,0.0482],[0.3004,0.0482]],"width":0.024},
+    {"id":"base","type":"frame","points":[[-0.05,0.008],[0.48,0.008]]},
+    {"id":"arm","type":"lever","pivotX":0.3004,"pivotY":0.0482,"end":{"kind":"hand","hand":"near"},"tip":"handle"}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Start","caption":"Chest on the pad, arms straight to the handles","root":{"x":0,"y":0.3,"pelvisDeg":3},"joints":{"neck":0},"ik":{"footNear":{"x":0.25,"y":0,"planted":true},"footFar":{"x":0.238,"y":0,"planted":true},"handNear":{"x":0.365,"y":0.4833,"bend":"cw"},"handFar":{"x":0.365,"y":0.4833,"bend":"cw"}},"projection":{"armNear":0.9831,"armFar":0.9831,"forearmNear":0.9983,"forearmFar":0.9983},"ease":"smooth"},
+    {"t":0.1272,"pass":true,"ik":{"handNear":{"x":0.3003,"y":0.488},"handFar":{"x":0.3003,"y":0.488}},"projection":{"armNear":0.9705,"armFar":0.9705,"forearmNear":1,"forearmFar":1},"ease":"smooth"},
+    {"t":0.1786,"pass":true,"label":"Halfway","caption":"Elbows move back past the sides","ik":{"handNear":{"x":0.233,"y":0.4828},"handFar":{"x":0.233,"y":0.4828}},"projection":{"armNear":0.9662,"armFar":0.9662,"forearmNear":0.9999,"forearmFar":0.9999},"ease":"smooth"},
+    {"t":0.2138,"pass":true,"ik":{"handNear":{"x":0.1863,"y":0.473},"handFar":{"x":0.1863,"y":0.473}},"projection":{"armNear":0.9702,"armFar":0.9702,"forearmNear":1,"forearmFar":1},"ease":"smooth"},
+    {"t":0.2536,"pass":true,"ik":{"handNear":{"x":0.1435,"y":0.4591},"handFar":{"x":0.1435,"y":0.4591}},"projection":{"armNear":0.9794,"armFar":0.9794,"forearmNear":0.9992,"forearmFar":0.9992},"ease":"smooth"},
+    {"t":0.3571,"label":"Finish","caption":"Handles beside the ribs, shoulder blades squeezed","holdMs":300,"ik":{"handNear":{"x":0.107,"y":0.4433},"handFar":{"x":0.107,"y":0.4433}},"projection":{"armNear":0.9886,"armFar":0.9886,"forearmNear":0.996,"forearmFar":0.996},"ease":"smooth"},
+    {"t":0.6196,"sameAs":4,"ease":"smooth"},
+    {"t":0.6794,"sameAs":3,"ease":"smooth"},
+    {"t":0.7321,"sameAs":2,"caption":"Return slowly to a full reach","ease":"smooth"},
+    {"t":0.8091,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "overlays": [{"type":"path","of":"arm","showIn":["static"]}],
+  "focus": {"workPhase":[{"from":0,"to":0.3571}]},
+  "checks": {"planted":["footNear","footFar"],"besideProps":["armNear","armFar","legNear","legFar"],"rests":[{"part":"trunk","on":"chestPad"},{"part":"trunk","on":"seat"}],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, seated upright in a row machine with the chest on the pad and the arms straight out to the handles. Pull the handles back until the elbows are just behind the body, squeeze the shoulder blades, then return slowly. The chest stays on the pad."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

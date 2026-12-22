@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "bodyweight-reverse-nordic",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 4800,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"mat","type":"block","x":-0.36,"y":-0.014,"w":0.6,"h":0.014,"solid":false}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Kneeling","caption":"Kneel tall, straight from knees to head","root":{"x":0,"y":0.281,"pelvisDeg":0},"joints":{"hipNear":0,"kneeNear":97,"ankleNear":-48,"hipFar":0,"kneeFar":97,"ankleFar":-48,"neck":0},"ik":{"handNear":{"x":0.09,"y":0.521,"bend":"cw"},"handFar":{"x":0.09,"y":0.521,"bend":"cw"}},"projection":{"armNear":0.982,"armFar":0.982,"forearmNear":0.6183,"forearmFar":0.6183},"ease":"smooth"},
+    {"t":0.2246,"pass":true,"root":{"x":-0.0446,"y":0.2769,"pelvisDeg":-10.5},"joints":{"kneeNear":107.5,"kneeFar":107.5,"neck":1.5},"ik":{"handNear":{"x":0.0001,"y":0.5293},"handFar":{"x":0.0001,"y":0.5293}},"projection":{"armNear":0.9883,"armFar":0.9883,"forearmNear":0.6606,"forearmFar":0.6606},"ease":"smooth"},
+    {"t":0.3125,"pass":true,"root":{"x":-0.0878,"y":0.2647,"pelvisDeg":-21},"joints":{"kneeNear":118,"kneeFar":118,"neck":3},"ik":{"handNear":{"x":-0.0898,"y":0.521},"handFar":{"x":-0.0898,"y":0.521}},"projection":{"armNear":0.9935,"armFar":0.9935,"forearmNear":0.701,"forearmFar":0.701},"ease":"smooth"},
+    {"t":0.4004,"pass":true,"root":{"x":-0.128,"y":0.2449,"pelvisDeg":-31.5},"joints":{"kneeNear":128.5,"kneeFar":128.5,"neck":4.5},"ik":{"handNear":{"x":-0.1767,"y":0.4966},"handFar":{"x":-0.1767,"y":0.4966}},"projection":{"armNear":0.9973,"armFar":0.9973,"forearmNear":0.7389,"forearmFar":0.7389},"ease":"smooth"},
+    {"t":0.625,"label":"Lean back","caption":"Lean back as one line, hips straight","holdMs":300,"root":{"x":-0.1639,"y":0.2181,"pelvisDeg":-42},"joints":{"kneeNear":139,"kneeFar":139,"neck":6},"ik":{"handNear":{"x":-0.2576,"y":0.4566},"handFar":{"x":-0.2576,"y":0.4566}},"projection":{"armNear":0.9995,"armFar":0.9995,"forearmNear":0.7737,"forearmFar":0.7737},"ease":"smooth"},
+    {"t":0.7998,"sameAs":3,"ease":"smooth"},
+    {"t":0.8438,"sameAs":2,"caption":"Pull back up with the thighs","ease":"smooth"},
+    {"t":0.8877,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "focus": {"workPhase":[{"from":0.6875,"to":1}]},
+  "checks": {"planted":[],"rests":[{"part":"legNear","on":"floor"}],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, kneeling tall on a mat with the arms crossed on the chest. Lean back slowly from the knees with the body in one straight line from knees to head, pause at a moderate lean, then pull back up with the thighs. The hips stay straight."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

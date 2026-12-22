@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "machine-seated-leg-press",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 3000,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"rail","type":"frame","points":[[-0.42,0.18],[0.49,0.18]],"width":0.024},
+    {"id":"legA","type":"frame","points":[[-0.38,0.18],[-0.38,0.008],[0.49,0.008],[0.49,0.18]]},
+    {"id":"legB","type":"frame","points":[[0.49,0.18],[0.47,0.36]]},
+    {"id":"plate","type":"cushion","x":0.3922,"y":0.2744,"length":0.27,"angleDeg":72,"thickness":0.02},
+    {"id":"seat","type":"cushion","x":-0.018,"y":0.292,"length":0.17,"angleDeg":0,"ridesFrom":[0.042,0.36]},
+    {"id":"carriage","type":"cushion","x":0.022,"y":0.192,"length":0.1,"angleDeg":90,"thickness":0.05,"solid":false,"ridesFrom":[0.042,0.36]},
+    {"id":"back","type":"cushion","x":-0.1758,"y":0.7596,"length":0.43,"angleDeg":-70,"ridesFrom":[0.042,0.36]}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Bent","caption":"Knees about 90°, feet flat, back on the pad","root":{"x":0.042,"y":0.36,"pelvisDeg":-20},"joints":{"neck":10},"ik":{"footNear":{"x":0.42,"y":0.36,"soleDeg":-72,"planted":true},"footFar":{"x":0.42,"y":0.36,"soleDeg":-72,"planted":true},"handNear":{"x":0.092,"y":0.315,"bend":"cw"},"handFar":{"x":0.092,"y":0.315,"bend":"cw"}},"ease":"smooth"},
+    {"t":0.116,"pass":true,"root":{"x":0.019},"ik":{"handNear":{"x":0.069},"handFar":{"x":0.069}},"ease":"smooth"},
+    {"t":0.1606,"pass":true,"root":{"x":-0.007},"ik":{"handNear":{"x":0.043},"handFar":{"x":0.043}},"ease":"smooth"},
+    {"t":0.2,"pass":true,"label":"Halfway","caption":"Knees and hips open together, heels down","root":{"x":-0.0343},"ik":{"handNear":{"x":0.0157},"handFar":{"x":0.0157}},"ease":"smooth"},
+    {"t":0.2394,"pass":true,"root":{"x":-0.0611},"ik":{"handNear":{"x":-0.0111},"handFar":{"x":-0.0111}},"ease":"smooth"},
+    {"t":0.284,"pass":true,"root":{"x":-0.0858},"ik":{"handNear":{"x":-0.0358},"handFar":{"x":-0.0358}},"ease":"smooth"},
+    {"t":0.4,"label":"Pressed out","caption":"Legs almost straight, knees not locked","holdMs":200,"root":{"x":-0.1057},"ik":{"handNear":{"x":-0.0557},"handFar":{"x":-0.0557}},"ease":"smooth"},
+    {"t":0.6213,"sameAs":5,"ease":"smooth"},
+    {"t":0.6808,"sameAs":4,"ease":"smooth"},
+    {"t":0.7333,"sameAs":3,"caption":"Bend slowly as the seat slides back in","ease":"smooth"},
+    {"t":0.7859,"sameAs":2,"ease":"smooth"},
+    {"t":0.8454,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "focus": {"workPhase":[{"from":0,"to":0.4}]},
+  "checks": {"planted":["footNear","footFar"],"besideProps":["armNear","armFar"],"rests":[{"part":"trunk","on":"back"},{"part":"trunk","on":"seat"}],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, seated in a leg press with the back on the pad and the feet flat on a fixed plate. Push until the legs are almost straight and the seat has slid back, then bend slowly to about 90 degrees. The hips and back stay on the pads."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

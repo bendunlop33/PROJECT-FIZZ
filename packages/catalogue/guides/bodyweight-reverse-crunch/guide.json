@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "bodyweight-reverse-crunch",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 3100,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"mat","type":"block","x":-0.52,"y":-0.014,"w":1,"h":0.014,"solid":false}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Start","caption":"Knees over the hips, lower back on the mat","root":{"x":0,"y":0.068,"pelvisDeg":-90},"joints":{"lumbar":0,"thoracic":0,"neck":-10,"hipNear":90,"kneeNear":90,"ankleNear":-15,"hipFar":89,"kneeFar":90,"ankleFar":-15,"shoulderNear":-8.54,"elbowNear":0.5,"shoulderFar":-8.54,"elbowFar":0.5},"ease":"smooth"},
+    {"t":0.1159,"pass":true,"root":{"x":-0.001,"y":0.085,"pelvisDeg":-98.5},"joints":{"lumbar":4.68,"thoracic":3.83,"hipNear":97,"hipFar":96},"ease":"smooth"},
+    {"t":0.1613,"pass":true,"root":{"x":-0.0039,"y":0.1018,"pelvisDeg":-107},"joints":{"lumbar":9.35,"thoracic":7.65,"hipNear":104,"hipFar":103},"ease":"smooth"},
+    {"t":0.2066,"pass":true,"root":{"x":-0.0088,"y":0.118,"pelvisDeg":-115.5},"joints":{"lumbar":14.03,"thoracic":11.47,"hipNear":111,"hipFar":110},"ease":"smooth"},
+    {"t":0.3226,"label":"Curled","caption":"Hips and lower back rolled up off the mat","holdMs":300,"root":{"x":-0.0155,"y":0.1335,"pelvisDeg":-124},"joints":{"lumbar":18.7,"thoracic":15.3,"hipNear":118,"hipFar":117},"ease":"smooth"},
+    {"t":0.6281,"sameAs":3,"ease":"smooth"},
+    {"t":0.7097,"sameAs":2,"caption":"Lower slowly to knees over hips","ease":"smooth"},
+    {"t":0.7913,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "focus": {"workPhase":[{"from":0,"to":0.3226}]},
+  "checks": {"planted":[],"rests":[{"part":"trunk","on":"floor"},{"part":"head","on":"floor"}],"romProfile":"adult-inclined"},
+  "a11y": {"summary":"Side view, lying on the back with the head on the left, arms by the sides and the bent knees over the hips. Curl the hips and lower back up off the mat with the knee bend unchanged, pause, then lower slowly. The upper back and head stay down."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

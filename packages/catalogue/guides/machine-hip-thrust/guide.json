@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "machine-hip-thrust",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 3100,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"pad","type":"cushion","x":-0.17,"y":0.24,"length":0.19,"angleDeg":0},
+    {"id":"padLeg","type":"frame","points":[[-0.075,0.19],[-0.075,0.008],[0.66,0.008],[0.66,0.19]]},
+    {"id":"arm","type":"lever","pivotX":0.66,"pivotY":0.19,"end":{"kind":"segment","segment":"pelvis","at":0.15,"front":0.095},"tip":"roller","tipR":0.032}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Bottom","caption":"Upper back on the pad, hips low, feet flat","root":{"x":0.1868,"y":0.2106,"pelvisDeg":-60},"joints":{"neck":26},"ik":{"footNear":{"x":0.5214,"y":0,"planted":true},"footFar":{"x":0.5094,"y":0,"planted":true},"handNear":{"x":0.2178,"y":0.2852,"bend":"cw"},"handFar":{"x":0.2178,"y":0.2852,"bend":"cw"}},"projection":{"armNear":0.5989,"armFar":0.5989,"forearmNear":0.9423,"forearmFar":0.9423},"ease":"smooth"},
+    {"t":0.1159,"pass":true,"root":{"x":0.2048,"y":0.2288,"pelvisDeg":-67.5},"joints":{"neck":27},"ik":{"handNear":{"x":0.2257,"y":0.3067},"handFar":{"x":0.2257,"y":0.3067}},"projection":{"armNear":0.5998,"armFar":0.5998,"forearmNear":0.9425,"forearmFar":0.9425},"ease":"smooth"},
+    {"t":0.1613,"pass":true,"root":{"x":0.2251,"y":0.2501,"pelvisDeg":-75},"joints":{"neck":28},"ik":{"handNear":{"x":0.2356,"y":0.3301},"handFar":{"x":0.2356,"y":0.3301}},"projection":{"armNear":0.5999,"armFar":0.5999},"ease":"smooth"},
+    {"t":0.2066,"pass":true,"root":{"x":0.2484,"y":0.2759,"pelvisDeg":-82.5},"joints":{"neck":29},"ik":{"handNear":{"x":0.2484,"y":0.3566},"handFar":{"x":0.2484,"y":0.3566}},"projection":{"armNear":0.5991,"armFar":0.5991,"forearmNear":0.9423,"forearmFar":0.9423},"ease":"smooth"},
+    {"t":0.3226,"label":"Top","caption":"Level from knees to shoulders, ribs down","holdMs":600,"root":{"x":0.2764,"y":0.308,"pelvisDeg":-90},"joints":{"neck":30},"ik":{"handNear":{"x":0.2659,"y":0.388},"handFar":{"x":0.2659,"y":0.388}},"projection":{"armNear":0.5976,"armFar":0.5976,"forearmNear":0.9419,"forearmFar":0.9419},"ease":"smooth"},
+    {"t":0.69,"sameAs":3,"ease":"smooth"},
+    {"t":0.7581,"sameAs":2,"caption":"Lower the hips under control","ease":"smooth"},
+    {"t":0.8261,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "focus": {"workPhase":[{"from":0,"to":0.3226}]},
+  "checks": {"planted":["footNear","footFar"],"rests":[{"part":"trunk","on":"pad"}],"romProfile":"adult-inclined"},
+  "a11y": {"summary":"Side view, upper back on the pad of a hip thrust machine with its roller across the hips, knees bent and feet flat. Drive the hips up until the body is level from knees to shoulders, squeeze, then lower under control. The ribs stay down."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "barbell-pin-press",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 3500,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"rackA","type":"frame","points":[[-0.42,0.01],[-0.42,0.98]],"width":0.022,"faint":true},
+    {"id":"rackB","type":"frame","points":[[0.17,0.01],[0.17,0.98]],"width":0.022,"faint":true},
+    {"id":"pin","type":"block","x":-0.42,"y":0.385,"w":0.59,"h":0.02,"layer":"back","solid":false},
+    {"id":"bench","type":"bench","x":-0.45,"length":0.7,"height":0.24},
+    {"id":"bar","type":"barbell","plates":"large","anchor":{"kind":"keyframed"}}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Lockout","caption":"Arms straight, bar over the shoulders","root":{"x":0.12,"y":0.308,"pelvisDeg":-90},"joints":{"neck":-10},"ik":{"footNear":{"x":0.337,"y":0,"planted":true},"footFar":{"x":0.325,"y":0,"planted":true},"handNear":{"prop":"bar","bend":"cw"},"handFar":{"prop":"bar","bend":"cw"}},"props":{"bar":{"x":-0.1676,"y":0.6795}},"projection":{"armNear":0.9279,"armFar":0.9279,"forearmNear":0.9966,"forearmFar":0.9966},"ease":"smooth"},
+    {"t":0.154,"pass":true,"props":{"bar":{"x":-0.1487,"y":0.6157}},"projection":{"armNear":0.7414,"armFar":0.7414,"forearmNear":0.978,"forearmFar":0.978},"ease":"smooth"},
+    {"t":0.2143,"pass":true,"props":{"bar":{"x":-0.1298,"y":0.5518}},"projection":{"armNear":0.5874,"armFar":0.5874,"forearmNear":0.9393,"forearmFar":0.9393},"ease":"smooth"},
+    {"t":0.2745,"pass":true,"props":{"bar":{"x":-0.1109,"y":0.4879}},"projection":{"armNear":0.5209,"armFar":0.5209,"forearmNear":0.9224,"forearmFar":0.9224},"ease":"smooth"},
+    {"t":0.4286,"label":"On the pins","caption":"Bar rests on the pins; body stays tight","holdMs":1000,"props":{"bar":{"x":-0.092,"y":0.424}},"projection":{"armNear":0.6272,"armFar":0.6272,"forearmNear":0.9496,"forearmFar":0.9496},"ease":"smooth"},
+    {"t":0.817,"sameAs":3,"ease":"smooth"},
+    {"t":0.8571,"sameAs":2,"caption":"Press up from a dead stop","ease":"smooth"},
+    {"t":0.8973,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "overlays": [{"type":"path","of":"bar","showIn":["static"]}],
+  "focus": {"workPhase":[{"from":0.7143,"to":1}],"adjust":{"chest":{"s":[0.2,0.86],"d":0.8}}},
+  "checks": {"barProp":"bar","barDriftMax":0.12,"planted":["footNear","footFar"],"besideProps":["armNear","armFar"],"rests":[{"part":"trunk","on":"bench"},{"part":"head","on":"bench"}],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view in a power rack, lying on a flat bench with the head on the left. Lower the bar from straight arms until it rests on the pins just above the chest, let it stop fully while the body stays tight, then press it back up over the shoulders."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

@@ -2,8 +2,10 @@
 import { buildGuide, guideText, type GuideSpec } from './kit.ts';
 import { BATCH_01 } from './batch01.ts';
 import { BATCH_02 } from './batch02.ts';
+import { BATCH_03 } from './batch03.ts';
+import { BATCH_03B } from './batch03b.ts';
 
-export const TEMPLATE_SPECS: readonly GuideSpec[] = [...BATCH_01, ...BATCH_02].map((make) => make());
+export const TEMPLATE_SPECS: readonly GuideSpec[] = [...BATCH_01, ...BATCH_02, ...BATCH_03, ...BATCH_03B].map((make) => make());
 
 export function templateGuides(): { key: string; spec: GuideSpec; guide: Record<string, unknown>; text: string }[] {
   return TEMPLATE_SPECS.map((spec) => {

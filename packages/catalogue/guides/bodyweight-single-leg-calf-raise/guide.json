@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "bodyweight-single-leg-calf-raise",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 3600,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"step","type":"block","x":-0.03,"y":0,"w":0.2,"h":0.09},
+    {"id":"rail","type":"frame","points":[[0.27,0.01],[0.27,0.72]],"width":0.018},
+    {"id":"railTop","type":"frame","points":[[0.24,0.72],[0.37,0.72]],"width":0.018},
+    {"id":"railFoot","type":"frame","points":[[0.22,0.008],[0.37,0.008]]}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Bottom","caption":"One foot on the step, heel below the edge","holdMs":300,"root":{"x":-0.0268,"y":0.5927,"pelvisDeg":6.98},"joints":{"neck":-5.58,"hipFar":8.98,"kneeFar":62,"ankleFar":-25,"shoulderNear":8.98,"elbowNear":6},"ik":{"footNear":{"x":0,"y":0.09,"soleDeg":-14,"pivot":"ball","planted":true},"handFar":{"x":0.27,"y":0.72,"bend":"cw"}},"ease":"smooth"},
+    {"t":0.1732,"pass":true,"root":{"x":-0.0256,"y":0.6099,"pelvisDeg":6.73},"joints":{"neck":-5.38,"hipFar":8.73,"shoulderNear":8.73},"ik":{"footNear":{"soleDeg":-3.35}},"ease":"smooth"},
+    {"t":0.2083,"pass":true,"root":{"x":-0.0235,"y":0.6266,"pelvisDeg":6.3},"joints":{"neck":-5.04,"hipFar":8.3,"shoulderNear":8.3},"ik":{"footNear":{"soleDeg":7.64}},"ease":"smooth"},
+    {"t":0.2435,"pass":true,"root":{"x":-0.0205,"y":0.6424,"pelvisDeg":5.69},"joints":{"neck":-4.55,"hipFar":7.69,"shoulderNear":7.69},"ik":{"footNear":{"soleDeg":19.26}},"ease":"smooth"},
+    {"t":0.3333,"label":"Top","caption":"Heel high, knee still, hand only for balance","holdMs":600,"root":{"x":-0.0163,"y":0.6567,"pelvisDeg":4.86},"joints":{"neck":-3.89,"hipFar":6.86,"shoulderNear":6.86},"ik":{"footNear":{"soleDeg":32}},"ease":"smooth"},
+    {"t":0.6797,"sameAs":3,"ease":"smooth"},
+    {"t":0.75,"sameAs":2,"caption":"Lower slowly to the stretch","ease":"smooth"},
+    {"t":0.8203,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "focus": {"workPhase":[{"from":0.0833,"to":0.3333}]},
+  "checks": {"planted":["footNear"],"besideProps":["legNear","legFar","armFar"],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, standing on one foot with its ball on the edge of a step, the other foot lifted behind and one hand on a rail. Let the heel sink below the step, rise as high as possible, pause and lower slowly. Only the ankle moves."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

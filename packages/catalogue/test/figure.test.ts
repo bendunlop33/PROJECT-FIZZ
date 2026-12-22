@@ -423,7 +423,7 @@ describe('guide checks', () => {
     expect(failed({ ...squatRaw(), drive: undefined, keyframes: hyper })).toContain('rom');
   });
 
-  it('every committed guide passes and its meta.json is current-format', () => {
+  it('every committed guide passes and its meta.json is current-format', { timeout: 180_000 }, () => {
     const entries = loadCatalogue(
       readdirSync(join(import.meta.dirname, '..', 'data', 'exercises')).map(
         (f) => JSON.parse(readFileSync(join(import.meta.dirname, '..', 'data', 'exercises', f), 'utf8')) as unknown,

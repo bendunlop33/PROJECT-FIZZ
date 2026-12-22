@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "bodyweight-squat",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 2700,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [],
+  "keyframes": [
+    {"t":0,"label":"Start","caption":"Stand tall, arms out in front, feet flat","root":{"x":-0.0084,"y":0.5272,"pelvisDeg":-0.71},"joints":{"neck":0.36,"shoulderNear":87.29,"elbowNear":2,"shoulderFar":87.29,"elbowFar":2},"ik":{"footNear":{"x":0,"y":0,"planted":true},"footFar":{"x":-0.006,"y":0,"planted":true}},"ease":"smooth"},
+    {"t":0.1997,"pass":true,"root":{"x":-0.0589,"y":0.4835,"pelvisDeg":13.21},"joints":{"neck":-6.61,"shoulderNear":101.21,"shoulderFar":101.21},"ease":"smooth"},
+    {"t":0.2778,"pass":true,"label":"Halfway","caption":"Hips and knees bend together","root":{"x":-0.0955,"y":0.4167,"pelvisDeg":23.99},"joints":{"neck":-12,"shoulderNear":111.99,"shoulderFar":111.99},"ease":"smooth"},
+    {"t":0.3559,"pass":true,"root":{"x":-0.1158,"y":0.3399,"pelvisDeg":31.37},"joints":{"neck":-15.68,"shoulderNear":119.37,"shoulderFar":119.37},"ease":"smooth"},
+    {"t":0.4226,"pass":true,"root":{"x":-0.1195,"y":0.2889,"pelvisDeg":33.94},"joints":{"neck":-16.97,"shoulderNear":121.94,"shoulderFar":121.94},"ease":"smooth"},
+    {"t":0.5556,"label":"Bottom","caption":"Thighs about level, heels flat, back straight","holdMs":200,"root":{"x":-0.1182,"y":0.2584,"pelvisDeg":34.59},"joints":{"neck":-17.3,"shoulderNear":122.59,"shoulderFar":122.59},"ease":"smooth"},
+    {"t":0.7182,"sameAs":4,"ease":"smooth"},
+    {"t":0.7628,"sameAs":3,"ease":"smooth"},
+    {"t":0.8148,"sameAs":2,"caption":"Push through the whole foot to stand","ease":"smooth"},
+    {"t":0.8669,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "focus": {"workPhase":[{"from":0.6296,"to":1}]},
+  "checks": {"planted":["footNear","footFar"],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, facing right, standing tall with the arms held out in front. Bend the hips and knees together until the thighs are about level with the floor, heels flat and back straight, then stand up. The arms stay at shoulder height."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

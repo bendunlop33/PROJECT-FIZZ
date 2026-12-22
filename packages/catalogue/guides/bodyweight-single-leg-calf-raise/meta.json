@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "bodyweight-single-leg-calf-raise",
+  "format": "fizz-figure-guide@1",
+  "rig": "adult-v1",
+  "view": "side",
+  "durationMs": 3600,
+  "keyframes": 9,
+  "renderFps": 30,
+  "frames": 108,
+  "guideBytes": 2522,
+  "attribution": "Original figure animation made for Fizz; no third-party media.",
+  "reviewStatus": "draft",
+  "check": {
+    "status": "pass",
+    "failed": [],
+    "warnings": []
+  },
+  "focus": [
+    {
+      "muscle": "calves",
+      "level": "strong",
+      "shown": true
+    }
+  ],
+  "faintGroups": [
+    "chest",
+    "abs",
+    "obliques",
+    "lowerBack",
+    "lats",
+    "upperBack",
+    "glutes",
+    "deltoid",
+    "frontArm",
+    "triceps",
+    "forearm",
+    "quads",
+    "hamstrings"
+  ]
+}

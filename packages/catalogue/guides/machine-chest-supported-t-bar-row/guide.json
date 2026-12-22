@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "machine-chest-supported-t-bar-row",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "left",
+  "units": "bodyHeight",
+  "durationMs": 2900,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"platform","type":"block","x":-0.12,"y":0,"w":0.28,"h":0.07},
+    {"id":"chestPad","type":"cushion","x":0.1565,"y":0.6205,"length":0.15,"angleDeg":40},
+    {"id":"post","type":"frame","points":[[0.2465,0.6105],[0.3965,0.008],[-0.46,0.008]]},
+    {"id":"arm","type":"lever","pivotX":-0.42,"pivotY":0.13,"end":{"kind":"hand","hand":"near"},"tip":"handle","plates":"small","platesAt":1.17}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Stretch","caption":"Chest on the pad, arms hanging straight","root":{"x":0.017,"y":0.5922,"pelvisDeg":50},"joints":{"neck":-14},"ik":{"footNear":{"x":0,"y":0.07,"planted":true},"footFar":{"x":-0.012,"y":0.07,"planted":true},"handNear":{"x":0.2451,"y":0.3982,"bend":"cw"},"handFar":{"x":0.2451,"y":0.3982,"bend":"cw"}},"projection":{"armNear":0.9844,"armFar":0.9844,"forearmNear":0.9999,"forearmFar":0.9999},"ease":"smooth"},
+    {"t":0.1239,"pass":true,"ik":{"handNear":{"x":0.2274,"y":0.4384},"handFar":{"x":0.2274,"y":0.4384}},"projection":{"armNear":0.9485,"armFar":0.9485,"forearmNear":0.9921,"forearmFar":0.9921},"ease":"smooth"},
+    {"t":0.1724,"pass":true,"ik":{"handNear":{"x":0.2074,"y":0.4774},"handFar":{"x":0.2074,"y":0.4774}},"projection":{"armNear":0.9261,"armFar":0.9261,"forearmNear":0.9829,"forearmFar":0.9829},"ease":"smooth"},
+    {"t":0.2209,"pass":true,"ik":{"handNear":{"x":0.185,"y":0.5151},"handFar":{"x":0.185,"y":0.5151}},"projection":{"armNear":0.9134,"armFar":0.9134,"forearmNear":0.977,"forearmFar":0.977},"ease":"smooth"},
+    {"t":0.3448,"label":"Top","caption":"Elbows past the body, chest still on the pad","holdMs":400,"ik":{"handNear":{"x":0.1603,"y":0.5513},"handFar":{"x":0.1603,"y":0.5513}},"projection":{"armNear":0.9091,"armFar":0.9091,"forearmNear":0.9749,"forearmFar":0.9749},"ease":"smooth"},
+    {"t":0.6687,"sameAs":3,"ease":"smooth"},
+    {"t":0.7414,"sameAs":2,"caption":"Lower to a full stretch","ease":"smooth"},
+    {"t":0.8141,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "overlays": [{"type":"path","of":"arm","showIn":["static"]}],
+  "focus": {"workPhase":[{"from":0,"to":0.3448}]},
+  "checks": {"planted":["footNear","footFar"],"besideProps":["armNear","armFar"],"rests":[{"part":"trunk","on":"chestPad"}],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view with the head on the left, standing on the platform of a T-bar row machine with the chest on its angled pad. Pull the handles up and back until the elbows pass the body, pause, then lower to a full stretch. The chest stays on the pad."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

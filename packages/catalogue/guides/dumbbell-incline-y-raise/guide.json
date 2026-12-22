@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "dumbbell-incline-y-raise",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 3600,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"pad","type":"cushion","x":0.0284,"y":0.3951,"length":0.31,"angleDeg":40},
+    {"id":"legA","type":"frame","points":[[0.1484,0.4451],[0.1484,0.008]]},
+    {"id":"legFoot","type":"frame","points":[[0.0084,0.008],[0.2884,0.008]]},
+    {"id":"dbFar","type":"dumbbell","size":"small","seen":"side","turns":true,"anchor":{"kind":"hand","hand":"far"}},
+    {"id":"dbNear","type":"dumbbell","size":"small","seen":"side","turns":true,"anchor":{"kind":"hand","hand":"near"}}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Hang","caption":"Chest on the pad, arms hanging straight","root":{"x":0,"y":0.46,"pelvisDeg":50},"joints":{"neck":-10,"shoulderNear":52,"elbowNear":4,"shoulderFar":52,"elbowFar":4},"ik":{"footNear":{"x":-0.215,"y":0,"planted":true},"footFar":{"x":-0.227,"y":0,"planted":true}},"projection":{"armNear":1,"armFar":1,"forearmNear":1,"forearmFar":1},"ease":"smooth"},
+    {"t":0.1198,"pass":true,"joints":{"shoulderNear":83.5,"shoulderFar":83.5},"projection":{"armNear":0.9914,"armFar":0.9914,"forearmNear":0.9914,"forearmFar":0.9914},"ease":"smooth"},
+    {"t":0.1667,"pass":true,"joints":{"shoulderNear":115,"shoulderFar":115},"projection":{"armNear":0.9659,"armFar":0.9659,"forearmNear":0.9659,"forearmFar":0.9659},"ease":"smooth"},
+    {"t":0.2135,"pass":true,"joints":{"shoulderNear":146.5,"shoulderFar":146.5},"projection":{"armNear":0.9239,"armFar":0.9239,"forearmNear":0.9239,"forearmFar":0.9239},"ease":"smooth"},
+    {"t":0.3333,"label":"Y","caption":"Arms by the ears in a Y, thumbs up","holdMs":600,"joints":{"shoulderNear":178,"shoulderFar":178},"projection":{"armNear":0.866,"armFar":0.866,"forearmNear":0.866,"forearmFar":0.866},"ease":"smooth"},
+    {"t":0.6797,"sameAs":3,"ease":"smooth"},
+    {"t":0.75,"sameAs":2,"caption":"Lower slowly, chest on the pad","ease":"smooth"},
+    {"t":0.8203,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "overlays": [{"type":"path","of":"dbNear","showIn":["static"]}],
+  "focus": {"workPhase":[{"from":0,"to":0.3333}]},
+  "checks": {"planted":["footNear","footFar"],"besideProps":["armNear","armFar"],"rests":[{"part":"trunk","on":"pad"}],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, lying chest-down on an incline bench with the head on the right and light dumbbells hanging. Raise the straight arms forward and out into a Y, in line with the body with the thumbs up, pause, then lower slowly. The chest stays on the pad."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

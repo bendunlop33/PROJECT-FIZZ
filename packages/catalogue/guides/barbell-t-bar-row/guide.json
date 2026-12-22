@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "barbell-t-bar-row",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 2700,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"landmine","type":"block","x":-0.77,"y":0,"w":0.1,"h":0.022,"layer":"back","solid":false},
+    {"id":"arm","type":"lever","pivotX":-0.72,"pivotY":0.03,"end":{"kind":"hand","hand":"near"},"tip":"handle","plates":"medium","platesAt":1.16}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Hang","caption":"Hinged forward, flat back, arms straight","root":{"x":-0.0739,"y":0.5075,"pelvisDeg":48},"joints":{"neck":-16},"ik":{"footNear":{"x":0,"y":0,"planted":true},"footFar":{"x":-0.012,"y":0,"planted":true},"handNear":{"x":0.1478,"y":0.3197,"bend":"cw"},"handFar":{"x":0.1478,"y":0.3197,"bend":"cw"}},"projection":{"armNear":0.9991,"armFar":0.9991,"forearmNear":0.9991,"forearmFar":0.9991},"ease":"smooth"},
+    {"t":0.1198,"pass":true,"ik":{"handNear":{"x":0.1301,"y":0.368},"handFar":{"x":0.1301,"y":0.368}},"projection":{"armNear":0.9923,"armFar":0.9923,"forearmNear":0.9927,"forearmFar":0.9927},"ease":"smooth"},
+    {"t":0.1667,"pass":true,"ik":{"handNear":{"x":0.1098,"y":0.4153},"handFar":{"x":0.1098,"y":0.4153}},"projection":{"armNear":0.9873,"armFar":0.9873,"forearmNear":0.9879,"forearmFar":0.9879},"ease":"smooth"},
+    {"t":0.2135,"pass":true,"ik":{"handNear":{"x":0.0868,"y":0.4614},"handFar":{"x":0.0868,"y":0.4614}},"projection":{"armNear":0.9838,"armFar":0.9838,"forearmNear":0.9847,"forearmFar":0.9847},"ease":"smooth"},
+    {"t":0.3333,"label":"Top","caption":"Handle to the belly, elbows past the body","holdMs":300,"ik":{"handNear":{"x":0.0612,"y":0.5061},"handFar":{"x":0.0612,"y":0.5061}},"projection":{"armNear":0.9812,"armFar":0.9812,"forearmNear":0.9822,"forearmFar":0.9822},"ease":"smooth"},
+    {"t":0.6441,"sameAs":3,"ease":"smooth"},
+    {"t":0.7222,"sameAs":2,"caption":"Lower to straight arms, torso still","ease":"smooth"},
+    {"t":0.8003,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "overlays": [{"type":"path","of":"arm","showIn":["static"]}],
+  "focus": {"workPhase":[{"from":0,"to":0.3333}]},
+  "checks": {"planted":["footNear","footFar"],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, straddling a loaded bar whose far end pivots on the floor behind, hinged forward with a flat back. Pull the handle up to the belly with the elbows close to the body, pause, then lower to straight arms. The torso angle stays fixed."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

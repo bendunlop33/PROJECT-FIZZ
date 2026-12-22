@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "cable-curl",
+  "format": "fizz-figure-guide@1",
+  "rig": "adult-v1",
+  "view": "side",
+  "durationMs": 2900,
+  "keyframes": 9,
+  "renderFps": 30,
+  "frames": 87,
+  "guideBytes": 2162,
+  "attribution": "Original figure animation made for Fizz; no third-party media.",
+  "reviewStatus": "draft",
+  "check": {
+    "status": "pass",
+    "failed": [],
+    "warnings": [
+      "target-legible"
+    ]
+  },
+  "focus": [
+    {
+      "muscle": "biceps",
+      "level": "strong",
+      "shown": true
+    },
+    {
+      "muscle": "brachialis",
+      "level": "soft",
+      "shown": true
+    },
+    {
+      "muscle": "forearms",
+      "level": "soft",
+      "shown": true
+    }
+  ],
+  "faintGroups": [
+    "chest",
+    "abs",
+    "obliques",
+    "lowerBack",
+    "lats",
+    "upperBack",
+    "glutes",
+    "deltoid",
+    "triceps",
+    "quads",
+    "hamstrings",
+    "calves"
+  ]
+}

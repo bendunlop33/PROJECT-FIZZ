@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "bodyweight-single-leg-glute-bridge",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 2900,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"mat","type":"block","x":-0.5,"y":-0.014,"w":1.2,"h":0.014,"solid":false}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Bottom","caption":"Near foot flat, far knee drawn to the chest","root":{"x":0.0376,"y":0.07,"pelvisDeg":-90},"joints":{"neck":-11.21,"hipFar":104,"kneeFar":105,"ankleFar":-10,"shoulderNear":-8.45,"shoulderFar":-8.45,"elbowNear":3,"elbowFar":3},"ik":{"footNear":{"x":0.3351,"y":0,"planted":true}},"ease":"smooth"},
+    {"t":0.0809,"pass":true,"root":{"x":0.0379,"y":0.0819,"pelvisDeg":-92.37},"joints":{"neck":-8.29,"shoulderNear":-10.82,"shoulderFar":-10.82},"ease":"smooth"},
+    {"t":0.1115,"pass":true,"root":{"x":0.0375,"y":0.0958,"pelvisDeg":-95.15},"joints":{"neck":-4.88,"shoulderNear":-13.6,"shoulderFar":-13.6},"ease":"smooth"},
+    {"t":0.1552,"pass":true,"root":{"x":0.0351,"y":0.1216,"pelvisDeg":-100.29},"joints":{"neck":1.39,"shoulderNear":-18.74,"shoulderFar":-18.74},"ease":"smooth"},
+    {"t":0.1988,"pass":true,"root":{"x":0.0304,"y":0.147,"pelvisDeg":-105.44},"joints":{"neck":7.58,"shoulderNear":-23.89,"shoulderFar":-23.89},"ease":"smooth"},
+    {"t":0.3103,"label":"Top","caption":"Straight from shoulders to the near knee","holdMs":600,"root":{"x":0.0235,"y":0.1719,"pelvisDeg":-110.59},"joints":{"neck":13.68,"shoulderNear":-29.04,"shoulderFar":-29.04},"ease":"smooth"},
+    {"t":0.6908,"sameAs":4,"ease":"smooth"},
+    {"t":0.7586,"sameAs":3,"caption":"Lower with the hips level","ease":"smooth"},
+    {"t":0.8265,"sameAs":2,"ease":"smooth"},
+    {"t":0.8742,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "focus": {"workPhase":[{"from":0,"to":0.3103}]},
+  "checks": {"planted":["footNear"],"rests":[{"part":"head","on":"floor"},{"part":"trunk","on":"floor","during":[0,0.05]}],"romProfile":"adult-inclined"},
+  "a11y": {"summary":"Side view, lying face up with the head on the left, near foot flat and the far knee drawn up. Push through the near heel until the body is straight from shoulders to knee, squeeze with the hips level, then lower slowly."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

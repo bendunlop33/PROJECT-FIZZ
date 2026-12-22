@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "machine-preacher-curl",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 3400,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"seat","type":"cushion","x":-0.11,"y":0.292,"length":0.17,"angleDeg":0},
+    {"id":"seatLeg","type":"frame","points":[[-0.025,0.242],[-0.025,0.006]]},
+    {"id":"armPad","type":"cushion","x":0.103,"y":0.5521,"length":0.2,"angleDeg":-44},
+    {"id":"padPost","type":"frame","points":[[0.173,0.4221],[0.173,0.008],[0.303,0.008]],"width":0.024},
+    {"id":"padFoot","type":"frame","points":[[-0.14,0.008],[0.173,0.008]]},
+    {"id":"arm","type":"lever","pivotX":0.1857,"pivotY":0.5139,"end":{"kind":"hand","hand":"near"},"tip":"handle","bow":-0.06}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Bottom","caption":"Arms nearly straight, elbows level with the pivot","root":{"x":0,"y":0.36,"pelvisDeg":8},"joints":{"neck":-4,"shoulderNear":54,"elbowNear":15,"shoulderFar":54,"elbowFar":15},"ik":{"footNear":{"x":0.2,"y":0,"planted":true},"footFar":{"x":0.188,"y":0,"planted":true}},"ease":"smooth"},
+    {"t":0.1057,"pass":true,"joints":{"elbowNear":41.75,"elbowFar":41.75},"ease":"smooth"},
+    {"t":0.1471,"pass":true,"joints":{"elbowNear":68.5,"elbowFar":68.5},"ease":"smooth"},
+    {"t":0.1884,"pass":true,"joints":{"elbowNear":95.25,"elbowFar":95.25},"ease":"smooth"},
+    {"t":0.2941,"label":"Top","caption":"Forearms about vertical, upper arms on the pad","holdMs":400,"joints":{"elbowNear":122,"elbowFar":122},"ease":"smooth"},
+    {"t":0.6232,"sameAs":3,"ease":"smooth"},
+    {"t":0.7059,"sameAs":2,"caption":"Lower slowly, upper arms down","ease":"smooth"},
+    {"t":0.7886,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "overlays": [{"type":"path","of":"arm","showIn":["static"]}],
+  "focus": {"workPhase":[{"from":0,"to":0.2941}]},
+  "checks": {"planted":["footNear","footFar"],"rests":[{"part":"armNear","on":"armPad"},{"part":"trunk","on":"seat"}],"besideProps":["armFar"],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, seated at a preacher curl machine with the upper arms along the angled pad and the elbows level with the pivot. Curl the handles until the forearms are about vertical, pause, then lower slowly. The upper arms stay on the pad."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

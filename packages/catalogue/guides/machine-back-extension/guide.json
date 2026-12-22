@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "machine-back-extension",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "left",
+  "units": "bodyHeight",
+  "durationMs": 3300,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"seat","type":"cushion","x":-0.07,"y":0.262,"length":0.27,"angleDeg":0},
+    {"id":"seatLeg","type":"frame","points":[[0.065,0.212],[0.065,0.006]]},
+    {"id":"mast","type":"frame","points":[[-0.17,0.008],[-0.17,0.33],[0,0.33]],"width":0.024},
+    {"id":"base","type":"frame","points":[[-0.22,0.008],[0.36,0.008]]},
+    {"id":"arm","type":"lever","pivotX":0,"pivotY":0.33,"end":{"kind":"segment","segment":"thorax","at":0.45,"front":-0.1},"tip":"roller","tipR":0.034}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Forward","caption":"Lean from the hips, long back on the pad","root":{"x":0,"y":0.33,"pelvisDeg":40},"joints":{"neck":-10},"ik":{"footNear":{"x":0.262,"y":0,"planted":true},"footFar":{"x":0.25,"y":0,"planted":true},"handNear":{"x":0.2232,"y":0.456,"bend":"cw"},"handFar":{"x":0.2232,"y":0.456,"bend":"cw"}},"projection":{"armNear":0.9583,"armFar":0.9583,"forearmNear":0.4742,"forearmFar":0.4742},"ease":"smooth"},
+    {"t":0.1307,"pass":true,"root":{"pelvisDeg":30},"joints":{"neck":-7.5},"ik":{"handNear":{"x":0.1979,"y":0.4928},"handFar":{"x":0.1979,"y":0.4928}},"projection":{"armNear":0.963,"armFar":0.963,"forearmNear":0.5026,"forearmFar":0.5026},"ease":"smooth"},
+    {"t":0.1818,"pass":true,"root":{"pelvisDeg":20},"joints":{"neck":-5},"ik":{"handNear":{"x":0.1667,"y":0.5247},"handFar":{"x":0.1667,"y":0.5247}},"projection":{"armNear":0.969,"armFar":0.969,"forearmNear":0.5381,"forearmFar":0.5381},"ease":"smooth"},
+    {"t":0.2329,"pass":true,"root":{"pelvisDeg":10},"joints":{"neck":-2.5},"ik":{"handNear":{"x":0.1303,"y":0.5507},"handFar":{"x":0.1303,"y":0.5507}},"projection":{"armNear":0.9755,"armFar":0.9755,"forearmNear":0.5775,"forearmFar":0.5775},"ease":"smooth"},
+    {"t":0.3636,"label":"Upright","caption":"Push back to upright and stop there","holdMs":300,"root":{"pelvisDeg":0},"joints":{"neck":0},"ik":{"handNear":{"x":0.09,"y":0.57},"handFar":{"x":0.09,"y":0.57}},"projection":{"armNear":0.982,"armFar":0.982,"forearmNear":0.6183,"forearmFar":0.6183},"ease":"smooth"},
+    {"t":0.6506,"sameAs":3,"ease":"smooth"},
+    {"t":0.7273,"sameAs":2,"caption":"Lean forward slowly, back long","ease":"smooth"},
+    {"t":0.8039,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "focus": {"workPhase":[{"from":0,"to":0.3636}]},
+  "checks": {"planted":["footNear","footFar"],"besideProps":["legNear","legFar"],"rests":[{"part":"trunk","on":"seat"}],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, seated in a back extension machine with the roller behind the upper back and the arms crossed. From a forward lean at the hips, push back against the roller to upright with a long back, pause, then lean forward slowly."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

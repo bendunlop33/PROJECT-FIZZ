@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "bodyweight-body-saw",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "left",
+  "units": "bodyHeight",
+  "durationMs": 3300,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"mat","type":"block","x":-0.12,"y":-0.014,"w":0.42,"h":0.014,"solid":false}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Plank","caption":"Elbows under the shoulders, body in one line","root":{"x":-0.2856,"y":0.1744,"pelvisDeg":80.5},"joints":{"neck":-8,"shoulderNear":80.5,"elbowNear":90,"shoulderFar":80.5,"elbowFar":90,"ankleNear":18.5,"ankleFar":18.5},"ease":"smooth"},
+    {"t":0.1634,"pass":true,"root":{"x":-0.3067,"y":0.1736,"pelvisDeg":80.59},"joints":{"shoulderNear":87.09,"elbowNear":83.5,"shoulderFar":87.09,"elbowFar":83.5,"ankleNear":18.59,"ankleFar":18.59},"ease":"smooth"},
+    {"t":0.2273,"pass":true,"root":{"x":-0.3277,"y":0.1714,"pelvisDeg":80.86},"joints":{"shoulderNear":93.86,"elbowNear":77,"shoulderFar":93.86,"elbowFar":77,"ankleNear":18.86,"ankleFar":18.86},"ease":"smooth"},
+    {"t":0.2912,"pass":true,"root":{"x":-0.3482,"y":0.1677,"pelvisDeg":81.3},"joints":{"shoulderNear":100.8,"elbowNear":70.5,"shoulderFar":100.8,"elbowFar":70.5,"ankleNear":19.3,"ankleFar":19.3},"ease":"smooth"},
+    {"t":0.4545,"label":"Back","caption":"Slide back; shoulders behind the elbows","holdMs":300,"root":{"x":-0.368,"y":0.1625,"pelvisDeg":81.9},"joints":{"shoulderNear":107.9,"elbowNear":64,"shoulderFar":107.9,"elbowFar":64,"ankleNear":19.9,"ankleFar":19.9},"ease":"smooth"},
+    {"t":0.7088,"sameAs":3,"ease":"smooth"},
+    {"t":0.7727,"sameAs":2,"caption":"Pull forward over the elbows, hips level","ease":"smooth"},
+    {"t":0.8366,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "focus": {"workPhase":[{"from":0.5455,"to":1}]},
+  "checks": {"planted":[],"rests":[{"part":"armNear","on":"floor"}],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view with the head on the left, in a forearm plank with the toes on sliders. Slide the whole body back until the shoulders are behind the elbows, then pull forward to the start. The body stays in one straight line and the hips do not sag."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "machine-ab-crunch",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 3300,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"seat","type":"cushion","x":-0.07,"y":0.262,"length":0.27,"angleDeg":0},
+    {"id":"seatLeg","type":"frame","points":[[0.065,0.212],[0.065,0.006]]},
+    {"id":"back","type":"cushion","x":-0.0774,"y":0.5975,"length":0.25,"angleDeg":-88},
+    {"id":"backPost","type":"frame","points":[[-0.1028,0.5275],[-0.13,0.006],[0.1,0.006]]},
+    {"id":"mast","type":"frame","points":[[-0.2,0.01],[-0.2,0.4422],[-0.0108,0.4422]],"width":0.024},
+    {"id":"arm","type":"lever","pivotX":-0.0108,"pivotY":0.4422,"end":{"kind":"segment","segment":"thorax","at":0.72,"front":0.1},"tip":"roller","tipR":0.034},
+    {"id":"footPad","type":"pad","x":0.317,"y":0.1,"w":0.05,"h":0.05,"front":true},
+    {"id":"footBar","type":"frame","points":[[0.2,0.008],[0.337,0.008],[0.317,0.1]]}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Upright","caption":"Sit tall, pads on the chest, feet hooked","root":{"x":0,"y":0.33,"pelvisDeg":-2},"joints":{"lumbar":0,"thoracic":0,"neck":0},"ik":{"footNear":{"x":0.262,"y":0,"planted":true},"footFar":{"x":0.25,"y":0,"planted":true},"handNear":{"x":0.1243,"y":0.6375,"bend":"cw"},"handFar":{"x":0.1243,"y":0.6375,"bend":"cw"}},"projection":{"armNear":0.8874,"armFar":0.8874,"forearmNear":0.9289,"forearmFar":0.9289},"ease":"smooth"},
+    {"t":0.1089,"pass":true,"joints":{"lumbar":5,"thoracic":6,"neck":2},"ik":{"handNear":{"x":0.1569,"y":0.6101},"handFar":{"x":0.1569,"y":0.6101}},"projection":{"armNear":0.8943,"armFar":0.8943,"forearmNear":0.934,"forearmFar":0.934},"ease":"smooth"},
+    {"t":0.1515,"pass":true,"joints":{"lumbar":10,"thoracic":12,"neck":4},"ik":{"handNear":{"x":0.1838,"y":0.5778},"handFar":{"x":0.1838,"y":0.5778}},"projection":{"armNear":0.8948,"armFar":0.8948,"forearmNear":0.9344,"forearmFar":0.9344},"ease":"smooth"},
+    {"t":0.1941,"pass":true,"joints":{"lumbar":15,"thoracic":18,"neck":6},"ik":{"handNear":{"x":0.2043,"y":0.5419},"handFar":{"x":0.2043,"y":0.5419}},"projection":{"armNear":0.8882,"armFar":0.8882,"forearmNear":0.9295,"forearmFar":0.9295},"ease":"smooth"},
+    {"t":0.303,"label":"Curled","caption":"Ribs towards the hips, hips still on the seat","holdMs":500,"joints":{"lumbar":20,"thoracic":24,"neck":8},"ik":{"handNear":{"x":0.2178,"y":0.5036},"handFar":{"x":0.2178,"y":0.5036}},"projection":{"armNear":0.8712,"armFar":0.8712,"forearmNear":0.9167,"forearmFar":0.9167},"ease":"smooth"},
+    {"t":0.6506,"sameAs":3,"ease":"smooth"},
+    {"t":0.7273,"sameAs":2,"caption":"Return slowly to upright","ease":"smooth"},
+    {"t":0.8039,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "focus": {"workPhase":[{"from":0,"to":0.303}]},
+  "checks": {"planted":["footNear","footFar"],"besideProps":["legNear","legFar","armNear","armFar"],"rests":[{"part":"trunk","on":"seat"}],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, seated in an ab crunch machine with the pad on the chest and the feet hooked. Round the upper back forward to bring the ribs towards the hips, squeeze, then return slowly to upright. The hips and thighs stay on the seat."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}
