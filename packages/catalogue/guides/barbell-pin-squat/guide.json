@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "barbell-pin-squat",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 3900,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "projection": {"armNear":0.8,"armFar":0.8,"forearmNear":0.68,"forearmFar":0.68},
+  "props": [
+    {"id":"rackA","type":"frame","points":[[-0.17,0.01],[-0.17,1.08]],"width":0.022,"faint":true},
+    {"id":"rackB","type":"frame","points":[[0.27,0.01],[0.27,1.08]],"width":0.022,"faint":true},
+    {"id":"pin","type":"block","x":-0.17,"y":0.5347,"w":0.44,"h":0.024,"layer":"back","solid":false},
+    {"id":"bar","type":"barbell","plates":"large","anchor":{"kind":"segment","segment":"thorax","at":0.97,"front":-0.06}}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Bottom on pins","caption":"Bar at rest on the pins, brace, heels down","holdMs":700,"root":{"x":-0.1065,"y":0.2921,"pelvisDeg":34.65},"joints":{"neck":-22},"ik":{"footNear":{"x":0,"y":0,"planted":true},"footFar":{"x":-0.006,"y":0,"planted":true},"handNear":{"prop":"bar"},"handFar":{"prop":"bar"}},"ease":"smooth"},
+    {"t":0.2561,"pass":true,"root":{"x":-0.1077,"y":0.3209,"pelvisDeg":34.89},"joints":{"neck":-20.54},"ease":"smooth"},
+    {"t":0.2901,"pass":true,"root":{"x":-0.1054,"y":0.3607,"pelvisDeg":34.42},"joints":{"neck":-18.44},"ease":"smooth"},
+    {"t":0.3333,"pass":true,"root":{"x":-0.0905,"y":0.4233,"pelvisDeg":31.48},"joints":{"neck":-14.75},"ease":"smooth"},
+    {"t":0.3766,"pass":true,"root":{"x":-0.0592,"y":0.4797,"pelvisDeg":25.45},"joints":{"neck":-10.53},"ease":"smooth"},
+    {"t":0.4872,"label":"Standing","caption":"Stand fully, hips and chest rise together","holdMs":200,"root":{"x":0.0086,"y":0.5257,"pelvisDeg":12.82},"joints":{"neck":-4},"ease":"smooth"},
+    {"t":0.7044,"sameAs":4,"ease":"smooth"},
+    {"t":0.7692,"sameAs":3,"caption":"Lower to the pins and let the bar settle","ease":"smooth"},
+    {"t":0.8341,"sameAs":2,"ease":"smooth"},
+    {"t":0.8851,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "overlays": [{"type":"path","of":"bar","showIn":["static"]}],
+  "focus": {"workPhase":[{"from":0.1795,"to":0.4872}]},
+  "checks": {"barProp":"bar","barDriftMax":0.012,"planted":["footNear","footFar"],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view in a power rack, facing right. The bar starts at rest on the pins with the figure braced under it in a squat. Drive up to standing with the hips and chest rising together, then lower the bar back onto the pins and let it settle."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

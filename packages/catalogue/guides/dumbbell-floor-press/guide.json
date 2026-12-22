@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "dumbbell-floor-press",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 3000,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"mat","type":"block","x":-0.45,"y":-0.014,"w":1.05,"h":0.014,"solid":false},
+    {"id":"dbFar","type":"dumbbell","size":"large","seen":"end","anchor":{"kind":"hand","hand":"far"}},
+    {"id":"dbNear","type":"dumbbell","size":"large","seen":"end","anchor":{"kind":"hand","hand":"near"}}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Top","caption":"Arms straight, dumbbells over the chest","root":{"x":0.1,"y":0.068,"pelvisDeg":-90},"joints":{"neck":-10},"ik":{"footNear":{"x":0.45,"y":0,"planted":true},"footFar":{"x":0.438,"y":0,"planted":true},"handNear":{"x":-0.167,"y":0.4547,"bend":"cw"},"handFar":{"x":-0.167,"y":0.4547,"bend":"cw"}},"projection":{"armNear":0.9939,"armFar":0.9939,"forearmNear":1,"forearmFar":1},"ease":"smooth"},
+    {"t":0.1797,"pass":true,"ik":{"handNear":{"x":-0.1151,"y":0.4262},"handFar":{"x":-0.1151,"y":0.4262}},"projection":{"armNear":0.9208,"armFar":0.9208},"ease":"smooth"},
+    {"t":0.25,"pass":true,"ik":{"handNear":{"x":-0.0761,"y":0.3697},"handFar":{"x":-0.0761,"y":0.3697}},"projection":{"armNear":0.8006,"armFar":0.8006},"ease":"smooth"},
+    {"t":0.3465,"pass":true,"ik":{"handNear":{"x":-0.0561,"y":0.271},"handFar":{"x":-0.0561,"y":0.271}},"projection":{"armNear":0.7071,"armFar":0.7071},"ease":"smooth"},
+    {"t":0.5,"label":"Bottom","caption":"Upper arms rest on the floor, forearms vertical","holdMs":500,"ik":{"handNear":{"x":-0.0617,"y":0.217},"handFar":{"x":-0.0617,"y":0.217}},"projection":{"armNear":0.7363,"armFar":0.7363},"ease":"smooth"},
+    {"t":0.769,"sameAs":3,"ease":"smooth"},
+    {"t":0.8333,"sameAs":2,"caption":"Pause, then press back up","ease":"smooth"},
+    {"t":0.8802,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "overlays": [{"type":"path","of":"dbNear","showIn":["static"]}],
+  "focus": {"workPhase":[{"from":0.6667,"to":1}],"adjust":{"chest":{"s":[0.2,0.86],"d":0.8}}},
+  "checks": {"planted":["footNear","footFar"],"rests":[{"part":"trunk","on":"floor"},{"part":"head","on":"floor"},{"part":"armNear","on":"floor","during":[0.5,0.66]}],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, lying on the floor with the head on the left, knees bent and feet flat. Lower both dumbbells from straight arms until the upper arms rest on the floor with the forearms vertical, pause, then press back up."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

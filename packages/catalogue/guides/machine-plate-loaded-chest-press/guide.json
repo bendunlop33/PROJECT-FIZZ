@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "machine-plate-loaded-chest-press",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 2800,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"seat","type":"cushion","x":-0.07,"y":0.232,"length":0.27,"angleDeg":0},
+    {"id":"seatLeg","type":"frame","points":[[0.065,0.182],[0.065,0.006]]},
+    {"id":"back","type":"cushion","x":-0.1087,"y":0.7623,"length":0.45,"angleDeg":-85},
+    {"id":"backPost","type":"frame","points":[[-0.1322,0.6923],[-0.1387,0.006],[0.1,0.006]]},
+    {"id":"mast","type":"frame","points":[[-0.2,0.01],[-0.2,1.1395],[0.0444,1.1395]]},
+    {"id":"arm","type":"lever","pivotX":0.0444,"pivotY":1.1395,"end":{"kind":"hand","hand":"near"},"tip":"handle","plates":"medium","platesAt":0.36}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Stretch","caption":"Handles level with mid-chest, elbows back","root":{"x":0,"y":0.3,"pelvisDeg":-5},"joints":{"neck":0},"ik":{"footNear":{"x":0.262,"y":0,"planted":true},"footFar":{"x":0.25,"y":0,"planted":true},"handNear":{"x":0.0644,"y":0.5395,"bend":"cw"},"handFar":{"x":0.0644,"y":0.5395,"bend":"cw"}},"projection":{"armNear":0.6856,"armFar":0.6856,"forearmNear":0.9774,"forearmFar":0.9774},"ease":"smooth"},
+    {"t":0.1284,"pass":true,"ik":{"handNear":{"x":0.1406,"y":0.547},"handFar":{"x":0.1406,"y":0.547}},"projection":{"armNear":0.4515,"armFar":0.4515,"forearmNear":0.893,"forearmFar":0.893},"ease":"smooth"},
+    {"t":0.1786,"pass":true,"ik":{"handNear":{"x":0.2154,"y":0.5641},"handFar":{"x":0.2154,"y":0.5641}},"projection":{"armNear":0.5391,"armFar":0.5391,"forearmNear":0.8773,"forearmFar":0.8773},"ease":"smooth"},
+    {"t":0.2288,"pass":true,"ik":{"handNear":{"x":0.2873,"y":0.5905},"handFar":{"x":0.2873,"y":0.5905}},"projection":{"armNear":0.7456,"armFar":0.7456,"forearmNear":0.922,"forearmFar":0.922},"ease":"smooth"},
+    {"t":0.3571,"label":"Press","caption":"Arms nearly straight, shoulder blades on the pad","holdMs":200,"ik":{"handNear":{"x":0.3552,"y":0.6259},"handFar":{"x":0.3552,"y":0.6259}},"projection":{"armNear":0.9699,"armFar":0.9699,"forearmNear":0.9985,"forearmFar":0.9985},"ease":"smooth"},
+    {"t":0.634,"sameAs":3,"ease":"smooth"},
+    {"t":0.7143,"sameAs":2,"caption":"Let the handles come back slowly","ease":"smooth"},
+    {"t":0.7946,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "overlays": [{"type":"path","of":"arm","showIn":["static"]}],
+  "focus": {"workPhase":[{"from":0,"to":0.3571}]},
+  "checks": {"planted":["footNear","footFar"],"besideProps":["armNear","armFar"],"rests":[{"part":"trunk","on":"back"},{"part":"trunk","on":"seat"}],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, seated against the back pad of a plate-loaded chest press, feet flat. Press the handles forward from mid-chest until the arms are nearly straight, then let them back slowly to a chest stretch. The back stays on the pad."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

@@ -18,21 +18,29 @@
  * its projected joint angle has no meaningful sign; it is reported as the
  * fold magnitude and marked in `outOfPlane`.
  */
-import { chainTrunk, HEAD, makeSegment, type BodyFoot, type BodyHand, type BodySegment, type FigureBody } from './body';
-import type { Guide, GuideFocus, GuideProp } from './guide-schema';
+import { chainTrunk, frameAt, HEAD, makeSegment, type BodyFoot, type BodyHand, type BodySegment, type FigureBody } from './body';
+import type { Anchor, Guide, GuideFocus, GuideProp } from './guide-schema';
 import { applyDrive } from './drive';
 import { solveTwoBoneIk } from './ik';
 import { effectiveProjection, resolveKeyframes, stateAt, type FootTarget, type FrameState, type HandTarget, type ResolvedKeyframe } from './keyframes';
 import { add, angleFromDown, dist, fromDown, fromUp, perpCcw, rad, scale, sub, v, wrapDeg, type Vec } from './math';
 import {
+  ballShapes,
+  bandShapes,
   barbellShapes,
   benchShapes,
+  blockShapes,
   cableStackShapes,
+  cushionShapes,
   dumbbellShapes,
+  frameShapes,
   frontBarbellShapes,
+  kettlebellShapes,
   legPressGeometry,
+  leverShapes,
   padShapes,
   pushSledGeometry,
+  turnedDumbbellShapes,
   type Collider,
   type LegPressContact,
   type PropGeometry,
@@ -113,7 +121,7 @@ export function prepareGuide(guide: Guide): PreparedGuide {
 /** How far the drawn head sits below the rig's head centre, along the neck (H). */
 export const HEAD_DRAW_DROP = 0.01;
 
-interface Trunk {
+export interface Trunk {
   hip: Vec;
   lumbarBase: Vec;
   thoraxBase: Vec;
@@ -129,7 +137,8 @@ interface Trunk {
 
 const frontOf = (leanDeg: number): Vec => v(Math.cos(rad(leanDeg)), -Math.sin(rad(leanDeg)));
 
-function solveTrunk(s: FrameState, view: Guide['view']): Trunk {
+/** Trunk joints of a state (also used by the authoring templates, so they place bars and pads on the same body). */
+export function solveTrunk(s: Pick<FrameState, 'root' | 'joints' | 'shoulderLift'>, view: Guide['view']): Trunk {
   const hip = v(s.root.x, s.root.y);
   const lp = s.root.pelvisDeg;
   const ll = lp + s.joints.lumbar;
@@ -139,7 +148,7 @@ function solveTrunk(s: FrameState, view: Guide['view']): Trunk {
   const thoraxBase = add(lumbarBase, scale(fromUp(ll), R.lumbar));
   const c7 = add(thoraxBase, scale(fromUp(lt), R.thorax));
   const neckTop = add(c7, scale(fromUp(ln), R.neck));
-  const shoulderLine = add(thoraxBase, scale(fromUp(lt), R.thorax * R.shoulderAt));
+  const shoulderLine = add(thoraxBase, scale(fromUp(lt), R.thorax * R.shoulderAt + s.shoulderLift));
   if (view === 'side') {
     const shoulder = add(shoulderLine, scale(frontOf(lt), R.shoulderForward));
     const head = add(add(neckTop, scale(fromUp(ln), R.headOffset)), scale(frontOf(ln), R.headForward));
@@ -162,7 +171,7 @@ function solveTrunk(s: FrameState, view: Guide['view']): Trunk {
   };
 }
 
-function segmentAnchor(trunk: Trunk, segment: 'pelvis' | 'lumbar' | 'thorax' | 'neck', at: number, along: number, front: number): Vec {
+export function segmentAnchor(trunk: Trunk, segment: 'pelvis' | 'lumbar' | 'thorax' | 'neck', at: number, along: number, front: number): Vec {
   const spans = {
     pelvis: [trunk.hip, trunk.leans.pelvis, R.pelvis],
     lumbar: [trunk.lumbarBase, trunk.leans.lumbar, R.lumbar],
@@ -231,6 +240,14 @@ export function poseAt(prepared: PreparedGuide, t: number): Pose {
     solidBottoms.push(...g.solidBottoms);
   };
 
+  /** Where an anchor is, if it doesn't depend on a limb. */
+  const fixedAnchor = (a: Anchor, id: string): Vec | null => {
+    if (a.kind === 'fixed') return v(a.x, a.y);
+    if (a.kind === 'keyframed') return v(s.props[id]?.x ?? 0, s.props[id]?.y ?? 0);
+    if (a.kind === 'segment') return segmentAnchor(trunk, a.segment, a.at, a.along ?? 0, a.front ?? 0);
+    return null;
+  };
+
   // 1. Props that don't depend on the limbs.
   const later: GuideProp[] = [];
   for (const p of guide.props) {
@@ -271,6 +288,26 @@ export function poseAt(prepared: PreparedGuide, t: number): Pose {
         break;
       case 'pad':
         addGeometry(padShapes(p.id, p));
+        break;
+      case 'cushion':
+        addGeometry(cushionShapes(p.id, p));
+        break;
+      case 'frame':
+        addGeometry(frameShapes(p.id, p));
+        break;
+      case 'block':
+        addGeometry(blockShapes(p.id, p));
+        break;
+      case 'lever':
+      case 'band':
+      case 'kettlebell':
+      case 'ball':
+        later.push(p);
+        if (p.type !== 'band') {
+          // Known before the arms where it can be, so a hand can hold it by IK.
+          const c = fixedAnchor(p.type === 'lever' ? p.end : p.anchor, p.id);
+          if (c !== null) propPoints[p.id] = c;
+        }
         break;
     }
   }
@@ -435,13 +472,26 @@ export function poseAt(prepared: PreparedGuide, t: number): Pose {
     );
   }
 
+  /** Where an anchor is once the limbs are solved. */
+  const solvedAnchor = (a: Anchor, id: string): Vec | null => {
+    if (a.kind === 'hand') return points[a.hand === 'near' ? 'gripNear' : 'gripFar'] ?? null;
+    if (a.kind !== 'limb') return fixedAnchor(a, id);
+    const side = a.segment.endsWith('Near') ? 'Near' : 'Far';
+    const seg = segments.find((x) => x.side === side && x.name === a.segment.slice(0, -side.length));
+    if (seg === undefined) return null;
+    const f = frameAt(seg, a.at);
+    return add(f.p, scale(f.n, a.front ?? 0));
+  };
+
   // 4. Props that hang from the hands, and the cable.
   for (const p of later) {
     if (p.type === 'dumbbell' && p.anchor.kind === 'hand') {
       const c = points[p.anchor.hand === 'near' ? 'gripNear' : 'gripFar'];
       if (c !== undefined) {
         propPoints[p.id] = c;
-        addGeometry(dumbbellShapes(p.id, c, p.size, p.seen ?? 'end'));
+        const near = p.anchor.hand === 'near';
+        const hand = p.turns === true && view === 'side' ? bodyHands.find((h) => h.side === (near ? 'Near' : 'Far')) : undefined;
+        addGeometry(hand === undefined ? dumbbellShapes(p.id, c, p.size, p.seen ?? 'end') : turnedDumbbellShapes(p.id, c, p.size, perpCcw(hand.dir)));
       }
     } else if (p.type === 'barbell' && p.anchor.kind === 'hand') {
       const c = points[p.anchor.hand === 'near' ? 'gripNear' : 'gripFar'];
@@ -450,15 +500,30 @@ export function poseAt(prepared: PreparedGuide, t: number): Pose {
       const end = p.attach === undefined ? points[p.hand === 'near' ? 'gripNear' : 'gripFar'] : propPoints[p.attach];
       if (end !== undefined) {
         propPoints[p.id] = end;
-        const spec = { x: p.x, pulleyY: p.pulleyY, handle: p.attach === undefined ? p.handle : null, restLength: p.restLength ?? null, column: p.column ?? true };
+        const spec = { x: p.x, pulleyY: p.pulleyY, handle: p.attach === undefined ? p.handle : null, restLength: p.restLength ?? null, column: p.column ?? true, front: p.cableFront };
         addGeometry(cableStackShapes(p.id, spec, end, groundY));
+      }
+    } else if (p.type === 'band') {
+      const a = solvedAnchor(p.from, p.id);
+      const b = solvedAnchor(p.to, p.id);
+      if (a !== null && b !== null) addGeometry(bandShapes(p.id, a, b));
+    } else if (p.type === 'lever' || p.type === 'kettlebell' || p.type === 'ball') {
+      const c = solvedAnchor(p.type === 'lever' ? p.end : p.anchor, p.id);
+      if (c === null) continue;
+      propPoints[p.id] = c;
+      if (p.type === 'lever') addGeometry(leverShapes(p.id, p, c));
+      else if (p.type === 'ball') addGeometry(ballShapes(p.id, c, p.r));
+      else {
+        // A bell held in a hand hangs in line with the forearm (a swing), else straight down.
+        const hand = p.anchor.kind === 'hand' ? bodyHands.find((h) => h.side === (p.anchor.kind === 'hand' && p.anchor.hand === 'near' ? 'Near' : 'Far')) : undefined;
+        addGeometry(kettlebellShapes(p.id, c, p.size, view === 'side' && hand !== undefined ? hand.dir : v(0, -1)));
       }
     }
   }
   for (const p of guide.props) {
     const c = propPoints[p.id];
     if (c === undefined) continue;
-    if (p.type === 'barbell') addGeometry(view === 'front' ? frontBarbellShapes(p.id, c, p.plates, guide.seenFrom === 'back' ? 'mid' : 'front') : barbellShapes(p.id, c, p.plates));
+    if (p.type === 'barbell') addGeometry(view === 'front' ? frontBarbellShapes(p.id, c, p.plates, guide.seenFrom === 'back' ? 'mid' : 'front', p.bar) : barbellShapes(p.id, c, p.plates, p.bar));
     if (p.type === 'dumbbell' && p.anchor.kind !== 'hand') addGeometry(dumbbellShapes(p.id, c, p.size, p.seen ?? 'end'));
   }
 

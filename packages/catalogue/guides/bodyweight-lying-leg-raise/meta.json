@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "bodyweight-lying-leg-raise",
+  "format": "fizz-figure-guide@1",
+  "rig": "adult-v1",
+  "view": "side",
+  "durationMs": 3500,
+  "keyframes": 9,
+  "renderFps": 30,
+  "frames": 105,
+  "guideBytes": 1823,
+  "attribution": "Original figure animation made for Fizz; no third-party media.",
+  "reviewStatus": "draft",
+  "check": {
+    "status": "pass",
+    "failed": [],
+    "warnings": []
+  },
+  "focus": [
+    {
+      "muscle": "abs",
+      "level": "strong",
+      "shown": true
+    },
+    {
+      "muscle": "hip_flexors",
+      "level": "strong",
+      "shown": false
+    },
+    {
+      "muscle": "obliques",
+      "level": "soft",
+      "shown": true
+    }
+  ],
+  "faintGroups": [
+    "chest",
+    "lowerBack",
+    "lats",
+    "upperBack",
+    "glutes",
+    "deltoid",
+    "frontArm",
+    "triceps",
+    "forearm",
+    "quads",
+    "hamstrings",
+    "calves"
+  ]
+}

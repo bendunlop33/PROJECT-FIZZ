@@ -29,6 +29,7 @@ import { dist, minimumJerkInverse, type Vec } from './math';
 import { playbackTimes, PLAYBACK_FPS } from './playback';
 import { drivenStateAt, poseAt, type Pose, type PreparedGuide } from './pose';
 import type { AngleName } from './rig';
+import { TEMPLATE_MOTION_CONFIG } from './motion-config';
 
 export type PointRef = { point: string } | { prop: string };
 
@@ -108,6 +109,7 @@ export const MOTION_CONFIG: Readonly<Record<string, MotionConfig>> = {
       [0.5, 1],
     ],
   },
+  ...TEMPLATE_MOTION_CONFIG,
 };
 
 /** The guide's config, or a default (its first barbell or leg-press prop, else the hip). */

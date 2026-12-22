@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "machine-single-leg-extension",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 3300,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"seat","type":"cushion","x":-0.06,"y":0.332,"length":0.26,"angleDeg":0},
+    {"id":"seatLeg","type":"frame","points":[[0.07,0.282],[0.07,0.006]]},
+    {"id":"back","type":"cushion","x":-0.1497,"y":0.7771,"length":0.38,"angleDeg":-78},
+    {"id":"backPost","type":"frame","points":[[-0.1707,0.7071],[-0.1797,0.006],[0.1,0.006]]},
+    {"id":"post","type":"frame","points":[[0.245,0.4043],[0.195,0.008],[-0.25,0.008]]},
+    {"id":"arm","type":"lever","pivotX":0.245,"pivotY":0.4043,"end":{"kind":"limb","segment":"shankNear","at":0.86,"front":0.046},"tip":"roller","tipR":0.03},
+    {"id":"handle","type":"pad","x":0.045,"y":0.37,"w":0.06,"h":0.026}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Start","caption":"Knee at 90°, pad on the lower shin","root":{"x":0,"y":0.4,"pelvisDeg":-12},"joints":{"neck":4,"hipNear":79,"kneeNear":92,"ankleNear":5,"hipFar":79,"kneeFar":90,"ankleFar":0},"ik":{"handNear":{"x":0.04,"y":0.37,"bend":"cw"},"handFar":{"x":0.04,"y":0.37,"bend":"cw"}},"ease":"smooth"},
+    {"t":0.1089,"pass":true,"joints":{"kneeNear":69.75},"ease":"smooth"},
+    {"t":0.1515,"pass":true,"joints":{"kneeNear":47.5},"ease":"smooth"},
+    {"t":0.1941,"pass":true,"joints":{"kneeNear":25.25},"ease":"smooth"},
+    {"t":0.303,"label":"Top","caption":"Near leg straight, thigh still on the seat","holdMs":500,"joints":{"kneeNear":3},"ease":"smooth"},
+    {"t":0.6506,"sameAs":3,"ease":"smooth"},
+    {"t":0.7273,"sameAs":2,"caption":"Lower slowly; the other leg stays relaxed","ease":"smooth"},
+    {"t":0.8039,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "focus": {"workPhase":[{"from":0,"to":0.303}]},
+  "checks": {"planted":[],"besideProps":["armNear","armFar"],"rests":[{"part":"trunk","on":"back"},{"part":"trunk","on":"seat"},{"part":"legNear","on":"seat"}],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, seated in a leg extension machine with the back on the pad and the roller on the near shin. Straighten the near leg fully, squeeze the thigh, then lower slowly. The far leg and the hips stay still."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

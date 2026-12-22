@@ -3,14 +3,38 @@
 // `fitCamera(prepareGuide(guide))` to 1e-6 H, precomputed so the app doesn't sample a whole cycle first.
 import g0 from '../../guides/barbell-back-squat/guide.json';
 import g1 from '../../guides/barbell-bench-press/guide.json';
-import g2 from '../../guides/barbell-overhead-press/guide.json';
-import g3 from '../../guides/barbell-romanian-deadlift/guide.json';
-import g4 from '../../guides/cable-lat-pulldown/guide.json';
-import g5 from '../../guides/cable-triceps-pushdown/guide.json';
-import g6 from '../../guides/dumbbell-bulgarian-split-squat/guide.json';
-import g7 from '../../guides/dumbbell-one-arm-row/guide.json';
-import g8 from '../../guides/machine-leg-press/guide.json';
-import g9 from '../../guides/sled-push/guide.json';
+import g2 from '../../guides/barbell-decline-bench-press/guide.json';
+import g3 from '../../guides/barbell-glute-bridge/guide.json';
+import g4 from '../../guides/barbell-overhead-press/guide.json';
+import g5 from '../../guides/barbell-pin-squat/guide.json';
+import g6 from '../../guides/barbell-rack-pull/guide.json';
+import g7 from '../../guides/barbell-romanian-deadlift/guide.json';
+import g8 from '../../guides/barbell-seal-row/guide.json';
+import g9 from '../../guides/barbell-shrug/guide.json';
+import g10 from '../../guides/barbell-standing-calf-raise/guide.json';
+import g11 from '../../guides/bodyweight-crunch/guide.json';
+import g12 from '../../guides/bodyweight-incline-push-up/guide.json';
+import g13 from '../../guides/bodyweight-lying-leg-raise/guide.json';
+import g14 from '../../guides/bodyweight-neutral-grip-pull-up/guide.json';
+import g15 from '../../guides/cable-bayesian-curl/guide.json';
+import g16 from '../../guides/cable-lat-pulldown/guide.json';
+import g17 from '../../guides/cable-triceps-pushdown/guide.json';
+import g18 from '../../guides/dumbbell-bulgarian-split-squat/guide.json';
+import g19 from '../../guides/dumbbell-floor-press/guide.json';
+import g20 from '../../guides/dumbbell-front-raise/guide.json';
+import g21 from '../../guides/dumbbell-one-arm-row/guide.json';
+import g22 from '../../guides/dumbbell-skull-crusher/guide.json';
+import g23 from '../../guides/ez-bar-overhead-triceps-extension/guide.json';
+import g24 from '../../guides/ez-bar-preacher-curl/guide.json';
+import g25 from '../../guides/machine-leg-press/guide.json';
+import g26 from '../../guides/machine-plate-loaded-chest-press/guide.json';
+import g27 from '../../guides/machine-seated-dip/guide.json';
+import g28 from '../../guides/machine-single-leg-curl/guide.json';
+import g29 from '../../guides/machine-single-leg-extension/guide.json';
+import g30 from '../../guides/sled-push/guide.json';
+import g31 from '../../guides/smith-machine-calf-raise/guide.json';
+import g32 from '../../guides/smith-machine-incline-press/guide.json';
+import g33 from '../../guides/smith-machine-shoulder-press/guide.json';
 
 export interface BundledGuideFile {
   key: string;
@@ -21,12 +45,36 @@ export interface BundledGuideFile {
 export const BUNDLED_GUIDE_FILES: readonly BundledGuideFile[] = [
   { key: 'barbell-back-squat', raw: g0, camera: { cx: -0.005257, cy: 0.489297, size: 1.098593 } },
   { key: 'barbell-bench-press', raw: g1, camera: { cx: 0, cy: 0.39425, size: 1.02 } },
-  { key: 'barbell-overhead-press', raw: g2, camera: { cx: 0.030736, cy: 0.6485, size: 1.417 } },
-  { key: 'barbell-romanian-deadlift', raw: g3, camera: { cx: 0.084484, cy: 0.49055, size: 1.1011 } },
-  { key: 'cable-lat-pulldown', raw: g4, camera: { cx: 0, cy: 0.573, size: 1.294 } },
-  { key: 'cable-triceps-pushdown', raw: g5, camera: { cx: 0.144831, cy: 0.58, size: 1.28 } },
-  { key: 'dumbbell-bulgarian-split-squat', raw: g6, camera: { cx: -0.284771, cy: 0.469298, size: 1.086595 } },
-  { key: 'dumbbell-one-arm-row', raw: g7, camera: { cx: -0.069196, cy: 0.334813, size: 0.901047 } },
-  { key: 'machine-leg-press', raw: g8, camera: { cx: 0.137589, cy: 0.526954, size: 1.242639 } },
-  { key: 'sled-push', raw: g9, camera: { cx: 0.330031, cy: 0.392807, size: 1.487738 } },
+  { key: 'barbell-decline-bench-press', raw: g2, camera: { cx: 0.113872, cy: 0.42025, size: 1.020478 } },
+  { key: 'barbell-glute-bridge', raw: g3, camera: { cx: 0.1, cy: 0.170996, size: 1.32 } },
+  { key: 'barbell-overhead-press', raw: g4, camera: { cx: 0.030736, cy: 0.6485, size: 1.417 } },
+  { key: 'barbell-pin-squat', raw: g5, camera: { cx: 0.05, cy: 0.545, size: 1.234 } },
+  { key: 'barbell-rack-pull', raw: g6, camera: { cx: 0.05, cy: 0.525, size: 1.194 } },
+  { key: 'barbell-romanian-deadlift', raw: g7, camera: { cx: 0.084484, cy: 0.49055, size: 1.1011 } },
+  { key: 'barbell-seal-row', raw: g8, camera: { cx: -0.075187, cy: 0.29974, size: 1.184853 } },
+  { key: 'barbell-shrug', raw: g9, camera: { cx: 0.0628, cy: 0.49305, size: 1.1061 } },
+  { key: 'barbell-standing-calf-raise', raw: g10, camera: { cx: 0.00597, cy: 0.548284, size: 1.216568 } },
+  { key: 'bodyweight-crunch', raw: g11, camera: { cx: 0.075, cy: 0.139005, size: 1.17 } },
+  { key: 'bodyweight-incline-push-up', raw: g12, camera: { cx: 0.429493, cy: 0.356175, size: 1.189814 } },
+  { key: 'bodyweight-lying-leg-raise', raw: g13, camera: { cx: 0.03, cy: 0.311716, size: 1.22 } },
+  { key: 'bodyweight-neutral-grip-pull-up', raw: g14, camera: { cx: -0.126, cy: 0.755, size: 1.658 } },
+  { key: 'cable-bayesian-curl', raw: g15, camera: { cx: -0.21225, cy: 0.515, size: 1.19 } },
+  { key: 'cable-lat-pulldown', raw: g16, camera: { cx: 0, cy: 0.573, size: 1.294 } },
+  { key: 'cable-triceps-pushdown', raw: g17, camera: { cx: 0.144831, cy: 0.58, size: 1.28 } },
+  { key: 'dumbbell-bulgarian-split-squat', raw: g18, camera: { cx: -0.284771, cy: 0.469298, size: 1.086595 } },
+  { key: 'dumbbell-floor-press', raw: g19, camera: { cx: 0.075, cy: 0.24635, size: 1.17 } },
+  { key: 'dumbbell-front-raise', raw: g20, camera: { cx: 0.171579, cy: 0.49305, size: 1.1061 } },
+  { key: 'dumbbell-one-arm-row', raw: g21, camera: { cx: -0.069196, cy: 0.334813, size: 0.901047 } },
+  { key: 'dumbbell-skull-crusher', raw: g22, camera: { cx: 0, cy: 0.363616, size: 1.02 } },
+  { key: 'ez-bar-overhead-triceps-extension', raw: g23, camera: { cx: 0.064527, cy: 0.514514, size: 1.169029 } },
+  { key: 'ez-bar-preacher-curl', raw: g24, camera: { cx: 0.170815, cy: 0.401394, size: 0.942788 } },
+  { key: 'machine-leg-press', raw: g25, camera: { cx: 0.137589, cy: 0.526954, size: 1.242639 } },
+  { key: 'machine-plate-loaded-chest-press', raw: g26, camera: { cx: 0.0795, cy: 0.57675, size: 1.2935 } },
+  { key: 'machine-seated-dip', raw: g27, camera: { cx: -0.0746, cy: 0.371153, size: 1.0192 } },
+  { key: 'machine-single-leg-curl', raw: g28, camera: { cx: -0.066091, cy: 0.37964, size: 1.16708 } },
+  { key: 'machine-single-leg-extension', raw: g29, camera: { cx: 0.135014, cy: 0.420233, size: 0.980465 } },
+  { key: 'sled-push', raw: g30, camera: { cx: 0.330031, cy: 0.392807, size: 1.487738 } },
+  { key: 'smith-machine-calf-raise', raw: g31, camera: { cx: -0.032, cy: 0.564, size: 1.264 } },
+  { key: 'smith-machine-incline-press', raw: g32, camera: { cx: -0.0598, cy: 0.513, size: 1.166 } },
+  { key: 'smith-machine-shoulder-press', raw: g33, camera: { cx: 0.11035, cy: 0.563, size: 1.266 } },
 ];

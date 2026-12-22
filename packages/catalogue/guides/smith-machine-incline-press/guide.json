@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "smith-machine-incline-press",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 3000,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"railA","type":"frame","points":[[-0.1702,0.01],[-0.1702,1.02]],"width":0.008,"faint":true},
+    {"id":"railB","type":"frame","points":[[-0.1462,0.01],[-0.1462,1.02]],"width":0.008,"faint":true},
+    {"id":"railFoot","type":"frame","points":[[-0.3582,0.008],[0.0418,0.008]]},
+    {"id":"railTop","type":"frame","points":[[-0.2082,1.02],[-0.1082,1.02]]},
+    {"id":"stop","type":"block","x":-0.1882,"y":0.4738,"w":0.06,"h":0.022,"layer":"back","solid":false},
+    {"id":"seat","type":"cushion","x":-0.05,"y":0.232,"length":0.25,"angleDeg":0},
+    {"id":"seatLeg","type":"frame","points":[[0.075,0.182],[0.075,0.006]]},
+    {"id":"back","type":"cushion","x":-0.4486,"y":0.5311,"length":0.5,"angleDeg":-35},
+    {"id":"backPost","type":"frame","points":[[-0.4517,0.4611],[-0.4786,0.006],[0.1,0.006]]},
+    {"id":"bar","type":"barbell","plates":"large","anchor":{"kind":"keyframed"}}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Lockout","caption":"Arms straight, bar above the upper chest","root":{"x":0,"y":0.3,"pelvisDeg":-55},"joints":{"neck":0},"ik":{"footNear":{"x":0.262,"y":0,"planted":true},"footFar":{"x":0.25,"y":0,"planted":true},"handNear":{"prop":"bar","bend":"cw"},"handFar":{"prop":"bar","bend":"cw"}},"props":{"bar":{"x":-0.1582,"y":0.8293}},"projection":{"armNear":0.9379,"armFar":0.9379,"forearmNear":0.9942,"forearmFar":0.9942},"ease":"smooth"},
+    {"t":0.2157,"pass":true,"props":{"bar":{"y":0.7525}},"projection":{"armNear":0.7438,"armFar":0.7438,"forearmNear":0.9786,"forearmFar":0.9786},"ease":"smooth"},
+    {"t":0.3,"pass":true,"props":{"bar":{"y":0.6756}},"projection":{"armNear":0.6041,"armFar":0.6041,"forearmNear":0.9436,"forearmFar":0.9436},"ease":"smooth"},
+    {"t":0.3843,"pass":true,"props":{"bar":{"y":0.5987}},"projection":{"armNear":0.6007,"armFar":0.6007,"forearmNear":0.9427,"forearmFar":0.9427},"ease":"smooth"},
+    {"t":0.6,"label":"Bottom","caption":"Touch the upper chest, just above the stops","holdMs":200,"props":{"bar":{"y":0.5218}},"projection":{"armNear":0.8157,"armFar":0.8157,"forearmNear":0.993,"forearmFar":0.993},"ease":"smooth"},
+    {"t":0.7865,"sameAs":3,"ease":"smooth"},
+    {"t":0.8333,"sameAs":2,"caption":"Press straight up on the rails","ease":"smooth"},
+    {"t":0.8802,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "overlays": [{"type":"path","of":"bar","showIn":["static"]}],
+  "focus": {"workPhase":[{"from":0.6667,"to":1}],"adjust":{"upper_chest":{"s":[0.55,0.95],"d":0.7}}},
+  "checks": {"barProp":"bar","barDriftMax":0.002,"planted":["footNear","footFar"],"besideProps":["armNear","armFar"],"rests":[{"part":"trunk","on":"back"},{"part":"trunk","on":"seat"}],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view on an incline bench inside a Smith machine, feet flat. Lower the bar straight down its rails to the upper chest, just above the safety stops, then press it straight up to straight arms. Hips and back stay on the bench."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

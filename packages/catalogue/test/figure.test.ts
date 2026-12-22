@@ -429,7 +429,9 @@ describe('guide checks', () => {
         (f) => JSON.parse(readFileSync(join(import.meta.dirname, '..', 'data', 'exercises', f), 'utf8')) as unknown,
       ),
     ).catalogue;
-    const ids = readdirSync(GUIDES).filter((d) => !d.startsWith('_') && !d.startsWith('.'));
+    const ids = readdirSync(GUIDES, { withFileTypes: true })
+      .filter((d) => d.isDirectory() && !d.name.startsWith('_') && !d.name.startsWith('.'))
+      .map((d) => d.name);
     expect(ids.length).toBeGreaterThan(0);
     for (const id of ids) {
       const path = join(GUIDES, id, 'guide.json');

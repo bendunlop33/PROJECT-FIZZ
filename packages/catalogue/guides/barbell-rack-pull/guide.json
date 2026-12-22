@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "barbell-rack-pull",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 3000,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"rackA","type":"frame","points":[[-0.2,0.01],[-0.2,1.04]],"width":0.022,"faint":true},
+    {"id":"rackB","type":"frame","points":[[0.3,0.01],[0.3,1.04]],"width":0.022,"faint":true},
+    {"id":"pin","type":"block","x":-0.2,"y":0.3061,"w":0.5,"h":0.024,"layer":"back","solid":false},
+    {"id":"bar","type":"barbell","plates":"large","anchor":{"kind":"hang","x":0.052,"elbowDeg":12}}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Start","caption":"Bar on the pins, back flat, arms straight","holdMs":200,"root":{"x":-0.0583,"y":0.5157,"pelvisDeg":46},"joints":{"neck":-12},"ik":{"footNear":{"x":0,"y":0,"planted":true},"footFar":{"x":-0.012,"y":0,"planted":true},"handNear":{"prop":"bar","bend":"cw"},"handFar":{"prop":"bar","bend":"cw"}},"ease":"smooth"},
+    {"t":0.1865,"pass":true,"root":{"x":-0.0507,"y":0.5191,"pelvisDeg":37.27},"joints":{"neck":-9.72},"ease":"smooth"},
+    {"t":0.2333,"pass":true,"root":{"x":-0.042,"y":0.5224,"pelvisDeg":27.46},"joints":{"neck":-7.16},"ease":"smooth"},
+    {"t":0.2802,"pass":true,"root":{"x":-0.0315,"y":0.5256,"pelvisDeg":15.81},"joints":{"neck":-4.12},"ease":"smooth"},
+    {"t":0.4,"label":"Lockout","caption":"Hips through, stand tall, bar at the thighs","holdMs":300,"root":{"x":-0.017,"y":0.5285,"pelvisDeg":0},"joints":{"neck":0},"ease":"smooth"},
+    {"t":0.6797,"sameAs":3,"ease":"smooth"},
+    {"t":0.75,"sameAs":2,"caption":"Hinge back and lower to the pins","ease":"smooth"},
+    {"t":0.8203,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "overlays": [{"type":"path","of":"bar","showIn":["static"]}],
+  "focus": {"workPhase":[{"from":0.0667,"to":0.4}]},
+  "checks": {"barProp":"bar","barDriftMax":0.002,"planted":["footNear","footFar"],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view in a power rack, facing right. The bar starts on pins near the knees with the hips back and the back flat. Drive the hips forward to stand tall with the bar close to the thighs, then hinge back and lower it onto the pins under control."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "barbell-standing-calf-raise",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 3600,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "projection": {"armNear":0.8,"armFar":0.8,"forearmNear":0.68,"forearmFar":0.68},
+  "props": [
+    {"id":"block","type":"block","x":-0.03,"y":0,"w":0.2,"h":0.075},
+    {"id":"bar","type":"barbell","plates":"large","anchor":{"kind":"segment","segment":"thorax","at":0.97,"front":-0.06}}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Bottom","caption":"Balls of the feet on the block, heels low","holdMs":300,"root":{"x":-0.0215,"y":0.5786,"pelvisDeg":9.17},"joints":{"neck":-7.33},"ik":{"footNear":{"x":0,"y":0.075,"soleDeg":-13,"pivot":"ball","planted":true},"footFar":{"x":0,"y":0.075,"soleDeg":-13,"pivot":"ball","planted":true},"handNear":{"prop":"bar"},"handFar":{"prop":"bar"}},"ease":"smooth"},
+    {"t":0.1732,"pass":true,"root":{"x":-0.0198,"y":0.5957,"pelvisDeg":8.86},"joints":{"neck":-7.09},"ik":{"footNear":{"soleDeg":-2.38},"footFar":{"soleDeg":-2.38}},"ease":"smooth"},
+    {"t":0.2083,"pass":true,"root":{"x":-0.0171,"y":0.6123,"pelvisDeg":8.37},"joints":{"neck":-6.69},"ik":{"footNear":{"soleDeg":8.6},"footFar":{"soleDeg":8.6}},"ease":"smooth"},
+    {"t":0.2435,"pass":true,"root":{"x":-0.0133,"y":0.6279,"pelvisDeg":7.65},"joints":{"neck":-6.12},"ik":{"footNear":{"soleDeg":20.23},"footFar":{"soleDeg":20.23}},"ease":"smooth"},
+    {"t":0.3333,"label":"Top","caption":"Heels as high as you can, knees soft","holdMs":800,"root":{"x":-0.008,"y":0.642,"pelvisDeg":6.69},"joints":{"neck":-5.35},"ik":{"footNear":{"soleDeg":33},"footFar":{"soleDeg":33}},"ease":"smooth"},
+    {"t":0.7153,"sameAs":3,"ease":"smooth"},
+    {"t":0.7778,"sameAs":2,"caption":"Lower slowly to the stretch","ease":"smooth"},
+    {"t":0.8403,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "overlays": [{"type":"path","of":"bar","showIn":["static"]}],
+  "focus": {"workPhase":[{"from":0.0833,"to":0.3333}]},
+  "checks": {"barProp":"bar","barDriftMax":0.003,"planted":["footNear","footFar"],"besideProps":["legNear","legFar"],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, standing tall with the bar on the upper back and the balls of the feet on the edge of a block. Let the heels sink below the block, then rise as high as possible, pause and lower slowly. Only the ankles move."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

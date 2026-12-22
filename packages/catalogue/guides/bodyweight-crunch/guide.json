@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "bodyweight-crunch",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 3000,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"mat","type":"block","x":-0.45,"y":-0.014,"w":1.05,"h":0.014,"solid":false}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Down","caption":"Knees bent, hands lightly by the head","root":{"x":0.08,"y":0.068,"pelvisDeg":-90},"joints":{"lumbar":0,"thoracic":0,"neck":-10},"ik":{"footNear":{"x":0.43,"y":0,"planted":true},"footFar":{"x":0.418,"y":0,"planted":true},"handNear":{"x":-0.319,"y":0.0627,"bend":"cw"},"handFar":{"x":-0.319,"y":0.0627,"bend":"cw"}},"projection":{"armNear":0.6754,"armFar":0.6754,"forearmNear":0.4837,"forearmFar":0.4837},"ease":"smooth"},
+    {"t":0.1198,"pass":true,"joints":{"lumbar":1.5,"thoracic":6.75,"neck":-6},"ik":{"handNear":{"x":-0.3166,"y":0.1044},"handFar":{"x":-0.3166,"y":0.1044}},"projection":{"armNear":0.6833,"armFar":0.6833,"forearmNear":0.4964,"forearmFar":0.4964},"ease":"smooth"},
+    {"t":0.1667,"pass":true,"joints":{"lumbar":3,"thoracic":13.5,"neck":-2},"ik":{"handNear":{"x":-0.3073,"y":0.1451},"handFar":{"x":-0.3073,"y":0.1451}},"projection":{"armNear":0.6817,"armFar":0.6817,"forearmNear":0.4939,"forearmFar":0.4939},"ease":"smooth"},
+    {"t":0.2135,"pass":true,"joints":{"lumbar":4.5,"thoracic":20.25,"neck":2},"ik":{"handNear":{"x":-0.2914,"y":0.1834},"handFar":{"x":-0.2914,"y":0.1834}},"projection":{"armNear":0.6714,"armFar":0.6714,"forearmNear":0.4773,"forearmFar":0.4773},"ease":"smooth"},
+    {"t":0.3333,"label":"Curled","caption":"Shoulder blades off the floor, lower back down","holdMs":500,"joints":{"lumbar":6,"thoracic":27,"neck":6},"ik":{"handNear":{"x":-0.2693,"y":0.2184},"handFar":{"x":-0.2693,"y":0.2184}},"projection":{"armNear":0.653,"armFar":0.653,"forearmNear":0.4469,"forearmFar":0.4469},"ease":"smooth"},
+    {"t":0.6797,"sameAs":3,"ease":"smooth"},
+    {"t":0.75,"sameAs":2,"caption":"Lower slowly, chin slightly tucked","ease":"smooth"},
+    {"t":0.8203,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "focus": {"workPhase":[{"from":0,"to":0.3333}]},
+  "checks": {"planted":["footNear","footFar"],"rests":[{"part":"trunk","on":"floor"}],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, lying on the back with the head on the left, knees bent, feet flat and hands lightly by the head. Curl the ribs towards the hips until the shoulder blades leave the floor, pause, then lower slowly. The lower back stays down."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

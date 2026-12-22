@@ -115,7 +115,7 @@ export interface RomLimits {
  * the side looks more bent than it is), but they still catch hyperextended
  * knees and elbows, backwards hips and broken spines.
  */
-export const ROM_PROFILES = {
+const ADULT_ROM = {
   'adult-default': {
     side: {
       pelvis: { min: -100, max: 100 },
@@ -153,6 +153,19 @@ export const ROM_PROFILES = {
       ankleNear: { min: -45, max: 45 },
       ankleFar: { min: -45, max: 45 },
     },
+  },
+} as const satisfies Record<string, Record<'side' | 'front', Record<AngleName, RomLimits>>>;
+
+export const ROM_PROFILES = {
+  ...ADULT_ROM,
+  /**
+   * The same joint limits for a body lying head-down (a decline bench, the top
+   * of a glute bridge): `pelvis` is the trunk's tilt in the room, not a joint,
+   * so only that limit changes.
+   */
+  'adult-inclined': {
+    side: { ...ADULT_ROM['adult-default'].side, pelvis: { min: -135, max: 135 } },
+    front: ADULT_ROM['adult-default'].front,
   },
 } as const satisfies Record<string, Record<'side' | 'front', Record<AngleName, RomLimits>>>;
 

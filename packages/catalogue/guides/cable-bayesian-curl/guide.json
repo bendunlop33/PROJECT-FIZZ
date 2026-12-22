@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "cable-bayesian-curl",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 3300,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"cable","type":"cable_stack","x":-0.62,"pulleyY":0.14,"hand":"near","handle":"stirrup","restLength":0.45,"cableFront":true},
+    {"id":"mast","type":"frame","points":[[-0.62,0.01],[-0.62,1.02]],"width":0.03}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Stretch","caption":"Arm long behind the hip, cable taut","root":{"x":0,"y":0.5,"pelvisDeg":10},"joints":{"neck":-6,"shoulderNear":-30,"elbowNear":6,"shoulderFar":6,"elbowFar":12},"ik":{"footNear":{"x":-0.13,"y":0,"planted":true},"footFar":{"x":0.12,"y":0,"planted":true}},"ease":"smooth"},
+    {"t":0.1089,"pass":true,"joints":{"shoulderNear":-26.25,"elbowNear":37},"ease":"smooth"},
+    {"t":0.1515,"pass":true,"joints":{"shoulderNear":-22.5,"elbowNear":68},"ease":"smooth"},
+    {"t":0.1941,"pass":true,"joints":{"shoulderNear":-18.75,"elbowNear":99},"ease":"smooth"},
+    {"t":0.303,"label":"Top","caption":"Handle near the shoulder, upper arm still back","holdMs":300,"joints":{"shoulderNear":-15,"elbowNear":130},"ease":"smooth"},
+    {"t":0.6118,"sameAs":3,"ease":"smooth"},
+    {"t":0.697,"sameAs":2,"caption":"Lower slowly back to the stretch","ease":"smooth"},
+    {"t":0.7822,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "overlays": [{"type":"path","of":"cable","showIn":["static"]}],
+  "focus": {"workPhase":[{"from":0,"to":0.303}],"adjust":{"biceps":{"d":0.84}}},
+  "checks": {"planted":["footNear","footFar"],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, facing away from a low cable in a staggered stance with a slight forward lean. The near arm starts long behind the hip. Curl the handle up to the shoulder with the upper arm staying behind the body, pause, then lower slowly to the stretch."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

@@ -7,10 +7,10 @@
 import type { CatalogueEntry } from '../entry-schema';
 import { GuideSchema, type Guide, type LimbGroup } from './guide-schema';
 import { sampleTimes } from './keyframes';
-import { dist, penetrationDepth, lerpVec, v, type Vec } from './math';
+import { dist, penetrationDepth, pointSegmentDistance, lerpVec, v, type Vec } from './math';
 import { poseAt, prepareGuide, type Pose, type PreparedGuide } from './pose';
 import { ROM_PROFILES, type AngleName } from './rig';
-import { BODY_GROUPS, groupContours } from './body';
+import { BODY_GROUPS, groupContours, headContour, trunkOutline } from './body';
 import { contactVelocity, driveMetrics, poseContinuity, seamVelocity } from './motion-metrics';
 import { PLAYBACK_FPS, playbackTimes } from './playback';
 import { adjustProblems, DEFINITION_GROUPS, DEFINITION_MAP, definitionGroupsFor, focusViewOf, MUSCLE_REGION_MAP, parseRegion, resolveFocus, type DefinitionGroup, type MuscleLevel } from './muscle-map';
@@ -23,6 +23,11 @@ export const CHECK_FPS = 30;
 export const LIMITS = {
   plantedDrift: 0.005,
   handContact: 0.005,
+  /** `rests-on`: largest gap between a resting body part's outline and its support, and how far it may sink into the padding. */
+  restGap: 0.012,
+  restSink: 0.022,
+  /** `lever-arc`: how much a machine arm's length may vary over the cycle (its end must stay on one circle). */
+  leverArc: 0.006,
   floorTolerance: 0.004,
   colliderTolerance: 0.01,
   loopTolerance: 0.002,
@@ -45,6 +50,8 @@ export const CHECK_IDS = [
   'bar-drift',
   'no-penetration',
   'hand-contact',
+  'rests-on',
+  'lever-arc',
   'loop-continuity',
   'pose-continuity',
   'contact-velocity',
@@ -246,6 +253,62 @@ function checkHands(poses: readonly Pose[]): CheckItem {
     }
   }
   return { id: 'hand-contact', ok: true, detail: count === 0 ? 'No hand contacts' : `Hands stay on their targets (max ${r4(worst)} H)` };
+}
+
+/** Declared supports (`checks.rests`): the part's outline touches the prop or floor in every frame, no gap, no sinking through. */
+function checkRests(guide: Guide, poses: readonly Pose[]): CheckItem {
+  const rests = guide.checks.rests ?? [];
+  if (rests.length === 0) return { id: 'rests-on', ok: true, detail: 'No supports declared' };
+  const problems: string[] = [];
+  const seen: string[] = [];
+  for (const r of rests) {
+    let gap = 0;
+    let sink = 0;
+    let gapT = 0;
+    let sinkT = 0;
+    for (const p of poses) {
+      if (r.during !== undefined && (p.t < r.during[0] || p.t > r.during[1])) continue;
+      const contours = r.part === 'head' ? [headContour(p.body)] : r.part === 'trunk' ? [trunkOutline(p.body)] : groupContours(p.body, r.part);
+      const pts = contours.flat();
+      let d = Infinity;
+      let deep = 0;
+      if (r.on === 'floor') {
+        const low = Math.min(...pts.map((q) => q.y)) - p.groundY;
+        d = Math.max(0, low);
+        deep = Math.max(0, -low);
+      } else {
+        for (const c of p.colliders) {
+          if (c.propId !== r.on) continue;
+          for (const q of pts) deep = Math.max(deep, penetrationDepth(q, c.polygon));
+          c.polygon.forEach((a, i) => {
+            const b = c.polygon[(i + 1) % c.polygon.length] as Vec;
+            for (const q of pts) d = Math.min(d, pointSegmentDistance(q, a, b));
+          });
+        }
+        if (deep > 0) d = 0;
+      }
+      if (d > gap) [gap, gapT] = [d, p.t];
+      if (deep > sink) [sink, sinkT] = [deep, p.t];
+    }
+    if (gap > LIMITS.restGap) problems.push(`${r.part} lifts ${gap === Infinity ? '' : `${r4(gap)} H `}off ${r.on} at t=${gapT.toFixed(3)}`);
+    if (sink > LIMITS.restSink) problems.push(`${r.part} sinks ${r4(sink)} H into ${r.on} at t=${sinkT.toFixed(3)}`);
+    seen.push(`${r.part} on ${r.on}`);
+  }
+  return problems.length === 0 ? { id: 'rests-on', ok: true, detail: `Stays in contact: ${seen.join(', ')}` } : { id: 'rests-on', ok: false, detail: problems.join('; ') };
+}
+
+/** A machine arm is rigid: its end stays the same distance from its pivot. */
+function checkLevers(guide: Guide, poses: readonly Pose[]): CheckItem {
+  const parts: string[] = [];
+  let ok = true;
+  for (const p of guide.props) {
+    if (p.type !== 'lever') continue;
+    const ls = poses.map((q) => q.propPoints[p.id]).filter((q): q is Vec => q !== undefined).map((q) => dist(q, v(p.pivotX, p.pivotY)));
+    const spread = Math.max(...ls) - Math.min(...ls);
+    if (!(spread <= LIMITS.leverArc) || ls.length !== poses.length) ok = false;
+    parts.push(`${p.id} length varies ${r4(spread)} H`);
+  }
+  return { id: 'lever-arc', ok, detail: parts.length === 0 ? 'No machine arms' : `${parts.join(', ')} (limit ${LIMITS.leverArc})` };
 }
 
 function checkLoop(prepared: PreparedGuide): CheckItem {
@@ -594,6 +657,8 @@ export function checkGuide(input: GuideCheckInput): GuideCheckReport {
     checkBarDrift(guide, poses),
     checkPenetration(guide, poses),
     checkHands(poses),
+    checkRests(guide, poses),
+    checkLevers(guide, poses),
     checkLoop(prepared),
     checkPoseContinuity(prepared),
     checkContactVelocity(prepared),

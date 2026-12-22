@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "bodyweight-incline-push-up",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "left",
+  "units": "bodyHeight",
+  "durationMs": 2700,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"bench","type":"bench","x":0.5444,"length":0.42,"height":0.25}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Top","caption":"Hands on the bench edge, body in one line","root":{"x":0.3213,"y":0.4071,"pelvisDeg":48.42},"joints":{"neck":-6},"ik":{"footNear":{"x":0,"y":0,"soleDeg":36.42,"pivot":"ball","planted":true},"footFar":{"x":0,"y":0,"soleDeg":36.42,"pivot":"ball","planted":true},"handNear":{"x":0.5794,"y":0.25,"contact":"palm","bend":"cw"},"handFar":{"x":0.5794,"y":0.25,"contact":"palm","bend":"cw"}},"projection":{"armNear":0.9585,"armFar":0.9585,"forearmNear":0.9999,"forearmFar":0.9999},"ease":"smooth"},
+    {"t":0.1997,"pass":true,"root":{"x":0.349,"y":0.3836,"pelvisDeg":52.44},"ik":{"footNear":{"soleDeg":40.44},"footFar":{"soleDeg":40.44}},"projection":{"armNear":0.9037,"armFar":0.9037,"forearmNear":0.9857,"forearmFar":0.9857},"ease":"smooth"},
+    {"t":0.2778,"pass":true,"root":{"x":0.3751,"y":0.3581,"pelvisDeg":56.46},"ik":{"footNear":{"soleDeg":44.46},"footFar":{"soleDeg":44.46}},"projection":{"armNear":0.8701,"armFar":0.8701,"forearmNear":0.9679,"forearmFar":0.9679},"ease":"smooth"},
+    {"t":0.3559,"pass":true,"root":{"x":0.3993,"y":0.3309,"pelvisDeg":60.48},"ik":{"footNear":{"soleDeg":48.48},"footFar":{"soleDeg":48.48}},"projection":{"armNear":0.8478,"armFar":0.8478,"forearmNear":0.9543,"forearmFar":0.9543},"ease":"smooth"},
+    {"t":0.5556,"label":"Bottom","caption":"Chest just above the edge, elbows angled back","holdMs":200,"root":{"x":0.4215,"y":0.3021,"pelvisDeg":64.5},"ik":{"footNear":{"soleDeg":52.5},"footFar":{"soleDeg":52.5}},"projection":{"armNear":0.8292,"armFar":0.8292,"forearmNear":0.9421,"forearmFar":0.9421},"ease":"smooth"},
+    {"t":0.7628,"sameAs":3,"ease":"smooth"},
+    {"t":0.8148,"sameAs":2,"caption":"Push the bench away, body as one piece","ease":"smooth"},
+    {"t":0.8669,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "focus": {"workPhase":[{"from":0.6296,"to":1}]},
+  "checks": {"planted":["footNear","footFar"],"besideProps":["armNear","armFar"],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, head on the left, hands on the edge of a flat bench and the body in a straight line to the feet. Lower the chest to just above the bench edge with the elbows angled back, then push back up to straight arms as one piece."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

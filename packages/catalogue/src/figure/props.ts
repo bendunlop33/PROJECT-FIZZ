@@ -131,10 +131,14 @@ function padSlab(a: Vec, b: Vec, t: number, layer: Layer): Shape[] {
  * (`front`); seen from behind (`seenFrom: back`) the same bar is behind the
  * body (`mid`): the head and trunk hide its middle, the hands grip over it.
  */
-export function frontBarbellShapes(id: string, c: Vec, plates: keyof typeof PLATE_RADIUS, layer: Layer = 'front'): PropGeometry {
+export function frontBarbellShapes(id: string, c: Vec, plates: keyof typeof PLATE_RADIUS, layer: Layer = 'front', bar: BarStyle = 'straight'): PropGeometry {
   const r = PLATE_RADIUS[plates];
   const half = r > 0 ? 0.36 : 0.32;
-  const shapes: Shape[] = [{ kind: 'line', layer, a: v(c.x - half, c.y), b: v(c.x + half, c.y), width: 0.014, paint: 'implement' }];
+  const shapes: Shape[] =
+    bar === 'ez'
+      ? // The cambered middle: hands sit on the slopes either side of a raised centre.
+        polyline([v(c.x - half, c.y), v(c.x - 0.17, c.y), v(c.x - 0.12, c.y + 0.012), v(c.x - 0.05, c.y - 0.012), v(c.x, c.y + 0.006), v(c.x + 0.05, c.y - 0.012), v(c.x + 0.12, c.y + 0.012), v(c.x + 0.17, c.y), v(c.x + half, c.y)], 0.014, layer, 'implement')
+      : [{ kind: 'line', layer, a: v(c.x - half, c.y), b: v(c.x + half, c.y), width: 0.014, paint: 'implement' }];
   if (r > 0) {
     for (const sx of [-1, 1]) {
       const x0 = c.x + sx * 0.3;
@@ -165,10 +169,12 @@ export function frontBarbellShapes(id: string, c: Vec, plates: keyof typeof PLAT
  * thin ring, so the head, arms and grip stay readable at thumbnail size; the
  * bar dot still shows exactly where the bar sits.
  */
-export function barbellShapes(id: string, c: Vec, plates: keyof typeof PLATE_RADIUS): PropGeometry {
+export function barbellShapes(id: string, c: Vec, plates: keyof typeof PLATE_RADIUS, bar: BarStyle = 'straight'): PropGeometry {
   const r = PLATE_RADIUS[plates];
   const shapes: Shape[] = r > 0 ? plateFace(c, r, 'back', plates === 'large') : [];
-  shapes.push({ kind: 'circle', layer: 'front', c, r: 0.019, fill: 'implement', stroke: 'background', width: STROKE.hair });
+  // A trap bar's neutral handle runs across the picture through the fist; any other bar is a dot end-on.
+  if (bar === 'trap') shapes.push({ kind: 'line', layer: 'front', a: v(c.x - 0.045, c.y), b: v(c.x + 0.045, c.y), width: STROKE.bar, paint: 'implement' });
+  else shapes.push({ kind: 'circle', layer: 'front', c, r: 0.019, fill: 'implement', stroke: 'background', width: STROKE.hair });
   return { id, shapes, colliders: [], solidBottoms: r > 0 ? [c.y - r] : [] };
 }
 
@@ -203,6 +209,24 @@ export function dumbbellShapes(id: string, c: Vec, size: keyof typeof DUMBBELL_R
     colliders: [],
     solidBottoms: [c.y - r],
   };
+}
+
+/** `seen: side` with the handle along `u` (a neutral grip turning with the forearm). */
+export function turnedDumbbellShapes(id: string, c: Vec, size: keyof typeof DUMBBELL_RADIUS, u: Vec): PropGeometry {
+  const r = DUMBBELL_RADIUS[size];
+  const n = v(-u.y, u.x);
+  const half = 0.055;
+  const w = r * 0.8;
+  const at = (x: number, y: number): Vec => add(c, add(scale(u, x), scale(n, y)));
+  const shapes: Shape[] = [{ kind: 'line', layer: 'front', a: at(-half, 0), b: at(half, 0), width: 0.012, paint: 'implement' }];
+  for (const sx of [-1, 1]) {
+    const x0 = sx * half;
+    const x1 = sx * (half + w);
+    shapes.push({ kind: 'capsule', layer: 'front', a: at((x0 + x1) / 2, -r + w / 2), b: at((x0 + x1) / 2, r - w / 2), ra: w / 2, rb: w / 2, paint: 'implement', outline: 'background', detail: 'compact' });
+    shapes.push({ kind: 'poly', layer: 'front', points: roundedRect(x0, -r, x1, r, 0.006).map((p) => at(p.x, p.y)), fill: 'implement', stroke: 'background', width: STROKE.hair, detail: 'full' });
+    for (const f of [0.35, 0.65]) shapes.push({ kind: 'line', layer: 'front', a: at(x0 + (x1 - x0) * f, -r + 0.006), b: at(x0 + (x1 - x0) * f, r - 0.006), width: STROKE.hair, paint: 'background', detail: 'full' });
+  }
+  return { id, shapes, colliders: [], solidBottoms: [c.y - Math.abs(u.y) * (half + w) - Math.abs(n.y) * r] };
 }
 
 export interface BenchSpec {
@@ -252,6 +276,7 @@ export interface CableStackSpec {
   handle: 'bar' | 'rope' | 'stirrup' | null;
   restLength: number | null;
   column: boolean;
+  front?: boolean | undefined;
 }
 
 /** A fixed padded block or roller, drawn as a rounded rectangle. */
@@ -298,7 +323,7 @@ export function cableStackShapes(id: string, s: CableStackSpec, hand: Vec, groun
   shapes.push({ kind: 'circle', layer: 'back', c: pulley, r: 0.012, stroke: 'frame', width: STROKE.hair, detail: 'full' });
   shapes.push({ kind: 'circle', layer: 'back', c: pulley, r: 0.004, fill: 'frame', detail: 'full' });
   if (!s.column) shapes.push({ kind: 'line', layer: 'back', a: pulley, b: v(pulley.x, pulley.y + 0.05), width: STROKE.edge, paint: 'frame', detail: 'full' });
-  shapes.push({ kind: 'line', layer: 'mid', a: pulley, b: hand, width: STROKE.hair, paint: 'cable' });
+  shapes.push({ kind: 'line', layer: s.front === true ? 'front' : 'mid', a: pulley, b: hand, width: STROKE.hair, paint: 'cable' });
   if (s.handle === 'rope') {
     // Clip a short way up the cable, rope strand down through the fist, knotted tail below it.
     const toPulley = scale(v(pulley.x - hand.x, pulley.y - hand.y), 1 / Math.max(1e-9, cableLen));
@@ -413,6 +438,125 @@ export function pushSledGeometry(id: string, s: PushSledSpec, groundY: number): 
     for (const x of [s.x + 0.15, s.x + 0.37]) shapes.push({ kind: 'line', layer: 'mid', a: v(x, y - 0.007), b: v(x, y + 0.007), width: STROKE.hair, paint: 'background', detail: 'full' });
   }
   return { geometry: { id, shapes, colliders: [], solidBottoms: [groundY] }, grip };
+}
+
+/*
+ * Building blocks (guides for the whole catalogue): benches at any angle,
+ * racks, rails, steps, walls and machine arms are composed from these.
+ */
+
+type BarStyle = 'straight' | 'ez' | 'trap';
+
+/** A bent tube as round-capped lines (its joints read as welds). */
+function polyline(points: readonly Vec[], width: number, layer: Layer, paint: Paint, opacity?: number): Shape[] {
+  return points.slice(1).map((b, i) => ({ kind: 'line', layer, a: points[i] as Vec, b, width, paint, ...(opacity === undefined ? {} : { opacity }) }) satisfies Shape);
+}
+
+/** A pad at any angle: the body rests on the left of the direction `angleDeg`, the padding is on the right. */
+export function cushionShapes(id: string, s: { x: number; y: number; length: number; angleDeg: number; thickness?: number | undefined; layer?: Layer | undefined }): PropGeometry {
+  const a = rad(s.angleDeg);
+  const start = v(s.x, s.y);
+  const end = add(start, v(Math.cos(a) * s.length, Math.sin(a) * s.length));
+  const t = s.thickness ?? 0.05;
+  return { id, shapes: padSlab(start, end, -t, s.layer ?? 'mid'), colliders: [{ propId: id, polygon: slab(start, end, -t) }], solidBottoms: [] };
+}
+
+/** Steel tube through the points. */
+export function frameShapes(id: string, s: { points: readonly (readonly [number, number])[]; width?: number | undefined; paint?: 'frame' | 'implement' | undefined; layer?: Layer | undefined; faint?: boolean | undefined }): PropGeometry {
+  return { id, shapes: polyline(s.points.map(([x, y]) => v(x, y)), s.width ?? 0.016, s.layer ?? 'back', s.paint ?? 'frame', s.faint === true ? 0.5 : undefined), colliders: [], solidBottoms: [] };
+}
+
+/** A solid box (step, wall, pins), or a mat when it lies under the floor line. */
+export function blockShapes(id: string, s: { x: number; y: number; w: number; h: number; layer?: Layer | undefined; solid?: boolean | undefined }): PropGeometry {
+  const corners = [v(s.x, s.y), v(s.x + s.w, s.y), v(s.x + s.w, s.y + s.h), v(s.x, s.y + s.h)];
+  const layer = s.layer ?? 'mid';
+  return {
+    id,
+    shapes: [
+      { kind: 'poly', layer, points: corners, fill: 'frameFill', stroke: 'frame', width: STROKE.edge, detail: 'compact' },
+      { kind: 'poly', layer, points: roundedRect(s.x, s.y, s.x + s.w, s.y + s.h, Math.min(0.006, s.w / 2, s.h / 2)), fill: 'frameFill', stroke: 'frame', width: STROKE.edge, detail: 'full' },
+    ],
+    colliders: s.solid === false ? [] : [{ propId: id, polygon: corners }],
+    solidBottoms: [],
+  };
+}
+
+export interface LeverSpec {
+  pivotX: number;
+  pivotY: number;
+  tip: 'handle' | 'roller' | 'none';
+  tipR?: number | undefined;
+  bow?: number | undefined;
+  plates?: keyof typeof PLATE_RADIUS | undefined;
+  platesAt?: number | undefined;
+  layer?: Layer | undefined;
+}
+
+/** A machine arm from its pivot to `end` (a hand or limb), with a handle end-on or a padded roller there. */
+export function leverShapes(id: string, s: LeverSpec, end: Vec): PropGeometry {
+  const layer = s.layer ?? 'back';
+  const pivot = v(s.pivotX, s.pivotY);
+  const d = sub(end, pivot);
+  const l = Math.hypot(d.x, d.y) || 1;
+  const n = v(-d.y / l, d.x / l);
+  const elbow = add(add(pivot, scale(d, 0.6)), scale(n, s.bow ?? 0));
+  const shapes: Shape[] = polyline((s.bow ?? 0) === 0 ? [pivot, end] : [pivot, elbow, end], 0.018, layer, 'frame');
+  shapes.push({ kind: 'circle', layer, c: pivot, r: 0.024, fill: 'frameFill', stroke: 'frame', width: STROKE.edge });
+  shapes.push({ kind: 'circle', layer, c: pivot, r: 0.007, fill: 'frame', detail: 'full' });
+  const solidBottoms: number[] = [];
+  const pr = PLATE_RADIUS[s.plates ?? 'none'];
+  if (pr > 0) {
+    const horn = add(pivot, scale(d, s.platesAt ?? 0.5));
+    if ((s.platesAt ?? 0.5) < 0) shapes.push(...polyline([pivot, horn], 0.018, layer, 'frame'));
+    shapes.push(...plateFace(horn, pr, 'back', false));
+    solidBottoms.push(horn.y - pr);
+  }
+  if (s.tip === 'handle') shapes.push({ kind: 'circle', layer: 'front', c: end, r: 0.016, fill: 'implement', stroke: 'background', width: STROKE.hair });
+  else if (s.tip === 'roller') {
+    const r = s.tipR ?? 0.03;
+    shapes.push({ kind: 'circle', layer: 'front', c: end, r, fill: 'frameFill', stroke: 'frame', width: STROKE.edge });
+    shapes.push({ kind: 'circle', layer: 'front', c: end, r: r * 0.35, fill: 'frame', detail: 'full' });
+  }
+  return { id, shapes, colliders: [], solidBottoms };
+}
+
+/** A resistance band: one flat strip, thinner as it stretches. */
+export function bandShapes(id: string, a: Vec, b: Vec): PropGeometry {
+  const l = Math.hypot(b.x - a.x, b.y - a.y);
+  return { id, shapes: [{ kind: 'line', layer: 'mid', a, b, width: Math.max(0.007, Math.min(0.014, 0.004 / Math.max(0.1, l) + 0.004)), paint: 'implement' }], colliders: [], solidBottoms: [] };
+}
+
+const BELL_RADIUS = { small: 0.045, medium: 0.055, large: 0.064 } as const;
+
+/** A kettlebell held at its handle, the bell hanging along `dir`. */
+export function kettlebellShapes(id: string, grip: Vec, size: keyof typeof BELL_RADIUS, dir: Vec): PropGeometry {
+  const r = BELL_RADIUS[size];
+  const n = v(-dir.y, dir.x);
+  const bell = add(grip, scale(dir, r + 0.028));
+  const handle = [add(bell, scale(n, r * 0.62)), add(grip, scale(n, r * 0.62)), add(grip, scale(n, -r * 0.62)), add(bell, scale(n, -r * 0.62))];
+  return {
+    id,
+    shapes: [
+      ...polyline(handle, 0.013, 'front', 'implement'),
+      { kind: 'circle', layer: 'front', c: bell, r, fill: 'implement', stroke: 'background', width: STROKE.hair },
+      { kind: 'circle', layer: 'front', c: bell, r: r * 0.5, stroke: 'background', width: STROKE.hair, detail: 'full' },
+    ],
+    colliders: [],
+    solidBottoms: [bell.y - r],
+  };
+}
+
+/** A medicine or wall ball. */
+export function ballShapes(id: string, c: Vec, r: number): PropGeometry {
+  return {
+    id,
+    shapes: [
+      { kind: 'circle', layer: 'front', c, r, fill: 'frameFill', stroke: 'implement', width: 0.008 },
+      { kind: 'circle', layer: 'front', c, r: r * 0.55, stroke: 'frame', width: STROKE.hair, detail: 'full' },
+    ],
+    colliders: [],
+    solidBottoms: [c.y - r],
+  };
 }
 
 export function propsOfType<T extends GuideProp['type']>(props: readonly GuideProp[], type: T): Extract<GuideProp, { type: T }>[] {

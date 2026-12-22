@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "barbell-decline-bench-press",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 2700,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"upright","type":"frame","points":[[-0.2644,0.01],[-0.2644,0.64]],"faint":true},
+    {"id":"bench","type":"cushion","x":-0.3184,"y":0.2254,"length":0.66,"angleDeg":20},
+    {"id":"legA","type":"frame","points":[[-0.2,0.22],[-0.2,0.008],[0.42,0.008],[0.33,0.4]]},
+    {"id":"legB","type":"frame","points":[[0.33,0.4],[0.4698,0.25],[0.4742,0.3564]]},
+    {"id":"anklePad","type":"pad","x":0.4742,"y":0.3564,"w":0.056,"h":0.056,"front":true},
+    {"id":"bar","type":"barbell","plates":"large","anchor":{"kind":"keyframed"}}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Start","caption":"Legs hooked, arms straight, bar over the shoulders","root":{"x":0.1,"y":0.45,"pelvisDeg":-110},"joints":{"neck":0,"hipNear":-3,"kneeNear":79,"hipFar":-3,"kneeFar":79},"ik":{"handNear":{"prop":"bar","bend":"cw"},"handFar":{"prop":"bar","bend":"cw"}},"props":{"bar":{"x":-0.1744,"y":0.7225}},"projection":{"armNear":0.9304,"armFar":0.9304,"forearmNear":0.9961,"forearmFar":0.9961},"ease":"smooth"},
+    {"t":0.1997,"pass":true,"props":{"bar":{"x":-0.1658,"y":0.6595}},"projection":{"armNear":0.7426,"armFar":0.7426,"forearmNear":0.9783,"forearmFar":0.9783},"ease":"smooth"},
+    {"t":0.2778,"pass":true,"props":{"bar":{"x":-0.1523,"y":0.5966}},"projection":{"armNear":0.5599,"armFar":0.5599,"forearmNear":0.9322,"forearmFar":0.9322},"ease":"smooth"},
+    {"t":0.3559,"pass":true,"props":{"bar":{"x":-0.1318,"y":0.5336}},"projection":{"armNear":0.4662,"armFar":0.4662,"forearmNear":0.9091,"forearmFar":0.9091},"ease":"smooth"},
+    {"t":0.5556,"label":"Bottom","caption":"Touch the lower chest, forearms vertical","holdMs":200,"props":{"bar":{"x":-0.1063,"y":0.4707}},"projection":{"armNear":0.5912,"armFar":0.5912,"forearmNear":0.9403,"forearmFar":0.9403},"ease":"smooth"},
+    {"t":0.7628,"sameAs":3,"ease":"smooth"},
+    {"t":0.8148,"sameAs":2,"caption":"Press up and slightly back over the shoulders","ease":"smooth"},
+    {"t":0.8669,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "overlays": [{"type":"path","of":"bar","showIn":["static"]}],
+  "focus": {"workPhase":[{"from":0.6296,"to":1}],"adjust":{"chest":{"s":[0.2,0.86],"d":0.8}}},
+  "checks": {"barProp":"bar","barDriftMax":0.12,"planted":[],"besideProps":["armNear","armFar","legNear","legFar"],"rests":[{"part":"trunk","on":"bench"}],"romProfile":"adult-inclined"},
+  "a11y": {"summary":"Side view, lying head-down on a decline bench with the head on the left and the legs hooked under the pads. Lower the bar from over the shoulders to a light touch on the lower chest with the forearms vertical, then press it up and slightly back over the shoulders."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

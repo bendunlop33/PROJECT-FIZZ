@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "bodyweight-lying-leg-raise",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 3500,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"mat","type":"block","x":-0.52,"y":-0.014,"w":1.1,"h":0.014,"solid":false}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Low","caption":"Heels just above the floor, lower back flat","root":{"x":0,"y":0.068,"pelvisDeg":-90},"joints":{"neck":-10,"hipNear":3,"kneeNear":4,"ankleNear":-20,"hipFar":2.4,"kneeFar":4,"ankleFar":-20,"shoulderNear":-8.54,"elbowNear":0.5,"shoulderFar":-8.54,"elbowFar":0.5},"ease":"smooth"},
+    {"t":0.1232,"pass":true,"joints":{"hipNear":24.5,"hipFar":23.9},"ease":"smooth"},
+    {"t":0.1714,"pass":true,"joints":{"hipNear":46,"hipFar":45.4},"ease":"smooth"},
+    {"t":0.2196,"pass":true,"joints":{"hipNear":67.5,"hipFar":66.9},"ease":"smooth"},
+    {"t":0.3429,"label":"Up","caption":"Straight legs point at the ceiling","holdMs":300,"joints":{"hipNear":89,"hipFar":88.4},"ease":"smooth"},
+    {"t":0.634,"sameAs":3,"ease":"smooth"},
+    {"t":0.7143,"sameAs":2,"caption":"Lower slowly to just above the floor","ease":"smooth"},
+    {"t":0.7946,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "focus": {"workPhase":[{"from":0,"to":0.3429}]},
+  "checks": {"planted":[],"rests":[{"part":"trunk","on":"floor"},{"part":"head","on":"floor"}],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, lying on the back with the head on the left and the arms by the sides. Raise both straight legs until they point at the ceiling, pause, then lower slowly to just above the floor. The lower back stays flat throughout."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

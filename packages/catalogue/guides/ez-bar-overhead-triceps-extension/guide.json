@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "ez-bar-overhead-triceps-extension",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 3300,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"seat","type":"cushion","x":-0.07,"y":0.232,"length":0.27,"angleDeg":0},
+    {"id":"seatLeg","type":"frame","points":[[0.065,0.182],[0.065,0.006]]},
+    {"id":"back","type":"cushion","x":-0.086,"y":0.5546,"length":0.24,"angleDeg":-86},
+    {"id":"backPost","type":"frame","points":[[-0.1108,0.4846],[-0.13,0.006],[0.1,0.006]]},
+    {"id":"bar","type":"barbell","plates":"small","anchor":{"kind":"hand","hand":"near"},"bar":"ez"}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Top","caption":"Arms straight overhead, upper arms by the ears","root":{"x":0,"y":0.3,"pelvisDeg":-4},"joints":{"neck":0,"shoulderNear":171,"elbowNear":5,"shoulderFar":171,"elbowFar":5},"ik":{"footNear":{"x":0.262,"y":0,"planted":true},"footFar":{"x":0.25,"y":0,"planted":true}},"ease":"smooth"},
+    {"t":0.2178,"pass":true,"joints":{"shoulderNear":169.75,"elbowNear":36.25,"shoulderFar":169.75,"elbowFar":36.25},"ease":"smooth"},
+    {"t":0.303,"pass":true,"joints":{"shoulderNear":168.5,"elbowNear":67.5,"shoulderFar":168.5,"elbowFar":67.5},"ease":"smooth"},
+    {"t":0.3882,"pass":true,"joints":{"shoulderNear":167.25,"elbowNear":98.75,"shoulderFar":167.25,"elbowFar":98.75},"ease":"smooth"},
+    {"t":0.6061,"label":"Stretch","caption":"Bar behind the head, elbows still up","holdMs":300,"joints":{"shoulderNear":166,"elbowNear":130,"shoulderFar":166,"elbowFar":130},"ease":"smooth"},
+    {"t":0.8059,"sameAs":3,"ease":"smooth"},
+    {"t":0.8485,"sameAs":2,"caption":"Straighten the arms back overhead","ease":"smooth"},
+    {"t":0.8911,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "overlays": [{"type":"path","of":"bar","showIn":["static"]}],
+  "focus": {"workPhase":[{"from":0.697,"to":1}]},
+  "checks": {"planted":["footNear","footFar"],"rests":[{"part":"trunk","on":"back"},{"part":"trunk","on":"seat"}],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, seated on an upright bench holding an EZ bar overhead with straight arms. Bend the elbows to lower the bar behind the head while the upper arms stay beside the ears, then straighten the arms. The lower back stays on the pad."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

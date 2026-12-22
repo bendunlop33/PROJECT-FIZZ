@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "dumbbell-front-raise",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 3200,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"dbFar","type":"dumbbell","size":"small","seen":"end","anchor":{"kind":"hand","hand":"far"}},
+    {"id":"dbNear","type":"dumbbell","size":"small","seen":"end","anchor":{"kind":"hand","hand":"near"}}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Down","caption":"Stand tall, dumbbells in front of the thighs","root":{"x":-0.0042,"y":0.5291,"pelvisDeg":0},"joints":{"neck":0,"shoulderNear":9,"elbowNear":10,"shoulderFar":9,"elbowFar":10},"ik":{"footNear":{"x":0,"y":0,"planted":true},"footFar":{"x":-0.012,"y":0,"planted":true}},"ease":"smooth"},
+    {"t":0.1123,"pass":true,"joints":{"shoulderNear":29.25,"shoulderFar":29.25},"ease":"smooth"},
+    {"t":0.1563,"pass":true,"joints":{"shoulderNear":49.5,"shoulderFar":49.5},"ease":"smooth"},
+    {"t":0.2002,"pass":true,"joints":{"shoulderNear":69.75,"shoulderFar":69.75},"ease":"smooth"},
+    {"t":0.3125,"label":"Up","caption":"Arms at shoulder height, elbows soft","holdMs":400,"joints":{"shoulderNear":90,"shoulderFar":90},"ease":"smooth"},
+    {"t":0.6397,"sameAs":3,"ease":"smooth"},
+    {"t":0.7188,"sameAs":2,"caption":"Lower slowly, torso still","ease":"smooth"},
+    {"t":0.7978,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "overlays": [{"type":"path","of":"dbNear","showIn":["static"]}],
+  "focus": {"workPhase":[{"from":0,"to":0.3125}]},
+  "checks": {"planted":["footNear","footFar"],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, facing right, standing tall with a dumbbell in each hand in front of the thighs. Raise both arms forward to shoulder height with a soft elbow, pause, then lower slowly. The torso stays still."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

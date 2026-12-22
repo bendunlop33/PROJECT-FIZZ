@@ -34,6 +34,8 @@ export interface HandTarget {
 export interface FrameState {
   root: { x: number; y: number; pelvisDeg: number };
   joints: Record<JointName, number>;
+  /** Shoulder girdle lift along the trunk (a shrug), H. */
+  shoulderLift: number;
   ik: { footNear: FootTarget | null; footFar: FootTarget | null; handNear: HandTarget | null; handFar: HandTarget | null };
   props: Record<string, { x: number; y: number; s: number }>;
   /** Foreshortening in effect (guide-level values overridden by keyframes). */
@@ -63,6 +65,7 @@ function cloneState(s: FrameState): FrameState {
   return {
     root: { ...s.root },
     joints: { ...s.joints },
+    shoulderLift: s.shoulderLift,
     ik: {
       footNear: s.ik.footNear && { ...s.ik.footNear },
       footFar: s.ik.footFar && { ...s.ik.footFar },
@@ -101,6 +104,7 @@ export function resolveKeyframes(guide: Guide): ResolvedKeyframe[] {
   let state: FrameState = {
     root: { x: 0, y: ADULT_V1.hipHeight, pelvisDeg: 0 },
     joints: zeroJoints(),
+    shoulderLift: 0,
     ik: { footNear: null, footFar: null, handNear: null, handFar: null },
     props: {},
     proj: { ...(guide.projection ?? {}) },
@@ -117,6 +121,7 @@ export function resolveKeyframes(guide: Guide): ResolvedKeyframe[] {
       if (k.root?.y !== undefined) state.root.y = k.root.y;
       if (k.root?.pelvisDeg !== undefined) state.root.pelvisDeg = k.root.pelvisDeg;
       for (const [name, value] of Object.entries(k.joints ?? {})) state.joints[name as JointName] = value;
+      if (k.shoulderLift !== undefined) state.shoulderLift = k.shoulderLift;
       const ik = k.ik ?? {};
       for (const limb of ['footNear', 'footFar'] as const) {
         const spec = ik[limb];
@@ -187,6 +192,7 @@ function flatten(s: FrameState): Channels {
   c.set('root.y', s.root.y);
   c.set('root.pelvisDeg', s.root.pelvisDeg);
   for (const j of JOINT_NAMES) c.set(`joints.${j}`, s.joints[j]);
+  c.set('shoulderLift', s.shoulderLift);
   for (const limb of ['footNear', 'footFar'] as const) {
     const t = s.ik[limb];
     if (t === null) continue;
@@ -214,6 +220,7 @@ function unflatten(base: FrameState, c: Channels): FrameState {
   const out = cloneState(base);
   out.root = { x: c.get('root.x') ?? base.root.x, y: c.get('root.y') ?? base.root.y, pelvisDeg: c.get('root.pelvisDeg') ?? base.root.pelvisDeg };
   for (const j of JOINT_NAMES) out.joints[j] = c.get(`joints.${j}`) ?? base.joints[j];
+  out.shoulderLift = c.get('shoulderLift') ?? base.shoulderLift;
   for (const limb of ['footNear', 'footFar'] as const) {
     const t = out.ik[limb];
     if (t === null) continue;

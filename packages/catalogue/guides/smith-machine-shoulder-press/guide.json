@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "smith-machine-shoulder-press",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 2700,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"railA","type":"frame","points":[[0.0497,0.01],[0.0497,1.12]],"width":0.008,"faint":true},
+    {"id":"railB","type":"frame","points":[[0.0737,0.01],[0.0737,1.12]],"width":0.008,"faint":true},
+    {"id":"railFoot","type":"frame","points":[[-0.1383,0.008],[0.2617,0.008]]},
+    {"id":"railTop","type":"frame","points":[[0.0117,1.12],[0.1117,1.12]]},
+    {"id":"stop","type":"block","x":0.0317,"y":0.5785,"w":0.06,"h":0.022,"layer":"back","solid":false},
+    {"id":"seat","type":"cushion","x":-0.07,"y":0.232,"length":0.27,"angleDeg":0},
+    {"id":"seatLeg","type":"frame","points":[[0.065,0.182],[0.065,0.006]]},
+    {"id":"back","type":"cushion","x":-0.0991,"y":0.6527,"length":0.34,"angleDeg":-85},
+    {"id":"backPost","type":"frame","points":[[-0.1232,0.5827],[-0.13,0.006],[0.1,0.006]]},
+    {"id":"bar","type":"barbell","plates":"medium","anchor":{"kind":"keyframed"}}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Bottom","caption":"Bar at chin height in front of the face","root":{"x":0,"y":0.3,"pelvisDeg":-5},"joints":{"neck":0},"ik":{"footNear":{"x":0.262,"y":0,"planted":true},"footFar":{"x":0.25,"y":0,"planted":true},"handNear":{"prop":"bar","bend":"cw"},"handFar":{"prop":"bar","bend":"cw"}},"props":{"bar":{"x":0.0617,"y":0.6405}},"projection":{"armNear":0.8597,"armFar":0.8597,"forearmNear":0.9986,"forearmFar":0.9986},"ease":"smooth"},
+    {"t":0.1331,"pass":true,"props":{"bar":{"y":0.7157}},"projection":{"armNear":0.6856,"armFar":0.6856,"forearmNear":0.9645,"forearmFar":0.9645},"ease":"smooth"},
+    {"t":0.1852,"pass":true,"props":{"bar":{"y":0.7909}},"projection":{"armNear":0.6616,"armFar":0.6616,"forearmNear":0.9585,"forearmFar":0.9585},"ease":"smooth"},
+    {"t":0.2372,"pass":true,"props":{"bar":{"y":0.866}},"projection":{"armNear":0.756,"armFar":0.756,"forearmNear":0.9813,"forearmFar":0.9813},"ease":"smooth"},
+    {"t":0.3704,"label":"Lockout","caption":"Arms straight overhead, back on the pad","holdMs":200,"props":{"bar":{"y":0.9412}},"projection":{"armNear":0.9359,"armFar":0.9359,"forearmNear":0.9948,"forearmFar":0.9948},"ease":"smooth"},
+    {"t":0.6441,"sameAs":3,"ease":"smooth"},
+    {"t":0.7222,"sameAs":2,"caption":"Lower in front of the face to chin height","ease":"smooth"},
+    {"t":0.8003,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "overlays": [{"type":"path","of":"bar","showIn":["static"]}],
+  "focus": {"workPhase":[{"from":0,"to":0.3704}]},
+  "checks": {"barProp":"bar","barDriftMax":0.002,"planted":["footNear","footFar"],"besideProps":["armNear","armFar"],"rests":[{"part":"trunk","on":"back"},{"part":"trunk","on":"seat"}],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, seated upright with back support in a Smith machine. Press the bar from chin height in front of the face straight up the rails until the arms are straight, then lower it the same way. The back stays on the pad."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

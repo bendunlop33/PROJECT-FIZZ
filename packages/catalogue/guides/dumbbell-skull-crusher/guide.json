@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "dumbbell-skull-crusher",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 3000,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"bench","type":"bench","x":-0.45,"length":0.7,"height":0.24},
+    {"id":"dbFar","type":"dumbbell","size":"small","seen":"side","turns":true,"anchor":{"kind":"hand","hand":"far"}},
+    {"id":"dbNear","type":"dumbbell","size":"small","seen":"side","turns":true,"anchor":{"kind":"hand","hand":"near"}}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Top","caption":"Arms straight up over the chest, palms facing","root":{"x":0.12,"y":0.308,"pelvisDeg":-90},"joints":{"neck":-10,"shoulderNear":91,"elbowNear":4,"shoulderFar":91,"elbowFar":4},"ik":{"footNear":{"x":0.337,"y":0,"planted":true},"footFar":{"x":0.325,"y":0,"planted":true}},"ease":"smooth"},
+    {"t":0.2157,"pass":true,"joints":{"shoulderNear":93.25,"elbowNear":31,"shoulderFar":93.25,"elbowFar":31},"ease":"smooth"},
+    {"t":0.3,"pass":true,"joints":{"shoulderNear":95.5,"elbowNear":58,"shoulderFar":95.5,"elbowFar":58},"ease":"smooth"},
+    {"t":0.3843,"pass":true,"joints":{"shoulderNear":97.75,"elbowNear":85,"shoulderFar":97.75,"elbowFar":85},"ease":"smooth"},
+    {"t":0.6,"label":"Bottom","caption":"Dumbbells beside the head, elbows pointing up","holdMs":200,"joints":{"shoulderNear":100,"elbowNear":112,"shoulderFar":100,"elbowFar":112},"ease":"smooth"},
+    {"t":0.7865,"sameAs":3,"ease":"smooth"},
+    {"t":0.8333,"sameAs":2,"caption":"Straighten the arms; upper arms stay still","ease":"smooth"},
+    {"t":0.8802,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "overlays": [{"type":"path","of":"dbNear","showIn":["static"]}],
+  "focus": {"workPhase":[{"from":0.6667,"to":1}]},
+  "checks": {"planted":["footNear","footFar"],"besideProps":["armNear","armFar"],"rests":[{"part":"trunk","on":"bench"},{"part":"head","on":"bench"}],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, lying on a flat bench with the head on the left, feet flat. From straight arms over the chest, bend only the elbows to lower the dumbbells beside the head, then straighten the arms again. The elbows keep pointing up."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

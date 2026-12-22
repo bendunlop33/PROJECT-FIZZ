@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "barbell-seal-row",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 2800,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"bench","type":"cushion","x":-0.4,"y":0.47,"length":0.69,"angleDeg":0},
+    {"id":"legA","type":"frame","points":[[-0.32,0.42],[-0.32,0.008],[-0.4,0.008],[-0.24,0.008]]},
+    {"id":"legB","type":"frame","points":[[0.1,0.42],[0.1,0.008],[0.02,0.008],[0.18,0.008]]},
+    {"id":"bar","type":"barbell","plates":"medium","anchor":{"kind":"keyframed"}}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Bottom","caption":"Arms straight, plates clear of the floor","root":{"x":0,"y":0.539,"pelvisDeg":90},"joints":{"neck":-8,"hipNear":0,"kneeNear":2,"ankleNear":-45,"hipFar":0,"kneeFar":2,"ankleFar":-45},"ik":{"handNear":{"prop":"bar","bend":"cw"},"handFar":{"prop":"bar","bend":"cw"}},"props":{"bar":{"x":0.2876,"y":0.1584}},"projection":{"armNear":0.9643,"armFar":0.9643,"forearmNear":0.9997,"forearmFar":0.9997},"ease":"smooth"},
+    {"t":0.1284,"pass":true,"props":{"bar":{"x":0.2689,"y":0.2183}},"projection":{"armNear":0.8197,"armFar":0.8197,"forearmNear":0.9467,"forearmFar":0.9467},"ease":"smooth"},
+    {"t":0.1786,"pass":true,"label":"Halfway","caption":"Elbows lead up beside the body","props":{"bar":{"x":0.2501,"y":0.2782}},"projection":{"armNear":0.7318,"armFar":0.7318,"forearmNear":0.9037,"forearmFar":0.9037},"ease":"smooth"},
+    {"t":0.2288,"pass":true,"props":{"bar":{"x":0.2314,"y":0.3381}},"projection":{"armNear":0.7064,"armFar":0.7064,"forearmNear":0.8912,"forearmFar":0.8912},"ease":"smooth"},
+    {"t":0.3571,"label":"Top","caption":"Bar to the underside of the bench","holdMs":300,"props":{"bar":{"x":0.2126,"y":0.398}},"projection":{"armNear":0.7522,"armFar":0.7522,"forearmNear":0.9138,"forearmFar":0.9138},"ease":"smooth"},
+    {"t":0.6568,"sameAs":3,"ease":"smooth"},
+    {"t":0.7321,"sameAs":2,"caption":"Lower to straight arms, chest on the pad","ease":"smooth"},
+    {"t":0.8074,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "overlays": [{"type":"path","of":"bar","showIn":["static"]}],
+  "focus": {"workPhase":[{"from":0,"to":0.3571}]},
+  "checks": {"barProp":"bar","barDriftMax":0.08,"planted":[],"besideProps":["armNear","armFar"],"rests":[{"part":"trunk","on":"bench"}],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, lying face down on a tall flat bench with the arms hanging straight. Pull the bar up to the underside of the bench, elbows leading past the body, hold briefly, then lower to straight arms. The chest stays on the bench."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

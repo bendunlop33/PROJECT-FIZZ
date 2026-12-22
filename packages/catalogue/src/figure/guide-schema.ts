@@ -43,10 +43,22 @@ export const AnchorSchema = z.discriminatedUnion('kind', [
    * trunk moves (ADR 0015). No `props.<id>` keyframe values.
    */
   z.strictObject({ kind: z.literal('hang'), x: coord, elbowDeg: num.min(0).max(60) }),
+  /**
+   * Rides on a limb segment (`lever` ends and `band` ends only; solved after
+   * the limbs): a leg-extension roller on the shin, a pad on the upper arm.
+   * `front` is towards the limb's front edge (shin, biceps side).
+   */
+  z.strictObject({
+    kind: z.literal('limb'),
+    segment: z.enum(['thighNear', 'shankNear', 'upperArmNear', 'forearmNear', 'thighFar', 'shankFar', 'upperArmFar', 'forearmFar']),
+    at: num.min(-0.2).max(1.3),
+    front: coord.optional(),
+  }),
 ]);
 export type Anchor = z.infer<typeof AnchorSchema>;
 
 const base = { id: propId };
+const layer = z.enum(['back', 'mid', 'front']);
 
 export const PropSchema = z.discriminatedUnion('type', [
   z.strictObject({
@@ -56,6 +68,12 @@ export const PropSchema = z.discriminatedUnion('type', [
     anchor: AnchorSchema,
     /** Front view only: hands hold the bar this far either side of its centre (default 0.24 H). */
     gripHalfWidth: num.min(0.05).max(0.5).optional(),
+    /**
+     * `straight` (default), `ez` (front view: a zigzag; end-on from the side,
+     * where it looks the same) or `trap` (side view: neutral handles seen
+     * across the picture).
+     */
+    bar: z.enum(['straight', 'ez', 'trap']).optional(),
   }),
   z.strictObject({
     ...base,
@@ -67,6 +85,8 @@ export const PropSchema = z.discriminatedUnion('type', [
      * `side`: handle across the picture (a neutral grip seen from the side), both heads visible.
      */
     seen: z.enum(['end', 'side']).optional(),
+    /** `seen: "side"` in a hand, side view only: the handle turns with the forearm (square to it, as a neutral grip holds it) instead of staying level. */
+    turns: z.boolean().optional(),
   }),
   z.strictObject({
     ...base,
@@ -94,6 +114,8 @@ export const PropSchema = z.discriminatedUnion('type', [
     attach: propId.optional(),
     /** Draw the column and weight stack (default true); false leaves the pulley and cable. */
     column: z.boolean().optional(),
+    /** The cable passes on the near side of the body (it is drawn over it); default behind. */
+    cableFront: z.boolean().optional(),
   }),
   z.strictObject({
     ...base,
@@ -129,6 +151,82 @@ export const PropSchema = z.discriminatedUnion('type', [
     poleDeg: num.min(0).max(40).optional(),
     plates: z.enum(['none', 'small', 'medium', 'large']),
   }),
+  /*
+   * Building blocks for the rest of the catalogue: benches at any angle and
+   * every machine, rack and station are composed from these, so a new
+   * exercise needs no new prop type.
+   */
+  z.strictObject({
+    ...base,
+    type: z.literal('cushion'),
+    /**
+     * A bench, seat, back or arm pad at any angle. `x`, `y` is one end of its
+     * *surface*, which runs `length` along `angleDeg` (0 = right, 90 = up);
+     * the body rests on the left of that direction, the padding is on the
+     * right. A flat seat is angle 0; a back pad behind a figure facing right
+     * runs from its top down (angle −90 when upright). Solid.
+     */
+    x: coord,
+    y: coord,
+    length: num.min(0.05).max(1.4),
+    angleDeg: num.min(-180).max(180),
+    thickness: num.min(0.015).max(0.12).optional(),
+    layer: layer.optional(),
+  }),
+  z.strictObject({
+    ...base,
+    type: z.literal('frame'),
+    /** Steel tube through these points: uprights, rails, legs, a pull-up bar, handles. Never solid. */
+    points: z.array(z.tuple([coord, coord])).min(2).max(8),
+    width: num.min(0.006).max(0.05).optional(),
+    /** `frame` (default, quiet steel) or `implement` (a part the hands hold). */
+    paint: z.enum(['frame', 'implement']).optional(),
+    layer: layer.optional(),
+    /** Softer, for a rack or rails that only set the scene (straight tubes only: joints would double up). */
+    faint: z.boolean().optional(),
+  }),
+  z.strictObject({
+    ...base,
+    type: z.literal('block'),
+    /** A solid box: step, plyo box, calf block, wall, pin or safety stop, or (below the floor line) a mat. `x`, `y` = bottom left. */
+    x: coord,
+    y: coord,
+    w: num.min(0.01).max(3),
+    h: num.min(0.005).max(1.5),
+    layer: layer.optional(),
+    /** `false`: drawn only, the body may pass in front of it (a rack's safety arm). */
+    solid: z.boolean().optional(),
+  }),
+  z.strictObject({
+    ...base,
+    type: z.literal('lever'),
+    /**
+     * A machine arm turning on a fixed pivot, its end carried by the body (a
+     * hand on a handle, a roller on the shin). `guide:check` `lever-arc`
+     * fails if the end doesn't stay on a circle about the pivot.
+     */
+    pivotX: coord,
+    pivotY: coord,
+    end: AnchorSchema,
+    tip: z.enum(['handle', 'roller', 'none']),
+    /** Roller radius (default 0.03). */
+    tipR: num.min(0.01).max(0.08).optional(),
+    /** Bend the arm: its elbow sits this far to the left of pivot → end. */
+    bow: num.min(-0.4).max(0.4).optional(),
+    /** Weight plates on a horn at this share of the arm. */
+    plates: z.enum(['none', 'small', 'medium', 'large']).optional(),
+    platesAt: num.min(-0.6).max(1).optional(),
+    layer: layer.optional(),
+  }),
+  z.strictObject({
+    ...base,
+    type: z.literal('band'),
+    /** A resistance band (or strap) from a fixed point or a limb to a hand or limb. */
+    from: AnchorSchema,
+    to: AnchorSchema,
+  }),
+  z.strictObject({ ...base, type: z.literal('kettlebell'), size: z.enum(['small', 'medium', 'large']), anchor: AnchorSchema }),
+  z.strictObject({ ...base, type: z.literal('ball'), r: num.min(0.03).max(0.25), anchor: AnchorSchema }),
 ]);
 export type GuideProp = z.infer<typeof PropSchema>;
 
@@ -227,6 +325,8 @@ export const KeyframeSchema = z.strictObject({
   sameAs: z.int().min(0).optional(),
   root: z.strictObject({ x: coord.optional(), y: coord.optional(), pelvisDeg: angle.optional() }).optional(),
   joints: z.partialRecord(z.enum(JOINT_NAMES), angle).optional(),
+  /** Shoulder girdle lift along the trunk, in H (a shrug; about 0.03 = 5 cm at the top). Negative = pressed down. */
+  shoulderLift: num.min(-0.03).max(0.05).optional(),
   ik: z
     .strictObject({
       footNear: FootIkSchema.nullable().optional(),
@@ -362,7 +462,7 @@ export const GuideSchema = z
       .optional(),
     /** Fixed square camera; omitted = fitted to every frame. */
     camera: z.strictObject({ cx: coord, cy: coord, size: num.min(0.3).max(4) }).optional(),
-    props: z.array(PropSchema).max(8),
+    props: z.array(PropSchema).max(16),
     keyframes: z.array(KeyframeSchema).min(2).max(16),
     overlays: z
       .array(z.strictObject({ type: z.literal('path'), of: propId, showIn: z.array(z.enum(['static', 'animated'])).min(1) }))
@@ -379,6 +479,12 @@ export const GuideSchema = z
        * They skip the prop-penetration test only; the floor test still applies.
        */
       besideProps: z.array(z.enum(LIMB_GROUPS)).max(4).optional(),
+      /**
+       * Contact that must hold in every frame: this body part's outline
+       * touches the prop (a cushion, bench, block or leg press) or the floor,
+       * without a gap or sinking in (`rests-on`).
+       */
+      rests: z.array(z.strictObject({ part: z.enum(['trunk', 'head', ...LIMB_GROUPS]), on: z.union([z.literal('floor'), propId]), during: z.tuple([num.min(0).max(1), num.min(0).max(1)]).optional() })).max(6).optional(),
       /**
        * Angles the rig can't range-check for this movement, with the reason
        * (shown in the check output). E.g. a laces-down rear foot on a bench:
@@ -416,6 +522,15 @@ export const GuideSchema = z
         if (k.props?.[p.id] !== undefined) ctx.addIssue({ code: 'custom', message: `${p.id} hangs from the shoulders; it has no keyframe position`, path: ['keyframes', j, 'props', p.id] });
       });
     });
+    g.props.forEach((p, i) => {
+      if (p.type === 'frame' && p.faint === true && p.points.length > 2) ctx.addIssue({ code: 'custom', message: 'A faint frame is one straight tube', path: ['props', i, 'faint'] });
+      const anchors = p.type === 'lever' ? [p.end] : p.type === 'band' ? [p.from, p.to] : [];
+      for (const a of anchors) if (a.kind === 'hang') ctx.addIssue({ code: 'custom', message: 'A hang anchor is for a side-view barbell', path: ['props', i] });
+      if ('anchor' in p && p.anchor.kind === 'limb') ctx.addIssue({ code: 'custom', message: 'A limb anchor is for lever and band ends', path: ['props', i, 'anchor'] });
+    });
+    for (const r of g.checks.rests ?? []) {
+      if (r.on !== 'floor' && !known.has(r.on)) ctx.addIssue({ code: 'custom', message: `Unknown prop ${r.on}`, path: ['checks', 'rests'] });
+    }
     for (const o of g.overlays ?? []) {
       if (!known.has(o.of)) ctx.addIssue({ code: 'custom', message: `Unknown prop ${o.of}`, path: ['overlays'] });
     }

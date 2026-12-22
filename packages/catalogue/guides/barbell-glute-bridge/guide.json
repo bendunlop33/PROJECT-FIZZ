@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "barbell-glute-bridge",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 2800,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"mat","type":"block","x":-0.5,"y":-0.014,"w":1.2,"h":0.014,"solid":false},
+    {"id":"bar","type":"barbell","plates":"large","anchor":{"kind":"segment","segment":"pelvis","at":0.15,"front":0.066}}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Bottom","caption":"Hips on the floor, bar over the hip crease","root":{"x":0.0376,"y":0.07,"pelvisDeg":-90},"joints":{"neck":-11.21},"ik":{"footNear":{"x":0.3351,"y":0,"planted":true},"footFar":{"x":0.3231,"y":0,"planted":true},"handNear":{"prop":"bar","bend":"cw"},"handFar":{"prop":"bar","bend":"cw"}},"projection":{"armNear":0.5867,"armFar":0.5867,"forearmNear":0.9391,"forearmFar":0.9391},"ease":"smooth"},
+    {"t":0.0838,"pass":true,"root":{"x":0.0379,"y":0.0819,"pelvisDeg":-92.37},"joints":{"neck":-8.29},"projection":{"armNear":0.5861,"armFar":0.5861,"forearmNear":0.939,"forearmFar":0.939},"ease":"smooth"},
+    {"t":0.1155,"pass":true,"root":{"x":0.0375,"y":0.0958,"pelvisDeg":-95.15},"joints":{"neck":-4.88},"projection":{"armNear":0.5853,"armFar":0.5853,"forearmNear":0.9388,"forearmFar":0.9388},"ease":"smooth"},
+    {"t":0.1607,"pass":true,"root":{"x":0.0351,"y":0.1216,"pelvisDeg":-100.29},"joints":{"neck":1.39},"projection":{"armNear":0.5837,"armFar":0.5837,"forearmNear":0.9383,"forearmFar":0.9383},"ease":"smooth"},
+    {"t":0.2059,"pass":true,"root":{"x":0.0304,"y":0.147,"pelvisDeg":-105.44},"joints":{"neck":7.58},"projection":{"armNear":0.5818,"armFar":0.5818,"forearmNear":0.9379,"forearmFar":0.9379},"ease":"smooth"},
+    {"t":0.3214,"label":"Top","caption":"Straight line from shoulders to knees","holdMs":600,"root":{"x":0.0235,"y":0.1719,"pelvisDeg":-110.59},"joints":{"neck":13.68},"projection":{"armNear":0.5797,"armFar":0.5797,"forearmNear":0.9373,"forearmFar":0.9373},"ease":"smooth"},
+    {"t":0.7026,"sameAs":4,"ease":"smooth"},
+    {"t":0.7679,"sameAs":3,"caption":"Lower until the plates touch lightly","ease":"smooth"},
+    {"t":0.8331,"sameAs":2,"ease":"smooth"},
+    {"t":0.879,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "overlays": [{"type":"path","of":"bar","showIn":["static"]}],
+  "focus": {"workPhase":[{"from":0,"to":0.3214}]},
+  "checks": {"barProp":"bar","planted":["footNear","footFar"],"rests":[{"part":"head","on":"floor"},{"part":"trunk","on":"floor","during":[0,0.05]}],"romProfile":"adult-inclined"},
+  "a11y": {"summary":"Side view, lying face up on the floor with the head on the left, knees bent, feet flat and a barbell across the hip crease. Drive the hips up until the body is straight from shoulders to knees, squeeze, then lower until the plates touch lightly."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

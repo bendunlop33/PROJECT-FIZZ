@@ -23,6 +23,15 @@ export function guideIds(): string[] {
     .sort();
 }
 
+/** The catalogue entry for an exercise id, or null if it's missing or invalid. */
+export function loadEntry(id: string): CatalogueEntry | null {
+  const path = join(EXERCISES_DIR, `${id}.json`);
+  if (!existsSync(path)) return null;
+  const e = readJson(path);
+  const parsed = e.ok ? CatalogueEntrySchema.safeParse(e.data) : null;
+  return parsed?.success === true ? parsed.data : null;
+}
+
 export function loadGuideFile(id: string): GuideFile {
   if (!/^[a-z0-9-]+$/.test(id)) throw new Error(`Not a guide id: ${id}`);
   const dir = join(GUIDES_DIR, id);
@@ -30,13 +39,7 @@ export function loadGuideFile(id: string): GuideFile {
   if (!existsSync(path)) throw new Error(`No guide at ${path}`);
   const read = readJson(path);
   if (!read.ok) throw new Error(`${path}: ${read.message}`);
-  const entryPath = join(EXERCISES_DIR, `${id}.json`);
-  let entry: CatalogueEntry | null = null;
-  if (existsSync(entryPath)) {
-    const e = readJson(entryPath);
-    const parsed = e.ok ? CatalogueEntrySchema.safeParse(e.data) : null;
-    entry = parsed?.success === true ? parsed.data : null;
-  }
+  const entry = loadEntry(id);
   return { id, dir, path, raw: read.data, bytes: statSync(path).size, entry };
 }
 
