@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "cable-single-arm-row",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 2800,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"seat","type":"cushion","x":-0.12,"y":0.302,"length":0.24,"angleDeg":0},
+    {"id":"seatLeg","type":"frame","points":[[0,0.252],[0,0.006]]},
+    {"id":"rail","type":"frame","points":[[0,0.008],[0.442,0.008],[0.442,0.1015]]},
+    {"id":"plate","type":"frame","points":[[0.5681,0.2817],[0.442,0.1015]],"width":0.018},
+    {"id":"cable","type":"cable_stack","x":0.72,"pulleyY":0.5,"hand":"near","handle":"stirrup","restLength":0.35}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Start","caption":"Near arm straight out, far hand on the thigh","root":{"x":0,"y":0.37,"pelvisDeg":5},"joints":{"neck":0,"hipNear":85,"kneeNear":25,"ankleNear":0,"hipFar":84,"kneeFar":25,"ankleFar":0},"ik":{"handNear":{"x":0.3725,"y":0.5061,"bend":"cw"},"handFar":{"x":0.1477,"y":0.386,"bend":"cw"}},"projection":{"armNear":0.9998,"forearmNear":0.9989,"armFar":0.9856,"forearmFar":0.9375},"ease":"smooth"},
+    {"t":0.1284,"pass":true,"root":{"pelvisDeg":3.75},"joints":{"hipNear":83.75,"hipFar":82.75},"ik":{"handNear":{"x":0.2919,"y":0.5121}},"projection":{"armNear":0.9972,"forearmNear":0.9951,"armFar":0.9865,"forearmFar":0.9395},"ease":"smooth"},
+    {"t":0.1786,"pass":true,"label":"Halfway","caption":"Elbow moves back close to the body","root":{"pelvisDeg":2.5},"joints":{"hipNear":82.5,"hipFar":81.5},"ik":{"handNear":{"x":0.2113,"y":0.518}},"projection":{"armNear":0.9953,"forearmNear":0.9927,"armFar":0.9874,"forearmFar":0.9415},"ease":"smooth"},
+    {"t":0.2288,"pass":true,"root":{"pelvisDeg":1.25},"joints":{"hipNear":81.25,"hipFar":80.25},"ik":{"handNear":{"x":0.1306,"y":0.524}},"projection":{"armNear":0.9936,"forearmNear":0.9906,"armFar":0.9883,"forearmFar":0.9434},"ease":"smooth"},
+    {"t":0.3571,"label":"Finish","caption":"Elbow just behind the body, no twist","holdMs":300,"root":{"pelvisDeg":0},"joints":{"hipNear":80,"hipFar":79},"ik":{"handNear":{"x":0.05,"y":0.53}},"projection":{"armNear":0.9889,"forearmNear":0.9853,"armFar":0.9891,"forearmFar":0.9452},"ease":"smooth"},
+    {"t":0.6568,"sameAs":3,"ease":"smooth"},
+    {"t":0.7321,"sameAs":2,"caption":"Return slowly to a full reach","ease":"smooth"},
+    {"t":0.8074,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "overlays": [{"type":"path","of":"cable","showIn":["static"]}],
+  "focus": {"workPhase":[{"from":0,"to":0.3571}]},
+  "checks": {"planted":[],"besideProps":["armNear","armFar"],"rests":[{"part":"trunk","on":"seat"}],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, seated facing a low cable with the feet on the plate, holding the handle in the near hand with the far hand on the thigh. Pull the handle to the lower ribs, pause, then return slowly to a straight arm. The torso stays square."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

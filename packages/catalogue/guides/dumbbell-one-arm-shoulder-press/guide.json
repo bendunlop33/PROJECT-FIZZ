@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "dumbbell-one-arm-shoulder-press",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "front",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 2900,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "legGroove": "wide",
+  "props": [
+    {"id":"db","type":"dumbbell","size":"large","seen":"side","anchor":{"kind":"hand","hand":"near"}}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Bottom","caption":"Dumbbell at one shoulder, other hand on the hip","root":{"x":0,"y":0.527,"pelvisDeg":0},"joints":{},"ik":{"footNear":{"x":0.1,"y":0,"planted":true},"footFar":{"x":-0.1,"y":0,"planted":true},"handNear":{"x":0.23,"y":0.8596,"bend":"cw"},"handFar":{"x":-0.104,"y":0.557,"bend":"ccw"}},"projection":{"armNear":0.9499,"forearmNear":0.9891,"armFar":0.9955,"forearmFar":0.9685},"ease":"smooth"},
+    {"t":0.1363,"pass":true,"ik":{"handNear":{"x":0.2088,"y":0.9396}},"projection":{"armNear":0.9071,"forearmNear":0.9675},"ease":"smooth"},
+    {"t":0.1897,"pass":true,"label":"Halfway","caption":"Forearm vertical, torso upright","ik":{"handNear":{"x":0.1875,"y":1.0196}},"projection":{"armNear":0.8885,"forearmNear":0.9571},"ease":"smooth"},
+    {"t":0.243,"pass":true,"ik":{"handNear":{"x":0.1663,"y":1.0996}},"projection":{"armNear":0.9107,"forearmNear":0.9695},"ease":"smooth"},
+    {"t":0.3793,"label":"Top","caption":"Arm straight overhead, shoulders level","holdMs":200,"ik":{"handNear":{"x":0.145,"y":1.1796}},"projection":{"armNear":0.9785,"forearmNear":0.999},"ease":"smooth"},
+    {"t":0.6466,"sameAs":3,"ease":"smooth"},
+    {"t":0.7241,"sameAs":2,"caption":"Lower slowly to the shoulder","ease":"smooth"},
+    {"t":0.8017,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "overlays": [{"type":"path","of":"db","showIn":["static"]}],
+  "focus": {"workPhase":[{"from":0,"to":0.3793}],"side":"near"},
+  "checks": {"planted":["footNear","footFar"],"romProfile":"adult-default"},
+  "a11y": {"summary":"Front view, standing tall with one dumbbell beside the shoulder and the other hand on the hip. Press the dumbbell up and slightly in until the arm is straight overhead, then lower slowly. The torso stays upright and the hips level."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

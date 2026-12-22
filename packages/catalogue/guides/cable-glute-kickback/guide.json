@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "cable-glute-kickback",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 2900,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"mast","type":"frame","points":[[0.5,0.01],[0.5,1]],"width":0.03},
+    {"id":"base","type":"frame","points":[[0.3,0.008],[0.6,0.008]]},
+    {"id":"grip","type":"frame","points":[[0.5,0.5436],[0.301,0.5436]],"paint":"implement","width":0.014},
+    {"id":"cable","type":"band","from":{"kind":"fixed","x":0.5,"y":0.07},"to":{"kind":"limb","segment":"shankNear","at":0.93},"cable":true}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Start","caption":"Slight lean, near leg just in front, cable tight","root":{"x":0.0086,"y":0.5281,"pelvisDeg":25},"joints":{"neck":-10,"hipNear":40,"kneeNear":28,"ankleNear":10},"ik":{"footFar":{"x":0,"y":0,"planted":true},"handNear":{"x":0.311,"y":0.5436,"bend":"cw"},"handFar":{"x":0.311,"y":0.5436,"bend":"cw"}},"projection":{"armNear":0.9784,"armFar":0.9784,"forearmNear":0.9846,"forearmFar":0.9846},"ease":"smooth"},
+    {"t":0.1239,"pass":true,"joints":{"hipNear":28},"ease":"smooth"},
+    {"t":0.1724,"pass":true,"label":"Halfway","caption":"Only the near leg moves","joints":{"hipNear":16},"ease":"smooth"},
+    {"t":0.2209,"pass":true,"joints":{"hipNear":4},"ease":"smooth"},
+    {"t":0.3448,"label":"Back","caption":"Leg long behind, lower back unchanged","holdMs":400,"joints":{"hipNear":-8},"ease":"smooth"},
+    {"t":0.6687,"sameAs":3,"ease":"smooth"},
+    {"t":0.7414,"sameAs":2,"caption":"Return slowly, cable stays tight","ease":"smooth"},
+    {"t":0.8141,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "focus": {"workPhase":[{"from":0,"to":0.3448}]},
+  "checks": {"planted":["footFar"],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, facing a low cable with both hands on the frame, a slight forward lean and a cuff on the near ankle. Sweep the near leg back until it is long behind the body, squeeze, then return slowly. The torso and the standing leg stay still."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

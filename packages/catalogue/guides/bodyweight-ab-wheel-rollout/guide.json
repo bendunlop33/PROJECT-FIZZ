@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "bodyweight-ab-wheel-rollout",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 3800,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"mat","type":"block","x":-0.3,"y":-0.014,"w":1.25,"h":0.014,"solid":false},
+    {"id":"wheel","type":"ball","r":0.06,"anchor":{"kind":"hand","hand":"near"}}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Start","caption":"Hips over the knees, arms straight to the wheel","root":{"x":0.0086,"y":0.2809,"pelvisDeg":63},"joints":{"neck":-6,"shoulderNear":83.34,"elbowNear":7,"shoulderFar":83.34,"elbowFar":7,"hipNear":61,"kneeNear":95,"ankleNear":-48,"hipFar":61,"kneeFar":95,"ankleFar":-48},"ease":"smooth"},
+    {"t":0.1526,"pass":true,"root":{"x":0.0443,"y":0.277,"pelvisDeg":64.82},"joints":{"neck":-6.84,"shoulderNear":89.47,"shoulderFar":89.47,"hipNear":54.41,"kneeNear":86.59,"hipFar":54.41,"kneeFar":86.59},"ease":"smooth"},
+    {"t":0.2113,"pass":true,"root":{"x":0.0823,"y":0.2668,"pelvisDeg":66.82},"joints":{"neck":-7.76,"shoulderNear":97.29,"shoulderFar":97.29,"hipNear":47.19,"kneeNear":77.37,"hipFar":47.19,"kneeFar":77.37},"ease":"smooth"},
+    {"t":0.2632,"pass":true,"label":"Halfway","caption":"Hips and wheel move forward together","root":{"x":0.1207,"y":0.2492,"pelvisDeg":68.96},"joints":{"neck":-8.75,"shoulderNear":106.43,"shoulderFar":106.43,"hipNear":39.45,"kneeNear":67.48,"hipFar":39.45,"kneeFar":67.48},"ease":"smooth"},
+    {"t":0.315,"pass":true,"root":{"x":0.1574,"y":0.2238,"pelvisDeg":71.23},"joints":{"neck":-9.8,"shoulderNear":116.6,"shoulderFar":116.6,"hipNear":31.26,"kneeNear":57.04,"hipFar":31.26,"kneeFar":57.04},"ease":"smooth"},
+    {"t":0.3737,"pass":true,"root":{"x":0.19,"y":0.1907,"pelvisDeg":73.59},"joints":{"neck":-10.89,"shoulderNear":127.54,"shoulderFar":127.54,"hipNear":22.73,"kneeNear":46.14,"hipFar":22.73,"kneeFar":46.14},"ease":"smooth"},
+    {"t":0.5263,"label":"Rolled out","caption":"Long, low line, chest clear of the floor","holdMs":300,"root":{"x":0.2163,"y":0.151,"pelvisDeg":76},"joints":{"neck":-12,"shoulderNear":138.93,"shoulderFar":138.93,"hipNear":14,"kneeNear":35,"hipFar":14,"kneeFar":35},"ease":"smooth"},
+    {"t":0.7197,"sameAs":5,"ease":"smooth"},
+    {"t":0.7637,"sameAs":4,"ease":"smooth"},
+    {"t":0.8026,"sameAs":3,"caption":"Pull back without letting the back sag","ease":"smooth"},
+    {"t":0.8415,"sameAs":2,"ease":"smooth"},
+    {"t":0.8856,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "focus": {"workPhase":[{"from":0.6053,"to":1}]},
+  "checks": {"planted":[],"rests":[{"part":"legNear","on":"floor"}],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, kneeling with straight arms on an ab wheel under the shoulders and a flat back. Roll the wheel forward with the hips following until the body is long and low, then pull back to the start. The lower back never sags and the knees stay put."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

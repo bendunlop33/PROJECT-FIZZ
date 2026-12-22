@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "dumbbell-concentration-curl",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 3100,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"bench","type":"bench","x":-0.3,"length":0.42,"height":0.262},
+    {"id":"db","type":"dumbbell","size":"small","seen":"end","anchor":{"kind":"hand","hand":"near"}}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Bottom","caption":"Upper arm against the inner thigh, arm straight","root":{"x":0,"y":0.33,"pelvisDeg":45},"joints":{"neck":-14,"shoulderNear":47,"elbowNear":6,"shoulderFar":40,"elbowFar":60},"ik":{"footNear":{"x":0.262,"y":0,"planted":true},"footFar":{"x":0.25,"y":0,"planted":true},"handFar":{"x":0.235,"y":0.385,"bend":"cw"}},"projection":{"armFar":0.6436,"forearmFar":0.789},"ease":"smooth"},
+    {"t":0.1159,"pass":true,"joints":{"elbowNear":36.5},"ease":"smooth"},
+    {"t":0.1613,"pass":true,"label":"Halfway","caption":"Only the forearm moves","joints":{"elbowNear":67},"ease":"smooth"},
+    {"t":0.2066,"pass":true,"joints":{"elbowNear":97.5},"ease":"smooth"},
+    {"t":0.3226,"label":"Top","caption":"Dumbbell in front of the shoulder","holdMs":400,"joints":{"elbowNear":128},"ease":"smooth"},
+    {"t":0.6487,"sameAs":3,"ease":"smooth"},
+    {"t":0.7258,"sameAs":2,"caption":"Lower slowly to a straight arm","ease":"smooth"},
+    {"t":0.8029,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "overlays": [{"type":"path","of":"db","showIn":["static"]}],
+  "focus": {"workPhase":[{"from":0,"to":0.3226}]},
+  "checks": {"planted":["footNear","footFar"],"besideProps":["armNear","armFar"],"rests":[{"part":"trunk","on":"bench"}],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, seated on a bench and leaning forward with a straight back, the near upper arm against the inner thigh. Curl the dumbbell up in front of the shoulder by bending only the elbow, pause, then lower slowly to a straight arm."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

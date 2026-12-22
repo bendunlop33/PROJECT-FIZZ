@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "dumbbell-shrug",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 2800,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"dbFar","type":"dumbbell","size":"large","seen":"side","anchor":{"kind":"hand","hand":"far"}},
+    {"id":"dbNear","type":"dumbbell","size":"large","seen":"side","anchor":{"kind":"hand","hand":"near"}}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Bottom","caption":"Arms straight, shoulders fully down","root":{"x":-0.0042,"y":0.5291,"pelvisDeg":0},"joints":{"neck":0},"shoulderLift":-0.004,"ik":{"footNear":{"x":0,"y":0,"planted":true},"footFar":{"x":-0.012,"y":0,"planted":true},"handNear":{"x":0.0378,"y":0.4417,"bend":"cw"},"handFar":{"x":0.0378,"y":0.4417,"bend":"cw"}},"ease":"smooth"},
+    {"t":0.1027,"pass":true,"shoulderLift":0.0085,"ik":{"handNear":{"y":0.4542},"handFar":{"y":0.4542}},"ease":"smooth"},
+    {"t":0.1429,"pass":true,"shoulderLift":0.021,"ik":{"handNear":{"y":0.4667},"handFar":{"y":0.4667}},"ease":"smooth"},
+    {"t":0.183,"pass":true,"shoulderLift":0.0335,"ik":{"handNear":{"y":0.4792},"handFar":{"y":0.4792}},"ease":"smooth"},
+    {"t":0.2857,"label":"Top","caption":"Shoulders up to the ears, arms straight","holdMs":600,"shoulderLift":0.046,"ik":{"handNear":{"y":0.4917},"handFar":{"y":0.4917}},"ease":"smooth"},
+    {"t":0.6797,"sameAs":3,"ease":"smooth"},
+    {"t":0.75,"sameAs":2,"caption":"Lower slowly to a full stretch","ease":"smooth"},
+    {"t":0.8203,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "overlays": [{"type":"path","of":"dbNear","showIn":["static"]}],
+  "focus": {"workPhase":[{"from":0,"to":0.2857}],"adjust":{"traps":{"s":[0.58,1],"d":0.75}}},
+  "checks": {"planted":["footNear","footFar"],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, standing tall with a dumbbell in each hand at the sides. Lift the shoulders straight up towards the ears with the arms straight, pause at the top, then lower slowly. The head stays still."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "kettlebell-swing",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 2000,
+  "loop": "cycle",
+  "motion": "phases",
+  "drive": {"joint":"legNear","solves":"root.xy"},
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"kb","type":"kettlebell","size":"medium","layer":"mid","anchor":{"kind":"hand","hand":"near"}}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Back of swing","caption":"Deep hinge, bell back between the thighs","root":{"x":-0.0898,"y":0.5024,"pelvisDeg":60},"joints":{"neck":-16,"shoulderNear":25.5,"elbowNear":5,"shoulderFar":25.5,"elbowFar":5},"ik":{"footNear":{"x":0,"y":0,"planted":true},"footFar":{"x":-0.012,"y":0,"planted":true}},"ease":"smooth"},
+    {"t":0.1305,"pass":true,"root":{"x":-0.0771,"y":0.509,"pelvisDeg":51},"joints":{"neck":-13.6,"shoulderNear":33.3,"shoulderFar":33.3},"ease":"smooth"},
+    {"t":0.1807,"pass":true,"root":{"x":-0.0624,"y":0.5155,"pelvisDeg":40.8},"joints":{"neck":-10.88,"shoulderNear":42.14,"shoulderFar":42.14},"ease":"smooth"},
+    {"t":0.225,"pass":true,"label":"Halfway","caption":"Hips drive forward, arms stay long","root":{"x":-0.0463,"y":0.5211,"pelvisDeg":30},"joints":{"neck":-8,"shoulderNear":51.5,"shoulderFar":51.5},"ease":"smooth"},
+    {"t":0.2693,"pass":true,"root":{"x":-0.0298,"y":0.5253,"pelvisDeg":19.2},"joints":{"neck":-5.12,"shoulderNear":60.86,"shoulderFar":60.86},"ease":"smooth"},
+    {"t":0.3195,"pass":true,"root":{"x":-0.014,"y":0.528,"pelvisDeg":9},"joints":{"neck":-2.4,"shoulderNear":69.7,"shoulderFar":69.7},"ease":"smooth"},
+    {"t":0.45,"label":"Top","caption":"Stand tall, bell floats at chest height","holdMs":100,"root":{"x":0.0001,"y":0.5293,"pelvisDeg":0},"joints":{"neck":0,"shoulderNear":77.5,"shoulderFar":77.5},"ease":"smooth"},
+    {"t":0.645,"sameAs":5,"ease":"smooth"},
+    {"t":0.7007,"sameAs":4,"ease":"smooth"},
+    {"t":0.75,"sameAs":3,"caption":"Let it fall, then hinge back with it","ease":"smooth"},
+    {"t":0.7993,"sameAs":2,"ease":"smooth"},
+    {"t":0.855,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "overlays": [{"type":"path","of":"kb","showIn":["static"]}],
+  "focus": {"workPhase":[{"from":0,"to":0.45}]},
+  "checks": {"planted":["footNear","footFar"],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, facing right, in a hinge with a flat back and the kettlebell swung back between the thighs. Drive the hips forward to stand tall so the bell swings to chest height on long arms, then let it fall and hinge back with it. The knees only bend a little."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

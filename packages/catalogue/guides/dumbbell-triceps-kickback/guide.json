@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "dumbbell-triceps-kickback",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 2900,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"db","type":"dumbbell","size":"small","seen":"side","turns":true,"anchor":{"kind":"hand","hand":"near"}}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Start","caption":"Upper arm along the body, forearm hanging","root":{"x":-0.05,"y":0.478,"pelvisDeg":65},"joints":{"neck":-12,"shoulderNear":-3,"elbowNear":70,"shoulderFar":60,"elbowFar":20},"ik":{"footNear":{"x":-0.1,"y":0,"planted":true},"footFar":{"x":0.12,"y":0,"planted":true},"handFar":{"x":0.075,"y":0.345,"bend":"ccw"}},"projection":{"armFar":0.9625,"forearmFar":0.9395},"ease":"smooth"},
+    {"t":0.1115,"pass":true,"joints":{"elbowNear":53.5},"ease":"smooth"},
+    {"t":0.1552,"pass":true,"label":"Halfway","caption":"Only the forearm swings back","joints":{"elbowNear":37},"ease":"smooth"},
+    {"t":0.1988,"pass":true,"joints":{"elbowNear":20.5},"ease":"smooth"},
+    {"t":0.3103,"label":"Straight","caption":"Arm straight back along the body","holdMs":500,"joints":{"elbowNear":4},"ease":"smooth"},
+    {"t":0.6687,"sameAs":3,"ease":"smooth"},
+    {"t":0.7414,"sameAs":2,"caption":"Lower the forearm, upper arm still","ease":"smooth"},
+    {"t":0.8141,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "overlays": [{"type":"path","of":"db","showIn":["static"]}],
+  "focus": {"workPhase":[{"from":0,"to":0.3103}]},
+  "checks": {"planted":["footNear","footFar"],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, leaning well forward with a flat back in a split stance, the far hand on the front thigh and the near upper arm along the body. Straighten the elbow until the arm is straight back, pause, then lower the forearm slowly. The upper arm stays still."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

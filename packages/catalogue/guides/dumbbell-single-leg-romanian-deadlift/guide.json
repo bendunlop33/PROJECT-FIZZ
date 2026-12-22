@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "dumbbell-single-leg-romanian-deadlift",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 3400,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"db","type":"dumbbell","size":"medium","seen":"end","anchor":{"kind":"hand","hand":"far"}}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Top","caption":"Tall on the near leg, far foot just off the floor","root":{"x":-0.0084,"y":0.5272,"pelvisDeg":0},"joints":{"neck":0,"shoulderNear":3.15,"elbowNear":8,"shoulderFar":3.15,"elbowFar":8,"hipFar":2,"kneeFar":34,"ankleFar":8},"ik":{"footNear":{"x":0,"y":0,"planted":true}},"ease":"smooth"},
+    {"t":0.2009,"pass":true,"root":{"x":-0.0321,"y":0.5246,"pelvisDeg":29.92},"joints":{"neck":-4.79,"shoulderNear":14.82,"shoulderFar":14.82,"kneeFar":22.03,"ankleFar":0.82},"ease":"smooth"},
+    {"t":0.2794,"pass":true,"label":"Halfway","caption":"Torso and free leg tip as one line","root":{"x":-0.0458,"y":0.5224,"pelvisDeg":47.43},"joints":{"neck":-7.59,"shoulderNear":23.98,"shoulderFar":23.98,"kneeFar":15.03,"ankleFar":-3.38},"ease":"smooth"},
+    {"t":0.358,"pass":true,"root":{"x":-0.057,"y":0.5202,"pelvisDeg":61.89},"joints":{"neck":-9.9,"shoulderNear":33.77,"shoulderFar":33.77,"kneeFar":9.24,"ankleFar":-6.85},"ease":"smooth"},
+    {"t":0.5588,"label":"Bottom","caption":"Torso and free leg close to level","holdMs":200,"root":{"x":-0.0671,"y":0.5179,"pelvisDeg":75},"joints":{"neck":-12,"shoulderNear":44.94,"shoulderFar":44.94,"kneeFar":4,"ankleFar":-10},"ease":"smooth"},
+    {"t":0.7551,"sameAs":3,"ease":"smooth"},
+    {"t":0.8088,"sameAs":2,"caption":"Drive the hip forward to stand","ease":"smooth"},
+    {"t":0.8626,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "overlays": [{"type":"path","of":"db","showIn":["static"]}],
+  "focus": {"workPhase":[{"from":0.6176,"to":1}]},
+  "checks": {"planted":["footNear"],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, facing right, balanced on the near leg with a soft knee and a dumbbell in the far hand. Push the hips back so the torso tips forward and the far leg rises behind in one line until both are close to level, then stand back up."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

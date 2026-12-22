@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "band-triceps-pushdown",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 2900,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"post","type":"frame","points":[[0.36,0.01],[0.36,1.16],[0.24,1.16]],"width":0.026},
+    {"id":"foot","type":"frame","points":[[0.22,0.008],[0.5,0.008]]},
+    {"id":"band","type":"band","from":{"kind":"fixed","x":0.26,"y":1.155},"to":{"kind":"hand","hand":"near"}}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Top","caption":"Elbows at the sides, hands at chest height","root":{"x":0.0001,"y":0.5281,"pelvisDeg":8},"joints":{"neck":-4,"shoulderNear":10,"elbowNear":105,"shoulderFar":10,"elbowFar":105},"ik":{"footNear":{"x":0,"y":0,"planted":true},"footFar":{"x":-0.012,"y":0,"planted":true}},"ease":"smooth"},
+    {"t":0.1239,"pass":true,"joints":{"elbowNear":79.5,"elbowFar":79.5},"ease":"smooth"},
+    {"t":0.1724,"pass":true,"label":"Halfway","caption":"Forearms swing down, band stretches","joints":{"elbowNear":54,"elbowFar":54},"ease":"smooth"},
+    {"t":0.2209,"pass":true,"joints":{"elbowNear":28.5,"elbowFar":28.5},"ease":"smooth"},
+    {"t":0.3448,"label":"Bottom","caption":"Arms straight, hands beside the thighs","holdMs":400,"joints":{"elbowNear":3,"elbowFar":3},"ease":"smooth"},
+    {"t":0.6687,"sameAs":3,"ease":"smooth"},
+    {"t":0.7414,"sameAs":2,"caption":"Let the band pull back slowly","ease":"smooth"},
+    {"t":0.8141,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "focus": {"workPhase":[{"from":0,"to":0.3448}]},
+  "checks": {"planted":["footNear","footFar"],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, facing a band fixed high, with soft knees, a slight forward lean and the elbows at the sides. Push the band down until the arms are straight, pause, then let it rise slowly. The upper arms stay still."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

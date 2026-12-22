@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "barbell-paused-bench-press",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 4700,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"bench","type":"bench","x":-0.45,"length":0.7,"height":0.24},
+    {"id":"bar","type":"barbell","plates":"large","anchor":{"kind":"keyframed"}}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Top","caption":"Arms straight, bar over the shoulders","root":{"x":0.12,"y":0.308,"pelvisDeg":-90},"joints":{"neck":-10},"ik":{"footNear":{"x":0.337,"y":0,"planted":true},"footFar":{"x":0.325,"y":0,"planted":true},"handNear":{"prop":"bar","bend":"cw"},"handFar":{"prop":"bar","bend":"cw"}},"props":{"bar":{"x":-0.1551,"y":0.6793}},"projection":{"armNear":0.9217,"armFar":0.9217,"forearmNear":0.9977,"forearmFar":0.9977},"ease":"smooth"},
+    {"t":0.1224,"pass":true,"props":{"bar":{"x":-0.1393,"y":0.609}},"projection":{"armNear":0.6998,"armFar":0.6998,"forearmNear":0.9681,"forearmFar":0.9681},"ease":"smooth"},
+    {"t":0.1702,"pass":true,"label":"Halfway","caption":"Lower under control, forearms vertical","props":{"bar":{"x":-0.1235,"y":0.5387}},"projection":{"armNear":0.5425,"armFar":0.5425,"forearmNear":0.9278,"forearmFar":0.9278},"ease":"smooth"},
+    {"t":0.2181,"pass":true,"props":{"bar":{"x":-0.1078,"y":0.4683}},"projection":{"armNear":0.5299,"armFar":0.5299,"forearmNear":0.9246,"forearmFar":0.9246},"ease":"smooth"},
+    {"t":0.3404,"label":"Pause","caption":"Bar light on the chest, completely still","holdMs":2000,"props":{"bar":{"x":-0.092,"y":0.398}},"projection":{"armNear":0.718,"armFar":0.718,"forearmNear":0.9725,"forearmFar":0.9725},"ease":"smooth"},
+    {"t":0.8501,"sameAs":3,"ease":"smooth"},
+    {"t":0.883,"sameAs":2,"caption":"Press hard from the dead stop","ease":"smooth"},
+    {"t":0.9159,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "overlays": [{"type":"path","of":"bar","showIn":["static"]}],
+  "focus": {"workPhase":[{"from":0.766,"to":1}],"adjust":{"chest":{"s":[0.2,0.86],"d":0.8}}},
+  "checks": {"planted":["footNear","footFar"],"besideProps":["armNear","armFar"],"rests":[{"part":"trunk","on":"bench"},{"part":"head","on":"bench"}],"barProp":"bar","barDriftMax":0.16,"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, lying on a flat bench with the head on the left, feet flat. Lower the bar to a light touch on the chest, hold it completely still for two seconds, then press it back over the shoulders. The hips stay on the bench."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

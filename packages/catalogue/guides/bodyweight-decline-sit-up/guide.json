@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "bodyweight-decline-sit-up",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 3400,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"bench","type":"cushion","x":-0.3082,"y":0.164,"length":0.52,"angleDeg":25},
+    {"id":"legA","type":"frame","points":[[-0.2182,0.149],[-0.2182,0.008],[0.32,0.008],[0.1958,0.5693]]},
+    {"id":"legB","type":"frame","points":[[0.1958,0.5693],[0.3776,0.6146]]},
+    {"id":"kneePad","type":"pad","x":0.1958,"y":0.5693,"w":0.06,"h":0.06},
+    {"id":"anklePad","type":"pad","x":0.3776,"y":0.6146,"w":0.056,"h":0.056,"front":true}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Down","caption":"Feet hooked, back on the pad, arms crossed","root":{"x":0.08,"y":0.42,"pelvisDeg":-115},"joints":{"lumbar":0,"thoracic":0,"neck":-10,"hipNear":45,"kneeNear":92,"ankleNear":5,"hipFar":45,"kneeFar":92,"ankleFar":5,"shoulderNear":25.75,"elbowNear":157.33,"shoulderFar":25.75,"elbowFar":157.33},"projection":{"armNear":0.9811,"armFar":0.9811,"forearmNear":0.6122,"forearmFar":0.6122},"ease":"smooth"},
+    {"t":0.1109,"pass":true,"root":{"pelvisDeg":-107.98},"joints":{"lumbar":3.82,"thoracic":4.78,"neck":-6.18,"hipNear":52.02,"hipFar":52.02},"ease":"smooth"},
+    {"t":0.1535,"pass":true,"root":{"pelvisDeg":-98.2},"joints":{"lumbar":7.57,"thoracic":9.46,"neck":-2.43,"hipNear":61.8,"hipFar":61.8},"ease":"smooth"},
+    {"t":0.1912,"pass":true,"label":"Curling","caption":"The chest curls up first, then the hips bend","root":{"pelvisDeg":-85.71},"joints":{"lumbar":10.89,"thoracic":13.61,"neck":0.89,"hipNear":74.29,"hipFar":74.29},"ease":"smooth"},
+    {"t":0.2288,"pass":true,"root":{"pelvisDeg":-70.38},"joints":{"lumbar":13.53,"thoracic":16.91,"neck":3.53,"hipNear":89.62,"hipFar":89.62},"ease":"smooth"},
+    {"t":0.2715,"pass":true,"root":{"pelvisDeg":-51.67},"joints":{"lumbar":15.31,"thoracic":19.14,"neck":5.31,"hipNear":108.33,"hipFar":108.33},"ease":"smooth"},
+    {"t":0.3824,"label":"Up","caption":"Torso about upright, back gently rounded","holdMs":300,"root":{"pelvisDeg":-28},"joints":{"lumbar":16,"thoracic":20,"neck":6,"hipNear":132,"hipFar":132},"ease":"smooth"},
+    {"t":0.6241,"sameAs":5,"ease":"smooth"},
+    {"t":0.6831,"sameAs":4,"ease":"smooth"},
+    {"t":0.7353,"sameAs":3,"caption":"Lower slowly, rounded back to the pad","ease":"smooth"},
+    {"t":0.7875,"sameAs":2,"ease":"smooth"},
+    {"t":0.8465,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "focus": {"workPhase":[{"from":0,"to":0.3824}]},
+  "checks": {"planted":[],"besideProps":["legNear","legFar"],"romProfile":"adult-inclined"},
+  "a11y": {"summary":"Side view, lying on a decline bench with the head low on the left, feet hooked under the rollers and the arms crossed. Curl the chest up first, then bend at the hips until the torso is about upright, and lower slowly to the pad."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

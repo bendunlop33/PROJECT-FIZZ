@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "dumbbell-overhead-triceps-extension",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 3000,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"db","type":"dumbbell","size":"medium","seen":"upright","anchor":{"kind":"hand","hand":"near"}}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Top","caption":"Arms almost straight, dumbbell hanging end down","root":{"x":0,"y":0.515,"pelvisDeg":0},"joints":{"neck":-2,"shoulderNear":172,"elbowNear":8,"shoulderFar":172,"elbowFar":8},"ik":{"footNear":{"x":-0.07,"y":0,"planted":true},"footFar":{"x":0.09,"y":0,"planted":true}},"ease":"smooth"},
+    {"t":0.2037,"pass":true,"joints":{"shoulderNear":171.5,"elbowNear":33,"shoulderFar":171.5,"elbowFar":33},"ease":"smooth"},
+    {"t":0.2833,"pass":true,"label":"Halfway","caption":"Forearms tip back, upper arms still","joints":{"shoulderNear":171,"elbowNear":58,"shoulderFar":171,"elbowFar":58},"ease":"smooth"},
+    {"t":0.363,"pass":true,"joints":{"shoulderNear":170.5,"elbowNear":83,"shoulderFar":170.5,"elbowFar":83},"ease":"smooth"},
+    {"t":0.5667,"label":"Bottom","caption":"Dumbbell behind the head, clear of it","holdMs":200,"joints":{"shoulderNear":170,"elbowNear":108,"shoulderFar":170,"elbowFar":108},"ease":"smooth"},
+    {"t":0.7651,"sameAs":3,"ease":"smooth"},
+    {"t":0.8167,"sameAs":2,"caption":"Straighten the elbows overhead","ease":"smooth"},
+    {"t":0.8682,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "overlays": [{"type":"path","of":"db","showIn":["static"]}],
+  "focus": {"workPhase":[{"from":0.6333,"to":1}]},
+  "checks": {"planted":["footNear","footFar"],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, standing tall in a short split stance with one dumbbell held overhead in both hands. Bend only the elbows to lower it behind the head, clear of it, then straighten the arms overhead. The upper arms stay beside the ears."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

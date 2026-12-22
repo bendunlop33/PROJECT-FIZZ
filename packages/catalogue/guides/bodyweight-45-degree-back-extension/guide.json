@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "bodyweight-45-degree-back-extension",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 3100,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"pad","type":"cushion","x":-0.0792,"y":0.3888,"length":0.14,"angleDeg":45},
+    {"id":"padPost","type":"frame","points":[[-0.0042,0.3988],[0.13,0.008],[-0.5,0.008],[-0.3611,0.1489]],"width":0.022},
+    {"id":"plate","type":"frame","points":[[-0.4165,0.2042],[-0.2892,0.0769]],"width":0.018},
+    {"id":"roller","type":"pad","x":-0.3479,"y":0.2756,"w":0.05,"h":0.05,"front":true}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Top","caption":"One straight line, pad just below the hips","root":{"x":0,"y":0.55,"pelvisDeg":45},"joints":{"neck":0,"hipNear":0,"kneeNear":3,"ankleNear":0,"hipFar":0,"kneeFar":3,"ankleFar":0,"shoulderNear":25.75,"elbowNear":157.33,"shoulderFar":25.75,"elbowFar":157.33},"projection":{"armNear":0.9811,"armFar":0.9811,"forearmNear":0.6122,"forearmFar":0.6122},"ease":"smooth"},
+    {"t":0.1855,"pass":true,"root":{"pelvisDeg":62},"joints":{"neck":-1,"hipNear":17,"hipFar":17},"ease":"smooth"},
+    {"t":0.2581,"pass":true,"label":"Halfway","caption":"Fold at the hips, back stays straight","root":{"pelvisDeg":79},"joints":{"neck":-2,"hipNear":34,"hipFar":34},"ease":"smooth"},
+    {"t":0.3306,"pass":true,"root":{"pelvisDeg":96},"joints":{"neck":-3,"hipNear":51,"hipFar":51},"ease":"smooth"},
+    {"t":0.5161,"label":"Bottom","caption":"Torso a little below level, back straight","holdMs":300,"root":{"pelvisDeg":113},"joints":{"neck":-4,"hipNear":68,"hipFar":68},"ease":"smooth"},
+    {"t":0.752,"sameAs":3,"ease":"smooth"},
+    {"t":0.8065,"sameAs":2,"caption":"Rise until the body is straight, no further","ease":"smooth"},
+    {"t":0.8609,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "focus": {"workPhase":[{"from":0.6129,"to":1}]},
+  "checks": {"planted":[],"besideProps":["legNear","legFar","armNear","armFar"],"romProfile":"adult-inclined"},
+  "a11y": {"summary":"Side view on a 45 degree back extension bench, body in one sloping line with the arms crossed on the chest and the pad just below the hips. Fold at the hips with a straight back until the torso is a little below level, then rise until the body is straight again."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "barbell-deficit-romanian-deadlift",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 3300,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"step","type":"block","x":-0.1,"y":0,"w":0.26,"h":0.06,"layer":"back"},
+    {"id":"bar","type":"barbell","plates":"large","anchor":{"kind":"hang","x":0.062,"elbowDeg":5}}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Top","caption":"Stand tall on the low platform, bar at the thighs","root":{"x":-0.0084,"y":0.5872,"pelvisDeg":0},"joints":{"neck":0},"ik":{"footNear":{"x":0,"y":0.06,"planted":true},"footFar":{"x":-0.012,"y":0.06,"planted":true},"handNear":{"prop":"bar","bend":"cw"},"handFar":{"prop":"bar","bend":"cw"}},"ease":"smooth"},
+    {"t":0.2069,"pass":true,"root":{"x":-0.0353,"y":0.584,"pelvisDeg":31.37},"joints":{"neck":-5.56},"ease":"smooth"},
+    {"t":0.2879,"pass":true,"label":"Halfway","caption":"Hips back, bar close to the knees","root":{"x":-0.0509,"y":0.5811,"pelvisDeg":49.78},"joints":{"neck":-8.82},"ease":"smooth"},
+    {"t":0.3688,"pass":true,"root":{"x":-0.0636,"y":0.5782,"pelvisDeg":65.05},"joints":{"neck":-11.53},"ease":"smooth"},
+    {"t":0.5758,"label":"Bottom","caption":"Bar close to the lower shins, back flat","holdMs":200,"root":{"x":-0.0752,"y":0.5751,"pelvisDeg":79},"joints":{"neck":-14},"ease":"smooth"},
+    {"t":0.7671,"sameAs":3,"ease":"smooth"},
+    {"t":0.8182,"sameAs":2,"caption":"Drive the hips forward to stand","ease":"smooth"},
+    {"t":0.8693,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "overlays": [{"type":"path","of":"bar","showIn":["static"]}],
+  "focus": {"workPhase":[{"from":0.6364,"to":1}]},
+  "checks": {"barProp":"bar","barDriftMax":0.002,"planted":["footNear","footFar"],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, facing right, standing on a low platform with the bar at the thighs. Push the hips back with soft knees and a flat back until the bar is close to the lower shins, then drive the hips forward to stand. The bar stays close to the legs."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "barbell-good-morning",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 3300,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "projection": {"armNear":0.8,"armFar":0.8,"forearmNear":0.68,"forearmFar":0.68},
+  "props": [
+    {"id":"bar","type":"barbell","plates":"small","anchor":{"kind":"segment","segment":"thorax","at":0.97,"front":-0.06}}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Top","caption":"Stand tall, bar on the upper back, knees soft","root":{"x":-0.0084,"y":0.5272,"pelvisDeg":3},"joints":{"neck":-2},"ik":{"footNear":{"x":0,"y":0,"planted":true},"footFar":{"x":-0.012,"y":0,"planted":true},"handNear":{"prop":"bar"},"handFar":{"prop":"bar"}},"ease":"smooth"},
+    {"t":0.2069,"pass":true,"root":{"x":-0.0232,"y":0.5255,"pelvisDeg":20},"joints":{"neck":-5},"ease":"smooth"},
+    {"t":0.2879,"pass":true,"label":"Halfway","caption":"Hips go back, back stays flat","root":{"x":-0.038,"y":0.5231,"pelvisDeg":37},"joints":{"neck":-8},"ease":"smooth"},
+    {"t":0.3688,"pass":true,"root":{"x":-0.0525,"y":0.5201,"pelvisDeg":54},"joints":{"neck":-11},"ease":"smooth"},
+    {"t":0.5758,"label":"Bottom","caption":"Torso just above level, shins near vertical","holdMs":200,"root":{"x":-0.0669,"y":0.5163,"pelvisDeg":71},"joints":{"neck":-14},"ease":"smooth"},
+    {"t":0.7671,"sameAs":3,"ease":"smooth"},
+    {"t":0.8182,"sameAs":2,"caption":"Drive the hips forward to stand","ease":"smooth"},
+    {"t":0.8693,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "overlays": [{"type":"path","of":"bar","showIn":["static"]}],
+  "focus": {"workPhase":[{"from":0.6364,"to":1}]},
+  "checks": {"planted":["footNear","footFar"],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, facing right, standing tall with a light bar on the upper back and soft knees. Push the hips back and tip forward with a flat back until the torso is just above level, then drive the hips forward to stand. The knees barely move."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

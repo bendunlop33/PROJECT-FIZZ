@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "barbell-paused-back-squat",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 4800,
+  "loop": "cycle",
+  "motion": "phases",
+  "drive": {"joint":"legNear","solves":"root.xy"},
+  "ground": {"y":0,"scrollPerCycle":0},
+  "projection": {"armNear":0.8,"armFar":0.8,"forearmNear":0.68,"forearmFar":0.68},
+  "props": [
+    {"id":"bar","type":"barbell","plates":"large","anchor":{"kind":"segment","segment":"thorax","at":0.97,"front":-0.06}}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Start","caption":"Stand tall, bar over mid-foot","root":{"x":0.0044,"y":0.5258,"pelvisDeg":13.61},"joints":{"neck":-4},"ik":{"footNear":{"x":0,"y":0,"planted":true},"footFar":{"x":-0.006,"y":0,"planted":true},"handNear":{"prop":"bar"},"handFar":{"prop":"bar"}},"ease":"smooth"},
+    {"t":0.0966,"pass":true,"root":{"x":-0.0558,"y":0.4962,"pelvisDeg":24.81},"joints":{"neck":-8.5},"ease":"smooth"},
+    {"t":0.1338,"pass":true,"root":{"x":-0.0912,"y":0.457,"pelvisDeg":31.61},"joints":{"neck":-11.72},"ease":"smooth"},
+    {"t":0.1667,"pass":true,"label":"Halfway","caption":"Hips and knees bend together","root":{"x":-0.1142,"y":0.4117,"pelvisDeg":36.19},"joints":{"neck":-14.57},"ease":"smooth"},
+    {"t":0.1995,"pass":true,"root":{"x":-0.1269,"y":0.3623,"pelvisDeg":38.81},"joints":{"neck":-17.23},"ease":"smooth"},
+    {"t":0.2316,"pass":true,"root":{"x":-0.1303,"y":0.3176,"pelvisDeg":39.52},"joints":{"neck":-19.43},"ease":"smooth"},
+    {"t":0.3333,"label":"Pause","caption":"Dead stop at the bottom, nothing moves","holdMs":2000,"root":{"x":-0.1256,"y":0.2627,"pelvisDeg":38.54},"joints":{"neck":-22},"ease":"smooth"},
+    {"t":0.8263,"sameAs":5,"ease":"smooth"},
+    {"t":0.8504,"sameAs":4,"ease":"smooth"},
+    {"t":0.875,"sameAs":3,"caption":"Drive straight up from still","ease":"smooth"},
+    {"t":0.8996,"sameAs":2,"ease":"smooth"},
+    {"t":0.9275,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "overlays": [{"type":"path","of":"bar","showIn":["static"]}],
+  "focus": {"workPhase":[{"from":0.75,"to":1}]},
+  "checks": {"barProp":"bar","barDriftMax":0.012,"planted":["footNear","footFar"],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, facing right, the bar on the upper back. Squat until the hip crease is just below the knee, hold completely still for two seconds, then drive straight up. The bar stays over mid-foot and the heels stay down."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

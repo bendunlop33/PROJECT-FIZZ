@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "bodyweight-nordic-curl",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 4800,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"mat","type":"block","x":-0.36,"y":-0.014,"w":1.05,"h":0.014,"solid":false},
+    {"id":"hold","type":"pad","x":-0.235,"y":0.085,"w":0.05,"h":0.05,"front":true}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Tall kneel","caption":"Straight from knees to head, ankles held down","root":{"x":0,"y":0.281,"pelvisDeg":0},"joints":{"neck":0,"hipNear":0,"kneeNear":97,"ankleNear":-48,"hipFar":0,"kneeFar":97,"ankleFar":-48},"ik":{"handNear":{"x":0.1835,"y":0.5455,"contact":"palm","bend":"cw"},"handFar":{"x":0.1835,"y":0.5455,"contact":"palm","bend":"cw"}},"projection":{"armNear":0.7802,"armFar":0.7802,"forearmNear":0.8304,"forearmFar":0.8304},"ease":"smooth"},
+    {"t":0.1656,"pass":true,"root":{"x":0.0388,"y":0.2779,"pelvisDeg":9.12},"joints":{"neck":-1.2,"kneeNear":87.88,"kneeFar":87.88},"ik":{"handNear":{"x":0.2656,"y":0.5153},"handFar":{"x":0.2656,"y":0.5153}},"ease":"smooth"},
+    {"t":0.2362,"pass":true,"root":{"x":0.0889,"y":0.2643,"pelvisDeg":21.28},"joints":{"neck":-2.8,"kneeNear":75.72,"kneeFar":75.72},"ik":{"handNear":{"x":0.3655,"y":0.4555},"handFar":{"x":0.3655,"y":0.4555}},"ease":"smooth"},
+    {"t":0.3125,"pass":true,"label":"Lean","caption":"Whole body tips from the knees as one piece","root":{"x":0.1508,"y":0.2291,"pelvisDeg":38},"joints":{"neck":-5,"kneeNear":59,"kneeFar":59},"ik":{"handNear":{"x":0.478,"y":0.3418},"handFar":{"x":0.478,"y":0.3418}},"ease":"smooth"},
+    {"t":0.3814,"pass":true,"root":{"x":0.1962,"y":0.1828,"pelvisDeg":53.2},"joints":{"neck":-7,"kneeNear":43.8,"kneeFar":43.8},"ik":{"handNear":{"x":0.5479,"y":0.2143},"handFar":{"x":0.5479,"y":0.2143}},"ease":"smooth"},
+    {"t":0.454,"pass":true,"root":{"x":0.224,"y":0.1352,"pelvisDeg":66.12},"joints":{"neck":-8.7,"kneeNear":30.88,"kneeFar":30.88},"ik":{"handNear":{"x":0.5793,"y":0.0946},"handFar":{"x":0.5793,"y":0.0946}},"ease":"smooth"},
+    {"t":0.625,"label":"Catch","caption":"Hands catch the floor, body still straight","holdMs":300,"root":{"x":0.2377,"y":0.0953,"pelvisDeg":76},"joints":{"neck":-10,"kneeNear":21,"kneeFar":21},"ik":{"handNear":{"x":0.5847,"y":0},"handFar":{"x":0.5847,"y":0}},"ease":"smooth"},
+    {"t":0.773,"sameAs":5,"ease":"smooth"},
+    {"t":0.8093,"sameAs":4,"ease":"smooth"},
+    {"t":0.8438,"sameAs":3,"caption":"Push off with the hands to come back up","ease":"smooth"},
+    {"t":0.8819,"sameAs":2,"ease":"smooth"},
+    {"t":0.9172,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "focus": {"workPhase":[{"from":0,"to":0.625}]},
+  "checks": {"planted":[],"rests":[{"part":"legNear","on":"floor"}],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, kneeling tall on a mat with the ankles held down. Lower slowly from the knees with the body straight from knees to head, catch the floor with both hands, then push off to come back up. The hips stay straight."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

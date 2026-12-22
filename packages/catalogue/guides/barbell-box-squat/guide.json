@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "barbell-box-squat",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 3400,
+  "loop": "cycle",
+  "motion": "phases",
+  "drive": {"joint":"legNear","solves":"root.xy"},
+  "ground": {"y":0,"scrollPerCycle":0},
+  "projection": {"armNear":0.8,"armFar":0.8,"forearmNear":0.68,"forearmFar":0.68},
+  "props": [
+    {"id":"box","type":"block","x":-0.3613,"y":0,"w":0.25,"h":0.2129,"layer":"back"},
+    {"id":"bar","type":"barbell","plates":"large","anchor":{"kind":"segment","segment":"thorax","at":0.97,"front":-0.06}}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Start","caption":"Stand tall just in front of the box","root":{"x":-0.0083,"y":0.5251,"pelvisDeg":15.95},"joints":{"neck":-4},"ik":{"footNear":{"x":0,"y":0,"planted":true},"footFar":{"x":-0.006,"y":0,"planted":true},"handNear":{"prop":"bar"},"handFar":{"prop":"bar"}},"ease":"smooth"},
+    {"t":0.145,"pass":true,"root":{"x":-0.0755,"y":0.4993,"pelvisDeg":28.56},"joints":{"neck":-7.71},"ease":"smooth"},
+    {"t":0.2007,"pass":true,"root":{"x":-0.1192,"y":0.4639,"pelvisDeg":37.23},"joints":{"neck":-10.55},"ease":"smooth"},
+    {"t":0.25,"pass":true,"label":"Halfway","caption":"Hips travel back towards the box","root":{"x":-0.1501,"y":0.4225,"pelvisDeg":43.75},"joints":{"neck":-13.09},"ease":"smooth"},
+    {"t":0.2993,"pass":true,"root":{"x":-0.1703,"y":0.3768,"pelvisDeg":48.28},"joints":{"neck":-15.49},"ease":"smooth"},
+    {"t":0.3987,"pass":true,"root":{"x":-0.1821,"y":0.3008,"pelvisDeg":51.04},"joints":{"neck":-19.09},"ease":"smooth"},
+    {"t":0.5,"label":"On the box","caption":"Hips lightly on the box, back still braced","holdMs":600,"root":{"x":-0.1813,"y":0.2809,"pelvisDeg":50.86},"joints":{"neck":-20},"ease":"smooth"},
+    {"t":0.742,"sameAs":5,"ease":"smooth"},
+    {"t":0.8064,"sameAs":4,"ease":"smooth"},
+    {"t":0.8382,"sameAs":3,"caption":"Drive up without rocking back","ease":"smooth"},
+    {"t":0.8701,"sameAs":2,"ease":"smooth"},
+    {"t":0.9062,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "overlays": [{"type":"path","of":"bar","showIn":["static"]}],
+  "focus": {"workPhase":[{"from":0.6765,"to":1}]},
+  "checks": {"barProp":"bar","barDriftMax":0.012,"planted":["footNear","footFar"],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, facing right with a box behind, the bar on the upper back. Send the hips back and bend the knees until the hips touch the box lightly, pause with the back braced, then drive up. The bar stays over mid-foot."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

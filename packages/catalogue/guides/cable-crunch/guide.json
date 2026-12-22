@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "cable-crunch",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 3000,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"mat","type":"block","x":-0.36,"y":-0.014,"w":0.7,"h":0.014,"solid":false},
+    {"id":"cable","type":"cable_stack","x":0.52,"pulleyY":1,"hand":"near","handle":"rope","restLength":0.4}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Top","caption":"Hips above the knees, hands beside the head","root":{"x":-0.0341,"y":0.2786,"pelvisDeg":18},"joints":{"lumbar":0,"thoracic":2,"neck":0,"hipNear":26,"kneeNear":105,"ankleNear":-48,"hipFar":26,"kneeFar":105,"ankleFar":-48},"ik":{"handNear":{"x":0.1473,"y":0.6347,"bend":"cw"},"handFar":{"x":0.1473,"y":0.6347,"bend":"cw"}},"projection":{"armNear":0.9644,"armFar":0.9644,"forearmNear":0.8844,"forearmFar":0.8844},"ease":"smooth"},
+    {"t":0.1318,"pass":true,"root":{"pelvisDeg":22},"joints":{"lumbar":6,"thoracic":9,"neck":3.5,"hipNear":30,"hipFar":30},"ik":{"handNear":{"x":0.2229,"y":0.5763},"handFar":{"x":0.2229,"y":0.5763}},"projection":{"armNear":0.9389,"armFar":0.9389,"forearmNear":0.8386,"forearmFar":0.8386},"ease":"smooth"},
+    {"t":0.1833,"pass":true,"label":"Halfway","caption":"Ribs curl towards the hips","root":{"pelvisDeg":26},"joints":{"lumbar":12,"thoracic":16,"neck":7,"hipNear":34,"hipFar":34},"ik":{"handNear":{"x":0.2784,"y":0.4999},"handFar":{"x":0.2784,"y":0.4999}},"projection":{"armNear":0.8912,"armFar":0.8912,"forearmNear":0.759,"forearmFar":0.759},"ease":"smooth"},
+    {"t":0.2349,"pass":true,"root":{"pelvisDeg":30},"joints":{"lumbar":18,"thoracic":23,"neck":10.5,"hipNear":38,"hipFar":38},"ik":{"handNear":{"x":0.3095,"y":0.4125},"handFar":{"x":0.3095,"y":0.4125}},"projection":{"armNear":0.8036,"armFar":0.8036,"forearmNear":0.6143,"forearmFar":0.6143},"ease":"smooth"},
+    {"t":0.2837,"pass":true,"root":{"pelvisDeg":32.72},"joints":{"lumbar":22.08,"thoracic":27.76,"neck":12.88,"hipNear":40.72,"hipFar":40.72},"ik":{"handNear":{"x":0.3156,"y":0.3509},"handFar":{"x":0.3156,"y":0.3509}},"projection":{"armNear":0.7139,"armFar":0.7139,"forearmNear":0.4534,"forearmFar":0.4534},"ease":"smooth"},
+    {"t":0.3667,"label":"Bottom","caption":"Back fully rounded, hips in the same place","holdMs":400,"root":{"pelvisDeg":34},"joints":{"lumbar":24,"thoracic":30,"neck":14,"hipNear":42,"hipFar":42},"ik":{"handNear":{"x":0.3142,"y":0.3221},"handFar":{"x":0.3142,"y":0.3221}},"projection":{"armNear":0.6674,"armFar":0.6674,"forearmNear":0.3557,"forearmFar":0.3557},"ease":"smooth"},
+    {"t":0.6131,"sameAs":4,"ease":"smooth"},
+    {"t":0.6797,"sameAs":3,"ease":"smooth"},
+    {"t":0.75,"sameAs":2,"caption":"Uncurl slowly, hips still","ease":"smooth"},
+    {"t":0.8203,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "focus": {"workPhase":[{"from":0,"to":0.3667}]},
+  "checks": {"planted":[],"rests":[{"part":"legNear","on":"floor"}],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, kneeling and facing a high cable with the rope held beside the head. Round the back to bring the ribs down towards the hips, squeeze, then uncurl slowly. The hips stay over the same spot and the hands stay by the head."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

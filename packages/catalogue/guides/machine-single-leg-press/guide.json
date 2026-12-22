@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "machine-single-leg-press",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 3000,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"press","type":"leg_press","x":0.25,"y":0.661,"railDeg":45,"seatX":0,"seatY":0.3,"seatDeg":30,"plates":"medium"},
+    {"id":"handle","type":"pad","x":0.075,"y":0.335,"w":0.06,"h":0.026}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Start","caption":"Near knee just short of straight, far foot down","root":{"x":0.0322,"y":0.3617,"pelvisDeg":-60},"joints":{"neck":6},"ik":{"footNear":{"prop":"press"},"footFar":{"x":0.31,"y":0,"planted":true},"handNear":{"x":0.07,"y":0.335,"bend":"cw"},"handFar":{"x":0.07,"y":0.335,"bend":"cw"}},"props":{"press":{"s":0.15}},"ease":"smooth"},
+    {"t":0.2037,"pass":true,"props":{"press":{"s":0.12}},"ease":"smooth"},
+    {"t":0.2833,"pass":true,"label":"Halfway","caption":"Knee bends in line with the foot","props":{"press":{"s":0.09}},"ease":"smooth"},
+    {"t":0.363,"pass":true,"props":{"press":{"s":0.06}},"ease":"smooth"},
+    {"t":0.5667,"label":"Bottom","caption":"Knee about 90°, hips still on the pad","holdMs":200,"props":{"press":{"s":0.03}},"ease":"smooth"},
+    {"t":0.7651,"sameAs":3,"ease":"smooth"},
+    {"t":0.8167,"sameAs":2,"caption":"Press through the whole foot","ease":"smooth"},
+    {"t":0.8682,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "focus": {"workPhase":[{"from":0.6333,"to":1}]},
+  "checks": {"planted":["footFar"],"besideProps":["legFar","armNear","armFar"],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, lying back in a leg press with only the near foot on the plate and the far foot on the floor. Lower the sled until the near knee is at about 90 degrees, then press until it is just short of straight. The hips stay on the pad."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

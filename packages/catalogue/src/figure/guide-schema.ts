@@ -233,7 +233,14 @@ export const PropSchema = z.discriminatedUnion('type', [
     /** Draw a thin machine cable (to an ankle cuff) instead of a band. */
     cable: z.boolean().optional(),
   }),
-  z.strictObject({ ...base, type: z.literal('kettlebell'), size: z.enum(['small', 'medium', 'large']), anchor: AnchorSchema }),
+  z.strictObject({
+    ...base,
+    type: z.literal('kettlebell'),
+    size: z.enum(['small', 'medium', 'large']),
+    anchor: AnchorSchema,
+    /** `mid`: between the legs, so the near leg covers it (a deadlift or swing). Default in front of the body. */
+    layer: layer.optional(),
+  }),
   z.strictObject({ ...base, type: z.literal('ball'), r: num.min(0.03).max(0.25), anchor: AnchorSchema }),
 ]);
 export type GuideProp = z.infer<typeof PropSchema>;

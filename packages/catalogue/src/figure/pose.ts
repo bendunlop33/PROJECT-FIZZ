@@ -494,6 +494,12 @@ export function poseAt(prepared: PreparedGuide, t: number): Pose {
         propPoints[p.id] = c;
         const near = p.anchor.hand === 'near';
         const hand = p.turns === true && view === 'side' ? bodyHands.find((h) => h.side === (near ? 'Near' : 'Far')) : undefined;
+        if (p.seen === 'upright') {
+          // Both hands under one end: it hangs end down, or (`turns`) stays in line with the forearms.
+          const axis = hand === undefined ? v(0, 1) : hand.dir;
+          addGeometry(turnedDumbbellShapes(p.id, add(c, scale(axis, -0.045)), p.size, axis));
+          continue;
+        }
         addGeometry(hand === undefined ? dumbbellShapes(p.id, c, p.size, p.seen === 'side' ? 'side' : 'end') : turnedDumbbellShapes(p.id, c, p.size, perpCcw(hand.dir)));
       }
     } else if (p.type === 'barbell' && p.anchor.kind === 'hand') {
@@ -519,7 +525,7 @@ export function poseAt(prepared: PreparedGuide, t: number): Pose {
       else {
         // A bell held in a hand hangs in line with the forearm (a swing), else straight down.
         const hand = p.anchor.kind === 'hand' ? bodyHands.find((h) => h.side === (p.anchor.kind === 'hand' && p.anchor.hand === 'near' ? 'Near' : 'Far')) : undefined;
-        addGeometry(kettlebellShapes(p.id, c, p.size, view === 'side' && hand !== undefined ? hand.dir : v(0, -1)));
+        addGeometry(kettlebellShapes(p.id, c, p.size, view === 'side' && hand !== undefined ? hand.dir : v(0, -1), p.layer));
       }
     }
   }

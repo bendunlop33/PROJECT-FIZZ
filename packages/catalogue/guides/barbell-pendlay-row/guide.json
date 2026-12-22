@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "barbell-pendlay-row",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 2400,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"bar","type":"barbell","plates":"large","anchor":{"kind":"keyframed"}}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Floor","caption":"Back level, arms straight, plates on the floor","holdMs":400,"root":{"x":-0.0961,"y":0.4575,"pelvisDeg":80.48},"joints":{"neck":-20},"ik":{"footNear":{"x":0,"y":0,"planted":true},"footFar":{"x":-0.012,"y":0,"planted":true},"handNear":{"prop":"bar","bend":"cw"},"handFar":{"prop":"bar","bend":"cw"}},"props":{"bar":{"x":0.1895,"y":0.126}},"projection":{"armNear":0.9636,"armFar":0.9636,"forearmNear":0.9996,"forearmFar":0.9996},"ease":"smooth"},
+    {"t":0.2865,"pass":true,"props":{"bar":{"x":0.1707,"y":0.1951}},"projection":{"armNear":0.837,"armFar":0.837,"forearmNear":0.9696,"forearmFar":0.9696},"ease":"smooth"},
+    {"t":0.3333,"pass":true,"label":"Halfway","caption":"Elbows drive up, back angle fixed","props":{"bar":{"x":0.152,"y":0.2642}},"projection":{"armNear":0.7696,"armFar":0.7696,"forearmNear":0.9426,"forearmFar":0.9426},"ease":"smooth"},
+    {"t":0.3802,"pass":true,"props":{"bar":{"x":0.1332,"y":0.3332}},"projection":{"armNear":0.7676,"armFar":0.7676,"forearmNear":0.9418,"forearmFar":0.9418},"ease":"smooth"},
+    {"t":0.5,"label":"Top","caption":"Bar at the lower chest, torso still level","holdMs":200,"props":{"bar":{"x":0.1145,"y":0.4023}},"projection":{"armNear":0.8484,"armFar":0.8484,"forearmNear":0.9738,"forearmFar":0.9738},"ease":"smooth"},
+    {"t":0.7331,"sameAs":3,"ease":"smooth"},
+    {"t":0.7917,"sameAs":2,"caption":"Lower to a dead stop on the floor","ease":"smooth"},
+    {"t":0.8502,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "overlays": [{"type":"path","of":"bar","showIn":["static"]}],
+  "focus": {"workPhase":[{"from":0.1667,"to":0.5}]},
+  "checks": {"barProp":"bar","barDriftMax":0.09,"planted":["footNear","footFar"],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, facing right, bent over with the back about level and the bar on the floor. Pull the bar fast to the lower chest, then lower it to a dead stop on the floor before every rep. The torso, hips and knees stay still."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

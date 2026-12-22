@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "machine-assisted-dip",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 2900,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"mast","type":"frame","points":[[-0.4,0.008],[-0.4,1.12]],"width":0.03},
+    {"id":"base","type":"frame","points":[[-0.48,0.008],[0.3,0.008]]},
+    {"id":"post","type":"frame","points":[[0.24,0.01],[0.24,0.788]],"width":0.022},
+    {"id":"handle","type":"frame","points":[[-0.4,0.8],[0.27,0.8]],"paint":"implement","width":0.016,"layer":"front"},
+    {"id":"kneePad","type":"cushion","x":-0.48,"y":0.6103,"length":0.4972,"angleDeg":0,"ridesFrom":[-0.0328,0.8913]}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Top","caption":"Arms straight, knees on the pad","root":{"x":-0.0328,"y":0.8913,"pelvisDeg":8},"joints":{"neck":-5,"hipNear":8,"kneeNear":90,"ankleNear":-52,"hipFar":8,"kneeFar":90,"ankleFar":-52},"ik":{"handNear":{"x":0,"y":0.8,"bend":"cw"},"handFar":{"x":0,"y":0.8,"bend":"cw"}},"ease":"smooth"},
+    {"t":0.1983,"pass":true,"root":{"x":0.0083,"y":0.8639,"pelvisDeg":11.12},"joints":{"neck":-6.56,"hipNear":11.12,"hipFar":11.12},"ease":"smooth"},
+    {"t":0.2759,"pass":true,"label":"Halfway","caption":"Body and pad move down together","root":{"x":0.0285,"y":0.8204,"pelvisDeg":13.63},"joints":{"neck":-7.82,"hipNear":13.63,"hipFar":13.63},"ease":"smooth"},
+    {"t":0.3302,"pass":true,"root":{"x":0.0326,"y":0.7844,"pelvisDeg":15.26},"joints":{"neck":-8.63,"hipNear":15.26,"hipFar":15.26},"ease":"smooth"},
+    {"t":0.5517,"label":"Bottom","caption":"Upper arms about level, elbows behind","holdMs":200,"root":{"x":0.0203,"y":0.7162,"pelvisDeg":18},"joints":{"neck":-10,"hipNear":18,"hipFar":18},"ease":"smooth"},
+    {"t":0.773,"sameAs":3,"ease":"smooth"},
+    {"t":0.8103,"sameAs":2,"caption":"Press back up to straight arms","ease":"smooth"},
+    {"t":0.8637,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "focus": {"workPhase":[{"from":0.6207,"to":1}]},
+  "checks": {"planted":[],"besideProps":["legNear","legFar"],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, kneeling on the moving pad of an assisted dip machine with straight arms on the bars. Bend the elbows straight back until the upper arms are about level, the pad moving down with the body, then press back up to straight arms."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

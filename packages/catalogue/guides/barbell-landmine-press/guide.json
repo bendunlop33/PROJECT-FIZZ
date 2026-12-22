@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "barbell-landmine-press",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 2700,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"mat","type":"block","x":-0.36,"y":-0.014,"w":0.6,"h":0.014,"solid":false},
+    {"id":"landmine","type":"block","x":1.0034,"y":0,"w":0.1,"h":0.022,"layer":"back","solid":false},
+    {"id":"arm","type":"lever","pivotX":1.0534,"pivotY":0.03,"end":{"kind":"hand","hand":"near"},"tip":"handle","plates":"small","platesAt":0.86}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Bottom","caption":"Bar end in front of the shoulder, elbow under it","root":{"x":0.0256,"y":0.2797,"pelvisDeg":9},"joints":{"neck":-4,"hipNear":3,"kneeNear":91,"ankleNear":-48},"ik":{"footFar":{"x":0.24,"y":0,"planted":true},"handNear":{"x":0.1675,"y":0.5468,"bend":"cw"},"handFar":{"x":0.2,"y":0.315,"bend":"cw"}},"projection":{"armNear":0.9947,"forearmNear":0.9949,"armFar":0.9302,"forearmFar":0.9436},"ease":"smooth"},
+    {"t":0.1331,"pass":true,"ik":{"handNear":{"x":0.2103,"y":0.6141}},"projection":{"armNear":0.9956,"forearmNear":0.9958},"ease":"smooth"},
+    {"t":0.1852,"pass":true,"label":"Halfway","caption":"Arm drives up and forward","ik":{"handNear":{"x":0.2582,"y":0.6778}},"projection":{"armNear":0.9961,"forearmNear":0.9963},"ease":"smooth"},
+    {"t":0.2372,"pass":true,"ik":{"handNear":{"x":0.3109,"y":0.7376}},"projection":{"armNear":0.9975,"forearmNear":0.9976},"ease":"smooth"},
+    {"t":0.3704,"label":"Top","caption":"Arm straight on the diagonal, ribs down","holdMs":200,"ik":{"handNear":{"x":0.3681,"y":0.7932}},"projection":{"armNear":0.9997,"forearmNear":0.9997},"ease":"smooth"},
+    {"t":0.6441,"sameAs":3,"ease":"smooth"},
+    {"t":0.7222,"sameAs":2,"caption":"Lower slowly to the shoulder","ease":"smooth"},
+    {"t":0.8003,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "overlays": [{"type":"path","of":"arm","showIn":["static"]}],
+  "focus": {"workPhase":[{"from":0,"to":0.3704}],"adjust":{"front_delts":{"s":[-0.2,0.6],"d":1}}},
+  "checks": {"planted":["footFar"],"rests":[{"part":"legNear","on":"floor"}],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, half kneeling on the near knee with the end of a bar in the near hand in front of the shoulder; its other end pivots on the floor. Press up and forward until the arm is straight on the diagonal, then lower slowly. The torso stays still."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

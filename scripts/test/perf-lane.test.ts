@@ -48,7 +48,7 @@ describe('perf lane', () => {
   });
 
   it('the guide D6 raster check runs in the default suite', () => {
-    expect(ALL).toContain('packages/catalogue/test/definition-raster.test.ts');
+    for (let part = 1; part <= 6; part += 1) expect(ALL).toContain(`packages/catalogue/test/definition-raster-${String(part)}.test.ts`);
     expect(ALL.some((f) => f.includes('definition') && f.endsWith('.perf.test.ts'))).toBe(false);
   });
 

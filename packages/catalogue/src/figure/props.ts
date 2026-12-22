@@ -531,7 +531,7 @@ export function bandShapes(id: string, a: Vec, b: Vec, cable = false): PropGeome
 const BELL_RADIUS = { small: 0.045, medium: 0.055, large: 0.064 } as const;
 
 /** A kettlebell held at its handle, the bell hanging along `dir`. */
-export function kettlebellShapes(id: string, grip: Vec, size: keyof typeof BELL_RADIUS, dir: Vec): PropGeometry {
+export function kettlebellShapes(id: string, grip: Vec, size: keyof typeof BELL_RADIUS, dir: Vec, layer: Layer = 'front'): PropGeometry {
   const r = BELL_RADIUS[size];
   const n = v(-dir.y, dir.x);
   const bell = add(grip, scale(dir, r + 0.028));
@@ -539,9 +539,9 @@ export function kettlebellShapes(id: string, grip: Vec, size: keyof typeof BELL_
   return {
     id,
     shapes: [
-      ...polyline(handle, 0.013, 'front', 'implement'),
-      { kind: 'circle', layer: 'front', c: bell, r, fill: 'implement', stroke: 'background', width: STROKE.hair },
-      { kind: 'circle', layer: 'front', c: bell, r: r * 0.5, stroke: 'background', width: STROKE.hair, detail: 'full' },
+      ...polyline(handle, 0.013, layer, 'implement'),
+      { kind: 'circle', layer, c: bell, r, fill: 'implement', stroke: 'background', width: STROKE.hair },
+      { kind: 'circle', layer, c: bell, r: r * 0.5, stroke: 'background', width: STROKE.hair, detail: 'full' },
     ],
     colliders: [],
     solidBottoms: [bell.y - r],

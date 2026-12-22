@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "bodyweight-bird-dog",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 3900,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"mat","type":"block","x":-0.36,"y":-0.014,"w":0.95,"h":0.014,"solid":false}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Table","caption":"Hands under shoulders, knees under hips","root":{"x":-0.0128,"y":0.2807,"pelvisDeg":74.28},"joints":{"neck":-8,"hipNear":77.28,"kneeNear":94,"ankleNear":-48,"hipFar":77.28,"kneeFar":94,"ankleFar":-48,"shoulderNear":47.7,"elbowNear":59.31},"ik":{"handFar":{"x":0.3023,"y":0,"contact":"palm","bend":"cw"}},"ease":"smooth"},
+    {"t":0.0892,"pass":true,"joints":{"hipFar":63.63,"kneeFar":80.65,"ankleFar":-43.8,"shoulderNear":65.18,"elbowNear":51.01},"ease":"smooth"},
+    {"t":0.1235,"pass":true,"joints":{"hipFar":48.16,"kneeFar":65.52,"ankleFar":-39.04,"shoulderNear":85,"elbowNear":41.61},"ease":"smooth"},
+    {"t":0.1538,"pass":true,"joints":{"hipFar":31.78,"kneeFar":49.5,"ankleFar":-34,"shoulderNear":105.99,"elbowNear":31.65},"ease":"smooth"},
+    {"t":0.1842,"pass":true,"joints":{"hipFar":15.4,"kneeFar":33.48,"ankleFar":-28.96,"shoulderNear":126.97,"elbowNear":21.7},"ease":"smooth"},
+    {"t":0.2185,"pass":true,"joints":{"hipFar":-0.07,"kneeFar":18.35,"ankleFar":-24.2,"shoulderNear":146.79,"elbowNear":12.3},"ease":"smooth"},
+    {"t":0.3077,"label":"Reach","caption":"Near arm and far leg level, back unchanged","holdMs":1500,"joints":{"hipFar":-13.72,"kneeFar":5,"ankleFar":-20,"shoulderNear":164.28,"elbowNear":4},"ease":"smooth"},
+    {"t":0.7815,"sameAs":5,"ease":"smooth"},
+    {"t":0.8158,"sameAs":4,"ease":"smooth"},
+    {"t":0.8462,"sameAs":3,"caption":"Return slowly without tipping","ease":"smooth"},
+    {"t":0.8765,"sameAs":2,"ease":"smooth"},
+    {"t":0.9108,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "focus": {"workPhase":[{"from":0,"to":0.3077}]},
+  "checks": {"planted":[],"rests":[{"part":"legNear","on":"floor"}],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, on hands and knees with a flat back. Reach the near arm forward and the far leg back until both are level with the body, hold, then return slowly. The back and hips stay still."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

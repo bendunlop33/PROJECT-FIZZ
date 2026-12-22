@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "dumbbell-pullover",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 3400,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"bench","type":"bench","x":-0.45,"length":0.7,"height":0.24},
+    {"id":"db","type":"dumbbell","size":"medium","seen":"upright","turns":true,"anchor":{"kind":"hand","hand":"near"}}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Start","caption":"Dumbbell over the chest, elbows slightly bent","root":{"x":0.12,"y":0.308,"pelvisDeg":-90},"joints":{"neck":-10,"shoulderNear":84,"elbowNear":15,"shoulderFar":84,"elbowFar":15},"ik":{"footNear":{"x":0.337,"y":0,"planted":true},"footFar":{"x":0.325,"y":0,"planted":true}},"ease":"smooth"},
+    {"t":0.2009,"pass":true,"joints":{"shoulderNear":102.5,"elbowNear":16.25,"shoulderFar":102.5,"elbowFar":16.25},"ease":"smooth"},
+    {"t":0.2794,"pass":true,"label":"Halfway","caption":"Arms move back, elbow bend unchanged","joints":{"shoulderNear":121,"elbowNear":17.5,"shoulderFar":121,"elbowFar":17.5},"ease":"smooth"},
+    {"t":0.358,"pass":true,"joints":{"shoulderNear":139.5,"elbowNear":18.75,"shoulderFar":139.5,"elbowFar":18.75},"ease":"smooth"},
+    {"t":0.5588,"label":"Stretch","caption":"Upper arms in line with the body, hips down","holdMs":200,"joints":{"shoulderNear":158,"elbowNear":20,"shoulderFar":158,"elbowFar":20},"ease":"smooth"},
+    {"t":0.7551,"sameAs":3,"ease":"smooth"},
+    {"t":0.8088,"sameAs":2,"caption":"Pull back over the chest","ease":"smooth"},
+    {"t":0.8626,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "overlays": [{"type":"path","of":"db","showIn":["static"]}],
+  "focus": {"workPhase":[{"from":0.6176,"to":1}]},
+  "checks": {"planted":["footNear","footFar"],"besideProps":["armNear","armFar"],"rests":[{"part":"trunk","on":"bench"},{"part":"head","on":"bench"}],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, lying on a flat bench with the head on the left, feet flat and one dumbbell held in both hands over the chest. Move the arms back until the upper arms are about in line with the body, then pull the dumbbell back over the chest. The elbow bend stays the same."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

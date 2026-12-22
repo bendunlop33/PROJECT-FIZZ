@@ -26,8 +26,8 @@
     "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
   },
   "guideBrief": {
-    "view": "front",
-    "cameraNote": "Front view, figure facing the camera, framed from the thighs up. The movement is small, so the shoulders need to be large in frame.",
+    "view": "side",
+    "cameraNote": "Side view at shoulder height so the shoulder's straight up-and-down path is clear. Dumbbells at the sides of the thighs.",
     "keyPositions": [
       {
         "label": "Bottom",

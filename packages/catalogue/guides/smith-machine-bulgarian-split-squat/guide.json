@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "smith-machine-bulgarian-split-squat",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 3000,
+  "loop": "cycle",
+  "motion": "phases",
+  "drive": {"joint":"legNear","solves":"root.xy"},
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"bench","type":"bench","x":-0.735,"length":0.45,"height":0.25},
+    {"id":"railA","type":"frame","points":[[-0.112,0.01],[-0.112,1.12]],"width":0.008,"faint":true},
+    {"id":"railB","type":"frame","points":[[-0.088,0.01],[-0.088,1.12]],"width":0.008,"faint":true},
+    {"id":"railFoot","type":"frame","points":[[-0.3,0.008],[0.1,0.008]]},
+    {"id":"railTop","type":"frame","points":[[-0.15,1.12],[-0.05,1.12]]},
+    {"id":"stop","type":"block","x":-0.13,"y":0.5482,"w":0.06,"h":0.022,"layer":"back","solid":false},
+    {"id":"bar","type":"barbell","plates":"medium","anchor":{"kind":"segment","segment":"thorax","at":0.97,"front":-0.06}}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Start","caption":"Tall on the near leg, back foot on the bench","root":{"x":-0.1203,"y":0.5015,"pelvisDeg":14.84},"joints":{"neck":-5.93},"ik":{"footNear":{"x":0,"y":0,"planted":true},"footFar":{"x":-0.2866,"y":0.302,"soleDeg":158,"planted":true},"handNear":{"prop":"bar"},"handFar":{"prop":"bar"}},"projection":{"armNear":0.8,"armFar":0.8,"forearmNear":0.68,"forearmFar":0.68},"ease":"smooth"},
+    {"t":0.1643,"pass":true,"root":{"x":-0.118,"y":0.4718,"pelvisDeg":14.41},"joints":{"neck":-5.77},"ease":"smooth"},
+    {"t":0.2275,"pass":true,"root":{"x":-0.1154,"y":0.4382,"pelvisDeg":13.93},"joints":{"neck":-5.57},"ease":"smooth"},
+    {"t":0.2833,"pass":true,"label":"Halfway","caption":"Bar travels straight down","root":{"x":-0.1127,"y":0.4025,"pelvisDeg":13.43},"joints":{"neck":-5.37},"ease":"smooth"},
+    {"t":0.3392,"pass":true,"root":{"x":-0.1099,"y":0.3669,"pelvisDeg":12.92},"joints":{"neck":-5.17},"ease":"smooth"},
+    {"t":0.4024,"pass":true,"root":{"x":-0.1073,"y":0.3333,"pelvisDeg":12.44},"joints":{"neck":-4.98},"ease":"smooth"},
+    {"t":0.5667,"label":"Bottom","caption":"Front thigh about level, back knee off the floor","holdMs":200,"root":{"x":-0.105,"y":0.3036,"pelvisDeg":12.02},"joints":{"neck":-4.81},"ease":"smooth"},
+    {"t":0.7396,"sameAs":5,"ease":"smooth"},
+    {"t":0.7805,"sameAs":4,"ease":"smooth"},
+    {"t":0.8167,"sameAs":3,"caption":"Drive up through the front foot","ease":"smooth"},
+    {"t":0.8528,"sameAs":2,"ease":"smooth"},
+    {"t":0.8937,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "overlays": [{"type":"path","of":"bar","showIn":["static"]}],
+  "focus": {"workPhase":[{"from":0.6333,"to":1}]},
+  "checks": {"planted":["footNear","footFar"],"barProp":"bar","barDriftMax":0.01,"romSkip":{"angles":["ankleFar"],"reason":"laces-down rear foot: the rig's sole-line ankle lies near in line with the shin; real plantarflexion is about 50 degrees"},"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, facing right, in a split stance with the near foot flat in front and the top of the back foot on a bench, the bar on the upper back. Lower the hips straight down until the front thigh is about level and the back knee is just above the floor, then drive up through the front foot."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

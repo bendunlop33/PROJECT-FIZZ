@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "cable-pull-through",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 2900,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"cable","type":"cable_stack","x":-0.62,"pulleyY":0.12,"hand":"near","handle":"rope","restLength":0.4},
+    {"id":"mast","type":"frame","points":[[-0.62,0.01],[-0.62,0.95]],"width":0.03}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Top","caption":"Stand tall, rope in front of the hips","root":{"x":0.0001,"y":0.5288,"pelvisDeg":0},"joints":{"neck":0,"shoulderNear":12,"elbowNear":4,"shoulderFar":12,"elbowFar":4},"ik":{"footNear":{"x":0,"y":0,"planted":true},"footFar":{"x":-0.012,"y":0,"planted":true}},"ease":"smooth"},
+    {"t":0.1983,"pass":true,"root":{"x":-0.0247,"y":0.5251,"pelvisDeg":21.11},"joints":{"neck":-4.55,"shoulderNear":15.25,"shoulderFar":15.25},"ease":"smooth"},
+    {"t":0.2759,"pass":true,"label":"Halfway","caption":"Hips go back, arms stay long","root":{"x":-0.0436,"y":0.52,"pelvisDeg":37.59},"joints":{"neck":-8.1,"shoulderNear":17.78,"shoulderFar":17.78},"ease":"smooth"},
+    {"t":0.3534,"pass":true,"root":{"x":-0.0597,"y":0.5141,"pelvisDeg":51.9},"joints":{"neck":-11.18,"shoulderNear":19.98,"shoulderFar":19.98},"ease":"smooth"},
+    {"t":0.5517,"label":"Bottom","caption":"Hands back between the thighs, back flat","holdMs":200,"root":{"x":-0.0739,"y":0.5075,"pelvisDeg":65},"joints":{"neck":-14,"shoulderNear":22,"shoulderFar":22},"ease":"smooth"},
+    {"t":0.757,"sameAs":3,"ease":"smooth"},
+    {"t":0.8103,"sameAs":2,"caption":"Drive the hips forward to stand","ease":"smooth"},
+    {"t":0.8637,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "focus": {"workPhase":[{"from":0.6207,"to":1}]},
+  "checks": {"planted":["footNear","footFar"],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, facing away from a low cable that runs back between the legs to a rope in both hands. Push the hips back with a flat back until the hands are back between the thighs, then drive the hips forward to stand tall. The arms stay long."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

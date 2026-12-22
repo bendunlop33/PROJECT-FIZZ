@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "kettlebell-deadlift",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 3200,
+  "loop": "cycle",
+  "motion": "phases",
+  "drive": {"joint":"legNear","solves":"root.xy"},
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"kb","type":"kettlebell","size":"large","layer":"mid","anchor":{"kind":"hand","hand":"near"}}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Bottom","caption":"Hips back, back flat, bell between the feet","holdMs":200,"root":{"x":-0.1387,"y":0.4217,"pelvisDeg":67.64},"joints":{"neck":-16.91,"shoulderNear":48.59,"elbowNear":8,"shoulderFar":48.59,"elbowFar":8},"ik":{"footNear":{"x":0,"y":0,"planted":true},"footFar":{"x":-0.012,"y":0,"planted":true}},"ease":"smooth"},
+    {"t":0.1622,"pass":true,"root":{"x":-0.1303,"y":0.4421,"pelvisDeg":62.03},"joints":{"neck":-15.51,"shoulderNear":43.88,"shoulderFar":43.88},"ease":"smooth"},
+    {"t":0.2005,"pass":true,"root":{"x":-0.1176,"y":0.4637,"pelvisDeg":54.96},"joints":{"neck":-13.74,"shoulderNear":38.17,"shoulderFar":38.17},"ease":"smooth"},
+    {"t":0.2344,"pass":true,"label":"Halfway","caption":"Hips and knees straighten together","root":{"x":-0.1,"y":0.4849,"pelvisDeg":46.3},"joints":{"neck":-11.58,"shoulderNear":31.61,"shoulderFar":31.61},"ease":"smooth"},
+    {"t":0.2682,"pass":true,"root":{"x":-0.0767,"y":0.5039,"pelvisDeg":35.67},"joints":{"neck":-8.92,"shoulderNear":24.26,"shoulderFar":24.26},"ease":"smooth"},
+    {"t":0.3066,"pass":true,"root":{"x":-0.0459,"y":0.5192,"pelvisDeg":22.05},"joints":{"neck":-5.51,"shoulderNear":15.97,"shoulderFar":15.97},"ease":"smooth"},
+    {"t":0.4063,"label":"Top","caption":"Stand tall, bell in front of the thighs","holdMs":400,"root":{"x":0.0001,"y":0.5288,"pelvisDeg":1},"joints":{"neck":-0.25,"shoulderNear":5.16,"shoulderFar":5.16},"ease":"smooth"},
+    {"t":0.6671,"sameAs":5,"ease":"smooth"},
+    {"t":0.7194,"sameAs":4,"ease":"smooth"},
+    {"t":0.7656,"sameAs":3,"caption":"Hips back first, arms straight","ease":"smooth"},
+    {"t":0.8118,"sameAs":2,"ease":"smooth"},
+    {"t":0.8641,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "overlays": [{"type":"path","of":"kb","showIn":["static"]}],
+  "focus": {"workPhase":[{"from":0.0625,"to":0.4063}]},
+  "checks": {"planted":["footNear","footFar"],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, facing right, hips back and back flat with both hands on a kettlebell on the floor between the feet. Straighten the hips and knees together to stand tall, then push the hips back to lower the bell to the same spot. The arms stay straight."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

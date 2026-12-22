@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "bodyweight-diamond-push-up",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 2700,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"mat","type":"block","x":-0.7,"y":-0.014,"w":1.35,"h":0.014,"solid":false}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Top","caption":"Hands together under the upper chest, arms straight","root":{"x":-0.0962,"y":0.251,"pelvisDeg":71.19},"joints":{"neck":-6},"ik":{"footNear":{"x":-0.55,"y":0,"soleDeg":59.19,"pivot":"ball","planted":true},"footFar":{"x":-0.55,"y":0,"soleDeg":59.19,"pivot":"ball","planted":true},"handNear":{"x":0.2149,"y":0,"contact":"palm","bend":"cw"},"handFar":{"x":0.2149,"y":0,"contact":"palm","bend":"cw"}},"projection":{"armNear":0.9884,"armFar":0.9884,"forearmNear":0.9212,"forearmFar":0.9212},"ease":"smooth"},
+    {"t":0.1997,"pass":true,"root":{"x":-0.0824,"y":0.2242,"pelvisDeg":74.52},"ik":{"footNear":{"soleDeg":62.52},"footFar":{"soleDeg":62.52}},"projection":{"armNear":0.9998,"armFar":0.9998,"forearmNear":0.8322,"forearmFar":0.8322},"ease":"smooth"},
+    {"t":0.2778,"pass":true,"label":"Halfway","caption":"Elbows bend back along the body","root":{"x":-0.0702,"y":0.1967,"pelvisDeg":77.85},"ik":{"footNear":{"soleDeg":65.85},"footFar":{"soleDeg":65.85}},"projection":{"armNear":0.9994,"armFar":0.9994,"forearmNear":0.7808,"forearmFar":0.7808},"ease":"smooth"},
+    {"t":0.3559,"pass":true,"root":{"x":-0.0596,"y":0.1685,"pelvisDeg":81.17},"ik":{"footNear":{"soleDeg":69.17},"footFar":{"soleDeg":69.17}},"projection":{"armNear":0.9984,"armFar":0.9984,"forearmNear":0.7567,"forearmFar":0.7567},"ease":"smooth"},
+    {"t":0.5556,"label":"Bottom","caption":"Chest just above the hands, body straight","holdMs":200,"root":{"x":-0.0506,"y":0.1398,"pelvisDeg":84.5},"ik":{"footNear":{"soleDeg":72.5},"footFar":{"soleDeg":72.5}},"projection":{"armNear":0.9986,"armFar":0.9986,"forearmNear":0.7594,"forearmFar":0.7594},"ease":"smooth"},
+    {"t":0.7628,"sameAs":3,"ease":"smooth"},
+    {"t":0.8148,"sameAs":2,"caption":"Press back up, body in one line","ease":"smooth"},
+    {"t":0.8669,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "focus": {"workPhase":[{"from":0.6296,"to":1}]},
+  "checks": {"planted":["footNear","footFar"],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, in a push-up position with the hands together under the upper chest and the body straight from head to heels. Lower the chest to just above the hands with the elbows close to the sides, then press back up."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

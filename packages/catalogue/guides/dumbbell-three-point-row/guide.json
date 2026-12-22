@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "dumbbell-three-point-row",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 2800,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"bench","type":"bench","x":0.1112,"length":0.6,"height":0.25},
+    {"id":"db","type":"dumbbell","size":"medium","seen":"side","anchor":{"kind":"hand","hand":"near"}}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Bottom","caption":"Far hand on the bench, near arm hanging","root":{"x":-0.13,"y":0.485,"pelvisDeg":68},"joints":{"neck":-14},"ik":{"footNear":{"x":-0.13,"y":0,"planted":true},"footFar":{"x":0,"y":0,"planted":true},"handNear":{"x":0.1412,"y":0.2108,"bend":"cw"},"handFar":{"x":0.2312,"y":0.25,"contact":"palm","bend":"ccw"}},"projection":{"armNear":0.9958,"forearmNear":0.9999,"armFar":0.9903,"forearmFar":0.9898},"ease":"smooth"},
+    {"t":0.1284,"pass":true,"ik":{"handNear":{"x":0.1124,"y":0.2573}},"projection":{"armNear":0.9871,"forearmNear":0.9987},"ease":"smooth"},
+    {"t":0.1786,"pass":true,"label":"Halfway","caption":"Elbow drives back, torso still","ik":{"handNear":{"x":0.0837,"y":0.3037}},"projection":{"armNear":0.9828,"forearmNear":0.9972},"ease":"smooth"},
+    {"t":0.2288,"pass":true,"ik":{"handNear":{"x":0.0549,"y":0.3502}},"projection":{"armNear":0.9813,"forearmNear":0.9966},"ease":"smooth"},
+    {"t":0.3571,"label":"Top","caption":"Dumbbell beside the ribs, back flat","holdMs":300,"ik":{"handNear":{"x":0.0262,"y":0.3966}},"projection":{"armNear":0.9818,"forearmNear":0.9968},"ease":"smooth"},
+    {"t":0.6568,"sameAs":3,"ease":"smooth"},
+    {"t":0.7321,"sameAs":2,"caption":"Lower to a straight arm","ease":"smooth"},
+    {"t":0.8074,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "overlays": [{"type":"path","of":"db","showIn":["static"]}],
+  "focus": {"workPhase":[{"from":0,"to":0.3571}]},
+  "checks": {"planted":["footNear","footFar"],"besideProps":["armNear"],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, leaning well forward with a flat back, the far hand on a bench, both feet on the floor and a dumbbell hanging from the near arm. Row it up beside the lower ribs with the elbow driving back, pause, then lower to a straight arm."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

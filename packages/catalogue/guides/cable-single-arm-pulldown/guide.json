@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "cable-single-arm-pulldown",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 2900,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"seat","type":"cushion","x":-0.1,"y":0.249,"length":0.27,"angleDeg":0},
+    {"id":"seatLeg","type":"frame","points":[[0.035,0.199],[0.035,0.006]]},
+    {"id":"padPost","type":"frame","points":[[0.33,0.008],[0.33,0.38],[0.2,0.38]],"width":0.018},
+    {"id":"base","type":"frame","points":[[0,0.008],[0.4,0.008]]},
+    {"id":"thighPad","type":"pad","x":0.205,"y":0.386,"w":0.06,"h":0.045,"front":true},
+    {"id":"cable","type":"cable_stack","x":0.42,"pulleyY":1.2,"hand":"near","handle":"stirrup","restLength":0.3}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Start","caption":"Near arm long overhead, far hand on the thigh","root":{"x":0,"y":0.317,"pelvisDeg":-4},"joints":{"neck":2},"ik":{"footNear":{"x":0.262,"y":0,"planted":true},"footFar":{"x":0.25,"y":0,"planted":true},"handNear":{"x":0.0785,"y":0.9522,"bend":"cw"},"handFar":{"x":0.15,"y":0.36,"bend":"cw"}},"projection":{"armNear":0.9998,"forearmNear":0.999,"armFar":0.9872,"forearmFar":0.941},"ease":"smooth"},
+    {"t":0.0914,"pass":true,"ik":{"handNear":{"x":0.0792,"y":0.9115}},"projection":{"armNear":0.9991,"forearmNear":0.9978},"ease":"smooth"},
+    {"t":0.1303,"pass":true,"ik":{"handNear":{"x":0.08,"y":0.8572}},"projection":{"armNear":0.9984,"forearmNear":0.9967},"ease":"smooth"},
+    {"t":0.1724,"pass":true,"label":"Halfway","caption":"Elbow drives down in front of the body","ik":{"handNear":{"x":0.0812,"y":0.7825}},"projection":{"armNear":0.9979,"forearmNear":0.996},"ease":"smooth"},
+    {"t":0.2209,"pass":true,"ik":{"handNear":{"x":0.0826,"y":0.6976}},"projection":{"armNear":0.9972,"forearmNear":0.9951},"ease":"smooth"},
+    {"t":0.3448,"label":"Bottom","caption":"Elbow at the side, handle by the shoulder","holdMs":300,"ik":{"handNear":{"x":0.0839,"y":0.6127}},"projection":{"armNear":0.9901,"forearmNear":0.9866},"ease":"smooth"},
+    {"t":0.6466,"sameAs":4,"ease":"smooth"},
+    {"t":0.7241,"sameAs":3,"caption":"Let it rise slowly to a full stretch","ease":"smooth"},
+    {"t":0.7915,"sameAs":2,"ease":"smooth"},
+    {"t":0.8538,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "overlays": [{"type":"path","of":"cable","showIn":["static"]}],
+  "focus": {"workPhase":[{"from":0,"to":0.3448}]},
+  "checks": {"planted":["footNear","footFar"],"besideProps":["legNear","legFar","armNear","armFar"],"rests":[{"part":"trunk","on":"seat"}],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, seated tall with the thighs under a pad, one handle held overhead in the near hand and the far hand on the thigh. Pull the elbow down to the side until the handle is by the shoulder, pause, then let it rise slowly. The torso does not twist."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}
