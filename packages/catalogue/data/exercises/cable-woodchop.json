@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "cable-woodchop",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Cable woodchop",
   "aliases": ["Woodchop", "Wood chop", "Cable chop", "Cable wood chop", "Woodchopper"],
   "family": "rotation",
@@ -16,5 +16,70 @@
   "laterality": "unilateral",
   "defaultRestS": 60,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Set the pulley above shoulder height", "Stand side-on, feet wide, knees soft", "Hold the handle with both hands, arms long"],
+    "execution": ["Pull down across you to the opposite hip", "Turn your hips and chest together", "Let your back foot pivot", "Return slowly along the same line"],
+    "faults": ["Don't pull with just your arms", "Don't round your back", "Don't let the cable yank you back"]
+  },
+  "safety": {
+    "notes": ["Start light. Turn from your hips as well as your middle, not from your lower back alone.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "front",
+    "cameraNote": "Front view, figure facing the camera, cable column on the left of the frame. The hands cross the frame on a diagonal from high left to low right.",
+    "keyPositions": [
+      {
+        "label": "Start",
+        "describe": "Wide stance, chest turned a little towards the column, long arms reaching up and left to the handle, cable tight.",
+        "approxAnglesDeg": { "trunkRotation": -35, "kneeFlexion": 10, "elbowFlexion": 8 }
+      },
+      {
+        "label": "Halfway",
+        "describe": "Chest and hips facing the camera, long arms in front at chest height.",
+        "approxAnglesDeg": { "trunkRotation": 0, "kneeFlexion": 15, "elbowFlexion": 8 }
+      },
+      {
+        "label": "Finish",
+        "describe": "Chest and hips turned right together, hands just outside the hip on the right, left foot pivoted onto the ball, back long.",
+        "approxAnglesDeg": { "trunkRotation": 40, "kneeFlexion": 20, "elbowFlexion": 8 }
+      }
+    ],
+    "ikHints": ["Both hands fixed on the handle", "Right foot planted, left foot pivots on the ball", "Cable stays taut from the pulley to the hands"],
+    "barPath": "Straight diagonal from high on the cable side to the opposite hip",
+    "tempo": { "downMs": 1100, "holdMs": 300, "upMs": 1700 },
+    "props": ["cable_high_anchor", "d_handle"],
+    "emphasise": ["Hips and chest turn together", "Arms stay long", "Diagonal path"],
+    "doNotShow": ["Arms pulling while the body faces forward", "Both feet stuck flat", "Rounded back"]
+  },
+  "sources": [
+    {
+      "url": "https://biologyinsights.com/how-to-do-the-wood-chop-exercise-for-core-strength-2/",
+      "title": "Biology Insights: How to Do the Wood Chop Exercise",
+      "checkedOn": "2026-12-22",
+      "supports": "cues; guideBrief.keyPositions",
+      "note": "General health site, not a recognised coaching body."
+    },
+    {
+      "url": "https://sweat.com/exercises/cable-woodchop",
+      "title": "Sweat: Cable Woodchop",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution[0,1,3]; guideBrief.keyPositions"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data."
+    },
+    {
+      "field": "guideBrief.view",
+      "note": "The turn is the point of the exercise and a flat figure can't truly rotate. The arm diagonal and the pivoting foot have to stand in for it, or it will look like an arm pull."
+    },
+    {
+      "field": "cues.setup[0]",
+      "note": "Also done low to high and level. High to low is shown."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "battle-ropes",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Battle ropes",
   "aliases": ["Battle rope", "Battling ropes", "Rope waves", "Battle rope waves", "Heavy rope waves"],
   "family": "battle_ropes",
@@ -15,5 +15,64 @@
   "laterality": "bilateral",
   "defaultRestS": 60,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Hold one rope end in each hand", "Step in until the ropes have some slack", "Feet hip width, knees bent, chest up"],
+    "execution": ["Whip one arm up as the other comes down", "Send each wave all the way to the anchor", "Keep a steady rhythm and keep breathing"],
+    "faults": ["Don't stand so far back the ropes go tight", "Don't squeeze the ropes too hard", "Don't fold over at the hips"]
+  },
+  "safety": {
+    "notes": ["Check the anchor is solid and nobody is standing near the ropes.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, figure facing right, ropes running along the floor to an anchor on the right. Draw the far rope in a lighter tone.",
+    "keyPositions": [
+      {
+        "label": "Near arm up",
+        "describe": "Quarter squat, chest up. Near hand at about chest height, far hand down by the thigh. A wave starting along the near rope.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 15, "hipFlexion": 45, "kneeFlexion": 45, "nearShoulderFlexion": 65, "nearElbowFlexion": 40, "farShoulderFlexion": 25, "farElbowFlexion": 30 }
+      },
+      {
+        "label": "Far arm up",
+        "describe": "Same body position with the arms swapped: far hand at chest height, near hand by the thigh. The first wave has moved along the rope.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 15, "hipFlexion": 45, "kneeFlexion": 45, "nearShoulderFlexion": 25, "nearElbowFlexion": 30, "farShoulderFlexion": 65, "farElbowFlexion": 40 }
+      }
+    ],
+    "ikHints": ["Feet planted, hips and torso nearly still", "Hands fixed on the rope ends", "Far ends of the ropes fixed at the anchor"],
+    "barPath": "Hands move up and down in opposite time; waves travel from the hands to the anchor",
+    "tempo": { "downMs": 300, "holdMs": 0, "upMs": 300 },
+    "props": ["battle_ropes", "rope_anchor"],
+    "emphasise": ["Arms work in opposite time", "Waves reach the anchor", "Knees stay bent, chest up"],
+    "doNotShow": ["Tight, straight ropes", "Folding at the hips", "Both arms moving together"]
+  },
+  "sources": [
+    {
+      "url": "https://www.nike.com/a/battle-ropes-benefits-workout",
+      "title": "Nike: Battle Ropes",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[0,2]; cues.execution; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://www.living.fit/blogs/news/the-three-biggest-mistakes-when-using-battle-ropes",
+      "title": "Living.Fit: The Three Biggest Mistakes When Using Battle Ropes",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[1]; cues.faults"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data."
+    },
+    {
+      "field": "guideBrief.view",
+      "note": "Only looks right if the rope itself moves in waves. The entry covers any rope wave; alternating waves are shown as the most common."
+    },
+    {
+      "field": "safety.notes[0]",
+      "note": "Standard gym practice; not covered by the cited pages."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

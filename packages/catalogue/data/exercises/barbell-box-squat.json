@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "barbell-box-squat",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Box squat",
   "aliases": ["Barbell box squat", "BB box squat", "Squat to box"],
   "family": "squat",
@@ -16,5 +16,69 @@
   "laterality": "bilateral",
   "defaultRestS": 180,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Set a box so your thighs end about level", "Rest the bar on your upper back and brace", "Step back until your calves nearly touch it"],
+    "execution": ["Sit back and down slowly", "Touch the box softly and stay tight", "Pause, then drive straight up"],
+    "faults": ["Don't drop onto the box", "Don't relax or rock on it", "Don't bounce off it"]
+  },
+  "safety": {
+    "notes": ["Use a solid box that can't slide or tip, inside a rack with the safety arms just below your lowest point.", "Know where the box is before you sit. Try it with an empty bar first.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, figure facing right, box behind on the left. Match the back squat framing.",
+    "keyPositions": [
+      {
+        "label": "Start",
+        "describe": "Standing tall, bar on the upper back over mid-foot, calves just in front of the box.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 3, "hipFlexion": 5, "kneeFlexion": 5, "ankleDorsiflexion": 2 }
+      },
+      {
+        "label": "Halfway",
+        "describe": "Hips travelling back towards the box, knees bending, torso leaning forward to balance, bar over mid-foot.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 28, "hipFlexion": 73, "kneeFlexion": 58, "ankleDorsiflexion": 13 }
+      },
+      {
+        "label": "On the box",
+        "describe": "Hips lightly on the box, thighs about level, back straight and braced, feet flat. Not relaxed.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 38, "hipFlexion": 126, "kneeFlexion": 105, "ankleDorsiflexion": 17 }
+      }
+    ],
+    "ikHints": ["Feet planted flat", "Hips meet the top of the box exactly, with no sinking into it"],
+    "barPath": "Close to vertical over mid-foot",
+    "tempo": { "downMs": 1700, "holdMs": 600, "upMs": 1100 },
+    "props": ["barbell_loaded", "squat_box", "rack_optional"],
+    "emphasise": ["Hips go back to the box", "Soft touch, then a pause", "Back stays tight on the box"],
+    "doNotShow": ["Dropping onto the box", "Rocking back", "Rounded back"]
+  },
+  "sources": [
+    {
+      "url": "https://barbend.com/box-squat/",
+      "title": "BarBend: Box Squat",
+      "checkedOn": "2026-12-22",
+      "supports": "cues; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://www.strengthlog.com/box-squat/",
+      "title": "StrengthLog: Box Squat",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[1]; cues.execution"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data."
+    },
+    {
+      "field": "cues.execution[1]",
+      "note": "Some lifters only touch the box, others sit briefly. A light sit with a short pause is shown."
+    },
+    {
+      "field": "safety.notes[0-1]",
+      "note": "Standard gym practice; not covered by the cited pages."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

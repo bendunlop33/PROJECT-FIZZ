@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "barbell-bulgarian-split-squat",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Barbell Bulgarian split squat",
   "aliases": ["Barbell BSS", "BB Bulgarian split squat", "Barbell rear-foot-elevated split squat"],
   "family": "split_squat",
@@ -16,5 +16,65 @@
   "laterality": "unilateral",
   "defaultRestS": 120,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Unrack the bar on your upper back", "Stand one long step in front of a bench", "Rest the top of your back foot on it"],
+    "execution": ["Brace and drop straight down", "Stop just before your back knee touches", "Push up through your front leg"],
+    "faults": ["Don't push off your back leg", "Don't stand too close to the bench", "Don't let your front knee cave in"]
+  },
+  "safety": {
+    "notes": ["Do it inside a rack with the safety arms just below your lowest point. Balance goes before strength here.", "Learn it with dumbbells or no weight first.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, figure facing right, bench behind on the left. The front (working) leg is nearest the camera. Match the dumbbell version.",
+    "keyPositions": [
+      {
+        "label": "Start",
+        "describe": "Tall on the near front leg, bar on the upper back, far leg behind with the top of the foot on the bench.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 5, "frontHipFlexion": 20, "frontKneeFlexion": 15, "rearKneeFlexion": 60 }
+      },
+      {
+        "label": "Halfway",
+        "describe": "Hips dropping straight down, near knee bending over the foot, heel flat.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 10, "frontHipFlexion": 60, "frontKneeFlexion": 60, "rearKneeFlexion": 85 }
+      },
+      {
+        "label": "Bottom",
+        "describe": "Near thigh about level, heel flat, far knee just above the floor, bar over the middle of the front foot.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 15, "frontHipFlexion": 100, "frontKneeFlexion": 102, "rearKneeFlexion": 110 }
+      }
+    ],
+    "ikHints": ["Front foot planted flat", "Top of the rear foot stays on the bench", "Bar fixed on the upper back"],
+    "barPath": "Straight down and up over the front foot",
+    "tempo": { "downMs": 1700, "holdMs": 200, "upMs": 1200 },
+    "props": ["barbell_loaded", "bench_flat", "rack_optional"],
+    "emphasise": ["Front leg does the work", "Bar travels straight down", "Front heel stays flat"],
+    "doNotShow": ["Front heel lifting", "Torso folding forward", "Back knee hitting the floor"]
+  },
+  "sources": [
+    {
+      "url": "https://barbend.com/barbell-bulgarian-split-squat/",
+      "title": "BarBend: Barbell Bulgarian Split Squat",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution[0,2]; cues.faults[0,1]; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://www.strengthlog.com/bulgarian-split-squat/",
+      "title": "StrengthLog: Bulgarian Split Squat",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[1,2]; cues.execution; cues.faults[0,2]"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data."
+    },
+    {
+      "field": "safety.notes[0-1]",
+      "note": "Standard gym practice; not covered by the cited pages."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

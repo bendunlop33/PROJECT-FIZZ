@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "bodyweight-bear-crawl",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Bear crawl",
   "aliases": ["Bear crawls", "Bear walk", "Forward bear crawl"],
   "family": "crawl",
@@ -15,5 +15,64 @@
   "laterality": "bilateral",
   "defaultRestS": 60,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Hands under shoulders, knees under hips", "Tuck your toes and brace", "Lift your knees just off the floor"],
+    "execution": ["Move opposite hand and foot together", "Take small steps", "Keep your back flat and hips low"],
+    "faults": ["Don't let your hips rise", "Don't sway side to side", "Don't let your knees touch down"]
+  },
+  "safety": {
+    "notes": ["Stop the set when your lower back starts to sag.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view at floor level, figure facing right. Locomotion: the floor scrolls left while the figure stays centred. Draw the far limbs in a lighter tone so the opposite pairing reads.",
+    "keyPositions": [
+      {
+        "label": "Near hand, far foot",
+        "describe": "Back level, knees just off the floor. Near hand and far foot have just stepped forward a short way.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 88, "nearShoulderFlexion": 100, "farShoulderFlexion": 80, "nearHipFlexion": 82, "farHipFlexion": 100, "kneeFlexion": 90 }
+      },
+      {
+        "label": "Far hand, near foot",
+        "describe": "Mirror step: far hand and near foot have just stepped forward. Back and hip height unchanged.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 88, "nearShoulderFlexion": 80, "farShoulderFlexion": 100, "nearHipFlexion": 100, "farHipFlexion": 82, "kneeFlexion": 90 }
+      }
+    ],
+    "ikHints": ["The planted hand and foot move back with the floor and never slide", "Knees stay a few centimetres off the floor"],
+    "barPath": "Hips and shoulders travel in a level line",
+    "tempo": { "stepMs": 700, "stepsPerCycle": 2 },
+    "props": ["floor_line_scrolling"],
+    "emphasise": ["Opposite hand and foot", "Flat back, low hips", "Knees just off the floor"],
+    "doNotShow": ["Hips high in the air", "Same-side hand and foot moving together", "Knees dragging"]
+  },
+  "sources": [
+    {
+      "url": "https://barbend.com/bear-crawl/",
+      "title": "BarBend: Bear Crawl",
+      "checkedOn": "2026-12-22",
+      "supports": "cues; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://experiencelife.lifetime.life/article/break-it-down-the-bear-crawl/",
+      "title": "Experience Life: Break It Down: The Bear Crawl",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data."
+    },
+    {
+      "field": "guideBrief.view",
+      "note": "One moving limb is always on the far side, and side-to-side sway can't be seen. Needs clear far-limb shading."
+    },
+    {
+      "field": "safety.notes[0]",
+      "note": "Standard gym practice; not covered by the cited pages."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

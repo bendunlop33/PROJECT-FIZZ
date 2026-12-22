@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "dumbbell-one-arm-shoulder-press",
-  "tier": "basic",
+  "tier": "rich",
   "name": "One-arm dumbbell shoulder press",
   "aliases": ["One-arm standing dumbbell press", "Single-arm standing dumbbell press", "Single-arm dumbbell shoulder press", "One-arm DB shoulder press", "One-arm dumbbell overhead press", "Single-arm dumbbell overhead press"],
   "family": "overhead_press",
@@ -16,5 +16,66 @@
   "implements": 1,
   "defaultRestS": 90,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Stand with your feet hip width", "Hold one dumbbell at your shoulder", "Other hand on your hip, abs tight"],
+    "execution": ["Press straight up beside your ear", "Finish with your arm straight", "Lower slowly to your shoulder"],
+    "faults": ["Don't lean away from the weight", "Don't arch your back", "Don't shrug"]
+  },
+  "safety": {
+    "notes": ["If you have to lean to finish, use less weight.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "front",
+    "cameraNote": "Front view, figure facing the camera, whole body in frame. Match the standing dumbbell shoulder press, with one dumbbell.",
+    "keyPositions": [
+      {
+        "label": "Bottom",
+        "describe": "Standing tall, one dumbbell beside the shoulder, elbow under it, other hand on the hip, shoulders level.",
+        "approxAnglesDeg": { "trunkSideBend": 0, "shoulderAbduction": 60, "elbowFlexion": 125 }
+      },
+      {
+        "label": "Halfway",
+        "describe": "Dumbbell just above head height, forearm vertical, torso still upright.",
+        "approxAnglesDeg": { "trunkSideBend": 0, "shoulderAbduction": 115, "elbowFlexion": 70 }
+      },
+      {
+        "label": "Top",
+        "describe": "Arm straight overhead beside the ear, hips and shoulders level, no sideways lean.",
+        "approxAnglesDeg": { "trunkSideBend": 0, "shoulderAbduction": 172, "elbowFlexion": 5 }
+      }
+    ],
+    "ikHints": ["Hand fixed on the dumbbell", "Other hand fixed on the hip", "Feet planted, hips level"],
+    "barPath": "Up and slightly in, from the shoulder to above it",
+    "tempo": { "downMs": 1600, "holdMs": 200, "upMs": 1100 },
+    "props": ["dumbbell"],
+    "emphasise": ["Torso stays upright", "Arm finishes beside the ear", "Only one arm works"],
+    "doNotShow": ["Leaning sideways", "Knees dipping", "Hips pushed out"]
+  },
+  "sources": [
+    {
+      "url": "https://sweat.com/exercises/single-arm-dumbbell-shoulder-press",
+      "title": "Sweat: Single-Arm Shoulder Press",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution; cues.faults[2]; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://www.strengthlog.com/dumbbell-shoulder-press/",
+      "title": "StrengthLog: Dumbbell Shoulder Press",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.execution",
+      "note": "Two-arm version; the arm movement is the same."
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data."
+    },
+    {
+      "field": "safety.notes[0]; cues.faults[0,1]",
+      "note": "Standard gym practice; not covered by the cited pages."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

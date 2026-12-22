@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "barbell-landmine-press",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Landmine press",
   "aliases": ["Single-arm landmine press", "One-arm landmine press", "Landmine shoulder press", "LM press"],
   "family": "landmine_press",
@@ -15,5 +15,69 @@
   "laterality": "unilateral",
   "defaultRestS": 90,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Fix one end of the bar in a landmine", "Kneel on the knee under your pressing arm", "Hold the other end at your shoulder", "Lean forward slightly and brace"],
+    "execution": ["Press up and forward along the bar's arc", "Finish with your arm straight", "Lower slowly to your shoulder"],
+    "faults": ["Don't arch your back or flare your ribs", "Don't bend your wrist back", "Don't twist as you press"]
+  },
+  "safety": {
+    "notes": ["Make sure the fixed end can't slide or jump out before you load the bar.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, figure half-kneeling and facing right, landmine base on the floor to the right. The pressing arm and the kneeling leg are nearest the camera.",
+    "keyPositions": [
+      {
+        "label": "Bottom",
+        "describe": "Near knee on the floor, far foot flat in front, slight forward lean. Bar end in the near hand in front of the shoulder, elbow under it.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 8, "shoulderFlexion": 25, "elbowFlexion": 130, "kneelingHipFlexion": 8, "kneelingKneeFlexion": 90 }
+      },
+      {
+        "label": "Halfway",
+        "describe": "Arm driving up and forward, bar end about head height, torso unchanged.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 9, "shoulderFlexion": 80, "elbowFlexion": 75, "kneelingHipFlexion": 9, "kneelingKneeFlexion": 90 }
+      },
+      {
+        "label": "Top",
+        "describe": "Near arm straight on a diagonal up and forward, in line with the slight lean of the torso, ribs down.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 10, "shoulderFlexion": 138, "elbowFlexion": 5, "kneelingHipFlexion": 10, "kneelingKneeFlexion": 90 }
+      }
+    ],
+    "ikHints": ["Near hand fixed on the end of the bar", "The other end of the bar is fixed at the floor and only pivots", "Near knee and far foot fixed to the floor"],
+    "barPath": "The hand follows an arc around the landmine base, up and slightly forward",
+    "tempo": { "downMs": 1500, "holdMs": 200, "upMs": 1000 },
+    "props": ["landmine", "barbell_loaded", "floor_mat"],
+    "emphasise": ["Press on the diagonal", "Ribs stay down", "One end of the bar stays fixed"],
+    "doNotShow": ["Pressing straight overhead", "Lower back arching", "Bar floating free of the base"]
+  },
+  "sources": [
+    {
+      "url": "https://barbend.com/landmine-press/",
+      "title": "BarBend: Landmine Press",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution; cues.faults[0,1]; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://www.strengthlog.com/landmine-press/",
+      "title": "StrengthLog: Landmine Press",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.execution"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data."
+    },
+    {
+      "field": "cues.setup[1]",
+      "note": "Done standing or half-kneeling. Half-kneeling is shown because BarBend teaches it that way and it makes leaning back harder."
+    },
+    {
+      "field": "safety.notes[0]; cues.faults[2]",
+      "note": "Standard gym practice; not covered by the cited pages."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

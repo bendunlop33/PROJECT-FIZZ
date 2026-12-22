@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "barbell-paused-bench-press",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Paused bench press",
   "aliases": ["Pause bench", "Paused bench", "Pause bench press", "Competition-pause bench press"],
   "family": "bench_press",
@@ -16,5 +16,73 @@
   "laterality": "bilateral",
   "defaultRestS": 180,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Lie with your eyes under the bar", "Pull your shoulder blades back and down", "Hands just wider than your shoulders", "Drive your feet into the floor"],
+    "execution": ["Lower the bar under control", "Touch lightly and hold it still for 2 seconds", "Stay tight, then press hard"],
+    "faults": ["Don't relax on your chest", "Don't let the bar sink or bounce", "Don't cut the pause short"]
+  },
+  "safety": {
+    "notes": ["Use a spotter, or set safety arms just below your chest height. The pause makes a heavy rep harder to finish.", "Go lighter than your normal bench press.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, head on the left. Match the bench press framing exactly, so the only difference is the pause.",
+    "keyPositions": [
+      {
+        "label": "Top",
+        "describe": "Arms straight, bar over the shoulders, shoulder blades pinned, feet flat.",
+        "approxAnglesDeg": { "shoulderAbduction": 60, "elbowFlexion": 5, "kneeFlexion": 90 }
+      },
+      {
+        "label": "Halfway",
+        "describe": "Bar coming down towards the lower chest, forearms close to vertical.",
+        "approxAnglesDeg": { "shoulderAbduction": 60, "elbowFlexion": 50, "kneeFlexion": 90 }
+      },
+      {
+        "label": "Pause",
+        "describe": "Bar resting lightly on the chest and completely still, forearms vertical, feet still driving into the floor.",
+        "approxAnglesDeg": { "shoulderAbduction": 60, "elbowFlexion": 100, "kneeFlexion": 90 }
+      }
+    ],
+    "ikHints": ["Hands fixed on the bar", "Hips, upper back and head on the bench, feet planted", "Nothing moves during the hold"],
+    "barPath": "Same slight arc as the bench press, with a dead stop on the chest",
+    "tempo": { "downMs": 1600, "holdMs": 2000, "upMs": 1100 },
+    "props": ["barbell_loaded", "bench_flat", "rack_uprights_optional"],
+    "emphasise": ["Dead stop on the chest", "Body stays tight in the pause", "Strong press from still"],
+    "doNotShow": ["Bouncing", "Bar sinking into the chest", "Hips lifting"]
+  },
+  "sources": [
+    {
+      "url": "https://fitnessvolt.com/paused-bench-press/",
+      "title": "Fitness Volt: Paused Bench Press",
+      "checkedOn": "2026-12-22",
+      "supports": "cues; safety.notes; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://sweat.com/exercises/paused-bench-press",
+      "title": "Sweat: Paused Bench Press",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[2]; cues.execution; guideBrief.tempo"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data."
+    },
+    {
+      "field": "cues.execution[1]",
+      "note": "Pause length varies, usually 1 to 3 seconds. Two is shown. In competition you wait for the referee's call."
+    },
+    {
+      "field": "guideBrief.keyPositions[2]",
+      "note": "Fitness Volt says high chest. Lower chest is shown, to match the bench press entry."
+    },
+    {
+      "field": "safety.notes[0-1]",
+      "note": "The spotter is from the source; the safety arms and lighter weight are standard gym practice."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

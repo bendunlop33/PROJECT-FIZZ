@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "barbell-deficit-romanian-deadlift",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Deficit Romanian deadlift",
   "aliases": ["Deficit RDL", "Deficit Romanian DL", "Barbell deficit RDL", "Elevated-stance RDL"],
   "family": "romanian_deadlift",
@@ -15,5 +15,66 @@
   "laterality": "bilateral",
   "defaultRestS": 150,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Stand on a low, solid plate or step", "Hold the bar at your thighs, back flat", "Soften your knees and brace"],
+    "execution": ["Push your hips back, bar close to your legs", "Lower only while your back stays flat", "Drive your hips forward to stand"],
+    "faults": ["Don't round your back to reach lower", "Don't let the bar drift forward", "Don't turn it into a squat"]
+  },
+  "safety": {
+    "notes": ["Start with a platform of about 5 cm and less weight than your normal RDL. If your normal RDL already stops above the platform, you don't need one.", "Make sure the platform can't slide or tip.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, figure facing right, standing on a low platform. Match the Romanian deadlift framing. Show the edge of the platform clearly.",
+    "keyPositions": [
+      {
+        "label": "Top",
+        "describe": "Standing tall on the platform, bar at the thighs, arms straight, knees soft.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 0, "hipFlexion": 5, "kneeFlexion": 10, "shoulderFlexion": 0, "elbowFlexion": 0 }
+      },
+      {
+        "label": "Halfway",
+        "describe": "Hips pushed back, bar close to the knees, back flat, shins close to vertical.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 45, "hipFlexion": 57, "kneeFlexion": 15, "shoulderFlexion": 45, "elbowFlexion": 0 }
+      },
+      {
+        "label": "Bottom",
+        "describe": "Hips far back, torso close to level, back flat, bar close to the lower shins and lower than in a normal RDL.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 80, "hipFlexion": 97, "kneeFlexion": 20, "shoulderFlexion": 80, "elbowFlexion": 0 }
+      }
+    ],
+    "ikHints": ["Feet planted flat on the platform", "Arms hang straight; bar stays close to the legs"],
+    "barPath": "Close to vertical, brushing the legs",
+    "tempo": { "downMs": 1900, "holdMs": 200, "upMs": 1200 },
+    "props": ["barbell_loaded", "low_platform"],
+    "emphasise": ["Extra depth below a normal RDL", "Back stays flat", "Hips go back, not down"],
+    "doNotShow": ["Rounded back", "Tall platform", "Bar away from the legs", "Plates resting on the floor"]
+  },
+  "sources": [
+    {
+      "url": "https://torokhtiy.com/blogs/guides/deficit-romanian-deadlift",
+      "title": "Torokhtiy: Deficit Romanian Deadlift",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution[0,1]; cues.faults[0]; safety.notes[0]; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://www.acefitness.org/resources/everyone/exercise-library/317/romanian-deadlift/",
+      "title": "ACE: Romanian Deadlift",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.execution; cues.faults",
+      "note": "Normal version from the floor; the hinge is the same."
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data. Depth depends on hamstring flexibility."
+    },
+    {
+      "field": "safety.notes[0-1]",
+      "note": "Height and lighter weight are from the source; the rest is standard gym practice."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "barbell-paused-back-squat",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Paused back squat",
   "aliases": ["Pause squat", "Paused squat", "Pause back squat", "Barbell pause squat"],
   "family": "squat",
@@ -16,5 +16,69 @@
   "laterality": "bilateral",
   "defaultRestS": 180,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Rest the bar on your upper back", "Step back, feet about shoulder width", "Take a big breath and brace"],
+    "execution": ["Squat at your normal speed", "Stop at the bottom and hold for 2 seconds", "Stay tight, then drive straight up"],
+    "faults": ["Don't relax at the bottom", "Don't dip lower before you stand", "Don't cut the pause short"]
+  },
+  "safety": {
+    "notes": ["Squat inside a rack with the safety arms just below your lowest point.", "Go lighter than your normal squat. The pause makes the way up harder.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, figure facing right. Match the back squat framing exactly, so the only difference is the pause.",
+    "keyPositions": [
+      {
+        "label": "Start",
+        "describe": "Standing tall, bar on the upper back over mid-foot, feet flat.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 3, "hipFlexion": 5, "kneeFlexion": 5, "ankleDorsiflexion": 2 }
+      },
+      {
+        "label": "Halfway",
+        "describe": "Hips and knees bending together, bar over mid-foot, heels down.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 25, "hipFlexion": 73, "kneeFlexion": 68, "ankleDorsiflexion": 20 }
+      },
+      {
+        "label": "Pause",
+        "describe": "Hip crease just below the top of the knee, heels flat, back straight. Completely still.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 35, "hipFlexion": 130, "kneeFlexion": 125, "ankleDorsiflexion": 30 }
+      }
+    ],
+    "ikHints": ["Feet planted flat", "Bar fixed on the upper back", "Nothing moves during the hold"],
+    "barPath": "Vertical line over mid-foot, with a dead stop at the bottom",
+    "tempo": { "downMs": 1600, "holdMs": 2000, "upMs": 1200 },
+    "props": ["barbell_loaded", "rack_optional"],
+    "emphasise": ["Dead stop at the bottom", "Same shape held through the pause", "Straight up with no dip"],
+    "doNotShow": ["Bouncing", "Sinking lower in the pause", "Rounded back"]
+  },
+  "sources": [
+    {
+      "url": "https://www.setforset.com/blogs/news/pause-squats",
+      "title": "Set For Set: Pause Squats",
+      "checkedOn": "2026-12-22",
+      "supports": "cues; guideBrief.keyPositions; guideBrief.tempo"
+    },
+    {
+      "url": "https://www.strengthlog.com/pause-squat/",
+      "title": "StrengthLog: Pause Squat",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution; cues.faults[2]"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data."
+    },
+    {
+      "field": "cues.execution[1]",
+      "note": "Pause length varies from about 1 to 5 seconds. Two is shown."
+    },
+    {
+      "field": "safety.notes[0-1]",
+      "note": "Standard gym practice; not covered by the cited pages."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

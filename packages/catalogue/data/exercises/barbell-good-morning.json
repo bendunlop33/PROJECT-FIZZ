@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "barbell-good-morning",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Good morning",
   "aliases": ["Barbell good morning", "BB good morning", "Good mornings"],
   "family": "good_morning",
@@ -16,5 +16,65 @@
   "laterality": "bilateral",
   "defaultRestS": 120,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Rest the bar on your upper back", "Feet about hip width, knees soft", "Take a breath and brace"],
+    "execution": ["Push your hips straight back", "Tip forward with a flat back", "Stop when your hamstrings are tight", "Drive your hips forward to stand"],
+    "faults": ["Don't round your back", "Don't squat it", "Don't let the bar roll up your neck"]
+  },
+  "safety": {
+    "notes": ["Start with an empty bar. This needs far less weight than a squat.", "Use a rack with the safety arms just below your lowest point.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, figure facing right, camera at hip height. Match the Romanian deadlift framing, with the bar on the back.",
+    "keyPositions": [
+      {
+        "label": "Top",
+        "describe": "Standing tall, bar on the upper back, knees soft, back straight.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 3, "hipFlexion": 8, "kneeFlexion": 10 }
+      },
+      {
+        "label": "Halfway",
+        "describe": "Hips moving back, torso tipping forward with a flat back, shins close to vertical.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 38, "hipFlexion": 52, "kneeFlexion": 16 }
+      },
+      {
+        "label": "Bottom",
+        "describe": "Hips well back, torso just above level, back flat, soft knees, bar still fixed on the upper back.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 72, "hipFlexion": 90, "kneeFlexion": 20 }
+      }
+    ],
+    "ikHints": ["Feet planted flat", "Bar fixed on the upper back"],
+    "barPath": "An arc forward and down as the torso tips, staying roughly over the feet",
+    "tempo": { "downMs": 1900, "holdMs": 200, "upMs": 1200 },
+    "props": ["barbell_loaded", "rack_optional"],
+    "emphasise": ["Hips go back", "Back stays flat", "Knees stay soft but still"],
+    "doNotShow": ["Rounded back", "Deep knee bend", "Bar on the neck", "Heavy plates"]
+  },
+  "sources": [
+    {
+      "url": "https://barbend.com/good-morning-exercise/",
+      "title": "BarBend: Good Morning",
+      "checkedOn": "2026-12-22",
+      "supports": "cues; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://www.strengthlog.com/good-morning/",
+      "title": "StrengthLog: Good Morning",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution; cues.faults"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data. Depth depends on hamstring flexibility."
+    },
+    {
+      "field": "safety.notes[0-1]",
+      "note": "Standard gym practice; not covered by the cited pages, which only warn against too much weight."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

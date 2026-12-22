@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "dowel-hip-hinge",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Dowel hip hinge",
   "aliases": ["Hip hinge drill", "Dowel hinge", "PVC hip hinge", "Stick hip hinge", "Broomstick hinge"],
   "family": "hip_hinge",
@@ -15,5 +15,61 @@
   "laterality": "bilateral",
   "defaultRestS": 45,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Hold a stick along your spine", "One hand behind your neck, one at low back", "Touch it with head, upper back and tailbone"],
+    "execution": ["Soften your knees", "Push your hips straight back", "Stop before the stick leaves any point", "Drive your hips forward to stand"],
+    "faults": ["Don't squat it", "Don't round or arch your back", "Don't poke your head forward"]
+  },
+  "safety": {
+    "notes": ["Go only as low as you can with all three points touching.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, figure facing right, camera at hip height. The stick lies along the back and must be clearly visible at all three contact points.",
+    "keyPositions": [
+      {
+        "label": "Stand",
+        "describe": "Standing tall, stick upright along the back, touching the back of the head, the upper back and the tailbone.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 0, "hipFlexion": 3, "kneeFlexion": 5 }
+      },
+      {
+        "label": "Halfway",
+        "describe": "Hips moving back, torso and stick tipping forward together, soft knees.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 25, "hipFlexion": 35, "kneeFlexion": 14 }
+      },
+      {
+        "label": "Hinge",
+        "describe": "Hips well back, torso about half way to level, shins close to vertical, stick still touching all three points.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 50, "hipFlexion": 65, "kneeFlexion": 18 }
+      }
+    ],
+    "ikHints": ["Stick is straight and fixed to the head, upper back and tailbone", "One hand behind the neck, the other at the lower back", "Feet planted flat"],
+    "barPath": "The stick tips forward with the torso and never lifts away from it",
+    "tempo": { "downMs": 1700, "holdMs": 400, "upMs": 1200 },
+    "props": ["dowel"],
+    "emphasise": ["Three contact points", "Hips go back", "Knees bend only a little"],
+    "doNotShow": ["Gap at the head or tailbone", "Squatting", "Stick bending"]
+  },
+  "sources": [
+    {
+      "url": "https://www.acefitness.org/resources/everyone/exercise-library/33/hip-hinge/",
+      "title": "ACE: Hip Hinge",
+      "checkedOn": "2026-12-22",
+      "supports": "cues; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://elitefts.com/blogs/training/teaching-the-hip-hinge",
+      "title": "EliteFTS: Teaching the Hip Hinge",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.faults; safety.notes[0]"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

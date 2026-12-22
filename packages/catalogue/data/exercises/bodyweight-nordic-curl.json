@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "bodyweight-nordic-curl",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Nordic curl",
   "aliases": ["Nordic hamstring curl", "Nordic ham curl", "NHC", "Nordics", "Nordic hamstring exercise"],
   "family": "leg_curl",
@@ -15,5 +15,65 @@
   "laterality": "bilateral",
   "defaultRestS": 90,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Kneel on a mat with your ankles held down", "Straight line from head to knees", "Brace, squeeze your glutes, hands ready"],
+    "execution": ["Lean forward from your knees, slowly", "Fight it as long as you can", "Catch yourself with your hands", "Push off and pull back up"],
+    "faults": ["Don't bend at your hips", "Don't just drop", "Don't rush the way down"]
+  },
+  "safety": {
+    "notes": ["Check your ankles are held firmly before you lean. Use a partner or a fixed pad.", "Start with a few reps. This can make your hamstrings very sore.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp or sudden pain in the back of your thigh", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, figure kneeling and facing right, ankles anchored on the left. Leave room on the right for the full lean.",
+    "keyPositions": [
+      {
+        "label": "Tall kneel",
+        "describe": "Kneeling tall, straight line from head to knees, ankles held down, hands in front of the chest.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 0, "hipFlexion": 0, "kneeFlexion": 90, "elbowFlexion": 120 }
+      },
+      {
+        "label": "Lean",
+        "describe": "Whole body tipping forward from the knees as one straight piece, hands ready in front.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 40, "hipFlexion": 0, "kneeFlexion": 50, "elbowFlexion": 110 }
+      },
+      {
+        "label": "Catch",
+        "describe": "Body close to level, hands on the floor under the shoulders with bent elbows, still straight from head to knees.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 78, "hipFlexion": 0, "kneeFlexion": 12, "elbowFlexion": 90 }
+      }
+    ],
+    "ikHints": ["Knees and ankles fixed", "Body from knees to head stays one straight piece"],
+    "barPath": "Shoulders travel in a large arc around the knees",
+    "tempo": { "downMs": 3000, "holdMs": 300, "upMs": 1500 },
+    "props": ["floor_mat", "ankle_anchor"],
+    "emphasise": ["Movement comes only from the knees", "Slow way down", "Hands catch the fall"],
+    "doNotShow": ["Hips bending", "Ankles lifting", "Rising with no push from the hands"]
+  },
+  "sources": [
+    {
+      "url": "https://ucalgary.ca/shred-injuries/all-sports/soccer/nordic-hamstring-curl",
+      "title": "University of Calgary, SHRed Injuries: Nordic hamstring curl",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution[0-2]; cues.faults; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://barbend.com/nordic-ham-curl/",
+      "title": "BarBend: Nordic Ham Curl",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution; cues.faults[2]; safety.notes[0,1]"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data. How far you can lean before dropping varies a lot."
+    },
+    {
+      "field": "safety.notes[1]",
+      "note": "BarBend warns against too much volume; the soreness warning is standard gym practice."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

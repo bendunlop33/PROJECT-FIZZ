@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "barbell-pendlay-row",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Pendlay row",
   "aliases": ["Pendlay", "Barbell Pendlay row", "Dead-stop barbell row", "Dead-stop row"],
   "family": "row",
@@ -15,5 +15,69 @@
   "laterality": "bilateral",
   "defaultRestS": 120,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Start with the bar on the floor", "Hinge until your back is about level", "Hands just wider than your shoulders", "Back flat, then brace"],
+    "execution": ["Pull hard to your lower chest", "Keep your back at the same angle", "Lower it to a dead stop on the floor"],
+    "faults": ["Don't stand up as you pull", "Don't bounce the plates", "Don't round your back"]
+  },
+  "safety": {
+    "notes": ["If you can't hold a flat back that low, raise the bar on blocks or do a chest-supported row.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, figure facing right. Match the barbell row framing. The plates must visibly touch the floor between reps.",
+    "keyPositions": [
+      {
+        "label": "Floor",
+        "describe": "Back flat and about level, knees slightly bent, arms hanging straight, plates resting on the floor.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 82, "hipFlexion": 110, "kneeFlexion": 40, "shoulderFlexion": 82, "elbowFlexion": 0 }
+      },
+      {
+        "label": "Halfway",
+        "describe": "Elbows driving up and back, bar rising, back angle unchanged.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 82, "hipFlexion": 110, "kneeFlexion": 40, "shoulderFlexion": 42, "elbowFlexion": 48 }
+      },
+      {
+        "label": "Top",
+        "describe": "Bar at the lower chest, elbows just above the back, torso still level.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 82, "hipFlexion": 110, "kneeFlexion": 40, "shoulderFlexion": -5, "elbowFlexion": 90 }
+      }
+    ],
+    "ikHints": ["Feet planted flat", "Torso, hips and knees stay still", "Plates rest on the floor at the start of every rep"],
+    "barPath": "Straight up from the floor to the lower chest and back",
+    "tempo": { "downMs": 1000, "holdMs": 200, "upMs": 700 },
+    "props": ["barbell_loaded"],
+    "emphasise": ["Dead stop on the floor every rep", "Back stays level", "Fast pull"],
+    "doNotShow": ["Torso rising", "Bar hanging between reps", "Rounded back"]
+  },
+  "sources": [
+    {
+      "url": "https://barbend.com/pendlay-row/",
+      "title": "BarBend: Pendlay Row",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution[0,1]; cues.faults[0]; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://www.strengthlog.com/pendlay-row/",
+      "title": "StrengthLog: Pendlay Row",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.execution; cues.faults[0]"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data."
+    },
+    {
+      "field": "guideBrief.tempo",
+      "note": "The loop should also rest about half a second on the floor between reps, which this format can't state."
+    },
+    {
+      "field": "safety.notes[0]; cues.faults[1,2]",
+      "note": "Standard gym practice; not covered by the cited pages."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

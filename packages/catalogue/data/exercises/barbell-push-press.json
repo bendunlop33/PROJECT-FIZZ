@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "barbell-push-press",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Push press",
   "aliases": ["Barbell push press", "BB push press", "Push-press"],
   "family": "overhead_press",
@@ -16,5 +16,74 @@
   "laterality": "bilateral",
   "defaultRestS": 150,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Rest the bar on the front of your shoulders", "Hands just outside your shoulders", "Feet hip width, then brace"],
+    "execution": ["Dip a little, chest upright", "Drive up hard straight away", "Press as your legs finish", "Lock out overhead, then lower with control"],
+    "faults": ["Don't tip your chest forward in the dip", "Don't pause at the bottom", "Don't press before your legs drive"]
+  },
+  "safety": {
+    "notes": ["Clear the space around you. If you miss, let the bar fall in front and step back.", "Bend your knees a little to soften the bar's return to your shoulders.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, figure facing right. Match the overhead press framing, with the whole body in frame so the leg drive shows.",
+    "keyPositions": [
+      {
+        "label": "Rack",
+        "describe": "Standing tall, bar on the front of the shoulders, elbows slightly in front, feet flat.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 0, "hipFlexion": 0, "kneeFlexion": 3, "shoulderFlexion": 50, "elbowFlexion": 135 }
+      },
+      {
+        "label": "Dip",
+        "describe": "Short, straight dip: knees and hips bent a little, torso upright, heels down, bar still on the shoulders.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 3, "hipFlexion": 22, "kneeFlexion": 40, "shoulderFlexion": 50, "elbowFlexion": 135 }
+      },
+      {
+        "label": "Drive",
+        "describe": "Legs straight again, bar leaving the shoulders and passing just in front of the face.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 0, "hipFlexion": 0, "kneeFlexion": 0, "shoulderFlexion": 95, "elbowFlexion": 105 }
+      },
+      {
+        "label": "Lockout",
+        "describe": "Standing tall, arms straight, bar over the shoulders and mid-foot.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 0, "hipFlexion": 0, "kneeFlexion": 0, "shoulderFlexion": 178, "elbowFlexion": 3 }
+      }
+    ],
+    "ikHints": ["Feet planted flat", "Bar rests on the shoulders until the legs are straight"],
+    "barPath": "A few centimetres straight down, then straight up over mid-foot",
+    "tempo": { "downMs": 1300, "holdMs": 400, "upMs": 800 },
+    "props": ["barbell_loaded", "rack_optional"],
+    "emphasise": ["Legs start the bar moving", "No pause at the bottom of the dip", "Torso stays upright"],
+    "doNotShow": ["Deep squat", "Chest tipping forward", "Re-bending the knees to catch the bar overhead"]
+  },
+  "sources": [
+    {
+      "url": "https://www.crossfit.com/essentials/the-push-press",
+      "title": "CrossFit: The Push Press",
+      "checkedOn": "2026-12-22",
+      "supports": "cues; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://www.strengthlog.com/push-press/",
+      "title": "StrengthLog: Push Press",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data."
+    },
+    {
+      "field": "guideBrief.tempo",
+      "note": "Up covers the dip, drive and lockout; hold is overhead; down is the return to the shoulders. The dip should take about a third of the up phase."
+    },
+    {
+      "field": "safety.notes[0-1]",
+      "note": "Standard gym practice; not covered by the cited pages."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

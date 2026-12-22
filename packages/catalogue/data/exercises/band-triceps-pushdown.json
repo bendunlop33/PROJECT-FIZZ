@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "band-triceps-pushdown",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Band triceps pushdown",
   "aliases": ["Band pushdown", "Banded triceps pushdown", "Resistance band pushdown", "Band tricep pushdown"],
   "family": "triceps_pushdown",
@@ -15,5 +15,65 @@
   "laterality": "bilateral",
   "defaultRestS": 60,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Hang the band from something solid overhead", "Hold both ends and step back until it's tight", "Pin your elbows to your sides"],
+    "execution": ["Push down until your arms are straight", "Squeeze, then let it rise slowly", "Stop before your elbows move"],
+    "faults": ["Don't let your elbows drift or flare", "Don't lean your weight on it", "Don't shrug"]
+  },
+  "safety": {
+    "notes": ["Check the band for nicks and pull hard on the anchor before you start. A band that snaps or slips can hit your face.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, figure facing right towards the anchor. Match the triceps pushdown framing, with the band running up to a high anchor.",
+    "keyPositions": [
+      {
+        "label": "Top",
+        "describe": "Standing with soft knees and a slight forward lean, elbows at the sides and bent, hands about chest height, band tight.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 8, "kneeFlexion": 10, "shoulderFlexion": 10, "elbowFlexion": 105 }
+      },
+      {
+        "label": "Halfway",
+        "describe": "Forearms swinging down, elbows still at the sides, band stretching.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 8, "kneeFlexion": 10, "shoulderFlexion": 10, "elbowFlexion": 55 }
+      },
+      {
+        "label": "Bottom",
+        "describe": "Arms straight, hands beside the thighs, band at its longest.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 8, "kneeFlexion": 10, "shoulderFlexion": 10, "elbowFlexion": 3 }
+      }
+    ],
+    "ikHints": ["Hands fixed on the band", "Upper arms stay still", "Band is always tight and gets visibly longer"],
+    "barPath": "An arc around the elbows from chest height to the thighs",
+    "tempo": { "downMs": 1000, "holdMs": 400, "upMs": 1500 },
+    "props": ["resistance_band_long", "band_anchor"],
+    "emphasise": ["Elbows stay at the sides", "Arms finish straight", "Band stretches as you push"],
+    "doNotShow": ["Elbows swinging", "Slack band", "Body bobbing up and down"]
+  },
+  "sources": [
+    {
+      "url": "https://fitnessvolt.com/band-pushdown/",
+      "title": "Fitness Volt: Band Pushdown",
+      "checkedOn": "2026-12-22",
+      "supports": "cues; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://www.trxtraining.com/blogs/news/tricep-resistance-band-exercises",
+      "title": "TRX: Tricep Resistance Band Exercises",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution; cues.faults[0,2]; safety.notes[0]"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data."
+    },
+    {
+      "field": "safety.notes[0]",
+      "note": "Testing the anchor is in the sources; checking the band for nicks is standard gym practice."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

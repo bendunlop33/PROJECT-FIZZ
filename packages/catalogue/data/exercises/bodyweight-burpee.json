@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "bodyweight-burpee",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Burpee",
   "aliases": ["Burpees", "Chest-to-floor burpee", "Full burpee"],
   "family": "burpee",
@@ -15,5 +15,82 @@
   "laterality": "bilateral",
   "defaultRestS": 60,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Stand tall, feet about hip width", "Have clear floor in front and behind"],
+    "execution": ["Hands down, jump or step your feet back", "Lower your chest and thighs to the floor", "Push up and bring your feet to your hands", "Jump up tall, arms overhead"],
+    "faults": ["Don't let your knees cave in", "Don't land on your toes as your feet come in", "Don't cut the jump short"]
+  },
+  "safety": {
+    "notes": ["Too hard? Step your feet back and in, and skip the jump.", "Slow down when your lower back starts to sag on the way to the floor.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view at hip height, figure facing right, headroom for the jump and room on the left for the legs. Fixed camera.",
+    "keyPositions": [
+      {
+        "label": "Stand",
+        "describe": "Standing tall, feet hip width, arms by the sides.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 0, "hipFlexion": 0, "kneeFlexion": 0, "shoulderFlexion": 0 }
+      },
+      {
+        "label": "Hands down",
+        "describe": "Squatted low, hands flat on the floor just in front of the feet, shoulder width.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 70, "hipFlexion": 140, "kneeFlexion": 110, "shoulderFlexion": 75 }
+      },
+      {
+        "label": "Feet back",
+        "describe": "Top of a push-up: arms straight, body in one line from head to heels.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 75, "hipFlexion": 0, "kneeFlexion": 0, "shoulderFlexion": 75, "elbowFlexion": 5 }
+      },
+      {
+        "label": "Chest down",
+        "describe": "Chest, hips and thighs on the floor, hands beside the chest.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 90, "hipFlexion": 0, "kneeFlexion": 0, "elbowFlexion": 130 }
+      },
+      {
+        "label": "Feet in",
+        "describe": "Pushed up, feet landed flat near the hands, hips low.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 65, "hipFlexion": 135, "kneeFlexion": 105, "shoulderFlexion": 70 }
+      },
+      {
+        "label": "Jump",
+        "describe": "Just off the floor, hips and knees fully straight, arms overhead.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 0, "hipFlexion": 0, "kneeFlexion": 0, "shoulderFlexion": 172 }
+      }
+    ],
+    "ikHints": ["Hands stay planted from Hands down to Feet in", "Feet land flat, not on the toes"],
+    "barPath": "Hips drop to the floor and come straight back up",
+    "tempo": { "downMs": 1700, "holdMs": 200, "upMs": 1900 },
+    "props": ["floor_mat"],
+    "emphasise": ["Chest touches the floor", "Feet land flat near the hands", "Full stretch in the jump"],
+    "doNotShow": ["Skipping the chest to floor", "Knees caving in", "Bent hips in the jump"]
+  },
+  "sources": [
+    {
+      "url": "https://www.crossfit.com/essentials/the-burpee",
+      "title": "CrossFit: The Burpee",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.execution; cues.faults; guideBrief.keyPositions"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data."
+    },
+    {
+      "field": "cues.execution[1]",
+      "note": "Some people stop at the push-up position. Chest to floor is shown, matching the entry's aliases."
+    },
+    {
+      "field": "guideBrief.tempo",
+      "note": "Down covers standing to chest on the floor; up covers the push-up, feet in and jump."
+    },
+    {
+      "field": "safety.notes[0-1]; cues.setup[1]",
+      "note": "Stepping the feet back is in the source; the rest is standard gym practice."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

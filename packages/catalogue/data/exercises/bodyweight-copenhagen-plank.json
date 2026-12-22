@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "bodyweight-copenhagen-plank",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Copenhagen plank",
   "aliases": ["Copenhagen side plank", "Copenhagen adduction", "Copenhagen adductor plank", "Copenhagen hold"],
   "family": "plank",
@@ -16,5 +16,69 @@
   "laterality": "unilateral",
   "defaultRestS": 60,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Lie on your side, elbow under your shoulder", "Rest your top leg on a bench", "Keep your bottom leg under the bench"],
+    "execution": ["Press your top leg into the bench", "Lift your hips into a straight line", "Hold and keep breathing"],
+    "faults": ["Don't let your hips sag", "Don't twist your chest to the floor", "Don't hold your breath"]
+  },
+  "safety": {
+    "notes": ["Start with your top knee bent and resting on the bench. It's much easier than having your foot on it.", "Begin with short holds. This is hard on the inner thigh if you're new to it.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp or pulling pain in the groin", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "front",
+    "cameraNote": "Camera at floor level looking at the front of the body, which lies across the frame: head on the left, bench on the right. Match the side plank framing.",
+    "keyPositions": [
+      {
+        "label": "Set up",
+        "describe": "On one side, chest to the camera, forearm on the floor, top leg on the bench, bottom leg under it, hips resting on the floor.",
+        "approxAnglesDeg": { "trunkSideBend": 20, "supportShoulderAbduction": 70, "supportElbowFlexion": 90, "topKneeFlexion": 0 }
+      },
+      {
+        "label": "Hold",
+        "describe": "Hips lifted, straight line from head through hips to the top foot on the bench. Bottom leg hangs just below, off the floor. Top hand on the hip.",
+        "approxAnglesDeg": { "trunkSideBend": 0, "supportShoulderAbduction": 85, "supportElbowFlexion": 90, "topKneeFlexion": 0 }
+      }
+    ],
+    "ikHints": ["Support forearm fixed to the floor, elbow under the shoulder", "Inside of the top foot and shin fixed on the bench"],
+    "tempo": { "downMs": 900, "holdMs": 3200, "upMs": 900 },
+    "props": ["bench_flat", "floor_mat"],
+    "emphasise": ["Top leg presses into the bench", "Straight line from head to foot", "Hips stay up"],
+    "doNotShow": ["Hips sagging", "Chest rolling to the floor", "Body held up by the bottom leg"]
+  },
+  "sources": [
+    {
+      "url": "https://setforset.com/blogs/news/copenhagen-plank",
+      "title": "Set For Set: Copenhagen Plank",
+      "checkedOn": "2026-12-22",
+      "supports": "cues; safety.notes; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://www.strengthlog.com/copenhagen-plank/",
+      "title": "StrengthLog: Copenhagen Plank",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://fitnessvolt.com/copenhagen-plank/",
+      "title": "Fitness Volt: Copenhagen Plank",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.faults[1,2]; safety.notes[1]"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data."
+    },
+    {
+      "field": "guideBrief.view",
+      "note": "A true side view can't show this. It needs the front figure turned to lie across the frame, like the side plank. The support forearm will look short."
+    },
+    {
+      "field": "guideBrief.keyPositions[1]",
+      "note": "Bottom leg varies: StrengthLog and Fitness Volt keep it off the floor, Set For Set rests the foot on the floor. Off the floor is shown."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

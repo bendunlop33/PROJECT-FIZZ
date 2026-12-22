@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "bodyweight-split-squat",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Split squat",
   "aliases": ["Bodyweight split squat", "BW split squat", "Static lunge", "Stationary lunge"],
   "family": "split_squat",
@@ -15,5 +15,70 @@
   "laterality": "unilateral",
   "defaultRestS": 60,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Take a long step and keep both feet there", "Feet hip width apart, like on train tracks", "Put most of your weight on the front foot"],
+    "execution": ["Drop straight down", "Bend both knees to about 90 degrees", "Push up through your front foot"],
+    "faults": ["Don't stand with your feet in one line", "Don't load your back foot", "Don't let your front knee cave in"]
+  },
+  "safety": {
+    "notes": ["If your back knee is uncomfortable, take a shorter step.", "Hold a wall or rack if you wobble.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, figure facing right. The front (working) leg is nearest the camera. Both feet stay in the same place throughout.",
+    "keyPositions": [
+      {
+        "label": "Start",
+        "describe": "Split stance, near leg in front with the foot flat, far leg behind on the ball of the foot. Torso upright, hands on hips.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 3, "frontHipFlexion": 25, "frontKneeFlexion": 10, "rearHipFlexion": -22, "rearKneeFlexion": 10 }
+      },
+      {
+        "label": "Halfway",
+        "describe": "Hips dropping straight down, both knees bending.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 4, "frontHipFlexion": 55, "frontKneeFlexion": 50, "rearHipFlexion": -10, "rearKneeFlexion": 52 }
+      },
+      {
+        "label": "Bottom",
+        "describe": "Near thigh about level, near heel flat, far knee just above the floor, torso upright.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 5, "frontHipFlexion": 90, "frontKneeFlexion": 92, "rearHipFlexion": 5, "rearKneeFlexion": 95 }
+      }
+    ],
+    "ikHints": ["Both feet stay fixed for the whole set", "Rear heel stays up"],
+    "barPath": "Hips travel straight down and up",
+    "tempo": { "downMs": 1500, "holdMs": 200, "upMs": 1100 },
+    "props": [],
+    "emphasise": ["Feet don't move", "Straight down and up", "Front leg does most of the work"],
+    "doNotShow": ["Stepping in or out", "Front heel lifting", "Back knee hitting the floor"]
+  },
+  "sources": [
+    {
+      "url": "https://experiencelife.lifetime.life/article/watch-out-for-these-common-split-squat-and-lunge-errors/",
+      "title": "Experience Life: Common Split Squat and Lunge Errors",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution[1]; cues.faults[0,1]; safety.notes[0]; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://www.strengthlog.com/bulgarian-split-squat/",
+      "title": "StrengthLog: Bulgarian Split Squat",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.execution[0,2]; cues.faults[1,2]",
+      "note": "Rear foot raised in this version; the front leg works the same way."
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data."
+    },
+    {
+      "field": "guideBrief.view",
+      "note": "Hip-width feet and the knee caving in can't be seen from the side. The cues cover them."
+    },
+    {
+      "field": "safety.notes[1]",
+      "note": "Standard gym practice; not covered by the cited pages."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

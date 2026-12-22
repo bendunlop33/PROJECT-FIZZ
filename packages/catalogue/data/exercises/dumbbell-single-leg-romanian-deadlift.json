@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "dumbbell-single-leg-romanian-deadlift",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Single-leg Romanian deadlift",
   "aliases": ["Single-leg RDL", "SL RDL", "One-leg Romanian deadlift", "Single-leg DB RDL", "Dumbbell single-leg RDL"],
   "family": "romanian_deadlift",
@@ -15,5 +15,73 @@
   "laterality": "unilateral",
   "defaultRestS": 90,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Stand on one leg with a soft knee", "Hold the dumbbell in the opposite hand", "Let it hang in front of your thigh"],
+    "execution": ["Push your hips back, free leg going behind", "Keep your hips square to the floor", "Stop when your hamstring feels tight", "Drive through your heel to stand"],
+    "faults": ["Don't let your free hip open up", "Don't round your back", "Don't squat into it"]
+  },
+  "safety": {
+    "notes": ["Start light and near a wall or rack. Balance goes before strength here.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view, figure facing right. The standing (working) leg is nearest the camera; the dumbbell is in the far hand. Leave room on the left for the free leg.",
+    "keyPositions": [
+      {
+        "label": "Top",
+        "describe": "Standing tall on the near leg with a soft knee, far foot just off the floor, dumbbell in the far hand in front of the thigh.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 0, "standingHipFlexion": 5, "standingKneeFlexion": 10, "freeHipFlexion": 0, "shoulderFlexion": 0 }
+      },
+      {
+        "label": "Halfway",
+        "describe": "Torso tipping forward and far leg rising behind as one line, dumbbell close to the near shin line.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 38, "standingHipFlexion": 48, "standingKneeFlexion": 15, "freeHipFlexion": 0, "shoulderFlexion": 38 }
+      },
+      {
+        "label": "Bottom",
+        "describe": "Torso and far leg close to level in one straight line, back flat, dumbbell hanging straight down at about mid-shin.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 75, "standingHipFlexion": 88, "standingKneeFlexion": 18, "freeHipFlexion": 0, "shoulderFlexion": 75 }
+      }
+    ],
+    "ikHints": ["Near foot planted flat", "Dumbbell hangs straight down from the far shoulder", "Torso and free leg move as one line"],
+    "barPath": "Straight down close to the standing leg and back up",
+    "tempo": { "downMs": 1900, "holdMs": 200, "upMs": 1300 },
+    "props": ["dumbbell"],
+    "emphasise": ["Hips go back", "Free leg and torso move together", "Back stays flat"],
+    "doNotShow": ["Standing knee bending like a squat", "Rounded back", "Reaching the dumbbell forward"]
+  },
+  "sources": [
+    {
+      "url": "https://sweat.com/exercises/single-leg-romanian-deadlift",
+      "title": "Sweat: Single-Leg Romanian Deadlift",
+      "checkedOn": "2026-12-22",
+      "supports": "cues; safety.notes[0]; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://barbend.com/single-leg-romanian-deadlift/",
+      "title": "BarBend: Single-Leg Romanian Deadlift",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup[0]; cues.execution; cues.faults[0,1]"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data. Depth depends on flexibility and balance."
+    },
+    {
+      "field": "cues.setup[1]",
+      "note": "Done with one or two dumbbells. One, in the opposite hand, is shown."
+    },
+    {
+      "field": "guideBrief.view",
+      "note": "The free hip opening up, a main fault, can't be seen from the side. The cue covers it."
+    },
+    {
+      "field": "safety.notes[0]",
+      "note": "Starting light is from the source; using a wall or rack is standard gym practice."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }

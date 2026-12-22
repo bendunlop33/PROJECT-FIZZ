@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "key": "bodyweight-box-jump",
-  "tier": "basic",
+  "tier": "rich",
   "name": "Box jump",
   "aliases": ["Box jumps", "Plyo box jump", "Plyometric box jump"],
   "family": "box_jump",
@@ -15,5 +15,83 @@
   "laterality": "bilateral",
   "defaultRestS": 90,
   "provenance": { "source": "fizz", "crossCheckedWith": [], "copiedFields": [], "retrievedOn": "2026-10-09" },
+  "cues": {
+    "setup": ["Pick a low, solid box", "Stand facing it, feet shoulder width"],
+    "execution": ["Dip and swing your arms back", "Jump, swinging your arms up", "Land softly, whole feet on the box", "Stand tall, then step down"],
+    "faults": ["Don't land with locked knees", "Don't let your knees cave in", "Don't jump back down"]
+  },
+  "safety": {
+    "notes": ["Use a box that can't slide or tip. Start low, and never higher than you can jump.", "Rest between jumps and stop when your landings get loud or heavy.", "If pain lingers or comes back, stop this exercise and get it checked by a physio or doctor."],
+    "stopIf": ["Sharp, pinching or sudden pain", "Pain that changes how you move", "Dizziness, numbness or tingling"]
+  },
+  "guideBrief": {
+    "view": "side",
+    "cameraNote": "Side view at hip height, figure facing right, box on the right. Fixed camera with headroom above the box. The figure travels across the frame.",
+    "keyPositions": [
+      {
+        "label": "Dip",
+        "describe": "On the floor in front of the box, hips back, knees bent, arms swung back behind the hips, heels down.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 40, "hipFlexion": 90, "kneeFlexion": 75, "shoulderFlexion": -40 }
+      },
+      {
+        "label": "Take-off",
+        "describe": "Hips, knees and ankles straight, arms swung up in front, toes just leaving the floor.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 8, "hipFlexion": 5, "kneeFlexion": 5, "shoulderFlexion": 130 }
+      },
+      {
+        "label": "Landing",
+        "describe": "Both feet landing together, fully on the box, hips and knees bent to soften it, chest up, arms in front.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 30, "hipFlexion": 85, "kneeFlexion": 75, "shoulderFlexion": 70 }
+      },
+      {
+        "label": "Stand",
+        "describe": "Standing tall on the box, hips and knees straight, arms by the sides.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 0, "hipFlexion": 0, "kneeFlexion": 0, "shoulderFlexion": 0 }
+      },
+      {
+        "label": "Step down",
+        "describe": "One foot stepping back down to the floor under control, the other still on the box.",
+        "approxAnglesDeg": { "trunkLeanFromVertical": 12, "boxHipFlexion": 70, "boxKneeFlexion": 75, "floorKneeFlexion": 10 }
+      }
+    ],
+    "ikHints": ["Whole feet on the box at landing, heels included", "Feet leave the floor and land together"],
+    "barPath": "Hips travel in an arc up and forward onto the box",
+    "tempo": { "downMs": 1600, "holdMs": 700, "upMs": 1500 },
+    "props": ["plyo_box"],
+    "emphasise": ["Arm swing", "Soft landing with whole feet on the box", "Step down, one foot at a time"],
+    "doNotShow": ["Toes only on the box", "Landing in a very deep squat", "Jumping back down"]
+  },
+  "sources": [
+    {
+      "url": "https://www.acefitness.org/education-and-resources/lifestyle/exercise-library/115/box-jumps",
+      "title": "ACE: Box Jumps",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.execution[0-2]; cues.faults[0]; safety.notes[0]; guideBrief.keyPositions"
+    },
+    {
+      "url": "https://www.strengthlog.com/box-jump/",
+      "title": "StrengthLog: Box Jump",
+      "checkedOn": "2026-12-22",
+      "supports": "cues.setup; cues.execution; guideBrief.keyPositions"
+    }
+  ],
+  "uncertain": [
+    {
+      "field": "guideBrief.keyPositions[*].approxAnglesDeg",
+      "note": "Drawing targets, not measured data."
+    },
+    {
+      "field": "cues.faults[2]",
+      "note": "StrengthLog allows stepping or carefully jumping down. Stepping down is used as the easier landing."
+    },
+    {
+      "field": "guideBrief.tempo",
+      "note": "Up covers the dip, jump and stand; hold is on top; down is the step down."
+    },
+    {
+      "field": "safety.notes[1]; cues.faults[1]",
+      "note": "Standard gym practice; not covered by the cited pages."
+    }
+  ],
   "review": { "status": "draft", "benApprovedOn": null }
 }
