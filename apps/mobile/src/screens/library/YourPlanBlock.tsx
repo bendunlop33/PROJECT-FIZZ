@@ -800,7 +800,7 @@ function BlockLiftsLine() {
   const [data] = useScreenData((s) => s.blockProgress.planLineParts().catch(() => null));
   const parts = data.state === 'ready' ? data.value : null;
   if (parts === null) return null;
-  const label = [parts.up > 0 ? `${String(parts.up)} up` : null, parts.stalled > 0 ? `${String(parts.stalled)} stalled` : null].filter((x): x is string => x !== null).join(' · ');
+  const label = [parts.up > 0 ? `${String(parts.up)} up` : null, parts.stalled > 0 ? `${String(parts.stalled)} stuck` : null, (parts.down ?? 0) > 0 ? `${String(parts.down)} down` : null].filter((x): x is string => x !== null).join(' · ');
   return (
     <Pressable
       accessibilityRole="button"
@@ -812,7 +812,8 @@ function BlockLiftsLine() {
     >
       <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: theme.space['2'] }}>
         {parts.up > 0 ? <HighlightChip tone="up" label={`${String(parts.up)} up`} /> : null}
-        {parts.stalled > 0 ? <HighlightChip tone="stalled" label={`${String(parts.stalled)} stalled`} /> : null}
+        {parts.stalled > 0 ? <HighlightChip tone="stalled" label={`${String(parts.stalled)} stuck`} /> : null}
+        {(parts.down ?? 0) > 0 ? <HighlightChip tone="low" label={`${String(parts.down)} down`} /> : null}
       </View>
       <Icon name="chevron.right" color="text.tertiary" size={14} />
     </Pressable>

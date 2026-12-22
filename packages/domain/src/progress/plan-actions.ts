@@ -44,7 +44,7 @@ export const PLAN_ACTIONS_COPY = {
   dismiss: 'Dismiss',
   low: 'low',
   high: 'high',
-  stalled: (n: number) => (n === 1 ? '1 lift stalled' : `${String(n)} lifts stalled`),
+  stalled: (n: number) => (n === 1 ? '1 lift stuck' : `${String(n)} lifts stuck`),
   deload: (week: number) => `Week ${String(week)} is a deload`,
   lighter: 'Lighter, fewer sets',
   starts: 'Starts',

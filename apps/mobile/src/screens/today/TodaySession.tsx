@@ -963,11 +963,12 @@ export function BlockDoneRow({ row, onPress }: { row: PlanActionRowView; onPress
 export function BlockHighlightLine({ parts, onPress }: { parts: PlanBlockLineParts | null; onPress: () => void }) {
   const theme = useTheme();
   if (parts === null) return null;
-  const label = [parts.up > 0 ? `${String(parts.up)} up` : null, parts.stalled > 0 ? `${String(parts.stalled)} stalled` : null].filter((x): x is string => x !== null).join(' · ');
+  const label = [parts.up > 0 ? `${String(parts.up)} up` : null, parts.stalled > 0 ? `${String(parts.stalled)} stuck` : null, (parts.down ?? 0) > 0 ? `${String(parts.down)} down` : null].filter((x): x is string => x !== null).join(' · ');
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => ({ minHeight: 28, flexDirection: 'row', alignItems: 'center', gap: theme.space['2'], opacity: pressed ? 0.7 : 1 })}>
       {parts.up > 0 ? <HighlightChip tone="up" label={`${String(parts.up)} up`} /> : null}
-      {parts.stalled > 0 ? <HighlightChip tone="stalled" label={`${String(parts.stalled)} stalled`} /> : null}
+      {parts.stalled > 0 ? <HighlightChip tone="stalled" label={`${String(parts.stalled)} stuck`} /> : null}
+      {(parts.down ?? 0) > 0 ? <HighlightChip tone="low" label={`${String(parts.down)} down`} /> : null}
     </Pressable>
   );
 }

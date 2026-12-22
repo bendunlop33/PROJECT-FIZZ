@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import type { CompareChange, LiftCompare } from '@fizz/domain';
+import type { CompareChange, LiftCompare, LiftVerdict } from '@fizz/domain';
 
 import { haptic } from '../device/haptics';
 import { useTheme, type ColorToken } from '../theme';
@@ -18,13 +18,15 @@ import { useAx } from './components';
  */
 export const CHANGE_COLOR: Readonly<Record<CompareChange['tone'], ColorToken>> = { up: 'status.done', down: 'status.danger', flat: 'text.secondary' };
 
-/** A lift's colour: its change's, but never a gain's beside a line that falls, nor a fall's beside one that doesn't. */
+const VERDICT_COLOR: Readonly<Record<Exclude<LiftVerdict, 'too_few'>, ColorToken>> = { up: 'status.done', flat: 'status.warning', stuck: 'status.warning', down: 'status.danger' };
+
+/** A lift's colour is the one rule's (`liftVerdict`), never a gain's beside a worse number or a fall's beside a better one. */
 export function liftTone(l: LiftCompare): ColorToken {
   if (l.change === null) return 'text.secondary';
-  if (l.change.tone === 'up' && l.falls) return 'text.primary';
-  // (Ben, build 789: a flat red line) Under the last period's best but level or rising in this one: not drawn as a fall.
-  if (l.change.tone === 'down' && !l.falls) return 'text.primary';
-  return l.change.tone === 'flat' ? 'status.warning' : CHANGE_COLOR[l.change.tone];
+  if (l.verdict === 'too_few') return l.change.tone === 'up' ? 'status.done' : l.change.tone === 'flat' ? 'status.warning' : 'text.primary';
+  // (Ben, build 789: a flat red line) Under the last period's best but level or rising in this one isn't a fall.
+  if ((l.verdict === 'up' && l.change.tone === 'down') || (l.verdict === 'down' && l.change.tone === 'up')) return 'text.primary';
+  return VERDICT_COLOR[l.verdict];
 }
 
 /** `Compare   November`: a tap shows or hides the period before. `null`: nothing logged in it. */
@@ -158,7 +160,7 @@ export function LiftHead({ lift: l, names, compare }: { lift: LiftCompare; names
       </AppText>
       {c === null ? null : (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space['1'] }}>
-          {c.tone === 'flat' || (c.tone === 'up' && l.falls) ? null : <Icon name={c.value > 0 ? 'arrow.up' : 'arrow.down'} size={14} color={liftTone(l)} />}
+          {c.tone === 'flat' || (c.tone === 'up' && l.verdict === 'down') ? null : <Icon name={c.value > 0 ? 'arrow.up' : 'arrow.down'} size={14} color={liftTone(l)} />}
           <AppText variant="callout" numeric color="text.secondary" style={{ flex: 1 }}>
             <AppText variant="callout" numeric color={c.tone === 'flat' ? 'text.secondary' : liftTone(l)}>
               {c.tone === 'flat' ? `Best same as ${names.previous}` : `Best ${c.text} on ${names.previous}`}

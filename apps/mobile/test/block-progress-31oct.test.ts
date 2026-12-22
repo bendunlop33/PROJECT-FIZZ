@@ -30,12 +30,12 @@ describe('block progress (real SQLite)', () => {
     expect(v?.rows[2]?.facts).toMatch(/\+7\.5 kg/);
   });
 
-  it('This block: Week 4 of 6, the main lift stalled 3 weeks (ST2); a past block opens the same view', async () => {
+  it('This block: Week 4 of 6, the main lift down, 3 weeks without a best (ST2); a past block opens the same view', async () => {
     ben = await benWithBlocks();
     const now = await ben.s.blockProgress.thisBlock();
     expect(now).toMatchObject({ title: 'This block', meta: 'Week 4 of 6', current: true });
     const row = now?.rows.find((r) => r.exerciseId === ben?.plans[2]?.mainId);
-    expect(row).toMatchObject({ stalled: true, delta: null });
+    expect(row).toMatchObject({ stalled: false, down: true, noBest: true });
     expect(row?.bars.map((b) => b.state)).toEqual(['up', 'stalled', 'stalled', 'stalled', 'none', 'deload']);
     const blocks = await ben.s.blockProgress.blocks();
     const past = await ben.s.blockProgress.thisBlock(blocks?.rows[1]?.key ?? null);
@@ -60,7 +60,7 @@ describe('block progress (real SQLite)', () => {
     // The plan day's accessory (straight working sets): stalled 3 weeks (ST2).
     const id = ben.accessory.exerciseId;
     const d = await ben.s.blockProgress.liftDetail(null, id, 'connected');
-    expect(d?.view.pill).toEqual({ text: 'Stalled 3 weeks', tone: 'stalled' });
+    expect(d?.view.pill).toEqual({ text: 'Stuck 3 weeks', tone: 'stalled' });
     expect(d?.view.latestSessionId).toBe(ben.accessory.latestSessionId);
     // The coach's Summary review of that workout (rule 3: a clear signal, two weeks with no gain): one bigger change.
     model = new StepModel([
@@ -105,7 +105,9 @@ describe('block progress (real SQLite)', () => {
     ben = await benWithBlocks();
     const mainId = ben.plans[2]?.mainId ?? '';
     const d = await ben.s.blockProgress.liftDetail(null, mainId);
-    expect(d?.view.pill).toEqual({ text: 'Stalled 3 weeks', tone: 'stalled' });
+    // (22 Dec, one rule) 70 × 6, then 70 × 2 twice: down, still without a best, so its fix is offered.
+    expect(d?.view.pill).toEqual({ text: '−11%', tone: 'neutral' });
+    expect(d?.view.stalled).toBe(true);
     expect(d?.view.table.every((r) => r.e1rm === '—' || r.e1rm.endsWith(' est.'))).toBe(true);
     const next = d?.next;
     if (next == null) throw new Error('no Next week row');
@@ -193,9 +195,9 @@ describe('block progress (real SQLite)', () => {
     expect(d?.view.stalled).toBe(false);
   });
 
-  it('Library › Plan’s line: `1 stalled` (nothing up yet this block)', async () => {
+  it('Library › Plan’s line: `1 down` (nothing up yet this block)', async () => {
     ben = await benWithBlocks();
-    expect(await ben.s.blockProgress.planLine()).toBe('1 stalled');
+    expect(await ben.s.blockProgress.planLine()).toBe('1 down');
   });
 
   it('survives a restart: the same blocks read again after a relaunch (nothing stored)', async () => {

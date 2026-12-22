@@ -66,11 +66,11 @@ describe('review findings (7 Dec)', () => {
 describe('verdict (counts only)', () => {
   const c = { mode: 'block' as const, compared: 5, up: 4, stalled: 1, sessionsDone: 21, sessionsPlanned: 24, endedAtWeek: null, findings: [], hasWorkouts: true };
   it('block lead words', () => {
-    expect(reviewVerdict(c)).toBe('Strong block: 4 lifts up, 1 stalled.');
-    expect(reviewVerdict({ ...c, up: 2 })).toBe('Steady block: 2 lifts up, 1 stalled.');
+    expect(reviewVerdict(c)).toBe('Strong block: 4 lifts up, 1 stuck.');
+    expect(reviewVerdict({ ...c, up: 2 })).toBe('Steady block: 2 lifts up, 1 stuck.');
     expect(reviewVerdict({ ...c, up: 0, stalled: 0 })).toBe('Flat block: no lifts up.');
-    expect(reviewVerdict({ ...c, sessionsDone: 10 })).toBe('Steady block: 4 lifts up, 1 stalled.');
-    expect(reviewVerdict({ ...c, endedAtWeek: 4 })).toBe('Block ended at week 4: 4 lifts up, 1 stalled.');
+    expect(reviewVerdict({ ...c, sessionsDone: 10 })).toBe('Steady block: 4 lifts up, 1 stuck.');
+    expect(reviewVerdict({ ...c, endedAtWeek: 4 })).toBe('Block ended at week 4: 4 lifts up, 1 stuck.');
   });
   it('weekly and empty', () => {
     expect(reviewVerdict({ ...c, mode: 'week', sessionsDone: 3, sessionsPlanned: 4, findings: [] })).toBe('3 of 4 sessions.');

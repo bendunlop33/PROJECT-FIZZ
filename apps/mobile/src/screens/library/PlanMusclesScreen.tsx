@@ -174,7 +174,7 @@ export function PlanMusclesScreen() {
   );
 }
 
-/** One group: name, `+7 assisted`, the shared bar, the number; a tap shows its Why? line. */
+/** One group: name, `+7 from other lifts`, the shared bar, the number; a tap shows its Why? line. */
 function BarRow({ bar, open, onPress }: { bar: PlanMuscleBar; open: boolean; onPress: () => void }) {
   const theme = useTheme();
   return (

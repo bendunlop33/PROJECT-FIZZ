@@ -54,6 +54,8 @@ import {
   type TrainingBlock,
   type VolumeGoal,
   lineFalls,
+  liftsPast,
+  type LiftPast,
 } from '@fizz/domain';
 import { BUILDER_COACH_TOOL, reviewCoachSettled, type LiftTarget, type MuscleGroup, type ReviewAnswer, type ReviewCoach, type ReviewSubject, type TrainingReview, type TrainingReviewContent, type UserProfile } from '@fizz/schemas';
 
@@ -175,6 +177,8 @@ interface Gathered {
 }
 
 const DAY_MS = 86_400_000;
+/** Older history is read half a year at a time. */
+const PAST_STEP_MS = 182 * DAY_MS;
 const mondayOf = (date: string): string => addDays(date, -weekdayIndexOfDate(date));
 const answered = (s: ReviewAnswer): boolean => s === 'applied' || s === 'undone' || s === 'skipped';
 
@@ -319,19 +323,44 @@ export function createTrainingReviewService(deps: TrainingReviewServiceDeps) {
     };
   }
 
+  /**
+   * (coach-review §3) Each main lift's best ever and about 3, 6 and 12 months ago. Every workout is read for it, so only
+   * when the coach is asked, a few months at a time; an unreadable workout is left out.
+   */
+  async function pastOf(g: Gathered): Promise<LiftPast[]> {
+    const tz = g.owner.timezone;
+    const nowMs = toMs(deps.now().utc);
+    const first = await repos().sessions.earliestFinishedStartUtc(g.owner.id);
+    if (first === null) return [];
+    const ids = new Set(g.facts.lifts.map((l) => l.exerciseId));
+    const sessions: ReviewSession[] = [];
+    const seen = new Set<string>();
+    for (let from = toMs(first) - DAY_MS; from <= nowMs; from += PAST_STEP_MS) {
+      const read = await repos().sessions.listFinishedBetweenReadable(g.owner.id, toIso(from), toIso(Math.min(nowMs, from + PAST_STEP_MS) + 1));
+      for (const a of read.sessions) {
+        const s = seen.has(a.session.id) ? null : reviewSessionOf(a, tz, nowMs);
+        seen.add(a.session.id);
+        if (s !== null && s.exercises.some((e) => ids.has(e.exerciseId))) sessions.push(s);
+      }
+    }
+    const [info, training, painHeld] = await Promise.all([infoOf(), repos().trainingProfiles.get(g.owner.id).catch(() => null), repos().painFlags.heldSessions(g.owner.id).catch(() => new Map<string, Set<string>>())]);
+    return liftsPast({ today: localDateOf(nowMs, tz), from: g.facts.weeks[0] ?? g.subject.weekMonday, sessions, lifts: g.facts.lifts, goals: liftTargetsInUse(training), painHeld, info, unit: g.owner.preferredUnit });
+  }
+
   async function ask(g: Gathered, reviewId: string): Promise<Asked> {
     if (deps.model === undefined) return { coach: { status: 'not_connected' } };
     const a = await deps.availability().catch((): CoachAvailability => ({ status: 'not_connected', model: null }));
     if (a.status !== 'ok' || a.model === null) return { coach: { status: a.status === 'offline' ? 'offline' : 'not_connected' } };
+    const input: TrainingReviewCoachInput = { ...g.coach, past: await pastOf(g).catch(() => []) };
     const model = builderModelFor('review', { main: a.model, light: a.workoutModelGone === true ? null : (a.workoutModel ?? null) });
     const answer = await askForReview({
       port: deps.model(),
-      request: buildTrainingReviewRequest(g.coach, model),
+      request: buildTrainingReviewRequest(input, model),
       tool: BUILDER_COACH_TOOL.trainingReview,
       ...(deps.timers === undefined ? {} : { timers: deps.timers }),
       now: () => toMs(deps.now().utc),
       check: (args) => {
-        const c = checkTrainingReview(args, g.coach);
+        const c = checkTrainingReview(args, input);
         // A lead is never shown under code's headline, so the headline is what counts.
         return { value: c, good: c.headline !== null, some: c.changes.length > 0, dropped: c.dropped };
       },
@@ -479,7 +508,7 @@ export function createTrainingReviewService(deps: TrainingReviewServiceDeps) {
         now: l.now,
         unit: l.unit ?? 'reps',
         estimate: l.metric === 'e1rm',
-        chart: { slots: c.weeks.length + c.ahead, series: l.series, falls: lineFalls(l.series.filter((v): v is number => v !== null), l.lowerIsBetter), path: l.path, likely: l.likely, goal: l.goal?.value ?? null, ...ends },
+        chart: { slots: c.weeks.length + c.ahead, series: l.series, falls: l.trend === undefined ? lineFalls(l.series.filter((v): v is number => v !== null), l.lowerIsBetter) : l.trend === 'down', path: l.path, likely: l.likely, goal: l.goal?.value ?? null, ...ends },
       })),
       muscles: c.muscles.map((m) => ({ group: m.group, perWeek: m.perWeek, range: m.range, status: m.status, text: m.range === null ? `${m.group} ${String(m.perWeek)}` : `${m.group} ${String(m.perWeek)} of ${String(m.range.min)}` })),
       changes: await Promise.all(c.changes.map((x) => changeView(x, newest, draft))),

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { CoachModelPort, ModelEvent, ModelRequest } from '@fizz/coach';
 import type { TrainingReviewArgs } from '@fizz/schemas';
@@ -57,7 +57,7 @@ describe('the Training review', () => {
     const v = await s.trainingReview.view();
     expect(v).toMatchObject({ state: 'done', by: 'coach', headline: 'Bench press is rising.', end: false, blockKey: null });
     const bench = v?.lifts.find((l) => l.name === 'Bench press');
-    expect(bench).toMatchObject({ status: { word: 'Rising', tone: 'good' }, estimate: true, unit: 'kg', chart: { slots: 10, goal: null, path: null, end: '4 weeks on' } });
+    expect(bench).toMatchObject({ status: { word: 'Up', tone: 'good' }, estimate: true, unit: 'kg', chart: { slots: 10, goal: null, path: null, end: '4 weeks on' } });
     expect(bench?.chart.series).toHaveLength(6);
     expect(bench?.chart.likely).not.toBeNull();
     expect(bench?.line).toMatch(/^Up .* kg in 6 weeks$/);
@@ -67,11 +67,11 @@ describe('the Training review', () => {
     expect(await s.trainingReview.past()).toEqual([expect.objectContaining({ headline: 'Bench press is rising.', meta: 'Last 6 weeks' })]);
   });
 
-  it('two sessions: too few, no direction and no range; nothing logged: no data', async () => {
+  it('two sessions: no verdict and no range; nothing logged: no data', async () => {
     const { s } = await noPlan(null, 2);
     const v = await s.trainingReview.view();
     expect(v).toMatchObject({ headline: 'Too few sessions to judge yet.', meta: 'Last 2 weeks' });
-    expect(v?.lifts[0]).toMatchObject({ line: '2 sessions in 2 weeks', status: { word: 'Too few sessions' }, chart: { likely: null } });
+    expect(v?.lifts[0]).toMatchObject({ line: 'Up 3 kg in 2 weeks', status: { word: 'Up' }, chart: { likely: null } });
     const empty = createHarness('2026-09-07T07:00:00.000Z');
     open.push(empty);
     const { services: bare } = await empty.launch();
@@ -164,6 +164,11 @@ describe('the Training review', () => {
     };
     // Wed of block week 4: the review is of the week just ended.
     expect(await s.trainingReview.reviewNow()).toMatchObject({ kind: 'reviewed' });
+    // (22 Dec) What came before the block is given as context, and the rule's own trend with each lift.
+    const asked = textOf(model.asked[0]);
+    expect(asked).toMatch(/Older figures, context only[^\n]*\n {2}[^\n]+: best ever [\d.]+ (?:kg|lb|reps)? ?on \d{4}-\d\d-\d\d; about 3 months ago/);
+    expect(asked).toMatch(/; trend (?:Up|Flat|Stuck|Down)/);
+    expect(asked).toMatch(/Triceps [\d.]+ direct \+ [\d.]+ from other lifts/);
     const v = await s.trainingReview.view();
     if (v?.reviewId == null) throw new Error('no review');
     expect(v).toMatchObject({ meta: 'Block 3 · Week 3 of 6', end: false, headline: 'Your main lift is flat.' });
@@ -315,6 +320,8 @@ describe('the Training review', () => {
     asked.length = 0;
     await s.reviews.runOnOpen();
     await s.reviews.runOnOpen();
+    // It is written in the background, never holding the app up.
+    await vi.waitFor(async () => { expect((await s.trainingReview.view())?.state).toBe('done'); }, { timeout: 5000 });
     expect(asked.filter((t) => t !== 'workout_review')).toEqual(['training_review']);
     // The week's facts are still kept, with no coach's words; the feed has one review for the week.
     expect((await s.reviews.pastWeeks()).length + ((await s.reviews.changesNow()) === null ? 0 : 1)).toBeGreaterThan(0);

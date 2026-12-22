@@ -177,7 +177,7 @@ export function blockReviewFacts(input: BlockReviewInput): BlockReviewFacts {
     const tail = end === null ? '' : end.kind === 'load' ? ` ${end.unit}${end.convention === 'per_hand' ? ` ${BLOCK_LIFT_COPY.ea}` : ''}` : '';
     insightLifts.push(insightLiftOf(id, l.name, l.progress, end));
     const line = [l.name, plan === null ? null : `${BLOCK_REVIEW_COPY.plan} ${plan}`, done === null ? '—' : `done ${done}${tail}`].filter((x): x is string => x !== null).join(' · ');
-    return { exerciseId: id, name: l.name, stalled: l.progress.status === 'stalled', plannedSet: planned, doneSet: end === null ? null : { value: end.value, unit: end.unit, reps: end.reps }, e1rmValues: first !== null && end !== null && first.kind === 'load' && first.e1rm !== null && end.e1rm !== null ? { start: Math.round(first.e1rm), end: Math.round(end.e1rm) } : null, plan, done, mark, targets, e1rm, endLoad: end !== null && end.kind === 'load' ? { value: end.value, unit: end.unit } : null, line };
+    return { exerciseId: id, name: l.name, stalled: l.progress.noBest, plannedSet: planned, doneSet: end === null ? null : { value: end.value, unit: end.unit, reps: end.reps }, e1rmValues: first !== null && end !== null && first.kind === 'load' && first.e1rm !== null && end.e1rm !== null ? { start: Math.round(first.e1rm), end: Math.round(end.e1rm) } : null, plan, done, mark, targets, e1rm, endLoad: end !== null && end.kind === 'load' ? { value: end.value, unit: end.unit } : null, line };
   });
 
   const hit = lifts.reduce((n, l) => n + (input.targets?.get(l.exerciseId)?.hit ?? 0), 0);
@@ -351,8 +351,8 @@ function insightLiftOf(id: string, name: string, p: ReturnType<typeof liftInBloc
     id,
     name,
     bodyweight,
-    stalled: p.status === 'stalled',
-    stalledFor: p.status === 'stalled' ? p.noGainRun : null,
+    stalled: p.noBest,
+    stalledFor: p.noBest ? p.noGainRun : null,
     painHeld: p.weeks.some((w) => w.skip === true && w.state === 'stalled'),
     ceiling: p.weeks.some((w) => w.ceiling === true && w.state === 'stalled'),
     e1rm,

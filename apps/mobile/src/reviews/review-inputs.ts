@@ -3,7 +3,7 @@
  * as the coach reads it, the plan in use day by day, and a versioned change to a stored review. Local only.
  */
 import { reviewLogOf, type ReviewLogSession, type ReviewPlanDayView } from '@fizz/coach';
-import { toMs, workoutDurationMs, type HistoryWorkout } from '@fizz/domain';
+import { exercisePool, toMs, workoutDurationMs, type HistoryWorkout } from '@fizz/domain';
 import type { Store } from '@fizz/persistence';
 import type { Exercise, SessionAggregate, TrainingReview, UserProfile, ZonedTimestamp } from '@fizz/schemas';
 
@@ -32,8 +32,7 @@ export function createReviewReader(deps: ReviewReaderDeps) {
 
   async function infoOf(): Promise<(id: string) => Exercise | null> {
     const pool = new Map<string, Exercise>();
-    for (const e of await repos().exercises.list().catch(() => [] as Exercise[])) pool.set(e.id, e);
-    for (const e of deps.catalogueExercises?.() ?? []) if (!pool.has(e.id)) pool.set(e.id, e);
+    for (const e of exercisePool(await repos().exercises.list().catch(() => [] as Exercise[]), deps.catalogueExercises?.() ?? [])) pool.set(e.id, e);
     return (id) => pool.get(id) ?? null;
   }
 

@@ -1,4 +1,5 @@
 import {
+  exercisePool,
   buildDayFor,
   liftHistoryFrom,
   mainLiftFor,
@@ -92,8 +93,7 @@ export function createTrainingService(deps: TrainingServiceDeps) {
 
   async function pool(): Promise<Map<string, Exercise>> {
     const out = new Map<string, Exercise>();
-    for (const e of await deps.store().repos.exercises.list().catch(() => [] as Exercise[])) out.set(e.id, e);
-    for (const e of deps.catalogueExercises?.() ?? []) if (!out.has(e.id)) out.set(e.id, e);
+    for (const e of exercisePool(await deps.store().repos.exercises.list().catch(() => [] as Exercise[]), deps.catalogueExercises?.() ?? [])) out.set(e.id, e);
     return out;
   }
 

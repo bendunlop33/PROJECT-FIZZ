@@ -9,7 +9,6 @@ import { toMs } from '../time';
 import { KG_PER_LB } from '../units';
 import {
   BLOCK_LIFT_COPY,
-  blockDeltaIsGain,
   blockDeltaText,
   blockLineText,
   blockLoadKind,
@@ -20,10 +19,13 @@ import {
   liftBlockProgress,
   weekBestSet,
   type BlockBestSet,
+  type BlockLoadKind,
+  type BlockSetInput,
   type LiftBlockProgress,
   type LiftWeekInput,
   type LiftWeekState,
 } from './block-lifts';
+import { estimateOneRepMax } from './e1rm';
 
 /**
  * (Ben, 31 Oct; docs/design/block-progress.md) Every training block, kept. Pure.
@@ -51,10 +53,10 @@ export const BLOCKS_COPY = {
   earlier: 'Earlier training',
   block: (n: number, goal: string) => `Block ${String(n)} · ${goal}`,
   sessions: (done: number, of: number | null) => (of === null ? `${String(done)} ${done === 1 ? 'session' : 'sessions'}` : `${String(done)} of ${String(of)} sessions`),
-  counts: (up: number, stalled: number) => [`${String(up)} up`, ...(stalled > 0 ? [`${String(stalled)} stalled`] : [])].join(' · '),
-  libraryLine: (up: number, stalled: number) => [...(up > 0 ? [`${String(up)} ${up === 1 ? 'lift' : 'lifts'} up`] : []), ...(stalled > 0 ? [`${String(stalled)} stalled`] : [])].join(' · '),
+  counts: (up: number, stalled: number, down = 0) => [`${String(up)} up`, ...(stalled > 0 ? [`${String(stalled)} stuck`] : []), ...(down > 0 ? [`${String(down)} down`] : [])].join(' · '),
+  libraryLine: (up: number, stalled: number, down = 0) => [...(up > 0 ? [`${String(up)} ${up === 1 ? 'lift' : 'lifts'} up`] : []), ...(stalled > 0 ? [`${String(stalled)} stuck`] : []), ...(down > 0 ? [`${String(down)} down`] : [])].join(' · '),
   legendUp: 'Up / held',
-  legendStalled: 'Stalled',
+  legendStalled: 'Stuck',
   legendDeload: 'Deload',
   byBlock: (name: string) => `${name} by block`,
   compareHead: ['Block', 'Start', 'End', 'Change'] as const,
@@ -282,6 +284,17 @@ export interface LiftInBlock {
   sessionIds: string[][];
 }
 
+/** The week's highest estimate is its best set's figure, as the review and the lift's chart read it: a back-off can beat a heavy single. */
+function withWeekEstimate(best: BlockBestSet | null, sets: readonly BlockSetInput[], kind: BlockLoadKind, equipmentKind: EquipmentKind | null): BlockBestSet | null {
+  if (best === null || kind !== 'load') return best;
+  const top = countingSets(sets, kind, equipmentKind).reduce<number | null>((m, s) => {
+    if (s.load === null || s.load.unit !== best.unit || s.load.convention !== best.convention) return m;
+    const e = estimateOneRepMax(s.load, s.reps ?? 0, equipmentKind);
+    return e.eligible && (m === null || e.value > m) ? e.value : m;
+  }, null);
+  return top === null ? best : { ...best, e1rm: top };
+}
+
 /** One lift's weeks in a block. */
 export function liftInBlock(b: TrainingBlock, exerciseId: string, sessions: readonly BlockSession[], nameOf: (id: string) => string): LiftInBlock {
   const slots = blockWeekSlots(b);
@@ -301,7 +314,7 @@ export function liftInBlock(b: TrainingBlock, exerciseId: string, sessions: read
     const counted = ss.filter((s) => !held(s));
     const skip = ss.length > 0 && counted.length === 0;
     const sets = (skip ? ss : counted).flatMap((s) => s.exercises.filter((e) => e.exerciseId === exerciseId).flatMap((e) => e.sets));
-    return { week: slot.week, deload: slot.deload, reached: slot.reached, best: weekBestSet(sets, kind, equipmentKind, unit), sets: countingSets(sets, kind, equipmentKind).length, sessions: skip ? ss.length : counted.length, ...(skip ? { skip: true } : {}) };
+    return { week: slot.week, deload: slot.deload, reached: slot.reached, best: withWeekEstimate(weekBestSet(sets, kind, equipmentKind, unit), sets, kind, equipmentKind), sets: countingSets(sets, kind, equipmentKind).length, sessions: skip ? ss.length : counted.length, ...(skip ? { skip: true } : {}) };
   });
   // ST2 (Ben, 2 Nov): under a Maintain plan only a drop counts.
   return { exerciseId, name: nameOf(exerciseId) || logged, progress: liftBlockProgress(inputs, { maintain: b.answers?.effort === 'maintain' }), sessionIds };
@@ -333,9 +346,11 @@ export interface ThisBlockRow {
   /** A decrease (red, Ben 7 Dec). */
   down: boolean;
   stalled: boolean;
+  /** No new best for 3 weeks and 3 workouts, stuck or down: what a lighter week is offered on. */
+  noBest: boolean;
   /** (7 Dec) The Lifts list's top-set load: `100`, `BW`, `BW +10`; null: not trained. */
   top: string | null;
-  /** The list's change cell: the delta, `0%` for a stalled lift; null: nothing to compare. */
+  /** The list's change cell: the delta, a stuck lift's too; null: nothing to compare. */
   change: string | null;
   /** (22 Dec) The best set of the last three weeks trained: `82.5 × 6` over `Wk 2`. */
   sets: { week: string; text: string }[];
@@ -352,6 +367,7 @@ export interface ThisBlockView {
   legend: { up: string; stalled: string; deload: string };
   up: number;
   stalled: number;
+  down: number;
   /** (Ben, 2 Nov) At least one block has finished: `All blocks ›` shows. */
   allBlocks: boolean;
 }
@@ -366,13 +382,13 @@ export function blockWeekText(b: Pick<TrainingBlock, 'week' | 'answers'>): strin
 
 function rowOf(l: LiftInBlock): ThisBlockRow {
   const p = l.progress;
-  const line = p.first === null || p.best === null ? null : p.delta === null && p.best === p.first ? bestSetWithUnit(p.first) : blockLineText(p.first, p.best);
+  const line = p.first === null || p.from === null || p.to === null ? null : p.delta === null && p.from === p.to ? bestSetWithUnit(p.first) : blockLineText(p.from, p.to);
   const stalled = p.status === 'stalled';
   const delta = stalled || p.delta === null ? null : blockDeltaText(p.delta);
   const bars = p.weeks.filter((w) => w.week > 0).map((w): BlockWeekBar => ({ week: w.week, state: BAR_OF[w.state], level: w.level }));
   const sets = p.weeks.filter((w) => w.week > 0 && w.best !== null).slice(-3).map((w) => ({ week: `Wk ${String(w.week)}`, text: bestSetText(w.best as NonNullable<typeof w.best>).replace('×', ' × ').replace(/ {2,}/g, ' ') }));
-  const said = [l.name, ...(line === null ? [] : [line.replace('→', 'to')]), ...(stalled ? [BLOCK_LIFT_COPY.stalled] : delta === null ? [] : [delta])].join(', ');
-  return { exerciseId: l.exerciseId, name: l.name, line, bars, delta, gain: p.delta !== null && blockDeltaIsGain(p.delta), down: !stalled && p.delta !== null && p.delta.value !== 0 && !blockDeltaIsGain(p.delta), stalled, top: p.best === null ? null : topLoadText(p.best), change: stalled ? '0%' : delta, sets, accessibilityLabel: [said, ...sets.map((x) => `${x.week.replace('Wk', 'week')} ${x.text}`)].join(', ') };
+  const said = [l.name, ...(line === null ? [] : [line.replace('→', 'to')]), ...(stalled ? [BLOCK_LIFT_COPY.stalled] : []), ...(p.delta === null ? [] : [blockDeltaText(p.delta)])].join(', ');
+  return { exerciseId: l.exerciseId, name: l.name, line, bars, delta, gain: p.status === 'up', down: p.status === 'down', stalled, noBest: p.noBest, top: p.best === null ? null : topLoadText(p.best), change: p.delta === null ? null : blockDeltaText(p.delta), sets, accessibilityLabel: [said, ...sets.map((x) => `${x.week.replace('Wk', 'week')} ${x.text}`)].join(', ') };
 }
 
 /** Past blocks: `21 Sep – 1 Nov`; the current block: its planned end. */
@@ -401,28 +417,33 @@ export function thisBlockView(b: TrainingBlock, sessions: readonly BlockSession[
     legend: { up: BLOCKS_COPY.legendUp, stalled: BLOCKS_COPY.legendStalled, deload: BLOCKS_COPY.legendDeload },
     up: lifts.filter((l) => l.progress.status === 'up').length,
     stalled: lifts.filter((l) => l.progress.status === 'stalled').length,
+    down: lifts.filter((l) => l.progress.status === 'down').length,
     allBlocks: blocks.some((x) => !x.current),
   };
 }
 
-/** Library › Plan's line under the week circles: `5 lifts up · 1 stalled`; null with nothing up or stalled yet. */
-export function planBlockLine(v: Pick<ThisBlockView, 'up' | 'stalled'> | null): string | null {
-  if (v === null || (v.up === 0 && v.stalled === 0)) return null;
-  return BLOCKS_COPY.libraryLine(v.up, v.stalled);
+export interface LiftCounts {
+  up: number;
+  stalled: number;
+  /** Absent: none. */
+  down?: number;
+}
+
+/** Library › Plan's line under the week circles: `5 lifts up · 1 stuck · 1 down`; null with none of them yet. */
+export function planBlockLine(v: LiftCounts | null): string | null {
+  if (v === null || (v.up === 0 && v.stalled === 0 && (v.down ?? 0) === 0)) return null;
+  return BLOCKS_COPY.libraryLine(v.up, v.stalled, v.down);
 }
 
 /**
  * (Dec block-review colour language) The same counts as `planBlockLine`, structured for a coloured/iconed chip per
- * component instead of one plain string. Null: nothing up or stalled yet (same "hidden until" rule).
+ * component instead of one plain string. Null: nothing up, stuck or down yet (same "hidden until" rule).
  */
-export interface PlanBlockLineParts {
-  up: number;
-  stalled: number;
-}
+export type PlanBlockLineParts = LiftCounts;
 
-export function planBlockLineParts(v: Pick<ThisBlockView, 'up' | 'stalled'> | null): PlanBlockLineParts | null {
-  if (v === null || (v.up === 0 && v.stalled === 0)) return null;
-  return { up: v.up, stalled: v.stalled };
+export function planBlockLineParts(v: LiftCounts | null): PlanBlockLineParts | null {
+  if (v === null || (v.up === 0 && v.stalled === 0 && (v.down ?? 0) === 0)) return null;
+  return { up: v.up, stalled: v.stalled, ...(v.down === undefined || v.down === 0 ? {} : { down: v.down }) };
 }
 
 // ---------------------------------------------------------------------------
@@ -431,7 +452,7 @@ export function planBlockLineParts(v: Pick<ThisBlockView, 'up' | 'stalled'> | nu
 export interface LiftBlockDetailView {
   exerciseId: string;
   name: string;
-  /** `Stalled 2 weeks`, `+5%`; null: nothing to say yet. */
+  /** `Stuck 3 weeks`, `+5%`; null: nothing to say yet. */
   pill: { text: string; tone: 'stalled' | 'up' | 'neutral' } | null;
   /** `Top set 95×8 kg, 3 weeks running.`; `100×6 → 105×6 kg`; null: not trained. */
   line: string | null;
@@ -448,8 +469,8 @@ const DASH = '—';
 export function liftBlockDetailView(l: LiftInBlock): LiftBlockDetailView {
   const p = l.progress;
   const stalled = p.status === 'stalled';
-  const pill = stalled ? { text: BLOCK_LIFT_COPY.stalledWeeks(p.noGainRun), tone: 'stalled' as const } : p.delta === null ? null : { text: blockDeltaText(p.delta), tone: blockDeltaIsGain(p.delta) ? ('up' as const) : ('neutral' as const) };
-  const line = p.best === null || p.first === null ? null : stalled ? BLOCKS_COPY.running(bestSetWithUnit(p.best), p.noGainRun + 1) : p.delta === null ? bestSetWithUnit(p.first) : blockLineText(p.first, p.best);
+  const pill = stalled ? { text: BLOCK_LIFT_COPY.stalledWeeks(p.noGainRun), tone: 'stalled' as const } : p.delta === null ? null : { text: blockDeltaText(p.delta), tone: p.status === 'up' ? ('up' as const) : ('neutral' as const) };
+  const line = p.best === null || p.first === null ? null : stalled ? BLOCKS_COPY.running(bestSetWithUnit(p.best), p.noGainRun + 1) : p.delta === null || p.from === null || p.to === null ? bestSetWithUnit(p.first) : blockLineText(p.from, p.to);
   const label = (w: { week: number; deload: boolean }) => (w.week === 0 ? BLOCKS_COPY.leadIn : w.deload ? BLOCKS_COPY.deload : `W${String(w.week)}`);
   const shown = p.weeks.filter((w) => w.reached);
   const chart = shown.map((w) => ({ label: label(w), value: w.best?.value ?? null, valueText: w.best === null ? null : bestSetText(w.best), state: w.week === 0 ? ('none' as const) : BAR_OF[w.state], level: w.level }));
@@ -460,7 +481,7 @@ export function liftBlockDetailView(l: LiftInBlock): LiftBlockDetailView {
     e1rm: w.best?.e1rm == null ? DASH : `${formatNumber(Math.round(w.best.e1rm))} ${BLOCK_LIFT_COPY.est}`,
   }));
   const latestSessionId = [...l.sessionIds].reverse().find((ids) => ids.length > 0)?.at(-1) ?? null;
-  return { exerciseId: l.exerciseId, name: l.name, pill, line, chart, table, stalled, latestSessionId };
+  return { exerciseId: l.exerciseId, name: l.name, pill, line, chart, table, stalled: p.noBest, latestSessionId };
 }
 
 // ---------------------------------------------------------------------------
@@ -472,7 +493,7 @@ export interface BlocksListRow {
   title: string;
   /** `2 Nov – 13 Dec · week 3 of 6`; `21 Sep – 1 Nov · 32 of 36 sessions`. */
   sub: string;
-  /** `5 up · 1 stalled · Bench press +7.5 kg`; null: nothing to count. */
+  /** `5 up · 1 stuck · Bench press +7.5 kg`; null: nothing to count. */
   facts: string | null;
   current: boolean;
   /** `Now` on the current block. */
@@ -529,10 +550,11 @@ export function blocksView(input: BlocksInput): BlocksView {
     lifts.set(b.key, ls);
     const up = ls.filter((l) => l.progress.status === 'up').length;
     const stalled = ls.filter((l) => l.progress.status === 'stalled').length;
+    const down = ls.filter((l) => l.progress.status === 'down').length;
     const gain = biggestGain(ls);
     const planned = b.answers === null ? null : b.answers.sessions * b.answers.weeks;
     const sub = [blockDates(b, tz), b.current ? blockWeekText(b).toLowerCase() : BLOCKS_COPY.sessions(b.sessionsDone, planned)].join(' · ');
-    const facts = b.current ? null : up + stalled === 0 && gain === null ? null : [...(up + stalled > 0 ? [BLOCKS_COPY.counts(up, stalled)] : []), ...(gain === null ? [] : [gain])].join(' · ');
+    const facts = b.current ? null : up + stalled + down === 0 && gain === null ? null : [...(up + stalled + down > 0 ? [BLOCKS_COPY.counts(up, stalled, down)] : []), ...(gain === null ? [] : [gain])].join(' · ');
     rows.push({ key: b.key, title: BLOCKS_COPY.block(b.n, b.goal), sub, facts, current: b.current, tag: b.current ? BLOCKS_COPY.now : null, opens: true });
   }
   const first = blocks[0];

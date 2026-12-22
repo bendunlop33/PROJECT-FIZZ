@@ -325,7 +325,9 @@ export const WorkoutReviewContentSchema = z.object({
 });
 export type WorkoutReviewContent = z.infer<typeof WorkoutReviewContentSchema>;
 
-export const TrainingLiftStatusSchema = z.enum(['on_course', 'behind', 'rising', 'flat', 'down', 'too_few']);
+export const TrainingLiftStatusSchema = z.enum(['on_course', 'behind', 'rising', 'flat', 'stuck', 'down', 'too_few']);
+/** (22 Dec) The app's one rule for a lift (`liftVerdict`). */
+export const LiftTrendSchema = z.enum(['up', 'flat', 'stuck', 'down', 'too_few']);
 export type TrainingLiftStatus = z.infer<typeof TrainingLiftStatusSchema>;
 const chartValue = z.number().min(0).max(5000);
 
@@ -346,6 +348,12 @@ export const TrainingLiftSchema = z.object({
   /** Labelled `likely`; null with too few sessions or too wide to be useful. */
   likely: z.object({ low: chartValue, high: chartValue }).nullable(),
   status: TrainingLiftStatusSchema,
+  /** (22 Dec) The one rule's word, whatever the goal says. Absent: a review made before it. */
+  trend: LiftTrendSchema.optional(),
+  /** What it moved by over the period, in `unit` or, at the same weight, in reps; null: nothing to compare. */
+  change: z.object({ value: z.number().min(-5000).max(5000), in: z.enum(['value', 'reps']) }).nullable().optional(),
+  /** Weeks trained since its last best. */
+  sinceBest: z.int().min(0).max(60).optional(),
 });
 export type TrainingLift = z.infer<typeof TrainingLiftSchema>;
 
@@ -361,7 +369,7 @@ export const TrainingReviewContentSchema = z.object({
   sessions: z.int().min(0).max(1000),
   lifts: z.array(TrainingLiftSchema).max(12),
   /** Average direct sets a week, lowest against its range first; `range` null: no goal set. */
-  muscles: z.array(z.object({ group: MuscleGroupSchema, perWeek: z.number().min(0).max(500), range: RangeSchema.nullable(), status: z.enum(['below', 'in', 'above']).nullable(), weeksTrained: z.int().min(0).max(60) })).max(12),
+  muscles: z.array(z.object({ group: MuscleGroupSchema, perWeek: z.number().min(0).max(500), range: RangeSchema.nullable(), status: z.enum(['below', 'in', 'above']).nullable(), weeksTrained: z.int().min(0).max(60), /** (22 Dec) Sets a week from other lifts. */ fromOthers: z.number().min(0).max(500).optional() })).max(12),
   /** Code's own verdict: shown when the coach hasn't reviewed it. */
   codeHeadline: shortLine(80),
   codeLead: shortLine(260).nullable(),

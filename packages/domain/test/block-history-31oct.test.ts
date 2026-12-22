@@ -238,7 +238,7 @@ describe('the views', () => {
   });
 
   // ST2 (Ben, 2 Nov; was 2 weeks): no new best for ≥ 3 trained weeks and ≥ 3 sessions.
-  it('a stall in the current block: Stalled 3 weeks and the running line (ST2)', () => {
+  it('a stall in the current block: Stuck 3 weeks and the running line (ST2)', () => {
     const h = history();
     const flat = h.sessions.map((s) => (s.date === '2026-11-04' || s.date === '2026-11-10' ? session(s.date, h.bench, [[100, 6]]) : s));
     // Two weeks with no best (weeks 2, 3): not stalled yet.
@@ -251,9 +251,9 @@ describe('the views', () => {
     const row = thisBlockView(b, sessions, nameOf, TZ).rows.find((r) => r.exerciseId === h.bench);
     expect(row).toMatchObject({ stalled: true, delta: null });
     const d = liftBlockDetailView(liftInBlock(b, h.bench, sessions, nameOf));
-    expect(d.pill).toEqual({ text: 'Stalled 3 weeks', tone: 'stalled' });
+    expect(d.pill).toEqual({ text: 'Stuck 3 weeks', tone: 'stalled' });
     expect(d.line).toBe('Top set 100×6 kg, 4 weeks running.');
-    expect(planBlockLine({ up: 0, stalled: 1 })).toBe('1 stalled');
+    expect(planBlockLine({ up: 0, stalled: 1 })).toBe('1 stuck');
   });
 
   it('nothing up or stalled yet: no Library line', () => {
@@ -266,6 +266,8 @@ describe('the views', () => {
     expect(planBlockLineParts({ up: 0, stalled: 1 })).toEqual({ up: 0, stalled: 1 });
     expect(planBlockLineParts({ up: 2, stalled: 0 })).toEqual({ up: 2, stalled: 0 });
     // Nothing up or stalled yet, or no block at all: null, same as the string line (hidden until something is true).
+    expect(planBlockLineParts({ up: 0, stalled: 0, down: 1 })).toEqual({ up: 0, stalled: 0, down: 1 });
+    expect(planBlockLine({ up: 2, stalled: 1, down: 1 })).toBe('2 lifts up · 1 stuck · 1 down');
     expect(planBlockLineParts({ up: 0, stalled: 0 })).toBeNull();
     expect(planBlockLineParts(null)).toBeNull();
   });
@@ -322,10 +324,12 @@ describe('SF5 in the block view', () => {
     expect(r.detail.pill?.tone).not.toBe('stalled');
   });
 
-  it('unchanged when every context is equal: the same sessions read as stalled', () => {
+  it('unchanged when every context is equal: the same sessions read as down', () => {
     const r = read([FIRST, FIRST, FIRST, FIRST]);
     expect(r.other.get(PRESS)?.size).toBe(0);
-    expect(r.detail.pill).toEqual({ text: 'Stalled 3 weeks', tone: 'stalled' });
+    // (22 Dec, one rule) Three weeks 7% under week 1: down, and still without a best, so its fix is offered.
+    expect(r.detail.pill).toEqual({ text: '−7%', tone: 'neutral' });
+    expect(r.detail.stalled).toBe(true);
   });
 
   it('an unknown context (imported) is never skipped', () => {

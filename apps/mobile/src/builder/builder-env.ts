@@ -1,4 +1,5 @@
 import {
+  exercisePool,
   acceptedRuleResets,
   coachTargetRows,
   standingCoachTarget,
@@ -140,7 +141,7 @@ export function createBuilderEnv(deps: BuilderEnvDeps): BuilderEnvPort {
     const own = await repos.exercises.list().catch(() => [] as Exercise[]);
     const byId = new Map<string, Exercise>();
     for (const e of deps.catalogueExercises()) byId.set(e.id, e);
-    for (const e of own) if (e.archivedAtUtc === undefined) byId.set(e.id, e);
+    for (const e of exercisePool(own, deps.catalogueExercises())) if (e.archivedAtUtc === undefined) byId.set(e.id, e);
     const gym = req.gymId === null ? null : await repos.gyms.get(req.gymId).catch(() => null);
     const equipment = req.gymId === null ? [] : await repos.equipment.listByGym(req.gymId).catch(() => [] as EquipmentInstance[]);
     const known = new Map<string, EquipmentInstance>();

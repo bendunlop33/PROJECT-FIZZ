@@ -13,8 +13,8 @@ describe('weekly insight from stored facts', () => {
     const prev = [week(5)];
     const ended = reviewInsight(weeklyInsightInput({ facts, previous: prev, nameOf, weekEnded: true }), { endedAtWeek: null });
     expect(ended.findings.map((f) => f.kind)).toEqual(['lift_stalled', 'muscle_low']);
-    expect(ended.findings[0]?.fact).toBe('Stalled 3 sessions');
-    expect(ended.verdict).toBe('3 of 4 sessions. Back Squat stalled, Biceps low.');
+    expect(ended.findings[0]?.fact).toBe('Stuck 3 sessions');
+    expect(ended.verdict).toBe('3 of 4 sessions. Back Squat stuck, Biceps low.');
     const mid = reviewInsight(weeklyInsightInput({ facts, previous: prev, nameOf, weekEnded: false }), { endedAtWeek: null });
     expect(mid.findings.map((f) => f.kind)).toEqual(['lift_stalled']);
     expect(mid.sub).toBe('So far');

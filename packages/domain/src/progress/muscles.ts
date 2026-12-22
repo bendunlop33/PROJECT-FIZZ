@@ -148,7 +148,7 @@ export interface FrequencyRow {
    * what the row shows first. Push/Pull/Legs: every set (`sets`).
    */
   direct: number;
-  /** The rest of V1's credit (another primary group 1, a helper ½), shown as `+7 assisted`. Push/Pull/Legs: 0. */
+  /** The rest of V1's credit (another primary group 1, a helper ½), shown as `+7 from other lifts`. Push/Pull/Legs: 0. */
   assisted: number;
   /** Sets a week, one decimal; windows of 14 days or more only (V1's count). */
   perWeek: number | null;

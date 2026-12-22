@@ -361,6 +361,7 @@ import {
   replanEquipmentOf,
   type MusclesOf,
   type WorkContext,
+  withCatalogueMuscles,
 } from '@fizz/domain';
 import type { SqliteRepositories, Store } from '@fizz/persistence';
 import { muscleGroupOf, worksLine } from '@fizz/schemas';
@@ -1539,17 +1540,7 @@ export function createWorkoutServices(ctx: WorkoutServicesContext) {
     for (const id of new Set(ids)) {
       const e = await repos().exercises.get(id).catch(() => null);
       if (!e) continue;
-      const b = e.ownerId === null && (e.secondaryMuscles === undefined || e.primaryMuscles.length === 0) ? bundledOf(e.id) : undefined;
-      out.set(
-        id,
-        b === undefined
-          ? e
-          : {
-              ...e,
-              primaryMuscles: e.primaryMuscles.length > 0 ? e.primaryMuscles : b.primaryMuscles,
-              ...(e.secondaryMuscles === undefined && b.secondaryMuscles !== undefined ? { secondaryMuscles: b.secondaryMuscles } : {}),
-            },
-      );
+      out.set(id, e.ownerId === null && (e.secondaryMuscles === undefined || e.primaryMuscles.length === 0) ? withCatalogueMuscles(e, bundledOf(e.id)) : e);
     }
     return (id) => out.get(id) ?? null;
   }

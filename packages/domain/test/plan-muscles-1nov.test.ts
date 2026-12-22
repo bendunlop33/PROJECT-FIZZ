@@ -187,9 +187,9 @@ describe('Plan › Muscles view: weeks, deload, lead-in, skips, block average', 
   it('a typical week is coloured; deload and lead-in are neutral with their note', () => {
     const w2 = planMusclesView({ ...base, selected: '2' });
     expect(w2.note).toBeNull();
-    expect(w2.bars.find((b) => b.group === 'Biceps')).toMatchObject({ status: 'below', look: { tone: 'out' }, assistedText: '+6½ assisted' });
+    expect(w2.bars.find((b) => b.group === 'Biceps')).toMatchObject({ status: 'below', look: { tone: 'out' }, assistedText: '+6½ from other lifts' });
     expect(w2.bars.find((b) => b.group === 'Chest')).toMatchObject({ status: 'in', look: { tone: 'in' } });
-    expect(w2.bars.find((b) => b.group === 'Biceps')?.why).toBe('Biceps 0 direct · +6½ assisted from Chin-up, Barbell row, Lat pulldown · range 4–8: other lifts cover some');
+    expect(w2.bars.find((b) => b.group === 'Biceps')?.why).toBe('Biceps 0 direct · +6½ from other lifts: Chin-up, Barbell row, Lat pulldown · range 4–8: other lifts cover some');
     expect(planMusclesView({ ...base, selected: '3' }).note).toBe('Deload');
     expect(planMusclesView({ ...base, selected: 'lead' }).note).toBe('Lead-in');
     expect(planMusclesView({ ...base, selected: 'lead' }).bars.every((b) => b.status === null)).toBe(true);
@@ -211,7 +211,7 @@ describe('Plan › Muscles view: weeks, deload, lead-in, skips, block average', 
 
   it('the coach’s compact lines and the offer key', () => {
     const lines = muscleVolumeLines(typical, MUSCLE, infoOf);
-    expect(lines).toContain('Biceps 0 direct (+6½ assisted) · range 4–8 · below');
+    expect(lines).toContain('Biceps 0 direct (+6½ from other lifts) · range 4–8 · below');
     expect(planMuscleKey('p1', typical)).toBe(planMuscleKey('p1', [...typical].reverse()));
     expect(planMuscleKey('p1', typical)).not.toBe(planMuscleKey('p1', typical.slice(1)));
   });

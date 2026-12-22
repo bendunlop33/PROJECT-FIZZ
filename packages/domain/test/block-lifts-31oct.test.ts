@@ -139,7 +139,7 @@ describe('liftBlockProgress: up, held, stalled', () => {
     const held = [week(1, best(100, 5)), week(2, best(100, 5)), week(3, best(100, 5)), week(4, best(100, 5))];
     expect(liftBlockProgress(held, { maintain: true }).status).toBe('held');
     const drop = [week(1, best(100, 5)), week(2, best(97.5, 5)), week(3, best(97.5, 5)), week(4, best(95, 5))];
-    expect(liftBlockProgress(drop, { maintain: true }).status).toBe('stalled');
+    expect(liftBlockProgress(drop, { maintain: true })).toMatchObject({ status: 'down', noBest: true, noGainRun: 3 });
   });
 
   it('weeks with no session of the lift are skipped (grey), never a stall', () => {

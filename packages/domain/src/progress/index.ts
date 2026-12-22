@@ -4,6 +4,7 @@ export * from './window';
 export * from './activity';
 export * from './muscles';
 export * from './muscle-sets';
+export * from './lift-verdict';
 export * from './e1rm';
 export * from './records';
 export * from './text';

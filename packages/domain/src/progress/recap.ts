@@ -44,7 +44,7 @@ export interface RecapMuscleRow {
   label: string;
   value: string;
   previous: string;
-  /** (Ben, 1 Nov) `+3 assisted` this month; null with none. */
+  /** (Ben, 1 Nov) `+3 from other lifts` this month; null with none. */
   assisted?: string | null;
   words: string;
 }
@@ -188,8 +188,8 @@ export function buildMonthlyRecap(input: MonthlyRecapInput): MonthlyRecapView | 
       label: r.label,
       value: setsText(r.direct),
       previous: setsText(prev),
-      assisted: r.assisted > 0 ? `+${setsText(r.assisted)} assisted` : null,
-      words: `${r.label}: ${setsText(r.direct)} sets${r.assisted > 0 ? `, plus ${setsText(r.assisted)} assisted` : ''}; ${previousTitle} ${setsText(prev)}.`,
+      assisted: r.assisted > 0 ? `+${setsText(r.assisted)} from other lifts` : null,
+      words: `${r.label}: ${setsText(r.direct)} sets${r.assisted > 0 ? `, plus ${setsText(r.assisted)} from other lifts` : ''}; ${previousTitle} ${setsText(prev)}.`,
     }));
 
   // Records set that month (Ben, 26 Oct): the tracked lifts' `New best`s, the same ones the Summary and PB ring show.

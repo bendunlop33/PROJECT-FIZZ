@@ -33,13 +33,22 @@ describe('lifts', () => {
 
   it('flat, down and too few', () => {
     const flat = lift({ sessions: weekly([80, 80, 80, 80, 80, 80, 80, 80]) });
-    expect(flat.status).toBe('flat');
-    expect(trainingLiftLine(flat, 8)).toBe('No change in 8 weeks');
+    expect(flat.status).toBe('stuck');
+    expect(trainingLiftLine(flat, 8)).toBe('No new best for 7 weeks');
+    const level = lift({ sessions: weekly([80, 80, 80]) });
+    expect(level.status).toBe('flat');
+    expect(trainingLiftLine(level, 8)).toBe('No change in 3 weeks');
+    // A review stored before the one rule reads as it did.
+    const old: TrainingLift = { ...level };
+    delete old.trend;
+    delete old.change;
+    delete old.sinceBest;
+    expect(trainingLiftLine(old, 8)).toBe('No change in 3 weeks');
     expect(lift({ sessions: weekly([90, 88, 87, 85, 84, 82, 81, 80]) }).status).toBe('down');
-    const few = lift({ sessions: weekly([80, null, 82, null, null, null, 84, null]) });
-    expect(few).toMatchObject({ status: 'too_few', likely: null, sessions: 3 });
-    expect(trainingLiftLine(few, 8)).toBe('3 sessions in 8 weeks');
-    expect(trainingLiftLineByChart(few, 8)).toBe('3 sessions in 8 weeks');
+    const few = lift({ sessions: weekly([80, null, null, null, null, null, null, null]) });
+    expect(few).toMatchObject({ status: 'too_few', likely: null, sessions: 1 });
+    expect(trainingLiftLine(few, 8)).toBe('1 session in 8 weeks');
+    expect(trainingLiftLineByChart(few, 8)).toBe('1 session in 8 weeks');
     // The chart labels the goal, so the line beside it doesn't (build 789).
     const goal = { ...flat, goal: { value: 115, byDate: null } };
     expect(trainingLiftLineByChart({ ...goal, likely: { low: 110, high: 114 } }, 8)).toBe('Likely 110 to 114');
@@ -126,7 +135,7 @@ describe('a lift on two machines (review build-22dec, finding 2)', () => {
   };
   it('its line and status are the machine last used; a barbell’s are every gym’s', () => {
     const l = lift({ sessions: [0, 1, 2, 3, 4, 5].map((i) => machine(i, 40 + i, 'a')).concat([machine(6, 70, 'b'), machine(7, 70, 'b')]) });
-    expect(l).toMatchObject({ sessions: 2, status: 'too_few' });
+    expect(l).toMatchObject({ sessions: 2, status: 'flat' });
     expect(l.series.slice(0, 6)).toEqual([null, null, null, null, null, null]);
     expect(lift({ sessions: [0, 1, 2, 3, 4, 5, 6, 7].map((i) => machine(i, 80 + i, i > 5 ? 'b' : 'a', 'barbell')) }).sessions).toBe(8);
   });

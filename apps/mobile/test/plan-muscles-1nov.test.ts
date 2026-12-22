@@ -55,6 +55,16 @@ const isBicepsLed = (_s: AppServices, id: string): boolean => {
 };
 
 describe('Plan › Muscles and Rebalance on Ben’s PPL A/B (real SQLite)', () => {
+  it('(22 Dec) pressing counts towards Triceps from other lifts, though the starter lifts were saved without it', async () => {
+    const { s } = await bensPlan();
+    const view = (await s.planMuscles.muscles())?.view;
+    const bar = (g: string) => view?.bars.find((b) => b.group === g);
+    expect(bar('Chest')?.direct).toBe(10);
+    expect(bar('Shoulders')?.direct).toBe(10);
+    expect(bar('Triceps')?.assistedText).toMatch(/^\+\d+½? from other lifts$/);
+    expect(bar('Triceps')?.why).toContain('press');
+  });
+
   it('flags Biceps → Rebalance adds curls to Pull A and Pull B every week (+2, the rest still flagged), within each day’s minutes → Undo', async () => {
     const { s, days } = await bensPlan();
     const pullA = days.get('Pull A') ?? '';

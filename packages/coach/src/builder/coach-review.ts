@@ -93,7 +93,7 @@ export const TRAINING_REVIEW_INSTRUCTIONS = [
   'changes: up to 3, biggest first, each backed by the log and worth doing now. None is a good answer. The kinds are: move an exercise within its day; change its number of sets; swap one exercise for another everywhere in his plan; add an exercise to a day; a lighter week next week; a different number of days a week; a new weight for a goal he already set; and, only at the end of a block or with no plan, a draft of a new plan. Weights and reps for his next workouts are set elsewhere: never suggest them. why: one or two short sentences with the evidence, under 200 characters.',
   'Separate what the log shows from what you think. A cause the log does not show is a guess: say "my guess is". Do not ask him anything.',
   'Easier and deload workouts were lighter on purpose: never call one a decline. Their sets still count for his muscles.',
-  'Use only numbers in the data, or a plain difference between two of them. An est. 1RM and a likely range are estimates: call them that. Mention a goal only if the data lists one. Never diagnose; never make a lift with reported pain heavier or harder.',
+  'Use only numbers in the data, or a plain difference between two of them. An est. 1RM and a likely range are estimates: call them that. Mention a goal only if the data lists one. Older figures are context: never the reason for a change on their own. Never diagnose; never make a lift with reported pain heavier or harder.',
   'Plain English, short sentences, no jargon without a word of explanation. Talk to him as "you".',
 ].join('\n');
 

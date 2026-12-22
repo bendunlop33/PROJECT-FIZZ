@@ -1,4 +1,5 @@
 import {
+  exercisePool,
   applyPlanDayEdit,
   type PlanDayEdit,
   localDateOf,
@@ -463,8 +464,7 @@ export function createPlanServices(deps: PlanServicesDeps) {
 
   async function exerciseOf(): Promise<(id: string) => Exercise | null> {
     const pool = new Map<string, Exercise>();
-    for (const e of await deps.store().repos.exercises.list().catch(() => [] as Exercise[])) pool.set(e.id, e);
-    for (const e of deps.catalogueExercises?.() ?? []) if (!pool.has(e.id)) pool.set(e.id, e);
+    for (const e of exercisePool(await deps.store().repos.exercises.list().catch(() => [] as Exercise[]), deps.catalogueExercises?.() ?? [])) pool.set(e.id, e);
     return (id) => pool.get(id) ?? null;
   }
 

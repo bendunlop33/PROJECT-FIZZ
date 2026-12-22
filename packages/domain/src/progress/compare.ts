@@ -1,13 +1,14 @@
 import type { ImplementCount, WeightUnit } from '@fizz/schemas';
-import { daysBetween } from '../calendar';
+import { addDays, daysBetween } from '../calendar';
 import { comparableItems, type LoggedItem } from '../comparable-item';
 import { formatNumber } from '../display';
-import { collectExerciseSeries, type ExerciseSeries } from './exercise';
+import { collectExerciseSeries, sessionTopSet, type ExerciseSeries } from './exercise';
 import { exerciseTabSeries, measuresFor, measureValue, workingWeight, type ExerciseMeasure } from './exercise-tab';
 import { periodBar, periodRange, type PeriodBarView, type PeriodSpan } from './period-bar';
 import type { ProgressSession } from './projection';
 import { buildTrainingHeadlines, type TrainingSeriesPoint } from './training-period';
 import type { CountedSession } from './health-sessions';
+import { liftVerdict, weekOfDate, type LiftVerdict, type VerdictPoint } from './lift-verdict';
 import { monthName } from './text';
 import type { DateRange } from './window';
 
@@ -21,7 +22,10 @@ import type { DateRange } from './window';
  *   the best before is that of the machine this period's best was done on. The line still shows every gym (Ben, 20 Oct).
  *   On a lift done with and without added weight (pull-ups), the two are never set against each other, and with no
  *   added weight in either period it is read in reps, not `0 kg`.
- *   An Easier, deload or pain-held workout (`skip`) never counts, so a lighter week isn't a fall.
+ *   An Easier, deload or pain-held workout (`skip`) never counts, so a lighter week isn't a fall. The same weight for
+ *   more reps is a change in reps (`+2 reps`), never `Flat` or `0 kg`.
+ * - **Up, flat, stuck or down** is the app's one rule (`liftVerdict`) over this period's own workouts, with the 8 weeks
+ *   before it read only for whether the lift is stuck.
  * - **Lines one over the other:** each point's `x` is its place in its own whole period, 0 to 1, so the first day of
  *   November sits under the first day of December whatever their lengths. A period with nothing is null, never zeros.
  */
@@ -35,7 +39,7 @@ export interface ComparePoint {
 export interface CompareChange {
   /** Signed: the newer less the older; for an assisted lift less help is a minus. */
   value: number;
-  /** `+3 kg`, `−2 kg`, `Flat`. */
+  /** `+3 kg`, `−2 kg`, `+2 reps`, `Flat`. */
   text: string;
   /** Better or worse for this lift. */
   tone: 'up' | 'down' | 'flat';
@@ -56,11 +60,13 @@ export function alignPoints(points: readonly { date: string; value: number }[], 
   return own.length === 0 ? null : own;
 }
 
-export function compareChange(now: number | null, before: number | null, unit: string, lowerIsBetter = false): CompareChange | null {
+/** `reps`: of the two bests, for the same weight done for more or fewer. */
+export function compareChange(now: number | null, before: number | null, unit: string, lowerIsBetter = false, reps: { now: number | null; before: number | null } | null = null): CompareChange | null {
   if (now === null || before === null) return null;
   const value = round1(now - before);
+  if (value === 0 && reps !== null && reps.now !== null && reps.before !== null && reps.now !== reps.before) return compareChange(reps.now, reps.before, 'reps');
   if (value === 0) return { value: 0, text: 'Flat', tone: 'flat' };
-  return { value, text: `${value > 0 ? '+' : '−'}${formatNumber(Math.abs(value))}\u00a0${unit}`, tone: value > 0 !== lowerIsBetter ? 'up' : 'down' };
+  return { value, text: `${value > 0 ? '+' : '−'}${formatNumber(Math.abs(value))}\u00a0${unit === 'reps' && Math.abs(value) === 1 ? 'rep' : unit}`, tone: value > 0 !== lowerIsBetter ? 'up' : 'down' };
 }
 
 /** What each side is called: `December` and `November`, `this week` and `last week`, `Oct – Dec 2026` and `Jul – Sep 2026`. */
@@ -72,6 +78,9 @@ export function comparePeriodNames(today: string, span: PeriodSpan, offset: numb
 }
 
 const MEASURE_UNIT = (m: ExerciseMeasure, unit: WeightUnit): string => (m === 'reps' ? 'reps' : m === 'hold' ? 's' : m === 'distance' ? 'm' : unit);
+
+/** How far before a period a lift is read for whether it is stuck. */
+const STUCK_WEEKS_BACK = 8;
 
 /** (PM, 22 Dec) The least a line must end under where it began to read as falling. */
 const FALLS = 0.02;
@@ -96,8 +105,8 @@ export interface LiftCompare {
   best: number | null;
   change: CompareChange | null;
   previousChange: CompareChange | null;
-  /** This period's own line ends clearly worse than it began (`lineFalls`). */
-  falls: boolean;
+  /** The app's one rule over this period's own workouts (`liftVerdict`). */
+  verdict: LiftVerdict;
   /** This period's and the one before's sessions; null: none. */
   points: ComparePoint[] | null;
   previous: ComparePoint[] | null;
@@ -123,14 +132,17 @@ export interface CompareLiftRequest {
 }
 
 interface MeasuredPoint {
+  date: string;
   value: number;
+  /** Reps of the set the weight was done for; null for a measure that isn't a weight. */
+  reps: number | null;
   items: readonly LoggedItem[];
   /** Bodyweight only on a lift that also takes added weight. */
   bare: boolean;
 }
 
 function bestOf(points: readonly MeasuredPoint[], lower: boolean): MeasuredPoint | null {
-  return points.reduce<MeasuredPoint | null>((b, p) => (b === null || (lower ? p.value < b.value : p.value > b.value) ? p : b), null);
+  return points.reduce<MeasuredPoint | null>((b, p) => (b === null || (lower ? p.value < b.value : p.value > b.value) || (p.value === b.value && (p.reps ?? 0) > (b.reps ?? 0)) ? p : b), null);
 }
 
 /** Every item of one workout's figure compares with every item of the other's. */
@@ -145,9 +157,10 @@ export function liftCompare(input: CompareInput, req: CompareLiftRequest): LiftC
   const impl = input.implementsOf?.(req.exerciseId) ?? null;
   const offered = measuresFor(series.kind);
   const bareIn = (ss: ExerciseSeries['sessions'][number]): boolean => series.kind === 'added_bodyweight' && (workingWeight(ss, series)?.value ?? 0) === 0;
+  const repsAt = (ss: ExerciseSeries['sessions'][number], m: ExerciseMeasure): number | null => (m === 'weight' ? (workingWeight(ss, series)?.set.reps ?? null) : m === 'top_set' ? (sessionTopSet(ss, series)?.fromSet?.reps ?? null) : null);
   const valuesOf = (m: ExerciseMeasure, r: DateRange) => series.sessions.flatMap((ss) => {
     const v = inRange(ss.date, r) ? measureValue(ss, series, m, impl) : null;
-    return v === null ? [] : [{ sessionId: ss.sessionId, date: ss.date, value: v.value, estimate: v.estimate, bare: bareIn(ss), items: ss.rows.map((x): LoggedItem => ({ equipmentId: x.equipmentId, equipmentKind: x.equipmentKind, convention: x.convention, imported: ss.source === 'import' })) }];
+    return v === null ? [] : [{ sessionId: ss.sessionId, date: ss.date, value: v.value, reps: repsAt(ss, m), estimate: v.estimate, bare: bareIn(ss), items: ss.rows.map((x): LoggedItem => ({ equipmentId: x.equipmentId, equipmentKind: x.equipmentKind, convention: x.convention, imported: ss.source === 'import' })) }];
   });
   const has = (m: ExerciseMeasure): boolean => valuesOf(m, { from: older.from, to: now.to }).length > 0;
   const lately = series.sessions.filter((ss) => inRange(ss.date, now));
@@ -157,11 +170,15 @@ export function liftCompare(input: CompareInput, req: CompareLiftRequest): LiftC
   const counted = (r: DateRange) => valuesOf(measure, r).filter((p) => input.skip?.(p.sessionId, req.exerciseId) !== true);
   const change = (r: DateRange, before: DateRange): CompareChange | null => {
     const best = bestOf(counted(r), lower);
-    return best === null ? null : compareChange(best.value, bestOf(counted(before).filter((p) => comparable(best, p)), lower)?.value ?? null, unit, lower);
+    if (best === null) return null;
+    const was = bestOf(counted(before).filter((p) => comparable(best, p)), lower);
+    return compareChange(best.value, was?.value ?? null, unit, lower, { now: best.reps, before: was?.reps ?? null });
   };
   const best = bestOf(counted(now), lower);
   const unit = MEASURE_UNIT(measure, series.key.unit);
   const here = valuesOf(measure, now);
+  const pointsIn = (r: DateRange): VerdictPoint[] => (best === null ? [] : counted(r).filter((p) => comparable(best, p)).map((p) => ({ week: weekOfDate(p.date), value: p.value, ...(p.reps === null ? {} : { reps: p.reps }) })));
+  const { verdict } = liftVerdict(pointsIn(now), { lowerIsBetter: lower, estimate: measure === 'e1rm', earlier: pointsIn({ from: addDays(now.from, -7 * STUCK_WEEKS_BACK), to: addDays(now.from, -1) }) });
   return {
     exerciseId: req.exerciseId,
     name: req.name ?? series.exerciseName,
@@ -172,7 +189,7 @@ export function liftCompare(input: CompareInput, req: CompareLiftRequest): LiftC
     best: best === null ? null : round1(best.value),
     change: change(now, prev),
     previousChange: change(prev, older),
-    falls: lineFalls(here.map((p) => p.value), lower),
+    verdict,
     points: alignPoints(here, now),
     previous: alignPoints(valuesOf(measure, prev), prev),
   };

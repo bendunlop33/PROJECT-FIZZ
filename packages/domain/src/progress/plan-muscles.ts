@@ -151,7 +151,7 @@ export const PLAN_MUSCLES_COPY = {
   gap: (f: Pick<MuscleFlag, 'group' | 'direct' | 'range' | 'status'>) => (f.status === 'above' ? `${f.group} ${setsText(f.direct)}/wk · above ${String(MUSCLE_FLAG_CEILING)}` : `${f.group} ${setsText(f.direct)}/wk · ${f.status} ${String(f.range.min)}–${String(f.range.max)}`),
   /** The coach's own offer (rule 3: an offer, never applied): `Biceps only 2 sets a week · Rebalance?` */
   offer: (f: Pick<MuscleFlag, 'group' | 'direct' | 'status'>) => (f.status === 'below' ? `${f.group} only ${setsText(f.direct)} ${f.direct === 1 ? 'set' : 'sets'} a week · Rebalance?` : `${f.group} ${setsText(f.direct)} sets a week · Rebalance?`),
-  assisted: (n: number) => `+${setsText(n)} assisted`,
+  assisted: (n: number) => `+${setsText(n)} from other lifts`,
   /** VC3: `Chest 10 on Push A · above 8` */
   dayGap: (f: Pick<DayMuscleFlag, 'group' | 'direct' | 'dayName'>) => `${f.group} ${setsText(f.direct)} on ${f.dayName} · above ${String(SESSION_GROUP_CAP)}`,
 } as const;
@@ -189,12 +189,12 @@ const WHY_RANGE: Readonly<Record<MuscleRange['why'], string>> = {
 };
 
 /**
- * The Why? line for one group (Ben, 1 Nov): `Biceps 2 direct · +7 assisted from Barbell row, Lat pulldown · range
- * 4–8: other lifts cover some`. `assistedFrom`: the exercises giving it assisted sets, most first.
+ * The Why? line for one group (Ben, 1 Nov): `Biceps 2 direct · +7 from other lifts: Barbell row, Lat pulldown ·
+ * range 4–8: other lifts cover some`. `assistedFrom`: the exercises giving it assisted sets, most first.
  */
 export function muscleWhyText(group: MuscleGroup, t: { direct: number; assisted: number }, range: MuscleRange | null, assistedFrom: readonly string[]): string {
   const parts = [`${group} ${setsText(t.direct)} direct`];
-  if (t.assisted > 0) parts.push(`${PLAN_MUSCLES_COPY.assisted(t.assisted)}${assistedFrom.length > 0 ? ` from ${assistedFrom.slice(0, 3).join(', ')}` : ''}`);
+  if (t.assisted > 0) parts.push(`${PLAN_MUSCLES_COPY.assisted(t.assisted)}${assistedFrom.length > 0 ? `: ${assistedFrom.slice(0, 3).join(', ')}` : ''}`);
   if (range !== null) parts.push(`range ${String(range.min)}–${String(range.max)}: ${WHY_RANGE[range.why]}`);
   return parts.join(' · ');
 }
@@ -241,7 +241,7 @@ export interface PlanMuscleBar {
   direct: number;
   /** `12`, `3½`. */
   valueText: string;
-  /** `+7 assisted`; null with none. */
+  /** `+7 from other lifts`; null with none. */
   assistedText: string | null;
   range: MuscleRange | null;
   status: MuscleStatus | null;
@@ -388,7 +388,7 @@ export function planMusclesView(input: PlanMusclesInput): PlanMusclesView {
 /**
  * The coach's compact view of the plan (YOUR DATA `plan.inUse.muscles`): the typical week's direct sets per group with
  * the assisted ones and the range, so "does my plan train enough biceps" is answered from code's numbers.
- * `Biceps 0 direct (+9 assisted) · range 4–8 · below`. Then (Ben, 2 Nov, VC3) each day above the per-session cap,
+ * `Biceps 0 direct (+9 from other lifts) · range 4–8 · below`. Then (Ben, 2 Nov, VC3) each day above the per-session cap,
  * `Chest 10 on Push A · above 8`, so the coach can say why Rebalance moves sets off that day.
  */
 export function muscleVolumeLines(typical: readonly PlanMuscleDay[], g: MuscleGoalInput, infoOf: InfoOf): string[] {
@@ -399,7 +399,7 @@ export function muscleVolumeLines(typical: readonly PlanMuscleDay[], g: MuscleGo
     const t = totals.get(m) ?? { direct: 0, assisted: 0 };
     const r = ranges.get(m) ?? null;
     const st = r === null ? null : muscleStatus(t.direct, r);
-    return [`${m} ${setsText(t.direct)} direct${t.assisted > 0 ? ` (+${setsText(t.assisted)} assisted)` : ''}`, r === null ? 'no goal range' : `range ${String(r.min)}–${String(r.max)}`, st === null || r === null ? null : st !== 'in' ? st : overTarget(t.direct, r) ? `above range, not flagged up to ${String(MUSCLE_FLAG_CEILING)}` : 'in range'].filter((x): x is string => x !== null).join(' · ');
+    return [`${m} ${setsText(t.direct)} direct${t.assisted > 0 ? ` (+${setsText(t.assisted)} from other lifts)` : ''}`, r === null ? 'no goal range' : `range ${String(r.min)}–${String(r.max)}`, st === null || r === null ? null : st !== 'in' ? st : overTarget(t.direct, r) ? `above range, not flagged up to ${String(MUSCLE_FLAG_CEILING)}` : 'in range'].filter((x): x is string => x !== null).join(' · ');
   }).concat(perDay);
 }
 

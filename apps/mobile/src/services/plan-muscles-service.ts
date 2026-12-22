@@ -1,4 +1,5 @@
 import {
+  exercisePool,
   applyPlanEdit,
   currentPlanVersion,
   deloadSetCount,
@@ -176,14 +177,9 @@ export function createPlanMusclesService(deps: PlanMusclesDeps) {
   const repos = () => deps.store().repos;
 
   async function pool(p: UserProfile): Promise<{ all: Exercise[]; mine: Set<string>; of: (idOrKey: string) => Exercise | null }> {
-    const byId = new Map<string, Exercise>();
-    const mine = new Set<string>();
-    for (const e of await repos().exercises.list().catch(() => [] as Exercise[])) {
-      if (e.ownerId !== null && e.ownerId !== p.id) continue;
-      byId.set(e.id, e);
-      mine.add(e.id);
-    }
-    for (const e of deps.catalogueExercises?.() ?? []) if (!byId.has(e.id)) byId.set(e.id, e);
+    const stored = (await repos().exercises.list().catch(() => [] as Exercise[])).filter((e) => e.ownerId === null || e.ownerId === p.id);
+    const mine = new Set(stored.map((e) => e.id));
+    const byId = new Map(exercisePool(stored, deps.catalogueExercises?.() ?? []).map((e) => [e.id, e] as const));
     const byKey = new Map<string, Exercise>();
     for (const e of byId.values()) if (e.catalogueKey != null && !byKey.has(e.catalogueKey)) byKey.set(e.catalogueKey, e);
     return { all: [...byId.values()], mine, of: (x) => byId.get(x) ?? byKey.get(x) ?? null };

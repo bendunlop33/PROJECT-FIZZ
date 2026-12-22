@@ -1,4 +1,4 @@
-import { PB_PREF_QUESTIONS, currentPlanVersion, planRowIsTimed, timedTargetText, directMuscleGroup, type PbPrefParts, planDayEditPreview, type PlanDayEdit, deriveId, liveRoutines, notPreferredInPlan, painFlagCovering, pbAppliedBuilder, pbNotPreferred, pbNotPreferredReplacement, planAddPreview, planRoutines, planSwapDirection, planSwapPreview, isArchivedExercise, type PlanSwapDayInput } from '@fizz/domain';
+import { exercisePool, PB_PREF_QUESTIONS, currentPlanVersion, planRowIsTimed, timedTargetText, directMuscleGroup, type PbPrefParts, planDayEditPreview, type PlanDayEdit, deriveId, liveRoutines, notPreferredInPlan, painFlagCovering, pbAppliedBuilder, pbNotPreferred, pbNotPreferredReplacement, planAddPreview, planRoutines, planSwapDirection, planSwapPreview, isArchivedExercise, type PlanSwapDayInput } from '@fizz/domain';
 import type { Store } from '@fizz/persistence';
 import type { ActionDetail, ActionRecord, Exercise, Load, PainFlag, PlanBuilderAnswers, PlanDraft, Routine, UserProfile, ZonedTimestamp } from '@fizz/schemas';
 import type { PlanAddPart, PlanAddRequest, PlanDayEditRequest, PlanSwapPrepared } from '@fizz/coach';
@@ -104,8 +104,7 @@ export function createPlanSwapService(deps: PlanSwapServiceDeps) {
 
   async function pool(p: UserProfile): Promise<{ all: Exercise[]; of: (idOrKey: string) => Exercise | null }> {
     const byId = new Map<string, Exercise>();
-    for (const e of await repos().exercises.list().catch(() => [] as Exercise[])) if (e.ownerId === null || e.ownerId === p.id) byId.set(e.id, e);
-    for (const e of deps.catalogueExercises?.() ?? []) if (!byId.has(e.id)) byId.set(e.id, e);
+    for (const e of exercisePool(await repos().exercises.list().catch(() => [] as Exercise[]), deps.catalogueExercises?.() ?? [])) if (e.ownerId === null || e.ownerId === p.id) byId.set(e.id, e);
     const byKey = new Map<string, Exercise>();
     for (const e of byId.values()) if (e.catalogueKey != null && !byKey.has(e.catalogueKey)) byKey.set(e.catalogueKey, e);
     return { all: [...byId.values()], of: (x) => byId.get(x) ?? byKey.get(x) ?? null };

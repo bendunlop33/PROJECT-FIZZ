@@ -50,7 +50,25 @@ describe('the Training review', () => {
     expect(r.changes).toHaveLength(1);
     expect(r.changes[0]).toMatchObject({ title: 'Add 2 barbell curl sets to Pull A' });
     expect(r.changes[0]?.evidence[0]).toBe('Barbell curl est. max: no change in 4 weeks');
-    expect(r.changes[0]?.evidence[1]).toBe('Biceps: 5 sets a week, range 8 to 20');
+    expect(r.changes[0]?.evidence[1]).toBe('Biceps: 5 direct sets a week, range 8 to 20');
+  });
+
+  it('(22 Dec) direct sets and sets from other lifts, the one rule’s trend, candidates and older figures', () => {
+    const facts = {
+      ...FACTS,
+      lifts: FACTS.lifts.map((l) => (l.exerciseId === CURL ? { ...l, sessions: 6, series: [47, 47, 47, 47], trend: 'stuck' as const, change: { value: 2, in: 'reps' as const }, sinceBest: 3 } : l)),
+      muscles: FACTS.muscles.map((m) => (m.group === 'Biceps' ? { ...m, fromOthers: 4.5 } : m)),
+    };
+    const i = input({ facts, past: [{ exerciseId: BENCH, best: { value: 111, date: '2026-02-10' }, ago: [{ months: 6, value: 98, date: '2026-06-16' }] }] });
+    const text = trainingReviewText(i);
+    expect(text).toContain('Biceps 5 direct + 4.5 from other lifts');
+    expect(text).toContain('trend Stuck, +2 reps at the same weight, 3 weeks since its best');
+    expect(text).toContain('Lifts worth his attention, most pressing first: Barbell curl (no new best for about 3 weeks)');
+    expect(text).toMatch(/Bench press \(est\. 1RM\): best ever 111 kg on 2026-02-10; about 6 months ago 98 kg/);
+    expect(problem('Biceps get 5 sets a week and 4.5 from other lifts.', i)).toBeNull();
+    expect(problem('Your bench press best is about 111 kg.', i)).toBeNull();
+    // The same number with no such history is made up.
+    expect(problem('Your bench press best is about 111 kg.')).toBe('number');
   });
 
   it('numbers: made up, on the wrong lift, or an estimate said as a lift are left out', () => {

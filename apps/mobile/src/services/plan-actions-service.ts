@@ -27,7 +27,7 @@ export function createPlanActionsService(deps: PlanActionsDeps) {
     async read(input: { running: boolean; blockDone: boolean; dismissed: Readonly<Record<string, string>> }): Promise<PlanActionsRead> {
       if (!input.running) return { rows: [] };
       const [changes, muscles, block] = await Promise.all([deps.changes().catch(() => null), deps.muscles().catch(() => null), deps.block().catch(() => null)]);
-      const stalledNames = block === null || !block.current ? [] : block.rows.filter((r) => r.stalled).map((r) => r.name);
+      const stalledNames = block === null || !block.current ? [] : block.rows.filter((r) => r.noBest).map((r) => r.name);
       const rows = planActionsView({
         running: true,
         blockDone: input.blockDone,

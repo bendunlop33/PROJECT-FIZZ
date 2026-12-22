@@ -56,18 +56,18 @@ describe("Today's condensed block highlight line", () => {
 
   it('one lift up and one stalled: both chips, opening the same place as Library', async () => {
     const { root } = await mount(<BlockHighlightLine parts={{ up: 1, stalled: 1 }} onPress={noop} />);
-    const row = root.container.queryAll((n) => n.props.accessibilityRole === 'button' && n.props.accessibilityLabel === '1 up · 1 stalled');
+    const row = root.container.queryAll((n) => n.props.accessibilityRole === 'button' && n.props.accessibilityLabel === '1 up · 1 stuck');
     expect(row).toHaveLength(1);
     const texts = root.container.queryAll((n) => n.type === 'Text').map((t) => textOf(t)).join(' ');
     expect(texts).toContain('1 up');
-    expect(texts).toContain('1 stalled');
+    expect(texts).toContain('1 stuck');
     root.unmount();
   });
 
   it('stalled only: just the stalled chip', async () => {
     const { root } = await mount(<BlockHighlightLine parts={{ up: 0, stalled: 2 }} onPress={noop} />);
     const texts = root.container.queryAll((n) => n.type === 'Text').map((t) => textOf(t)).join(' ');
-    expect(texts).toContain('2 stalled');
+    expect(texts).toContain('2 stuck');
     expect(texts).not.toContain('up');
     root.unmount();
   });

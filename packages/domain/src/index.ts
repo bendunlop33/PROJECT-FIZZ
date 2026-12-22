@@ -53,6 +53,7 @@ export * from './calendar';
 export * from './checkin';
 export * from './display';
 export * from './starter-exercises';
+export * from './exercise-muscles';
 export * from './exercise-search';
 export * from './find-exercises';
 export * from './custom-exercise';

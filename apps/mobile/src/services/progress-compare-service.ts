@@ -3,7 +3,7 @@
  * earlier period's line for one lift, Training and bodyweight, placed over this one. Local reads only, no AI, nothing
  * stored. The Training headlines, records, calendar and muscles stay `progress.training()`'s.
  */
-import { addDays, alignPoints, compareChange, defaultLiftPicks, liftCompare, localDateOf, localWeekBounds, periodBar, toIso, toMs, musclesAWeek, trackedLiftPicks, trainingCompare, weekdayIndexOfDate, type VolumeGoal, type CompareChange, type CompareInput, type CompareLiftRequest, type ComparePoint, type LiftCompare, type PeriodBarView, type TrainingCompare } from '@fizz/domain';
+import { exercisePool, addDays, alignPoints, compareChange, defaultLiftPicks, liftCompare, localDateOf, localWeekBounds, periodBar, toIso, toMs, musclesAWeek, trackedLiftPicks, trainingCompare, weekdayIndexOfDate, type VolumeGoal, type CompareChange, type CompareInput, type CompareLiftRequest, type ComparePoint, type LiftCompare, type PeriodBarView, type TrainingCompare } from '@fizz/domain';
 import type { Store } from '@fizz/persistence';
 import type { Exercise, MuscleGroup, TrainingReviewContent, UserProfile, ZonedTimestamp } from '@fizz/schemas';
 
@@ -72,7 +72,7 @@ export function createProgressCompareService(deps: ProgressCompareDeps) {
     const b = await base(choice);
     if (b === null) return null;
     const [planMains, picked, stored] = await Promise.all([deps.planMainLifts().catch(() => null), deps.progressLifts().catch(() => []), repos().exercises.list().catch(() => [] as Exercise[])]);
-    const info = new Map([...deps.catalogueExercises(), ...stored].map((e) => [e.id, e]));
+    const info = new Map(exercisePool(stored, deps.catalogueExercises()).map((e) => [e.id, e]));
     const logged = new Set(b.input.sessions.flatMap((s) => s.exercises.map((e) => e.exerciseId)));
     const { ids } = trackedLiftPicks({ picked, defaults: defaultLiftPicks({ planMains, sessions: b.input.sessions, info: (id) => info.get(id) ?? null, today: b.input.today }), logged: (id) => logged.has(id) });
     return { bar: b.bar, lifts: ids.flatMap((exerciseId) => liftCompare(b.input, { exerciseId, ...nameFor(b.nameOf(exerciseId)) }) ?? []) };
@@ -125,7 +125,7 @@ export function createProgressCompareService(deps: ProgressCompareDeps) {
       for (let m = start; m <= to; m = addDays(m, 7)) all.push(m);
       const whole = all.filter((m) => m >= from && addDays(m, 6) <= to);
       const [goal, stored, training] = await Promise.all([deps.muscleGoal().catch(() => null), repos().exercises.list().catch(() => [] as Exercise[]), repos().trainingProfiles.get(p.id).catch(() => null)]);
-      const info = new Map([...deps.catalogueExercises(), ...stored].map((e) => [e.id, e]));
+      const info = new Map(exercisePool(stored, deps.catalogueExercises()).map((e) => [e.id, e]));
       return { muscles: musclesAWeek({ weeks: whole.length > 0 ? whole : all, today: b.input.today, sessions, info: (id) => info.get(id) ?? null, goal: goal?.goal ?? null, priorities: goal?.priorities ?? new Set() }), gender: training?.about.gender };
     },
 

@@ -76,8 +76,8 @@ describe('a lift against the period before', () => {
 
   it('a best early in a period that then fades: a gain on the last best, and a falling line', () => {
     const fading = [session('2026-11-03', 80, 5), session('2026-12-01', 85, 5), session('2026-12-08', 75, 5), session('2026-12-15', 74, 5)];
-    expect(liftCompare(input(fading), { exerciseId: 'lift' })).toMatchObject({ change: { tone: 'up' }, falls: true });
-    expect(liftCompare(input(SESSIONS), { exerciseId: 'lift' })?.falls).toBe(false);
+    expect(liftCompare(input(fading), { exerciseId: 'lift' })).toMatchObject({ change: { tone: 'up' }, verdict: 'down' });
+    expect(liftCompare(input(SESSIONS), { exerciseId: 'lift' })?.verdict).not.toBe('down');
     expect([lineFalls([100, 98.5]), lineFalls([100, 97]), lineFalls([30, 35], true), lineFalls([30, 25], true), lineFalls([5])]).toEqual([false, true, true, false, false]);
   });
 

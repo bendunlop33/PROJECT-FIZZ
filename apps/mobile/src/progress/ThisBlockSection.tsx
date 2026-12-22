@@ -66,7 +66,7 @@ function Row({ row, onPress }: { row: ThisBlockRow; onPress: () => void }) {
         </AppText>
         <WeekBars bars={row.bars} />
         {row.change === null ? null : (
-          <AppText variant="callout" color={row.gain ? 'status.done' : 'text.secondary'} numeric accessible={false} style={row.down ? { color: LOW_CORAL } : null}>
+          <AppText variant="callout" color={row.gain ? 'status.done' : row.stalled ? 'status.warning' : 'text.secondary'} numeric accessible={false} style={row.down ? { color: LOW_CORAL } : null}>
             {row.change}
           </AppText>
         )}

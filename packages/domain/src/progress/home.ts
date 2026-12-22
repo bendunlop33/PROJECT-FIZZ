@@ -143,7 +143,7 @@ export interface FrequencyRowView {
   direct: number;
   /** Direct sets (`12`). */
   setsText: string;
-  /** `+7 assisted` (V1's ½ credit and other primary groups); null with none. */
+  /** `+7 from other lifts` (V1's ½ credit and other primary groups); null with none. */
   assistedText: string | null;
   /** Direct sets a week. */
   perWeek: string | null;
@@ -151,7 +151,7 @@ export interface FrequencyRowView {
   fraction: number;
   /** The shared muscle bar (fill, shaded range, tone): the same look as Plan › Muscles. */
   look: MuscleBarLook;
-  /** Why? `Biceps 2 direct · +7 assisted · range 4–8: other lifts cover some`. */
+  /** Why? `Biceps 2 direct · +7 from other lifts · range 4–8: other lifts cover some`. */
   why: string;
   zero: boolean;
   words: string;
@@ -380,7 +380,7 @@ export function buildProgressHomeView(input: ProgressHomeInput): ProgressHomeVie
     look: muscleBarLook(r.direct, ranges[i] ?? null, { scaleMax: maxSets, ceiling: MUSCLE_FLAG_CEILING * weeksIn }),
     why: muscleWhyText(r.label as MuscleGroup, { direct: r.direct, assisted: r.assisted }, ranges[i] ?? null, r.contributors.filter((c) => c.factor === 0.5).slice(0, 3).map((c) => c.name)),
     zero: r.sets === 0 && r.sessions === 0,
-    words: `${r.label}, ${countNoun(r.sessions, 'session', 'sessions')}, ${setsWords(r.direct)}${r.assisted > 0 ? `, plus ${setsWords(r.assisted)} assisted` : ''}.`,
+    words: `${r.label}, ${countNoun(r.sessions, 'session', 'sessions')}, ${setsWords(r.direct)}${r.assisted > 0 ? `, plus ${setsWords(r.assisted)} from other lifts` : ''}.`,
     lastTrained: r.lastTrained === null ? 'Not trained yet' : `Last trained ${dayMonth(r.lastTrained)}`,
     contributors: r.contributors.map((c) => ({
       exerciseId: c.exerciseId,

@@ -100,7 +100,7 @@ export interface Finding {
   tone: FindingTone;
   /** The name line: `Back Squat`, `Biceps`, `2 lifts`, `Fridays`. */
   name: string;
-  /** The fact line: `Stalled 3 weeks`, `Low 5 of 6 weeks`. */
+  /** The fact line: `Stuck 3 weeks`, `Low 5 of 6 weeks`. */
   fact: string;
   /** One accessible sentence. */
   accessibilityLabel: string;
@@ -176,9 +176,9 @@ export function reviewFindings(input: InsightInput): Finding[] {
   if (stalled.length >= STALL_RULES.deloadAfterStalls && SHIPPED_FINDINGS.has('deload')) {
     for (const l of stalled) used.add(l.id);
     all.push({
-      kind: 'deload', rank: 1, tone: 'stalled', name: `${String(stalled.length)} lifts`, fact: 'Stalled', accessibilityLabel: `${String(stalled.length)} lifts stalled. Show evidence.`, liftIds: stalled.map((l) => l.id), groups: [], magnitude: stalled.length,
-      change: { kind: 'deload_first', groups: [], text: 'Deload week first', answers: `${String(stalled.length)} lifts stalled` },
-      why: `Two or more lifts stalled within ${String(STALL_RULES.deloadWindowDays)} days: a deload comes before more changes.`,
+      kind: 'deload', rank: 1, tone: 'stalled', name: `${String(stalled.length)} lifts`, fact: 'Stuck', accessibilityLabel: `${String(stalled.length)} lifts stuck. Show evidence.`, liftIds: stalled.map((l) => l.id), groups: [], magnitude: stalled.length,
+      change: { kind: 'deload_first', groups: [], text: 'Deload week first', answers: `${String(stalled.length)} lifts stuck` },
+      why: `Two or more lifts stuck within ${String(STALL_RULES.deloadWindowDays)} days: a deload comes before more changes.`,
     });
   }
 
@@ -187,7 +187,7 @@ export function reviewFindings(input: InsightInput): Finding[] {
     if (used.has(l.id)) continue;
     used.add(l.id);
     const unit = l.stalledUnit ?? 'week';
-    const fact = l.stalledFor === null ? 'Stalled' : `Stalled ${String(l.stalledFor)} ${unit}${l.stalledFor === 1 ? '' : 's'}`;
+    const fact = l.stalledFor === null ? 'Stuck' : `Stuck ${String(l.stalledFor)} ${unit}${l.stalledFor === 1 ? '' : 's'}`;
     all.push({ kind: 'lift_stalled', rank: 2, tone: 'stalled', name: l.name, fact, accessibilityLabel: `${l.name} ${fact.toLowerCase()}. Show evidence.`, liftIds: [l.id], groups: [], magnitude: l.stalledFor ?? 0, change: null, why: 'No new best for three trained weeks and three sessions.' });
   }
 
@@ -292,7 +292,7 @@ export function reviewVerdict(c: VerdictCounts): string {
     const attended = planned === null || planned === 0 || c.sessionsDone >= 0.8 * planned;
     const lead = c.compared > 0 && c.up * 3 >= c.compared * 2 && attended ? 'Strong' : c.up > 0 ? 'Steady' : 'Flat';
     const up = c.up === 0 ? 'no lifts up' : `${String(c.up)} ${c.up === 1 ? 'lift' : 'lifts'} up`;
-    const parts = [up, ...(c.stalled > 0 ? [`${String(c.stalled)} stalled`] : [])];
+    const parts = [up, ...(c.stalled > 0 ? [`${String(c.stalled)} stuck`] : [])];
     const head = c.endedAtWeek === null ? `${lead} block` : `Block ended at week ${String(c.endedAtWeek)}`;
     return `${head}: ${parts.join(', ')}.`;
   }
@@ -300,7 +300,7 @@ export function reviewVerdict(c: VerdictCounts): string {
   const words = c.findings
     .filter((f) => f.kind !== 'attendance')
     .slice(0, 2)
-    .map((f) => (f.kind === 'lift_stalled' || f.kind === 'deload' ? `${f.name} stalled` : f.kind === 'best_gain' || f.kind === 'record' ? `${f.name} up` : `${f.name} ${f.kind === 'muscle_low' ? INSIGHT_COPY.low : INSIGHT_COPY.high}`));
+    .map((f) => (f.kind === 'lift_stalled' || f.kind === 'deload' ? `${f.name} stuck` : f.kind === 'best_gain' || f.kind === 'record' ? `${f.name} up` : `${f.name} ${f.kind === 'muscle_low' ? INSIGHT_COPY.low : INSIGHT_COPY.high}`));
   if (words.length === 0) return count;
   const joined = words.join(', ');
   return `${count} ${joined.charAt(0).toUpperCase()}${joined.slice(1)}.`;

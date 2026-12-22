@@ -10,6 +10,7 @@ import { createWorkoutReviewService } from '../reviews/workout-review-service';
 import { nextTimeView } from '../coach/next-time-view';
 import { createCustomExercises } from './custom-exercises';
 import {
+  exercisePool,
   buildPresetDraft,
   buildQuickGymDraft,
   type GymEdit,
@@ -1163,8 +1164,7 @@ export function createAppServices(deps: AppServicesDeps) {
     muscleGapsOf: async (days) => {
       const g = await muscleGoalNow();
       if (g === null) return [];
-      const byId = new Map<string, Exercise>(catalogueExercises().map((e) => [e.id, e]));
-      for (const e of await repos().exercises.list().catch(() => [] as Exercise[])) byId.set(e.id, e);
+      const byId = new Map(exercisePool(await repos().exercises.list().catch(() => [] as Exercise[]), catalogueExercises()).map((e) => [e.id, e] as const));
       return planMuscleGapLines(days, g, (id) => byId.get(id) ?? null);
     },
     weekInfo: async () => {

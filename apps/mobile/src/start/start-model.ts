@@ -68,7 +68,7 @@ export const HARDER_OFF: Readonly<Record<HarderBlock, string>> = {
   no_history: 'no history yet',
   est: 'targets are estimates',
   missed: 'missed last time',
-  stalled: 'lift stalled',
+  stalled: 'lift stuck',
   effort: 'already hard',
   rep_cap: 'already hard',
   edited: 'your own numbers',

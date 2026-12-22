@@ -40,9 +40,9 @@ describe('block progress screens', () => {
     const r = await renderScreen(ben.h, ben.launched, ProgressScreen, { name: 'ProgressHome' }, (t) => t.includes('Week 4 of 6') && t.includes('Wk 4'));
     const text = r.text();
     // (Ben, 2 Nov) The `Block | Overall` strip, Block selected; the block's lifts only.
-    for (const w of ['Block', 'Overall', 'Week 4 of 6', 'All blocks ›', '70 × 2', 'Wk 2', 'Wk 3', 'Wk 4', '0%']) expect(text).toContain(w);
-    // (Ben, 7 Dec) No stalled marker or legend on the list: a stalled lift reads `0%`.
-    for (const w of ['Stalled', 'Up / held']) expect(text).not.toContain(w);
+    for (const w of ['Block', 'Overall', 'Week 4 of 6', 'All blocks ›', '70 × 2', 'Wk 2', 'Wk 3', 'Wk 4', '−11%']) expect(text).toContain(w);
+    // (Ben, 7 Dec) No stalled marker or legend on the list: a lift reads its change.
+    for (const w of ['Stalled', 'Stuck', 'Up / held']) expect(text).not.toContain(w);
     expect(text).not.toContain('This block');
     expect(tabSelected(r, 'Block')).toBe(true);
     expect(tabSelected(r, 'Overall')).toBe(false);
@@ -97,12 +97,12 @@ describe('block progress screens', () => {
     await r.unmount();
   });
 
-  it('a lift’s block detail: Stalled 3 weeks, its line, the weekly chart, Week · Top set · Sets · Est. 1RM with est.', async () => {
+  it('a lift’s block detail: its change, its line, the weekly chart, Week · Top set · Sets · Est. 1RM with est.', async () => {
     ben = await benWithBlocks();
     const mainId = ben.plans[2]?.mainId ?? '';
-    const r = await renderScreen(ben.h, ben.launched, LiftBlockScreen, { name: 'ProgressLiftBlock', params: { blockKey: null, exerciseId: mainId, name: 'Bench press' } }, (t) => t.includes('Stalled 3 weeks'));
+    const r = await renderScreen(ben.h, ben.launched, LiftBlockScreen, { name: 'ProgressLiftBlock', params: { blockKey: null, exerciseId: mainId, name: 'Bench press' } }, (t) => t.includes('−11%'));
     const text = r.text();
-    for (const w of ['Stalled 3 weeks', 'Top set 70×6 kg, 4 weeks running.', 'W1', 'W3', 'Week', 'Top set', 'Sets', 'Est. 1RM', '70×2 kg', ' est.']) expect(text).toContain(w);
+    for (const w of ['−11%', '70×6 → 70×2 kg', 'W1', 'W3', 'Week', 'Top set', 'Sets', 'Est. 1RM', '70×2 kg', ' est.']) expect(text).toContain(w);
     // (Decision 1) The main lift's Next week: the rule's reset as one line, Why? / Skip / Apply; Apply then Undo.
     for (const w of ['Next week', 'Top 70×6 → 65×3–6 kg · back-off 65', 'Why?', 'Skip', 'Apply']) expect(text).toContain(w);
     await r.press('Apply');
