@@ -49,6 +49,7 @@ import { MIGRATION_0042 } from './schema/0042-coach-prefs-rebalance';
 import { MIGRATION_0043 } from './schema/0043-coach-workout-fix';
 import { MIGRATION_0044 } from './schema/0044-coach-plan-change';
 import { MIGRATION_0045 } from './schema/0045-session-warmup-row';
+import { MIGRATION_0046 } from './schema/0046-session-start-choice';
 
 /**
  * A forward-only schema step. `up` runs inside the same exclusive transaction
@@ -122,6 +123,8 @@ export const MIGRATIONS: readonly Migration[] = [
   sqlMigration(44, 'coach-plan-change', MIGRATION_0044),
   // (Ben, 2 Nov) A warm-up cardio row Ben asked for keeps its mark in the workout and history (`session_exercises.warmup`).
   sqlMigration(45, 'session-warmup-row', MIGRATION_0045),
+  // (Ben, 22 Dec) Effort, time and rests chosen on the Start sheet (`sessions.start_choice`).
+  sqlMigration(46, 'session-start-choice', MIGRATION_0046),
 ];
 
 /** A placeholder migration: reserved for another branch, so it must never reach a device or a backup. */

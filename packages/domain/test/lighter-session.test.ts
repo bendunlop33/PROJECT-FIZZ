@@ -239,23 +239,23 @@ describe('apply and Undo through the workout (rule 2, rule 5)', () => {
 describe('the check-in in the workout (Ben, 23 Oct)', () => {
   it('is offered until the first working set is logged; a logged warm-up keeps it open', () => {
     const fresh = workout([{ eq: BAR, convention: 'total', load: kg(100), types: ['warmup', 'working'] }]);
-    expect(offersCheckInInWorkout({ settings: DEFAULT_CHECK_IN_SETTINGS, session: fresh })).toBe(true);
+    expect(offersCheckInInWorkout({ settings: { ...DEFAULT_CHECK_IN_SETTINGS, enabled: true }, session: fresh })).toBe(true);
     const warm = workout([{ eq: BAR, convention: 'total', load: kg(100), types: ['warmup', 'working'], done: 1 }]);
     expect(anyWorkingSetEverLogged(warm)).toBe(false);
-    expect(offersCheckInInWorkout({ settings: DEFAULT_CHECK_IN_SETTINGS, session: warm })).toBe(true);
+    expect(offersCheckInInWorkout({ settings: { ...DEFAULT_CHECK_IN_SETTINGS, enabled: true }, session: warm })).toBe(true);
     const worked = workout([{ eq: BAR, convention: 'total', load: kg(100), types: ['warmup', 'working'], done: 2 }]);
-    expect(offersCheckInInWorkout({ settings: DEFAULT_CHECK_IN_SETTINGS, session: worked })).toBe(false);
+    expect(offersCheckInInWorkout({ settings: { ...DEFAULT_CHECK_IN_SETTINGS, enabled: true }, session: worked })).toBe(false);
     // Logged then undone still counts (never mid-workout).
     const undone: SessionAggregate = { ...worked, sets: worked.sets.map((s) => (s.id === id(201) ? { ...s, status: 'pending', actual: null } : s)) };
-    expect(offersCheckInInWorkout({ settings: DEFAULT_CHECK_IN_SETTINGS, session: undone })).toBe(false);
+    expect(offersCheckInInWorkout({ settings: { ...DEFAULT_CHECK_IN_SETTINGS, enabled: true }, session: undone })).toBe(false);
   });
 
   it('not when answered, skipped, or check-ins are off', () => {
     const fresh = workout([{ eq: BAR, convention: 'total', load: kg(100) }]);
     const withCheckIn = (checkIn: SessionAggregate['session']['checkIn']): SessionAggregate => ({ ...fresh, session: { ...fresh.session, checkIn } });
-    expect(offersCheckInInWorkout({ settings: DEFAULT_CHECK_IN_SETTINGS, session: withCheckIn({ kind: 'answered', checkInId: id(5) }) })).toBe(false);
-    expect(offersCheckInInWorkout({ settings: DEFAULT_CHECK_IN_SETTINGS, session: withCheckIn({ kind: 'skipped', atUtc: T0 }) })).toBe(false);
-    expect(offersCheckInInWorkout({ settings: DEFAULT_CHECK_IN_SETTINGS, session: withCheckIn({ kind: 'not_asked', reason: 'when_i_choose' }) })).toBe(true);
+    expect(offersCheckInInWorkout({ settings: { ...DEFAULT_CHECK_IN_SETTINGS, enabled: true }, session: withCheckIn({ kind: 'answered', checkInId: id(5) }) })).toBe(false);
+    expect(offersCheckInInWorkout({ settings: { ...DEFAULT_CHECK_IN_SETTINGS, enabled: true }, session: withCheckIn({ kind: 'skipped', atUtc: T0 }) })).toBe(false);
+    expect(offersCheckInInWorkout({ settings: { ...DEFAULT_CHECK_IN_SETTINGS, enabled: true }, session: withCheckIn({ kind: 'not_asked', reason: 'when_i_choose' }) })).toBe(true);
     expect(offersCheckInInWorkout({ settings: { ...DEFAULT_CHECK_IN_SETTINGS, enabled: false }, session: fresh })).toBe(false);
   });
 

@@ -31,6 +31,8 @@ export interface CoachLogSession {
   minutes: number | null;
   feel: 'easy' | 'good' | 'hard' | null;
   deload?: boolean;
+  /** (Ben, 22 Dec) What he chose at Start (`startChoiceText`); absent or null: as planned. */
+  chose?: string | null;
   note?: string | null;
   /** In the order they were done. */
   exercises: readonly CoachLogExercise[];
@@ -56,7 +58,7 @@ export function trainingLogText(sessions: readonly CoachLogSession[]): string {
     .sort((a, b) => a.date.localeCompare(b.date))
     .map((s) => {
       if (!s.done) return `${s.date} ${s.name}: MISSED`;
-      const head = [`${s.date} ${s.name}`, s.deload === true ? 'deload week' : null, s.minutes === null ? null : `${String(s.minutes)} min`, s.feel === null ? null : `felt ${s.feel}`].filter((x) => x !== null).join(', ');
+      const head = [`${s.date} ${s.name}`, s.deload === true ? 'deload week' : null, s.chose == null ? null : `chose ${s.chose}`, s.minutes === null ? null : `${String(s.minutes)} min`, s.feel === null ? null : `felt ${s.feel}`].filter((x) => x !== null).join(', ');
       const rows = s.exercises.map((e, i) => {
         const plan = e.planned.length === 0 ? 'not planned' : `plan ${logSetsText(e.planned)}`;
         const did = e.done.length === 0 ? 'skipped' : `did ${logSetsText(e.done)}`;

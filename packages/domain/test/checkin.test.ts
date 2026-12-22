@@ -28,7 +28,9 @@ import {
 import { at, barbell, doubleProgression, id, kg, ms, OWNER, T0_MS } from './fixtures';
 
 /** The old "asks on Start" schedule, still a setting (the default is `when_i_choose` since 23 Oct). */
-const EVERY: typeof DEFAULT_CHECK_IN_SETTINGS = { ...DEFAULT_CHECK_IN_SETTINGS, schedule: { kind: 'every_workout' } };
+/** The retired check-in's own rules, as if still on (Ben, 22 Dec: `DEFAULT_CHECK_IN_SETTINGS` is off). */
+const ON: typeof DEFAULT_CHECK_IN_SETTINGS = { ...DEFAULT_CHECK_IN_SETTINGS, enabled: true };
+const EVERY: typeof DEFAULT_CHECK_IN_SETTINGS = { ...ON, schedule: { kind: 'every_workout' } };
 const base: CheckInGateInput = { settings: EVERY, nowMs: T0_MS, weekday: 'thu', entry: 'start', recent: [] };
 const recent = (minutesAgo: number, over: Partial<RecentCheckIn> = {}): RecentCheckIn => ({
   id: id(900 + minutesAgo),
@@ -42,10 +44,10 @@ const recent = (minutesAgo: number, over: Partial<RecentCheckIn> = {}): RecentCh
 describe('shouldAskCheckIn (check-in.md §2.1)', () => {
   it('(Ben, 23 Oct) by default never asks on Start or Resume: only when Ben chooses', () => {
     expect(DEFAULT_CHECK_IN_SETTINGS.schedule).toEqual({ kind: 'when_i_choose' });
-    expect(shouldAskCheckIn({ ...base, settings: DEFAULT_CHECK_IN_SETTINGS })).toEqual({ kind: 'skip', reason: 'when_i_choose' });
-    expect(shouldAskCheckIn({ ...base, settings: DEFAULT_CHECK_IN_SETTINGS, entry: 'resume', session: { checkIn: { kind: 'pending' }, anySetEverCommitted: false } })).toEqual({ kind: 'skip', reason: 'when_i_choose' });
+    expect(shouldAskCheckIn({ ...base, settings: ON })).toEqual({ kind: 'skip', reason: 'when_i_choose' });
+    expect(shouldAskCheckIn({ ...base, settings: ON, entry: 'resume', session: { checkIn: { kind: 'pending' }, anySetEverCommitted: false } })).toEqual({ kind: 'skip', reason: 'when_i_choose' });
     // A check-in Ben already gave (in the last 2 h) still links: it's what he said, not an invented one.
-    expect(shouldAskCheckIn({ ...base, settings: DEFAULT_CHECK_IN_SETTINGS, recent: [recent(10)] })).toEqual({ kind: 'reuse', checkInId: id(910) });
+    expect(shouldAskCheckIn({ ...base, settings: ON, recent: [recent(10)] })).toEqual({ kind: 'reuse', checkInId: id(910) });
     // Start records "not asked", never a score.
     expect(sessionCheckInForSkip('when_i_choose')).toEqual({ kind: 'not_asked', reason: 'when_i_choose' });
     expect(sessionCheckInForSkip('off')).toEqual({ kind: 'not_asked', reason: 'off' });
@@ -97,7 +99,7 @@ describe('What\'s up? threshold (check 7)', () => {
 describe('evaluateCheckInOffer (check-in.md §4.4, check 16; revised 23 Oct)', () => {
   const ci = (score: 1 | 2 | 3 | 4 | 5, reasons: ('tired' | 'stressed' | 'poor_sleep')[] = []) => ({ id: id(5), score, reasons });
   const run = (checkIn: ReturnType<typeof ci>, coach: 'not_connected' | 'offline' | 'available' = 'available', over = {}) =>
-    evaluateCheckInOffer({ checkIn, settings: DEFAULT_CHECK_IN_SETTINGS, coach, anyWorkingSetLogged: false, hasPendingWorkingSet: true, ...over });
+    evaluateCheckInOffer({ checkIn, settings: ON, coach, anyWorkingSetLogged: false, hasPendingWorkingSet: true, ...over });
 
   it('offers at 2 or lower, or 3 + Tired; not 3 + Stressed or 4', () => {
     expect(run(ci(2))).toEqual({ kind: 'offer', by: 'coach', triggerId: `check_in_low:${id(5)}`, fact: 'You said 2 of 5' });
@@ -105,7 +107,7 @@ describe('evaluateCheckInOffer (check-in.md §4.4, check 16; revised 23 Oct)', (
     expect(run(ci(3, ['poor_sleep']))).toMatchObject({ kind: 'offer', fact: 'You said 3 of 5 · Poor sleep' });
     expect(run(ci(3, ['stressed']))).toBeNull();
     expect(run(ci(4))).toBeNull();
-    expect(evaluateCheckInOffer({ checkIn: ci(1), settings: { ...DEFAULT_CHECK_IN_SETTINGS, offerAtOrBelow: null, offerOnTiredOrPoorSleep: false }, coach: 'available', anyWorkingSetLogged: false, hasPendingWorkingSet: true })).toBeNull();
+    expect(evaluateCheckInOffer({ checkIn: ci(1), settings: { ...ON, offerAtOrBelow: null, offerOnTiredOrPoorSleep: false }, coach: 'available', anyWorkingSetLogged: false, hasPendingWorkingSet: true })).toBeNull();
   });
 
   it('(Ben, 23 Oct) with no coach to answer (not connected or offline) the built-in lighter session is offered', () => {

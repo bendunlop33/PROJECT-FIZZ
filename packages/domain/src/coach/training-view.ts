@@ -1,5 +1,5 @@
 import type { HistoryLike } from '../history-summary';
-import type { EquipmentInstance, Exercise, Load, LoadConvention, PainFlag, PlannedSet, SetType, WeightUnit } from '@fizz/schemas';
+import type { EquipmentInstance, Exercise, Load, LoadConvention, PainFlag, PlannedSet, SessionStartChoice, SetType, WeightUnit } from '@fizz/schemas';
 import { clockText, localDateOf } from '../calendar';
 import { formatNumber, loadText, repRangeText } from '../display';
 import { getAchievableLoads, loadDirection } from '../equipment';
@@ -48,6 +48,19 @@ export const IMPORTED_NOTE = 'FitNotes import: Ben’s own training history (equ
  */
 export const DELOAD_NOTE = 'Deload week: workouts marked deload were planned lighter on purpose (fewer sets, lower load). Don’t treat them as a drop in strength or as a basis for loads; use the workouts before them.';
 
+/** (Ben, 22 Dec, ET9, ET10) Sent with history that includes workouts Ben chose Easier or Harder for. */
+export const EFFORT_NOTE = 'effort: what Ben chose at Start that day. Easier was lighter on purpose (about 5% and a set fewer): not a drop in strength, a miss or a basis for loads. Harder asked one rep, step or set more: missing only that extra is no miss.';
+
+/** The Start sheet's choice as the coach reads it (`Easier · 40 min · own rests`); null when it was all as planned. */
+export function startChoiceText(c: SessionStartChoice | undefined): string | null {
+  if (c === undefined) return null;
+  const parts = [c.effort === 'easier' ? 'Easier' : c.effort === 'harder' ? 'Harder' : null, c.minutes === null ? null : `${String(c.minutes)} min`, Object.keys(c.restsS).length > 0 ? 'own rests' : null].filter((x) => x !== null);
+  return parts.length === 0 ? null : parts.join(' · ');
+}
+
+/** `Easier` or `Harder` when Ben chose it. */
+const effortWordOf = (c: SessionStartChoice | undefined): { effort?: 'Easier' | 'Harder' } => (c?.effort === 'easier' ? { effort: 'Easier' } : c?.effort === 'harder' ? { effort: 'Harder' } : {});
+
 export interface ReadSetLine {
   type: SetType;
   load: Load | null;
@@ -72,6 +85,8 @@ export interface ReadSessionLine {
   source: 'app' | 'FitNotes import';
   /** Present on a workout done in the plan's deload week (`DELOAD_NOTE`). */
   deload?: true;
+  /** (Ben, 22 Dec) What he chose at Start (`EFFORT_NOTE`); absent: as planned. */
+  effort?: 'Easier' | 'Harder';
   sets: ReadSetLine[];
 }
 
@@ -99,6 +114,8 @@ export interface ExerciseHistoryView {
   imported?: typeof IMPORTED_NOTE;
   /** Present when any listed workout was in a deload week. */
   deload?: typeof DELOAD_NOTE;
+  /** Present when any listed workout was Easier or Harder. */
+  effortNote?: typeof EFFORT_NOTE;
 }
 
 const WORKING: ReadonlySet<SetType> = new Set(['working', 'top', 'backoff']);
@@ -162,6 +179,7 @@ export function exerciseHistoryView(input: ExerciseHistoryInput): ExerciseHistor
       equipment: equipmentName(h.equipmentId),
       source: source(h),
       ...(h.deload === true ? { deload: true as const } : {}),
+      ...(h.easier === true ? { effort: 'Easier' as const } : {}),
       sets: h.sets.map((s) => setLine(s, conventionOf.get(h.sessionId) ?? 'total')),
     }));
   // Heaviest per equipment item, unit and convention: loads on different kit are never compared.
@@ -185,7 +203,7 @@ export function exerciseHistoryView(input: ExerciseHistoryInput): ExerciseHistor
   }
   const heaviest = [...best.values()];
   const anyImported = sessions.some((s) => s.source === 'FitNotes import') || heaviest.some((h) => h.source === 'FitNotes import');
-  return { domain: YOUR_DATA, note: READ_NOTE, exercise: input.exerciseName, sessions, heaviest, totalSessions: sessionIds.length, ...(anyImported ? { imported: IMPORTED_NOTE } : {}), ...(sessions.some((x) => x.deload === true) ? { deload: DELOAD_NOTE } : {}) };
+  return { domain: YOUR_DATA, note: READ_NOTE, exercise: input.exerciseName, sessions, heaviest, totalSessions: sessionIds.length, ...(anyImported ? { imported: IMPORTED_NOTE } : {}), ...(sessions.some((x) => x.deload === true) ? { deload: DELOAD_NOTE } : {}), ...(sessions.some((x) => x.effort !== undefined) ? { effortNote: EFFORT_NOTE } : {}) };
 }
 
 // ---------------------------------------------------------------------------
@@ -218,6 +236,8 @@ export interface OverviewSessionLine {
   recordedBy?: string;
   /** Present on a workout done in the plan's deload week (`DELOAD_NOTE`). */
   deload?: true;
+  /** (Ben, 22 Dec) What he chose at Start (`EFFORT_NOTE`); absent: as planned. */
+  effort?: 'Easier' | 'Harder';
   exercises: OverviewExerciseLine[];
 }
 
@@ -251,6 +271,8 @@ export interface TrainingOverviewView {
   trends: OverviewTrendLine[];
   /** Present when any listed workout was in a deload week. */
   deload?: typeof DELOAD_NOTE;
+  /** Present when any listed workout was Easier or Harder. */
+  effortNote?: typeof EFFORT_NOTE;
 }
 
 export const MAX_OVERVIEW_SESSIONS = 20;
@@ -317,7 +339,7 @@ export function trainingOverviewView(input: TrainingOverviewInput): TrainingOver
       const notCounted = working.filter((s) => !isSetCountable(s, 'record')).length;
       exercises.push({ exerciseId: ex.exerciseId, name: ex.exerciseName, workingSets: working.length, ...(notCounted > 0 ? { notCounted } : {}), top: top === null ? null : topText(top) });
       const entry = perExercise.get(ex.exerciseId) ?? { name: ex.exerciseName, tops: [] };
-      entry.tops.push({ date, ms: toMs(agg.session.startedAt.utc), top, deload: agg.session.deload !== undefined });
+      entry.tops.push({ date, ms: toMs(agg.session.startedAt.utc), top, deload: agg.session.deload !== undefined || groups.some((g) => g.easier === true) });
       perExercise.set(ex.exerciseId, entry);
     }
     if (exercises.length === 0) continue;
@@ -329,6 +351,7 @@ export function trainingOverviewView(input: TrainingOverviewInput): TrainingOver
       gym: agg.session.gymId === null ? null : (input.gymNames[agg.session.gymId] ?? null),
       source: agg.session.source === 'import' ? 'FitNotes import' : 'app',
       ...(agg.session.deload !== undefined ? { deload: true as const } : {}),
+      ...effortWordOf(agg.session.startChoice),
       exercises,
     });
   }
@@ -337,7 +360,7 @@ export function trainingOverviewView(input: TrainingOverviewInput): TrainingOver
     .sort((a, b) => b.tops.length - a.tops.length || a.name.localeCompare(b.name))
     .slice(0, MAX_TRENDS)
     .map((e) => {
-      // (PM, 23 Oct) A deload week's lighter tops never read as `down`: the trend compares normal weeks.
+      // (PM, 23 Oct) A deload week's (22 Dec: or an Easier day's) lighter tops never read as `down`: the trend compares normal weeks.
       const ordered = [...e.tops].filter((t) => !t.deload).sort((a, b) => a.ms - b.ms);
       const latest = [...ordered].reverse().find((t) => t.top !== null && !t.top.imported) ?? null;
       const latestTop = latest?.top ?? null;
@@ -379,6 +402,7 @@ export function trainingOverviewView(input: TrainingOverviewInput): TrainingOver
     sessions: sessions.slice(0, MAX_OVERVIEW_SESSIONS),
     trends,
     ...(sessions.slice(0, MAX_OVERVIEW_SESSIONS).some((x) => x.deload === true) ? { deload: DELOAD_NOTE } : {}),
+    ...(sessions.slice(0, MAX_OVERVIEW_SESSIONS).some((x) => x.effort !== undefined) ? { effortNote: EFFORT_NOTE } : {}),
   };
 }
 
@@ -488,6 +512,8 @@ export interface RecentSessionLine {
   minutes: number | null;
   /** Present on a workout done in the plan's deload week (`DELOAD_NOTE`). */
   deload?: true;
+  /** (Ben, 22 Dec) What he chose at Start (`EFFORT_NOTE`); absent: as planned. */
+  effort?: 'Easier' | 'Harder';
   /** (Ben, 2 Nov) A day's read: local start–end (`18:04–19:02`), so the coach can name the one to fix. */
   time?: string;
   exercises: RecentExerciseLine[];
@@ -519,6 +545,8 @@ export interface RecentSessionsView {
   imported?: typeof IMPORTED_NOTE;
   /** Present when any listed workout was in a deload week. */
   deload?: typeof DELOAD_NOTE;
+  /** Present when any listed workout was Easier or Harder. */
+  effortNote?: typeof EFFORT_NOTE;
   /** (Ben, 2 Nov) A day's read: that day's Health workouts and how each is paired. */
   health?: HealthDayLine[];
 }
@@ -563,11 +591,12 @@ export function recentSessionsView(input: { sessions: readonly HistoryLike[]; co
       source: agg.session.source === 'import' ? 'FitNotes import' : 'app',
       minutes: agg.session.source === 'import' ? null : minutes,
       ...(agg.session.deload !== undefined ? { deload: true as const } : {}),
+      ...effortWordOf(agg.session.startChoice),
       ...(input.withTimes === true && agg.session.localDate === undefined ? { time: `${clockText(toMs(agg.session.startedAt.utc), agg.session.startedAt.tz)}${ended === null ? '' : `–${clockText(toMs(ended.utc), agg.session.startedAt.tz)}`}` } : {}),
       exercises,
     });
   }
-  return { domain: YOUR_DATA, note: READ_NOTE, sessions, ...(sessions.some((x) => x.source === 'FitNotes import') ? { imported: IMPORTED_NOTE } : {}), ...(sessions.some((x) => x.deload === true) ? { deload: DELOAD_NOTE } : {}) };
+  return { domain: YOUR_DATA, note: READ_NOTE, sessions, ...(sessions.some((x) => x.source === 'FitNotes import') ? { imported: IMPORTED_NOTE } : {}), ...(sessions.some((x) => x.deload === true) ? { deload: DELOAD_NOTE } : {}), ...(sessions.some((x) => x.effort !== undefined) ? { effortNote: EFFORT_NOTE } : {}) };
 }
 
 // ---------------------------------------------------------------------------

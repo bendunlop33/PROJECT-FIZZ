@@ -28,9 +28,13 @@ import { toMs } from './time';
  * check-in.md §2.8 defaults (open-decisions "Defaults", approved bulk defaults). (Ben, 23 Oct) The
  * schedule's default is `when_i_choose`: Start never asks; the check-in is one quiet tap away in the
  * workout until the first working set is logged.
+ *
+ * (Ben, 22 Dec: `Kill the check in`) Off, and nothing turns it on: Start never asks, the workout doesn't offer it
+ * and a low one offers no lighter session. Effort at Start replaces it (`builder/effort.ts`). Past check-ins stay
+ * readable: history, backups, the coach's log and a pain mention's hold (rule 9).
  */
 export const DEFAULT_CHECK_IN_SETTINGS: CheckInSettings = {
-  enabled: true,
+  enabled: false,
   schedule: { kind: 'when_i_choose' },
   askReasonsAtOrBelow: 3,
   offerAtOrBelow: 2,
@@ -41,8 +45,8 @@ export const DEFAULT_CHECK_IN_SETTINGS: CheckInSettings = {
 export const CHECK_IN_WEEKDAYS: readonly Weekday[] = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 
 /**
- * (Ben, 26 Oct) The settings Start uses: Ben's saved schedule (Profile › Training › Check-in) on the defaults.
- * The thresholds have no screen yet and stay at `DEFAULT_CHECK_IN_SETTINGS`.
+ * Retired (Ben, 22 Dec). The check-in is retired: always off, whatever schedule was saved. Goes with its screens.
+ * The saved schedule is still shown by today's settings screen until that is removed.
  */
 export function checkInSettingsFor(profile: { checkInSchedule?: CheckInSchedule | undefined } | null): CheckInSettings {
   const schedule = profile?.checkInSchedule;
@@ -252,6 +256,7 @@ export type CoachReachability = 'not_connected' | 'offline' | 'available';
 export type CheckInOffer = { kind: 'offer'; by: 'coach' | 'rule'; triggerId: string; fact: string } | null;
 
 /**
+ * Retired (Ben, 22 Dec). Never offers while check-ins are off (always). Goes with the coach service's offer code.
  * `evaluateCheckInOffer` (check-in.md §4.4, revised 23 Oct). Never calls a
  * model. Only before the first working set is logged and while a working
  * set is still pending.
@@ -265,11 +270,11 @@ export function evaluateCheckInOffer(input: {
   hasPendingWorkingSet: boolean;
 }): CheckInOffer {
   const { checkIn, settings } = input;
-  if (!checkInAsksForLighter(checkIn, settings) || input.anyWorkingSetLogged || !input.hasPendingWorkingSet) return null;
+  if (!settings.enabled || !checkInAsksForLighter(checkIn, settings) || input.anyWorkingSetLogged || !input.hasPendingWorkingSet) return null;
   return { kind: 'offer', by: input.coach === 'available' ? 'coach' : 'rule', triggerId: `check_in_low:${checkIn.id}`, fact: checkInFact(checkIn) };
 }
 
-/** A score at or below the offer setting, or `Tired` / `Poor sleep` when that setting is on. */
+/** Retired (Ben, 22 Dec). With the offer. A score at or below the offer setting, or `Tired` / `Poor sleep` when that setting is on. */
 export function checkInAsksForLighter(checkIn: Pick<CheckIn, 'score' | 'reasons'>, settings: CheckInSettings): boolean {
   const lowScore = settings.offerAtOrBelow !== null && checkIn.score <= settings.offerAtOrBelow;
   const tired = settings.offerOnTiredOrPoorSleep && (checkIn.reasons.includes('tired') || checkIn.reasons.includes('poor_sleep'));

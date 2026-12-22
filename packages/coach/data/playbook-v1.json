@@ -442,6 +442,94 @@
       "grade": "Guardrail",
       "use": "in_use",
       "note": null
+    },
+    {
+      "id": "ET1",
+      "short": "Effort at Start: today only, from As planned; typed loads stay.",
+      "appliesWhen": "Start",
+      "grade": "Practice",
+      "use": "in_use",
+      "note": null
+    },
+    {
+      "id": "ET2",
+      "short": "Easier main: −5% load, RPE −1; 3+ back-offs lose one.",
+      "appliesWhen": "Easier",
+      "grade": "Weak",
+      "use": "in_use",
+      "note": null
+    },
+    {
+      "id": "ET3",
+      "short": "Easier accessories: same; 3+ sets lose one.",
+      "appliesWhen": "Easier",
+      "grade": "Practice",
+      "use": "in_use",
+      "note": null
+    },
+    {
+      "id": "ET4",
+      "short": "Step over 10% (Easier) or 5% (Harder): a rep instead.",
+      "appliesWhen": "Effort",
+      "grade": "Weak",
+      "use": "in_use",
+      "note": null
+    },
+    {
+      "id": "ET5",
+      "short": "Harder main: top set +1 rep or next load, max RPE 9.",
+      "appliesWhen": "Harder",
+      "grade": "Weak",
+      "use": "in_use",
+      "note": null
+    },
+    {
+      "id": "ET6",
+      "short": "Harder accessories: +1 set on 2 if time left, else +1 rep.",
+      "appliesWhen": "Harder",
+      "grade": "Practice",
+      "use": "in_use",
+      "note": null
+    },
+    {
+      "id": "ET7",
+      "short": "No Harder: pain, deload, return, est., missed, stalled, RPE 9.",
+      "appliesWhen": "Harder",
+      "grade": "Guardrail",
+      "use": "in_use",
+      "note": null
+    },
+    {
+      "id": "ET8",
+      "short": "Easier, Time, then Harder’s sets.",
+      "appliesWhen": "Start",
+      "grade": "Practice",
+      "use": "in_use",
+      "note": null
+    },
+    {
+      "id": "ET9",
+      "short": "Targets and stalls skip Easier days unless all done.",
+      "appliesWhen": "Targets",
+      "grade": "Practice",
+      "use": "in_use",
+      "note": null
+    },
+    {
+      "id": "ET10",
+      "short": "Harder above planned RPE: repeat next. No miss for the extra.",
+      "appliesWhen": "Targets",
+      "grade": "Practice",
+      "use": "in_use",
+      "note": null
+    },
+    {
+      "id": "ET11",
+      "short": "3 Easier running: a lighter-week offer.",
+      "appliesWhen": "Summary",
+      "grade": "Practice",
+      "use": "in_use",
+      "note": null
     }
   ]
 }

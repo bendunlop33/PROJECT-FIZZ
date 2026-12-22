@@ -186,6 +186,7 @@ describe('Ben’s live Push B chat (build 500)', () => {
     // (Ben, 8 Nov) Caught: the rules he approved that day in short form (PN1, the one-session pain hold; SF1–SF9), the
     // coach-parity `set_details` op and the one-line override rule add about 3,800: about 72,500 here. Raised to 74,000
     // for that growth only (PM confirmed 8 Nov: growth is the rules Ben approved); anything more still fails.
-    expect(requestChars(plan)).toBeLessThan(74_000);
+    // (22 Dec) ET1–ET11, approved by Ben, in short form: about 75,500 here. Raised to 76,000 for those rules only.
+    expect(requestChars(plan)).toBeLessThan(76_000);
   });
 });

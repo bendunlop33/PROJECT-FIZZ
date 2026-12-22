@@ -86,7 +86,7 @@ function blockSessions(sessions: readonly ProgressSession[], painHeld: ReadonlyM
     sessionId: s.sessionId,
     startedAtUtc: s.startedAtUtc,
     date: s.date,
-    exercises: s.exercises.map((e) => ({ exerciseId: e.exerciseId, exerciseName: e.exerciseName, equipmentKind: e.equipmentKind, convention: e.convention, unit: e.unit, measurement: e.measurement, sets: e.sets, ...(painHeld.get(e.exerciseId)?.has(s.sessionId) === true ? { painHeld: true as const } : {}), ...(other.get(e.exerciseId)?.has(s.sessionId) === true ? { otherContext: true as const } : {}) })),
+    exercises: s.exercises.map((e) => ({ exerciseId: e.exerciseId, exerciseName: e.exerciseName, equipmentKind: e.equipmentKind, convention: e.convention, unit: e.unit, measurement: e.measurement, sets: e.sets, ...(painHeld.get(e.exerciseId)?.has(s.sessionId) === true ? { painHeld: true as const } : {}), ...(other.get(e.exerciseId)?.has(s.sessionId) === true ? { otherContext: true as const } : {}), ...(e.easier === true ? { easier: true as const } : {}) })),
   }));
 }
 

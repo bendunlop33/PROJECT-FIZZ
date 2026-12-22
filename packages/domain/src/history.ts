@@ -1,5 +1,6 @@
 import type { SessionAggregate, SessionExercise } from '@fizz/schemas';
 import { addedRowIdsOf, type HistoryLike } from './history-summary';
+import { effortFor, effortReadOf } from './effort-day';
 import type { HistorySession, HistorySet } from './progression';
 import { equipmentOfRow } from './session/equipment-snapshot';
 import { setDisplayNumbers } from './session/order';
@@ -76,6 +77,8 @@ export function toHistorySessions(aggregate: HistoryLike, exerciseId: string, op
   const context = earlierWorkOf(aggregate, exerciseId);
   const gymOf = (equipmentId: string | null): string | null =>
     !switched || equipmentId === null ? session.gymId : (equipmentOfRow(session.equipmentSnapshot, { equipmentId })?.gymId ?? session.gymId);
+  // (Ben, 22 Dec, ET9, ET10) Easier and Harder days, read against the plan over the whole exercise (all its parts).
+  const effort = effortReadOf(session.startChoice, exerciseId, [...buckets.values()].filter((b) => !b.copy).flatMap((b) => b.sets));
   return [...buckets.values()]
     .filter((b) => !b.copy || b.sets.length > 0)
     .map(({ equipmentId, copy, sets }) => ({
@@ -87,6 +90,7 @@ export function toHistorySessions(aggregate: HistoryLike, exerciseId: string, op
       sets,
       ...(copy ? { copy: true as const } : {}),
       ...(session.deload !== undefined ? { deload: true as const } : {}),
+      ...(copy ? {} : effortFor(effort, sets)),
       ...(context !== null ? { context } : {}),
       ...(opts.identity ? { tz: session.startedAt.tz, routineName: session.routineName } : {}),
     }));

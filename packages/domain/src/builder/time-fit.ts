@@ -201,7 +201,7 @@ export interface WorkoutTimeFitOutcome {
  * default-effort convention, `setWorkingCount`), which would raise a saved workout's own target. The kept rows are the
  * fitted copy's in order (a fit only removes rows), so each takes back its own RPE, Ben's included. Nothing else changes.
  */
-function keepEffort(fitted: BuilderWorkout, base: BuilderWorkout): BuilderWorkout {
+export function keepEffort(fitted: BuilderWorkout, base: BuilderWorkout): BuilderWorkout {
   const was = new Map(slotsOf(base.blocks).map((s) => [s.key, s]));
   const same = (a: BuilderSlot['rows'][number], b: BuilderSlot['rows'][number]) => a.type === b.type && a.reps === b.reps && a.load === b.load && a.durationS === b.durationS;
   const fix = (s: BuilderSlot): BuilderSlot => {

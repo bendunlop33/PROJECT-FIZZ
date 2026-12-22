@@ -8,6 +8,7 @@ import {
   type SessionCheckIn,
   type SessionDeload,
   type SessionPlanDay,
+  type SessionStartChoice,
   type ValidationIssue,
   type WorkoutDraft,
   type ZonedTimestamp,
@@ -78,6 +79,8 @@ export interface StartRequest {
    * day by name like any named workout (`plan-day-link`). Only with `pastStart`; absent: unnamed, as before.
    */
   pastName?: string;
+  /** (Ben, 22 Dec) What Ben chose on the Start sheet (`planStart().choice`), stored on the workout. Absent: as planned. */
+  startChoice?: SessionStartChoice;
 }
 
 const MAX_CONFLICT_RETRIES = 2;
@@ -160,7 +163,8 @@ export function createSessionService(repos: Repositories, newId: () => string, o
    * The new session as it is saved: a past log starts at the picked time (Ben, 25 Oct), and the
    * deload mark is read for the date the workout is on.
    */
-  async function finalise(aggregate: SessionAggregate, req: Pick<StartRequest, 'ownerId' | 'at' | 'pastStart' | 'pastName'>): Promise<SessionAggregate> {
+  async function finalise(started: SessionAggregate, req: Pick<StartRequest, 'ownerId' | 'at' | 'pastStart' | 'pastName' | 'startChoice'>): Promise<SessionAggregate> {
+    const aggregate = req.startChoice === undefined ? started : { ...started, session: { ...started.session, startChoice: req.startChoice } };
     const logged = req.pastStart === undefined ? aggregate : asPastLog(aggregate, req.pastStart, req.at);
     const name = req.pastStart === undefined || req.pastName === undefined ? '' : req.pastName.trim().slice(0, 120);
     const past = name === '' || logged.session.routineName !== null ? logged : { ...logged, session: { ...logged.session, routineName: name } };

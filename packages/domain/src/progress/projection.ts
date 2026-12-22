@@ -1,6 +1,7 @@
 import type { HistoryLike } from '../history-summary';
 import type { EquipmentKind, Laterality, Load, LoadConvention, Measurement, SetExclusion, SetSide, SetType, WeightUnit } from '@fizz/schemas';
 import { localDateOf } from '../calendar';
+import { toHistorySessions } from '../history';
 import { isInHistory } from '../session/deletion';
 import type { WorkContext } from '../in-session-fatigue';
 import { earlierWorkOf } from '../in-session-fatigue';
@@ -59,6 +60,8 @@ export interface ProgressExercise {
   sets: readonly ProgressSet[];
   /** (SF1/SF5) What was done before it in that workout; absent: order unknown (imported). */
   context?: WorkContext;
+  /** (Ben, 22 Dec, ET9) Done on an Easier day, not all of the plan done: never a stall. Its sets still count everywhere else. */
+  easier?: true;
 }
 
 export interface ProgressSession {
@@ -91,6 +94,12 @@ export interface ProgressSession {
   routineId?: string;
 }
 
+/** ET9: the exercises of an Easier day that read as Easier (`HistorySession.easier`); empty for any other workout. */
+function easierLifts(aggregate: HistoryLike): ReadonlySet<string> {
+  if (aggregate.session.startChoice?.effort !== 'easier') return new Set();
+  return new Set(aggregate.exercises.map((e) => e.exerciseId).filter((id) => toHistorySessions(aggregate, id).some((h) => h.easier === true)));
+}
+
 /**
  * Project one stored workout for Progress. Returns null for anything not in
  * history (`isInHistory`: active, discarded, reverted, deleted): an
@@ -121,6 +130,7 @@ export function toProgressSession(aggregate: HistoryLike, ownerTz: string, nowMs
     });
     byExercise.set(s.sessionExerciseId, bucket);
   }
+  const eased = easierLifts(aggregate);
   const exercises: ProgressExercise[] = [...aggregate.exercises]
     .sort((a, b) => a.order - b.order)
     .map((ex) => {
@@ -143,6 +153,7 @@ export function toProgressSession(aggregate: HistoryLike, ownerTz: string, nowMs
           const context = earlierWorkOf(aggregate, ex.exerciseId);
           return context === null ? {} : { context };
         })(),
+        ...(eased.has(ex.exerciseId) ? { easier: true as const } : {}),
       };
     });
   const dateOnly = session.localDate !== undefined;

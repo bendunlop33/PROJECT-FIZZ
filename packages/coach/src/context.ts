@@ -1,4 +1,4 @@
-import { DELOAD_LOAD_SHARE, DELOAD_MAX_RPE, PB_THIS_WEEK_DELOAD, ageFromBirthYear, bodyweightEntries, type EnduranceSwitch, type EnduranceSwitchSession, lastDaysDetail, type LastDaysView, type HealthDailyValue, buildExecutionOrder, deriveId, doneSoFarByMuscle, earlierWorkFact, pendingEarlierWork, type MusclesOf, latestBodyweight, splitInUse, stableStringify, targetRpeOf, type ExerciseHistoryView, type LiftTargetCoachView, type MainLift } from '@fizz/domain';
+import { DELOAD_LOAD_SHARE, DELOAD_MAX_RPE, PB_THIS_WEEK_DELOAD, ageFromBirthYear, bodyweightEntries, type EnduranceSwitch, type EnduranceSwitchSession, lastDaysDetail, type LastDaysView, type HealthDailyValue, buildExecutionOrder, deriveId, doneSoFarByMuscle, earlierWorkFact, pendingEarlierWork, type MusclesOf, latestBodyweight, splitInUse, stableStringify, startChoiceText, targetRpeOf, type ExerciseHistoryView, type LiftTargetCoachView, type MainLift } from '@fizz/domain';
 import type { CheckIn, HealthWeightSample, CoachMessage, CoachTarget, CoachTurnKind, Memory, PainFlag, PlaybookCandidate, SessionAggregate, SetType, SetValues, SplitBodyPart, TrainingProfile, TrainingSplit, WorkoutSet } from '@fizz/schemas';
 import playbookBundle from '../data/playbook-v1.json';
 import type { ModelInputItem } from './model-port';
@@ -563,6 +563,8 @@ export interface YourData {
     gym: string | null;
     /** (Ben, 30 Nov) Started in the plan's deload week: why its loads are lighter. Absent: a normal workout. */
     deloadWeek?: string;
+    /** (Ben, 22 Dec, ET1–ET11) What he chose at Start (`Easier · 40 min`) and what that means. Absent: as planned. */
+    startChoice?: string;
     exercises: SessionExerciseView[];
     /** The set Ben logged last (null: none yet). */
     lastLogged: LoggedSetView | null;
@@ -693,10 +695,19 @@ export function workoutView(session: SessionAggregate, gymName: string | null, r
     title: session.session.routineName,
     gym: gymName,
     ...(session.session.deload === undefined ? {} : { deloadWeek: `Week ${String(session.session.deload.week)} of ${String(session.session.deload.of)}: ${DELOAD_WEEK_FACT}` }),
+    ...startChoiceOf(session),
     exercises,
     lastLogged: last.lastLogged,
     lastWorkingSet: last.lastWorkingSet,
   };
+}
+
+/** (Ben, 22 Dec) The Start sheet's choice; today's targets already carry it, so the coach never adds its own on top unless he asks. */
+function startChoiceOf(session: SessionAggregate): { startChoice?: string } {
+  const text = startChoiceText(session.session.startChoice);
+  if (text === null) return {};
+  const effort = session.session.startChoice?.effort ?? 'as_planned';
+  return { startChoice: effort === 'as_planned' ? text : `${text}. Today only and already in his targets; don't make it ${effort} still unless he asks.` };
 }
 
 /** SF7(b): the exercise's SF fact, when its next target is the rule's and SF read it. */

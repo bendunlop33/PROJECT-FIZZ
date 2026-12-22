@@ -163,6 +163,15 @@ function importedBlockSets(state: Pick<SessionAggregate, 'sets'>, parts: readonl
   return fitNotesPlannedSets(comparableSetsOf({ imported: true, sets }), sets.length, DEFAULT_WORKING_SETS);
 }
 
+/** (Ben, 22 Dec, ET10) The straight sets next time follows: planned before Easier took one off or Harder added one. */
+function asPlannedCount(state: Pick<SessionAggregate, 'session'>, exerciseId: string, count: number): number {
+  const choice = state.session.startChoice;
+  const planned = choice?.planned?.find((p) => p.exerciseId === exerciseId);
+  const n = planned?.sets.filter((s) => s.setType === 'working').length ?? 0;
+  if (planned === undefined || n === 0 || count === 0) return count;
+  return choice?.effort === 'easier' ? Math.max(count, n) : planned.change === 'sets' ? Math.min(count, n) : count;
+}
+
 /** Every exercise block with at least one done working set, in workout order. */
 export function nextTargetBlocks(state: Pick<SessionAggregate, 'session' | 'exercises' | 'sets'> & Partial<Pick<SessionAggregate, 'processedOps'>>): NextTargetBlock[] {
   const sorted = [...state.exercises].sort((a, b) => a.order - b.order);
@@ -183,7 +192,7 @@ export function nextTargetBlocks(state: Pick<SessionAggregate, 'session' | 'exer
       decider,
       equipment: withEq?.eq ?? null,
       workingSets: state.session.source === 'import' ? importedBlockSets(state, done.map((x) => x.part)) : done.reduce((n, x) => n + x.n, 0),
-      prescribedSets: parts.reduce((n, p) => n + state.sets.filter((s) => s.sessionExerciseId === p.id && s.status !== 'deleted' && s.setType === 'working').length, 0),
+      prescribedSets: asPlannedCount(state, root.exerciseId, parts.reduce((n, p) => n + state.sets.filter((s) => s.sessionExerciseId === p.id && s.status !== 'deleted' && s.setType === 'working').length, 0)),
       // History groups a workout's sets by item, so parts on the decider's item are the decider's.
       otherPartsDone: done.filter((x) => x.part.equipmentId !== decider.equipmentId).reduce((n, x) => n + x.n, 0),
       split: done.length > 1,

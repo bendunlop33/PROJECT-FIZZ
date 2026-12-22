@@ -109,6 +109,9 @@ export function lastComparableSessions(history: readonly HistorySession[], ex: P
 export function workingSetsFromPrevious(previous: PreviousSession, history: readonly HistorySession[]): number {
   const withReps = previous.sets.filter((s) => s.values.reps !== null);
   const counted = withReps.length;
+  // (Ben, 22 Dec, ET10) An Easier or Harder day's count isn't carried forward: the count planned before it is.
+  const planned = history.find((h) => h.sessionId === previous.sessionId && h.asPlannedSets !== undefined && h.copy !== true);
+  if (planned?.asPlannedSets !== undefined) return planned.easier === true ? Math.max(counted, planned.asPlannedSets) : Math.min(counted, planned.asPlannedSets);
   if (!previous.imported) return counted;
   // r3 S1, r4 B1: only the sets the rule judges (not a lone top set); a lighter finisher never lifts the count.
   const source = history.find((h) => h.sessionId === previous.sessionId && h.imported);

@@ -4,8 +4,8 @@ import { generalWarmupMinutes, isWarmed, planSessionWarmupsAs, warmupProfileOf, 
 import { pbLiftStart, type PbHistoryOf, type PbKitOf, type PbLiftStart } from './lifts';
 import { nearDuplicate, trapsIsolation, type SimilarityFacts } from '../builder/similar';
 import { estimateBuilderSeconds } from '../builder/estimate';
-import type { BuilderPace } from '../builder/pace';
-import type { RestDefaults } from '../builder/rest';
+import { PACE_DEFAULT, type BuilderPace } from '../builder/pace';
+import { restTableOf, type RestDefaults } from '../builder/rest';
 import type { BuilderBlock, BuilderInfoLookup, BuilderSetRow, BuilderSlot } from '../builder/types';
 import {
   PB_COMPAT,
@@ -197,14 +197,36 @@ export function pbAbsAuto(a: Pick<PlanBuilderAnswers, 'effort' | 'priorities' | 
 
 export const pbTargetAim = (a: Pick<PlanBuilderAnswers, 'effort'>): number => (a.effort === 'maintain' ? 4 : a.effort === 'push' ? 8 : 6);
 
-/** Minutes a working set takes with its rest: ~3, 2.3 with supersets (the rest before the first working set included, WU11). */
-export const pbSetMinutes = (a: Pick<PlanBuilderAnswers, 'supersets'>): number => (a.supersets ? 2.3 : 3);
+/** A usual day's working sets by kind, to weigh rests with: one main lift (a top set, three back-offs), then accessories. */
+const PB_DAY_MIX = { top: 1, backoff: 3, compound: 6, isolation: 6 } as const;
+
+/** Mean seconds of a working set with its rest over `PB_DAY_MIX`, from the numbers the day estimate uses (`pbDayEstimateS`). */
+function pbMeanSetS(supersets: boolean, pace: BuilderPace, rests: RestDefaults | undefined): number {
+  const t = restTableOf('normal', rests);
+  const solo = (restS: number): number => pace.setS + restS * pace.restScale;
+  // A superset pair rests once a round: half of it is each set's.
+  const accessory = (restS: number): number => (supersets ? pace.setS + (t.round * pace.restScale) / 2 : solo(restS));
+  const M = PB_DAY_MIX;
+  return (M.top * solo(t.top) + M.backoff * solo(t.backoff) + M.compound * accessory(t.workingCompound) + M.isolation * accessory(t.workingIsolation)) / (M.top + M.backoff + M.compound + M.isolation);
+}
+
+/**
+ * Minutes a working set takes with its rest: ~3, 2.3 with supersets (the rest before the first working set included,
+ * WU11). (Ben, 22 Dec) With his own rests or pace, that much shorter or longer than at the standard ones, so short
+ * rests aren't capped at 3 minutes a set; the standard ones give exactly 3 and 2.3.
+ */
+export function pbSetMinutes(a: Pick<PlanBuilderAnswers, 'supersets'>, pace?: BuilderPace, rests?: RestDefaults): number {
+  const base = a.supersets ? 2.3 : 3;
+  if (pace === undefined && rests === undefined) return base;
+  return (base * pbMeanSetS(a.supersets, pace ?? PACE_DEFAULT, rests)) / pbMeanSetS(a.supersets, PACE_DEFAULT, undefined);
+}
 
 /**
  * Working sets that fit a session (Ben, 23 Oct): the session length less that day's warm-up time (`warmupS`, from the
- * day's own warm-ups; no longer a flat 8 minutes), ~3 min a set with rest (2.3 with supersets); at least 2.
+ * day's own warm-ups; no longer a flat 8 minutes), by `pbSetMinutes`; at least 2.
  */
-export const pbCapSets = (a: Pick<PlanBuilderAnswers, 'minutes' | 'supersets'>, warmupS: number): number => Math.max(2, Math.floor((a.minutes - Math.max(0, warmupS) / 60) / pbSetMinutes(a) + 1e-9));
+export const pbCapSets = (a: Pick<PlanBuilderAnswers, 'minutes' | 'supersets'>, warmupS: number, pace?: BuilderPace, rests?: RestDefaults): number =>
+  Math.max(2, Math.floor((a.minutes - Math.max(0, warmupS) / 60) / pbSetMinutes(a, pace, rests) + 1e-9));
 
 /** The plan's Warm-ups setting; absent (a plan built before it): `full`. */
 export const pbWarmups = (a: Pick<PlanBuilderAnswers, 'warmups'>): PlanWarmups => a.warmups ?? 'full';
@@ -333,12 +355,13 @@ const PB_FILL_ROUNDS = 40;
 export function buildPlanFromAnswers(input: PlanEngineInput): PbPlan {
   const a = input.answers;
   const n = pbPlanDays(a).length;
+  const capOf = (warmupS: number): number => pbCapSets(a, warmupS, input.pace, input.restDefaultsS);
   // Start from no warm-ups (the most each day could fit); lower each day to what fits with its own warm-ups.
-  let caps = Array.from({ length: n }, () => pbCapSets(a, 0));
+  let caps = Array.from({ length: n }, () => capOf(0));
   let built = buildWithCaps(input, caps);
   let warm = built.days.map((d) => pbDayWarmups(d, a, input));
   for (let round = 1; round < PB_CAP_ROUNDS; round += 1) {
-    const fit = warm.map((w) => pbCapSets(a, w.timeS));
+    const fit = warm.map((w) => capOf(w.timeS));
     if (fit.every((c, i) => c >= (caps[i] ?? 0))) break;
     caps = caps.map((c, i) => Math.min(c, fit[i] ?? c));
     built = buildWithCaps(input, caps);
@@ -380,7 +403,7 @@ export function buildPlanFromAnswers(input: PlanEngineInput): PbPlan {
     ranges: built.ranges,
     caps,
     limitS,
-    fillMinS: pbSetMinutes(a) * 60,
+    fillMinS: pbSetMinutes(a, input.pace, input.restDefaultsS) * 60,
     pace: input.pace,
     restDefaultsS: input.restDefaultsS,
   });
@@ -397,7 +420,7 @@ export function buildPlanFromAnswers(input: PlanEngineInput): PbPlan {
       const warmupS = w?.timeS ?? 0;
       // The main lift's warm-ups as the day plans them (its place, the day's budget, the Warm-ups setting).
       const exercises = d.exercises.map((e, k) => (e.role !== 'main' || e.main === null || w === undefined ? e : { ...e, main: { ...e.main, warmup: w.mainSteps(k) ?? e.main.warmup } }));
-      return { ...d, exercises, cap: Math.min(caps[i] ?? pbCapSets(a, warmupS), pbCapSets(a, warmupS)), warmupS, minutes: Math.round(pbDayEstimateS(d, w, input.pace, input.restDefaultsS) / 60) };
+      return { ...d, exercises, cap: Math.min(caps[i] ?? capOf(warmupS), capOf(warmupS)), warmupS, minutes: Math.round(pbDayEstimateS(d, w, input.pace, input.restDefaultsS) / 60) };
     }),
   };
 }

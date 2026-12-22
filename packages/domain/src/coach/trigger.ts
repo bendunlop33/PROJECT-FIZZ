@@ -1,4 +1,4 @@
-import type { PlannedSet, SetType, SetValues } from '@fizz/schemas';
+import type { PlannedSet, SessionAggregate, SetType, SetValues, WorkoutSet } from '@fizz/schemas';
 import { formatNumber, effortRir, rirOfRpe } from '../display';
 import { deriveId } from '../stable';
 
@@ -108,6 +108,24 @@ export function repsShort(range: { min: number; max: number }, reps: number, thr
   return range.min - reps >= thresholds.repsShortBy;
 }
 
+/** What the workout's own choices say about a set, for rule T (`triggerOptsOf`). */
+export interface TriggerOpts {
+  deload?: boolean;
+  easier?: boolean;
+  harderRep?: boolean;
+}
+
+/** Rule T's reading of a workout started in a deload week or with Effort (ET8), for one of its sets. */
+export function triggerOptsOf(state: Pick<SessionAggregate, 'session' | 'exercises'>, set: Pick<WorkoutSet, 'sessionExerciseId' | 'setType' | 'planned'>): TriggerOpts {
+  const choice = state.session.startChoice;
+  const exerciseId = state.exercises.find((e) => e.id === set.sessionExerciseId)?.exerciseId;
+  const entry = choice?.effort === 'harder' ? choice.planned?.find((p) => p.exerciseId === exerciseId && p.change === 'rep') : undefined;
+  const min = set.planned.reps?.min ?? null;
+  // The raised set is the only one of its type planned a rep above the plan.
+  const raised = entry !== undefined && min !== null && entry.sets.some((s) => s.setType === set.setType && s.reps.min === min - 1);
+  return { deload: state.session.deload !== undefined, easier: choice?.effort === 'easier', harderRep: raised };
+}
+
 const NEVER_TRIGGERS: ReadonlySet<SetType> = new Set<SetType>(['warmup', 'drop']);
 
 /**
@@ -133,11 +151,14 @@ export function evaluateCoachTrigger(
   setNumber: number,
   thresholds: CoachTriggerThresholds = DEFAULT_COACH_TRIGGER_THRESHOLDS,
   targetRpe?: number | null,
-  /** (PM, 23 Oct) The workout is in the plan's deload week: easy on purpose, so `rpe_low` never fires (Ben can still ask). */
-  opts: { deload?: boolean } = {},
+  /**
+   * (PM, 23 Oct) The workout is in the plan's deload week: easy on purpose, so `rpe_low` never fires (Ben can still ask).
+   * (Ben, 22 Dec, ET8) `easier`: nor on an Easier day. `harderRep`: missing only Harder's extra rep is never `reps_short`.
+   */
+  opts: TriggerOpts = {},
 ): CoachTrigger | null {
   if (!thresholds.enabled) return null;
-  const easyOk = opts.deload !== true;
+  const easyOk = opts.deload !== true && opts.easier !== true;
   if (set.status !== 'completed' || set.actual === null) return null;
   if (NEVER_TRIGGERS.has(set.setType)) return null;
 
@@ -158,7 +179,7 @@ export function evaluateCoachTrigger(
 
   const range = set.planned.reps;
   const reps = actual.reps;
-  const short = range !== null && reps !== null && repsShort(range, reps, thresholds);
+  const short = range !== null && reps !== null && repsShort(range, reps, thresholds) && !(opts.harderRep === true && reps >= range.min - 1);
   const shortFact = (): string => {
     const r = range ?? { min: 0, max: 0 };
     const t = r.min === r.max ? String(r.min) : `${String(r.min)}–${String(r.max)}`;

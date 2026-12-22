@@ -214,6 +214,8 @@ export interface BlockSession {
     painHeld?: true;
     /** (SF5, 8 Nov) Done in another context than the lift's newest known one: skipped by the stall check, like a deload week. */
     otherContext?: true;
+    /** (Ben, 22 Dec, ET9) Done on an Easier day: skipped by ST2, like a deload week. */
+    easier?: true;
   }[];
 }
 
@@ -294,8 +296,8 @@ export function liftInBlock(b: TrainingBlock, exerciseId: string, sessions: read
   const inputs: LiftWeekInput[] = slots.map((slot) => {
     const ss = (byWeek.get(slot.week) ?? []).filter((s) => s.exercises.some((e) => e.exerciseId === exerciseId));
     sessionIds.push(ss.map((s) => s.sessionId));
-    // Rule 9 (8 Nov) and SF5: workouts a pain flag held, or done in another context, don't count; a week of only those is skipped (never a stall, never a best).
-    const held = (s: BlockSession) => s.exercises.some((e) => e.exerciseId === exerciseId && (e.painHeld === true || e.otherContext === true));
+    // Rule 9 (8 Nov) and SF5: workouts a pain flag held, done in another context, or (ET9) on an Easier day, don't count; a week of only those is skipped (never a stall, never a best).
+    const held = (s: BlockSession) => s.exercises.some((e) => e.exerciseId === exerciseId && (e.painHeld === true || e.otherContext === true || e.easier === true));
     const counted = ss.filter((s) => !held(s));
     const skip = ss.length > 0 && counted.length === 0;
     const sets = (skip ? ss : counted).flatMap((s) => s.exercises.filter((e) => e.exerciseId === exerciseId).flatMap((e) => e.sets));

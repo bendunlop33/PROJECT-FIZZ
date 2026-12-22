@@ -4,7 +4,7 @@ import { addDays, localDateOf } from '../calendar';
 import type { HistoryLike } from '../history-summary';
 import { healthStrengthSessions } from '../progress/health-sessions';
 import { toMs } from '../time';
-import { READ_NOTE, recentSessionsView, YOUR_DATA, type DELOAD_NOTE, type IMPORTED_NOTE } from './training-view';
+import { READ_NOTE, recentSessionsView, YOUR_DATA, type DELOAD_NOTE, type EFFORT_NOTE, type IMPORTED_NOTE } from './training-view';
 
 /**
  * (Ben, 28 Oct: "I can only see today's workout and a few last-set history entries, not yesterday's full
@@ -47,6 +47,8 @@ export interface LastDaysWorkout {
   /** Start to finish, whole minutes; null when not recorded (imports). */
   minutes: number | null;
   deload?: true;
+  /** (Ben, 22 Dec) `Easier` or `Harder`, as he chose at Start. */
+  effort?: 'Easier' | 'Harder';
   /**
    * `Bench press: 100 kg × 8 (3 sets), 97.5 kg × 7 @ RPE 9`. Summarised (`summarised`): `Bench press · 4 sets`.
    */
@@ -78,6 +80,7 @@ export interface LastDaysView {
   days: LastDaysDay[];
   imported?: typeof IMPORTED_NOTE;
   deload?: typeof DELOAD_NOTE;
+  effortNote?: typeof EFFORT_NOTE;
   /** Present when older days are summarised or left out to fit. */
   trimmed?: string;
 }
@@ -173,6 +176,7 @@ export function lastDaysView(input: LastDaysInput): LastDaysView {
       ...(s.gym === null ? {} : { gym: s.gym }),
       minutes: s.minutes,
       ...(s.deload === true ? { deload: true as const } : {}),
+      ...(s.effort === undefined ? {} : { effort: s.effort }),
       exercises: s.exercises.flatMap((e) => {
         const t = setsText(e.sets);
         return t === '' ? [] : [`${e.name}: ${t}`];
@@ -204,6 +208,7 @@ export function lastDaysView(input: LastDaysInput): LastDaysView {
     days: ordered,
     ...(read.imported === undefined ? {} : { imported: read.imported }),
     ...(read.deload === undefined ? {} : { deload: read.deload }),
+    ...(read.effortNote === undefined ? {} : { effortNote: read.effortNote }),
   };
   const fits = (): boolean => JSON.stringify(view).length <= budget;
   if (fits()) return view;

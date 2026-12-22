@@ -65,6 +65,10 @@ export interface RuleReps {
   kind: PersonalRepsKind;
   /** One rep count to plan inside `range` (`aimReps`). */
   aim: number;
+  /** (Ben, 22 Dec, ET5) The rule's rep cap: Harder never adds a rep past it. */
+  cap?: number;
+  /** (ET7) Why Harder leaves the exercise alone: its last target was missed, it has stalled (ST1), or today's is `est.` (SF3). */
+  noHarder?: 'missed' | 'stalled' | 'est';
 }
 
 /** The lower median of a session's working reps (one odd set never moves it); null when none. */

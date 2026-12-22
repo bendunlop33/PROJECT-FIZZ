@@ -56,9 +56,22 @@ export function beforeSchema31(a: SessionAggregate): SessionAggregate {
   return { ...a, restTimer };
 }
 
+/** A backup's tables as a schema-45 build wrote them: no `sessions.start_choice` (migration 46, Ben 22 Dec). */
+export function withoutSchema46<T extends Record<string, Record<string, unknown>[]>>(tables: T): T {
+  const out: Record<string, Record<string, unknown>[]> = { ...tables };
+  if (out.sessions) {
+    out.sessions = out.sessions.map((row) => {
+      const copy = { ...row };
+      delete copy.start_choice;
+      return copy;
+    });
+  }
+  return out as T;
+}
+
 /** A backup's tables as a schema-44 build wrote them: no `session_exercises.warmup` (migration 45, Ben 2 Nov). */
 export function withoutSchema45<T extends Record<string, Record<string, unknown>[]>>(tables: T): T {
-  const out: Record<string, Record<string, unknown>[]> = { ...tables };
+  const out: Record<string, Record<string, unknown>[]> = withoutSchema46({ ...tables });
   if (out.session_exercises) {
     out.session_exercises = out.session_exercises.map((row) => {
       const copy = { ...row };

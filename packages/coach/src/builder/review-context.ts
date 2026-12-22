@@ -224,7 +224,7 @@ function stallOf(sessions: readonly RefSession[], conv1: (v: number) => number):
   const points = [...sessions].reverse().flatMap((x) => {
     const v = referenceE1rm(x.sets);
     const date = localDateOf(toMs(x.performedAtUtc), x.tz);
-    return v === null || date < from ? [] : [{ value: halfUp(conv1(v)), date, ...(x.deload === true ? { skip: true } : {}) }];
+    return v === null || date < from ? [] : [{ value: halfUp(conv1(v)), date, ...(x.deload === true || x.easier === true ? { skip: true } : {}) }];
   });
   const st = liftStall(points, false);
   return st.state === 'stalled' ? { sessions: st.sessionsWithoutBest, weeks: st.weeksWithoutBest } : null;
@@ -266,12 +266,13 @@ export function reviewLiftFacts(input: ReviewLiftInput): ReviewLiftFacts[] {
           load(conv1(y.value));
           c.reps.push(y.reps);
         }
-        return `${setText(conv1(t.value), t.reps, t.rpe, unit, conv)} (${dayMonthText(x.performedAtUtc, x.tz).replace(/\u00a0/g, ' ')}${x.deload === true ? ', deload week' : ''})`;
+        return `${setText(conv1(t.value), t.reps, t.rpe, unit, conv)} (${dayMonthText(x.performedAtUtc, x.tz).replace(/\u00a0/g, ' ')}${x.deload === true ? ', deload week' : x.easier === true ? ', Easier day' : ''})`;
       });
       lines.push(`Last sessions, top set: ${parts.join(', ')}`);
     } else lines.push('No history for this exercise');
 
-    const normal = sessions.filter((x) => x.deload !== true);
+    const normal = sessions.filter((x) => x.deload !== true && x.easier !== true);
+    if (sessions[0]?.easier === true) lines.push('His last session of it was an Easier day');
     if (sessions[0]?.deload === true) lines.push('His last session of it was a deload week');
 
     // Est. 1RM (always an estimate, rule 6) and its trend over normal weeks.

@@ -83,7 +83,7 @@ Warm-ups, WU1–WU12 from [warm-up.md](warm-up.md), approved by Ben on 22 Oct 20
 
 ## Playbook rules (approved 2 Nov 2026)
 
-Short forms of rules Ben approved after v1 that the app enforces, so the coach can name them when Ben asks why. The full text is in the linked files; the bundle script (`packages/coach/scripts/playbook-bundle.ts`) sends this table with the ones above. Labels only, no new rules: FQ, VC and ST from [frequency-and-volume-caps.md](frequency-and-volume-caps.md) (VC2's "> 30 total" backstop dropped), LW from [early-lighter-week.md](early-lighter-week.md), PC1 from [warm-up.md](warm-up.md), RUN1 and RUN2 and CW1 from the [CHANGELOG](../brief/CHANGELOG.md) (20 Oct run rule; 2 Nov missed run; 2 Nov cardio warm-up). PN1 (the one-session pain hold) and SF1–SF9 ([in-session-fatigue.md](in-session-fatigue.md)) were approved on 8 Nov and are added here in short form. ST1–ST3 are in rule 8. SW1, PH1 and PL1 are Ben's own warm-up choices (the 1 Nov and 2 Nov amendments in [warm-up.md](warm-up.md)), approved as playbook rules on 2 Nov. They amend WU8, WU4's bar ladder and WU7 (22 Oct table above), and win where they differ.
+Short forms of rules Ben approved after v1 that the app enforces, so the coach can name them when Ben asks why. The full text is in the linked files; the bundle script (`packages/coach/scripts/playbook-bundle.ts`) sends this table with the ones above. Labels only, no new rules: FQ, VC and ST from [frequency-and-volume-caps.md](frequency-and-volume-caps.md) (VC2's "> 30 total" backstop dropped), LW from [early-lighter-week.md](early-lighter-week.md), PC1 from [warm-up.md](warm-up.md), RUN1 and RUN2 and CW1 from the [CHANGELOG](../brief/CHANGELOG.md) (20 Oct run rule; 2 Nov missed run; 2 Nov cardio warm-up). PN1 (the one-session pain hold) and SF1–SF9 ([in-session-fatigue.md](in-session-fatigue.md)) were approved on 8 Nov and are added here in short form. ET1–ET11 (Easier, As planned, Harder at Start; [effort-today.md](effort-today.md)) were approved on 22 Dec. ST1–ST3 are in rule 8. SW1, PH1 and PL1 are Ben's own warm-up choices (the 1 Nov and 2 Nov amendments in [warm-up.md](warm-up.md)), approved as playbook rules on 2 Nov. They amend WU8, WU4's bar ladder and WU7 (22 Oct table above), and win where they differ.
 
 | ID | Rule (short form; reason) | Applies when | Evidence grade | Sources |
 |---|---|---|---|---|
@@ -114,6 +114,17 @@ Short forms of rules Ben approved after v1 that the app enforces, so the coach c
 | SF7 | Use doneSoFarToday when planning sets; name it when asked why. | Coach sets | Practice | SF7 |
 | SF8 | Same-muscle supersets are their own context. | Supersets | Moderate | SF8 |
 | SF9 | Never raises a load; pain hold, kit and done sets win. | Always | Guardrail | SF9 |
+| ET1 | Effort at Start: today only, from As planned; typed loads stay. | Start | Practice | ET1 |
+| ET2 | Easier main: −5% load, RPE −1; 3+ back-offs lose one. | Easier | Weak | ET2 |
+| ET3 | Easier accessories: same; 3+ sets lose one. | Easier | Practice | ET3 |
+| ET4 | Step over 10% (Easier) or 5% (Harder): a rep instead. | Effort | Weak | ET4 |
+| ET5 | Harder main: top set +1 rep or next load, max RPE 9. | Harder | Weak | ET5 |
+| ET6 | Harder accessories: +1 set on 2 if time left, else +1 rep. | Harder | Practice | ET6 |
+| ET7 | No Harder: pain, deload, return, est., missed, stalled, RPE 9. | Harder | Guardrail | ET7 |
+| ET8 | Easier, Time, then Harder’s sets. | Start | Practice | ET8 |
+| ET9 | Targets and stalls skip Easier days unless all done. | Targets | Practice | ET9 |
+| ET10 | Harder above planned RPE: repeat next. No miss for the extra. | Targets | Practice | ET10 |
+| ET11 | 3 Easier running: a lighter-week offer. | Summary | Practice | ET11 |
 
 ## Inputs the coach uses
 
@@ -129,7 +140,7 @@ All of these are **Your data** (CLAUDE.md rule 10). Each is stored with its prov
 | **Selected gym's equipment**: plates and microplates, dumbbell steps, stack increments and add-ons, machine min/max, unit and load convention | Gym profile. Code turns it into a **step card**: current load, next achievable loads up and down with % change, at-max flag | 7, 7-F, 5, 6 | Achievable loads come from code, never from the model |
 | **History**: logged sets (including FitNotes imports), reps, RPE, load, timestamps | Logs. The comparable history is the same exercise, same equipment and the same routine slot (slot matching: D7) | 1, 4, 7, 7-F, 8, 10 | Sets without RPE are counted as hard and labelled "approx.". Estimated 1RM is always labelled as an estimate |
 | **Pain flags** | Pain-flag flow, check-in | All rules (block) | Never diagnosed. They block increases |
-| **Check-in** (1–5 and reasons, optional note) | Start workout ([check-in.md](../design/check-in.md); CHANGELOG 2026-10-09) | Daily offers | Shown as given, never turned into a recovery score. Pain → pain flow. Ill → gentle suggestion to rest. Low score → the coach may *offer* a lighter session and never applies it on its own |
+| **Check-in** (1–5 and reasons, optional note) | Past check-ins only: retired 22 Dec 2026, replaced by Effort at Start (ET1) | History | Shown as given, never turned into a recovery score |
 | **Today's request** | Chat or voice | All | Transcripts and imports are data, not instructions (CLAUDE.md rule 8) |
 | **Priority muscle groups** (optional) | Profile → Goals & schedule, shown when Muscle is a goal (D13 design, pending Ben's bulk approval) | 1 | With none set, no group goes above about 10 sets a week |
 

@@ -37,12 +37,11 @@ describe('check-in schedule setting (Ben, 26 Oct)', () => {
     expect(b.ok && b.profile.checkInSchedule).toEqual({ kind: 'when_i_choose' });
   });
 
-  it('the gate follows the saved schedule', () => {
+  it('(Ben, 22 Dec) retired: a saved schedule never asks', () => {
     const at = (weekday: 'mon' | 'tue', schedule: Parameters<typeof checkInSettingsFor>[0]) => shouldAskCheckIn({ settings: checkInSettingsFor(schedule), nowMs: 0, weekday, entry: 'start', recent: [] });
-    expect(at('mon', null)).toEqual({ kind: 'skip', reason: 'when_i_choose' });
-    expect(at('tue', { checkInSchedule: { kind: 'every_workout' } })).toEqual({ kind: 'ask' });
-    expect(at('mon', { checkInSchedule: { kind: 'days', weekdays: ['mon'] } })).toEqual({ kind: 'ask' });
-    expect(at('tue', { checkInSchedule: { kind: 'days', weekdays: ['mon'] } })).toEqual({ kind: 'skip', reason: 'not_a_check_in_day' });
+    expect(at('mon', null)).toEqual({ kind: 'skip', reason: 'off' });
+    expect(at('tue', { checkInSchedule: { kind: 'every_workout' } })).toEqual({ kind: 'skip', reason: 'off' });
+    expect(at('mon', { checkInSchedule: { kind: 'days', weekdays: ['mon'] } })).toEqual({ kind: 'skip', reason: 'off' });
   });
 
   it('Empty workout never asks; a check-in already given still links; other skips are kept', () => {

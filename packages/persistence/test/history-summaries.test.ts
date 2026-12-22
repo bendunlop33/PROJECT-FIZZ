@@ -257,7 +257,7 @@ describe('migration 36 backfills every stored workout', () => {
     for (const w of workouts) expect((await at35.repos.sessions.save(w, null)).ok).toBe(true);
     const before = await at35.db.read((q) => exportTables(q));
     const at36 = await openStore(db);
-    expect(at36.migration).toMatchObject({ from: 35, applied: [36, 37, 38, 39, 40, 41, 42, 43, 44, 45] });
+    expect(at36.migration).toMatchObject({ from: 35, applied: [36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46] });
     // Backfilled by the migration (nothing left for the open-time refresh).
     expect(at36.summaryRefresh).toMatchObject({ written: 0 });
     expect(await at36.checkHistorySummaries()).toMatchObject({ ok: true, checked: 3 });
@@ -267,7 +267,7 @@ describe('migration 36 backfills every stored workout', () => {
       // Migration 38 adds the Apple Health tables (empty).
       health_writes: [],
       health_links: [],
-      sessions: (before.sessions ?? []).map((r) => ({ ...r, past_log: null })),
+      sessions: (before.sessions ?? []).map((r) => ({ ...r, past_log: null, start_choice: null })),
       timing_audit: (before.timing_audit ?? []).map((r) => ({ ...r, shift_ms: null })),
       // Migration 45 adds `session_exercises.warmup` (NULL here).
       session_exercises: (before.session_exercises ?? []).map((r) => ({ ...r, warmup: null })),
@@ -281,7 +281,7 @@ describe('migration 36 backfills every stored workout', () => {
     const at35 = await openStore(db, { migrations: MIGRATIONS.slice(0, 35) });
     await at35.repos.profiles.save(profile(), null);
     expect((await at35.repos.sessions.save(mixedWorkout(12), null)).ok).toBe(true);
-    expect(await migrate(db)).toMatchObject({ applied: [36, 37, 38, 39, 40, 41, 42, 43, 44, 45] });
+    expect(await migrate(db)).toMatchObject({ applied: [36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46] });
     const opened = await openStore(db);
     expect(opened.summaryRefresh).toMatchObject({ written: 1 });
     expect(await opened.checkHistorySummaries()).toMatchObject({ ok: true, checked: 1 });

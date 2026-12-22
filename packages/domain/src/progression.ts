@@ -101,14 +101,26 @@ export interface HistorySession {
    * load reference (the hold never plans above it), but never a miss towards a stall (ST1).
    */
   painHeld?: true;
+  /**
+   * (Ben, 22 Dec, ET9) Done on an Easier day, and not all of the as-planned work was done: skipped like `deload` by
+   * next targets, estimates and stall checks. Still training (R1's gap), history, `Last`, records and volume.
+   */
+  easier?: true;
+  /** (ET10) A Harder success above the planned effort, or a raised load he failed: next time repeats, no step. */
+  hold?: true;
+  /** (ET10) The sets a next target judges instead of `sets` (which stay as logged): a failed raise reads as planned, an added set isn't read. */
+  judged?: readonly HistorySet[];
+  /** (ET3, ET6) Working sets planned before Easier or Harder changed the count: what next time's count follows. */
+  asPlannedSets?: number;
 }
 
 /**
  * (PM, 23 Oct) What a progression or estimate reads: the sessions that weren't deload weeks, or, when every one was
  * (an exercise first done in a deload week), all of them (lighter, so what comes out errs light). Order is kept.
  */
-export function skipDeload<T extends { deload?: true | undefined }>(sessions: readonly T[]): T[] {
-  const normal = sessions.filter((s) => s.deload !== true);
+export function skipDeload<T extends { deload?: true | undefined; easier?: true | undefined }>(sessions: readonly T[]): T[] {
+  // (Ben, 22 Dec, ET9) Easier days are skipped the same way.
+  const normal = sessions.filter((s) => s.deload !== true && s.easier !== true);
   return normal.length > 0 ? normal : [...sessions];
 }
 
@@ -448,8 +460,10 @@ interface SideEval {
 interface SessionEval {
   /** From a FitNotes import (B7). */
   imported: boolean;
-  /** Rule 9 (8 Nov): a pain flag held it (`HistorySession.painHeld`): never a miss. */
+  /** Rule 9 (8 Nov): a pain flag held it (`HistorySession.painHeld`): never a miss. ET9: nor is an Easier day. */
   painHeld: boolean;
+  /** ET10: repeat what was done, no step (`HistorySession.hold`). */
+  hold: boolean;
   sessionId: string;
   performedAtUtc: string;
   /** Local calendar date of the session (its own zone, else UTC): ST1's 7-day span. */
@@ -682,7 +696,9 @@ function comparableSessions(ctx: Ctx): SessionEval[] {
   // B7: imported (FitNotes) history counts on any equipment, read from its working sets only.
   /** The latest comparable session, when it came from FitNotes: how many lighter sets were read as a warm-up ramp. */
   let latestFitNotes: { rampDropped: number } | null = null;
-  const reads = byRecencyOf(input.history).map((s) => {
+  const reads = byRecencyOf(input.history).map((h) => {
+    // ET10: a failed raise is judged on the as-planned set; what was logged stays in `history`.
+    const s = h.judged === undefined ? h : { ...h, sets: h.judged };
     const kept = comparableSetsOf(s);
     const builderFormat = builderFormatSets(input.rule, s, kept);
     const sessionTypes = builderFormat ? BUILDER_FORMAT_TYPES : types;
@@ -701,15 +717,19 @@ function comparableSessions(ctx: Ctx): SessionEval[] {
     return { s, builderFormat, typed, counted, ok };
   });
   // (PM, 23 Oct) A deload week's sessions were lighter on purpose: never a basis while a normal one compares.
-  const anyNormal = reads.some((x) => x.ok && x.s.deload !== true);
+  // (Ben, 22 Dec, ET9) Nor an Easier day's.
+  const lighter = (s: HistorySession) => s.deload === true || s.easier === true;
+  const anyNormal = reads.some((x) => x.ok && !lighter(x.s));
   let deloadSkipped = 0;
+  let easierSkipped = 0;
   for (const { s, builderFormat, typed, counted, ok } of reads) {
     if (!ok) {
       excluded += 1;
       continue;
     }
-    if (anyNormal && s.deload === true) {
-      deloadSkipped += 1;
+    if (anyNormal && lighter(s)) {
+      if (s.deload === true) deloadSkipped += 1;
+      else easierSkipped += 1;
       continue;
     }
     if (s.imported && out.length === 0) latestFitNotes = { rampDropped: s.sets.length - comparableSetsOf(s).length };
@@ -759,7 +779,8 @@ function comparableSessions(ctx: Ctx): SessionEval[] {
     const eval_: SessionEval = {
       sessionId: s.sessionId,
       imported: s.imported,
-      painHeld: s.painHeld === true,
+      painHeld: s.painHeld === true || s.easier === true,
+      hold: s.hold === true,
       performedAtUtc: s.performedAtUtc,
       date: localDateOf(toMs(s.performedAtUtc), s.tz ?? 'UTC'),
       loggedSets: counted.length,
@@ -809,6 +830,7 @@ function comparableSessions(ctx: Ctx): SessionEval[] {
       pushFact(ctx, `${n} ${easy} set${n === 1 ? '' : 's'} than ${at} (a finisher or drop set) ${n === 1 ? 'was' : 'were'} not judged.`);
     }
   }
+  if (easierSkipped > 0) pushFact(ctx, `${easierSkipped} Easier session${easierSkipped === 1 ? ' was' : 's were'} left out.`);
   if (deloadSkipped > 0) pushFact(ctx, `${deloadSkipped} deload-week session${deloadSkipped === 1 ? ' was' : 's were'} left out.`);
   if (excluded > 0) {
     pushFact(
@@ -1063,6 +1085,19 @@ function decidePrimary(ctx: Ctx, sessions: SessionEval[], criteria: Criteria): P
     pushFact(ctx, `Effort wasn't recorded for ${latest.missingEffort} set${latest.missingEffort === 1 ? '' : 's'}; reps alone were used.`);
   }
 
+  // (Ben, 22 Dec, ET10) What he did on a Harder day stands and is repeated, with no step on top of it.
+  if (latest.hold && latest.loggedSets > 0 && !latest.anyBelowFloor) {
+    const held = feasibleHold(ctx, L);
+    const top = Math.min(latest.minReps, Math.max(rule.ceilingRepCap, criteria.repRange.max));
+    pushFact(ctx, `${when} was a Harder day; no step on top of it.`);
+    return {
+      decision: 'hold',
+      load: held,
+      reps: top > criteria.repRange.max ? { min: top, max: top } : criteria.repRange,
+      summary: `Repeat ${fmt(ctx, held)}.`,
+    };
+  }
+
   if (complete && latest.allHitTop && latest.effortOk) {
     // r3 B1: from FitNotes, count the sets actually judged.
     const n = latest.judgedSets;
@@ -1231,12 +1266,12 @@ function builderFormatOtherLoad(ctx: Ctx, sessions: readonly SessionEval[], firs
  * within the rule's effort limit (sets without a recorded effort pass).
  * Null when there's none.
  */
-export function latestJudgedSession(input: NextTargetsInput): { reps: number[]; load: number | null; direction: LoadDirection; effortOk: boolean; sessionId: string; performedAtUtc: string } | null {
+export function latestJudgedSession(input: NextTargetsInput): { reps: number[]; load: number | null; direction: LoadDirection; effortOk: boolean; hold: boolean; sessionId: string; performedAtUtc: string } | null {
   const unit = input.equipment?.unit ?? input.unit;
   const convention = input.equipment?.loadConvention ?? input.convention;
   const ctx: Ctx = { input, unit, convention, direction: loadDirection(convention), facts: [], infeasible: false };
   const ref = comparableSessions(ctx).find((s) => s.loggedSets > 0);
-  return ref === undefined ? null : { reps: ref.judgedReps, load: ref.load, direction: ctx.direction, effortOk: ref.effortOk, sessionId: ref.sessionId, performedAtUtc: ref.performedAtUtc };
+  return ref === undefined ? null : { reps: ref.judgedReps, load: ref.load, direction: ctx.direction, effortOk: ref.effortOk, hold: ref.hold, sessionId: ref.sessionId, performedAtUtc: ref.performedAtUtc };
 }
 
 /**

@@ -1,7 +1,7 @@
 import type { SessionAggregate, SetType, WorkoutSet } from '@fizz/schemas';
 import { formatNumber, NBSP, SET_TYPE_WORD, targetShort, valuesText, effortRir, rirOfRpe, rirWords } from '../display';
 import { targetRpeOf } from '../coach/target-rpe';
-import { DEFAULT_COACH_TRIGGER_THRESHOLDS, evaluateCoachTrigger } from '../coach/trigger';
+import { DEFAULT_COACH_TRIGGER_THRESHOLDS, evaluateCoachTrigger, triggerOptsOf } from '../coach/trigger';
 import { equipmentOfRow } from './equipment-snapshot';
 import { blockSets } from './gym-switch';
 import { shownPlannedIn, showsBensValuesIn, type CarryOptions } from './carry';
@@ -165,7 +165,7 @@ export function workoutChatContext(state: SessionAggregate, ruleTargetRpe: Reado
   const lastEx = exOf(last);
   if (last !== undefined && lastEx !== undefined && state.sets.some((s) => s.status === 'pending')) {
     const n = blockSets(state, lastEx.id).findIndex((s) => s.id === last.id) + 1;
-    offTarget = evaluateCoachTrigger(last, n, DEFAULT_COACH_TRIGGER_THRESHOLDS, targetRpeOf(last, ruleTargetRpe[lastEx.id] ?? null)?.rpe ?? null, { deload: state.session.deload !== undefined }) !== null;
+    offTarget = evaluateCoachTrigger(last, n, DEFAULT_COACH_TRIGGER_THRESHOLDS, targetRpeOf(last, ruleTargetRpe[lastEx.id] ?? null)?.rpe ?? null, triggerOptsOf(state, last)) !== null;
   }
   return { exerciseName: ex?.exerciseName ?? null, offTarget };
 }

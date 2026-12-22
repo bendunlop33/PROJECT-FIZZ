@@ -112,6 +112,8 @@ function sessionRow(a: SessionAggregate): Record<string, SqlValue> {
     ...(s.deload === undefined ? {} : { deload: JSON.stringify(s.deload) }),
     // Only when set: the column is new in schema 37, written once at Start.
     ...(s.pastLog === undefined ? {} : { past_log: JSON.stringify(s.pastLog) }),
+    // Only when set: the column is new in schema 46, written once at Start.
+    ...(s.startChoice === undefined ? {} : { start_choice: JSON.stringify(s.startChoice) }),
     deleted_at_utc: s.deletion?.at.utc ?? null,
     deleted_at_tz: s.deletion?.at.tz ?? null,
     deleted_by_op_id: s.deletion?.opId ?? null,
@@ -385,6 +387,7 @@ function buildAggregate(rows: AggregateRows): SessionAggregate {
       ...(s.plan_day === null || s.plan_day === undefined ? {} : { planDay: parseJson(T, id, 'plan_day', s.plan_day) }),
       ...(s.feel === null || s.feel === undefined ? {} : { feel: parseJson(T, id, 'feel', s.feel) }),
       ...(s.deload === null || s.deload === undefined ? {} : { deload: parseJson(T, id, 'deload', s.deload) }),
+      ...(s.start_choice === null || s.start_choice === undefined ? {} : { startChoice: parseJson(T, id, 'start_choice', s.start_choice) }),
       ...(s.past_log === null || s.past_log === undefined ? {} : { pastLog: parseJson(T, id, 'past_log', s.past_log) }),
       ...(s.duration_confirmed_at_utc === null || s.duration_confirmed_at_utc === undefined
         ? {}

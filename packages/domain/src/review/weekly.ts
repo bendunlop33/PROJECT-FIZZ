@@ -119,6 +119,8 @@ export interface ReviewExercise {
   plannedWorking: number | null;
   /** (SF1, Ben 8 Nov) What was done before it in that workout (`earlierWorkOf`); absent: order unknown (imported). */
   context?: WorkContext;
+  /** (Ben, 22 Dec, ET9) Done on an Easier day, not all of the plan done: skipped by the stall check. */
+  easier?: true;
 }
 
 export interface ReviewSession {
@@ -148,6 +150,8 @@ export interface ReviewSession {
   imported?: true;
   /** (ST2, Ben 2 Nov) Done in the plan's deload week: never counts towards (or breaks) a stall. */
   deload?: true;
+  /** (Ben, 22 Dec) What he chose at Start; absent: as planned. */
+  effort?: 'easier' | 'harder';
 }
 
 /** A finished workout as the review reads it (corrections applied; null when it isn't in history). */
@@ -179,6 +183,7 @@ export function reviewSessionOf(a: HistoryLike, ownerTz: string, nowMs: number):
     doneReps: reps.done,
     ...(p.source === 'import' ? { imported: true as const } : {}),
     ...(a.session.deload !== undefined ? { deload: true as const } : {}),
+    ...(a.session.startChoice === undefined || a.session.startChoice.effort === 'as_planned' ? {} : { effort: a.session.startChoice.effort }),
     exercises: p.exercises
       .filter((e) => !removed.has(e.sessionExerciseId))
       .map((e) => ({
@@ -187,6 +192,7 @@ export function reviewSessionOf(a: HistoryLike, ownerTz: string, nowMs: number):
         equipmentKind: e.equipmentKind,
         equipmentId: e.equipmentId,
         plannedWorking: notEdited.has(e.exerciseId) ? null : (planned.get(e.sessionExerciseId) ?? 0),
+        ...(e.easier === true ? { easier: true as const } : {}),
         ...((): { context?: WorkContext } => {
           const context = earlierWorkOf(a, e.exerciseId);
           return context === null ? {} : { context };
@@ -687,7 +693,8 @@ export function weeklyFacts(input: WeeklyReviewInput): WeeklyFacts {
     const held = input.painHeld?.get(id);
     const points = sessions.filter((s) => r.all.some((c) => c.sessionId === s.sessionId)).sort((a, b) => a.startedMs - b.startedMs);
     const other = otherContextSessions(points.map((s) => ({ sessionId: s.sessionId, context: s.exercises.find((e) => e.exerciseId === id)?.context })), id, input.info);
-    const skip = (sid: string): boolean => deloads.has(sid) || held?.has(sid) === true || other.has(sid);
+    const easier = new Set(sessions.filter((s) => s.exercises.some((e) => e.exerciseId === id && e.easier === true)).map((s) => s.sessionId));
+    const skip = (sid: string): boolean => deloads.has(sid) || easier.has(sid) || held?.has(sid) === true || other.has(sid);
     const st = liftStall(r.all.map((c) => ({ ...c, ...(skip(c.sessionId) ? { skip: true } : {}) })), r.trend.lowerIsBetter);
     if (st.state === 'stalled') found.push({ exerciseId: id, name: nameIn(sessions, id), sessions: st.sessionsWithoutBest });
   }

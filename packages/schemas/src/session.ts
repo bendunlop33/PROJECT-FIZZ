@@ -22,6 +22,7 @@ import { SetTypeSchema } from './routine';
 import { SessionTodayEditsSchema } from './draft';
 import { SessionCoachDraftSchema } from './workout-draft';
 import { SessionPlanDaySchema } from './plan-day';
+import { REST_DEFAULT_LIMITS, RestDefaultKeySchema } from './training-profile';
 
 /** Values a set can hold: used for actual results and drafts alike. */
 export const SetValuesSchema = z.object({
@@ -652,6 +653,40 @@ export const SessionDeloadSchema = z.object({
 });
 export type SessionDeload = z.infer<typeof SessionDeloadSchema>;
 
+/** (Ben, 22 Dec; ET1) The Start sheet's Effort: today only, `as_planned` preselected every time. */
+export const EffortChoiceSchema = z.enum(['easier', 'as_planned', 'harder']);
+export type EffortChoice = z.infer<typeof EffortChoiceSchema>;
+
+/** One working set as it was planned before Effort changed it (ET9, ET10). */
+export const AsPlannedSetSchema = z.object({
+  setType: SetTypeSchema,
+  load: LoadSchema.nullable(),
+  reps: RepRangeSchema,
+  rpe: RpeSchema.nullable(),
+});
+export type AsPlannedSet = z.infer<typeof AsPlannedSetSchema>;
+
+/** What Harder changed on an exercise: one more rep, the next load, or one more set. */
+export const HarderLeverSchema = z.enum(['rep', 'load', 'sets']);
+export type HarderLever = z.infer<typeof HarderLeverSchema>;
+
+/**
+ * (Ben, 22 Dec; effort-today.md ET1–ET11) What Ben chose on the Start sheet, written once at Start. Your data.
+ * `minutes` null: the plan's own length. `restsS`: only the rests he set himself. `planned`: with Easier or Harder,
+ * each rep-counted exercise as it was planned (after Time, before Effort), so ET9's exception and ET10 can be judged
+ * later. Absent on a workout (every one before this field): as planned.
+ */
+export const SessionStartChoiceSchema = z.object({
+  effort: EffortChoiceSchema,
+  minutes: z.int().min(1).max(600).nullable(),
+  restsS: z.partialRecord(RestDefaultKeySchema, z.int().min(REST_DEFAULT_LIMITS.minS).max(REST_DEFAULT_LIMITS.maxS)),
+  planned: z
+    .array(z.object({ exerciseId: IdSchema, sets: z.array(AsPlannedSetSchema).max(60), change: HarderLeverSchema.optional() }))
+    .max(60)
+    .optional(),
+});
+export type SessionStartChoice = z.infer<typeof SessionStartChoiceSchema>;
+
 /**
  * (Ben, 25 Oct) "Log a past workout": a workout entered after the fact, at a date and start time
  * Ben picked. No clock runs while it is entered (no rest timer, work timer, pause, Live Activity or
@@ -752,6 +787,8 @@ export const WorkoutSessionSchema = z.object({
   feel: SessionFeelSchema.optional(),
   /** (PM, 23 Oct) Started in the plan's deload week (`SessionDeloadSchema`). Absent = a normal workout. */
   deload: SessionDeloadSchema.optional(),
+  /** (Ben, 22 Dec) Effort, time and rests chosen on the Start sheet. Absent = as planned. */
+  startChoice: SessionStartChoiceSchema.optional(),
   /** (Ben, 25 Oct) Entered after the fact with `Log a past workout` (`SessionPastLogSchema`). Absent = logged live. */
   pastLog: SessionPastLogSchema.optional(),
 });

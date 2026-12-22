@@ -14,11 +14,12 @@ describe('migration 45 (session warm-up row)', () => {
     await at44.repos.profiles.save(profile(), null);
     await at44.repos.sessions.save(richFinishedSession(), null);
     const before = await at44.db.read((q) => exportTables(q));
-    expect(await migrate(db)).toEqual({ from: 44, to: 45, applied: [45] });
+    expect(await migrate(db)).toEqual({ from: 44, to: 46, applied: [45, 46] });
     const at45 = await openStore(db);
     const after = await at45.db.read((q) => exportTables(q));
     for (const [t, rows] of Object.entries(before)) {
       if (t === 'session_exercises') expect(after.session_exercises).toEqual(rows.map((r) => ({ ...r, warmup: null })));
+      else if (t === 'sessions') expect(after.sessions).toEqual(rows.map((r) => ({ ...r, start_choice: null })));
       else expect(after[t], t).toEqual(rows);
     }
     const read = await at45.repos.sessions.get(richFinishedSession().session.id);

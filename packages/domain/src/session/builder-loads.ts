@@ -1,9 +1,12 @@
 import type { EquipmentInstance, EquipmentKind, Exercise, Load, LoadConvention, WeightUnit } from '@fizz/schemas';
+import { addDays, localDateOf, weekdayIndexOfDate } from '../calendar';
 import { dayMonthText, formatNumber } from '../display';
-import { getAchievableLoads, isBarLoaded, loadDirection, roundToAvailableLoad, type LoadDirection } from '../equipment';
+import { getAchievableLoads, isBarLoaded, isPresenceOnly, loadDirection, roundToAvailableLoad, type LoadDirection } from '../equipment';
+import { withoutEasier } from '../effort-day';
 import { isSetCountable } from '../exclusions';
 import { comparableSetsOf, skipDeload, type HistorySession } from '../progression';
 import { deriveId } from '../stable';
+import { noProgressStall } from '../stall';
 import { toMs } from '../time';
 import { convertMass } from '../units';
 import { comparableSessions, equipmentHere, type SubstituteContext } from './substitutes';
@@ -133,6 +136,14 @@ export interface RefSession {
   top: RefSet;
   /** (PM, 23 Oct) Done in the plan's deload week: no basis for the estimate while another session is (`skipDeload`). */
   deload?: true;
+  /** (Ben, 22 Dec, ET9) Done on an Easier day: skipped the same way (`HistorySession.easier`). */
+  easier?: true;
+  /** (ET10) A Harder day: what was done is repeated, never stepped up from (`HistorySession.hold`). */
+  hold?: true;
+  /** (ET10) The top the next target reads in place of `top` (a raised load he failed: the as-planned set). */
+  judgedTop?: RefSet;
+  /** (Rule 9) A pain flag held it: not read by the no-progress stall. */
+  painHeld?: true;
 }
 
 export interface OwnReference {
@@ -144,6 +155,8 @@ export interface OwnReference {
   gapDays: number;
   /** Only FitNotes history on a stack or plate-loaded machine (the machine can't be known): `est.`. */
   estOnly: boolean;
+  /** (ST2; ET7) No new best for 3 sessions and 3 weeks: Harder leaves the lift alone. */
+  stalled?: true;
 }
 
 /** A reference from another exercise (`est.`): Ben's own ratio between two exercises, or the catalogue's related lift. */
@@ -206,15 +219,32 @@ function topOf(sets: readonly RefSet[], dir: LoadDirection): RefSet | null {
 /** A history session's working sets in this unit and convention (FitNotes ramps left out, excluded sets left out). */
 export function refSessionOf(h: HistorySession, unit: WeightUnit, convention: LoadConvention): RefSession | null {
   const dir = loadDirection(convention);
-  const sets: RefSet[] = [];
-  for (const s of comparableSetsOf(h)) {
-    if (s.setType === 'warmup' || s.load === null || s.reps === null || s.load.convention !== convention || !isSetCountable(s, 'e1rm')) continue;
-    if (s.load.unit === unit) sets.push({ value: round2(s.load.value), reps: s.reps, rpe: s.rpe });
-    else sets.push({ value: round2(convertMass({ value: s.load.value, unit: s.load.unit }, unit).value), reps: s.reps, rpe: s.rpe, orig: { value: s.load.value, unit: s.load.unit } });
-  }
+  const read = (from: HistorySession): RefSet[] => {
+    const sets: RefSet[] = [];
+    for (const s of comparableSetsOf(from)) {
+      if (s.setType === 'warmup' || s.load === null || s.reps === null || s.load.convention !== convention || !isSetCountable(s, 'e1rm')) continue;
+      if (s.load.unit === unit) sets.push({ value: round2(s.load.value), reps: s.reps, rpe: s.rpe });
+      else sets.push({ value: round2(convertMass({ value: s.load.value, unit: s.load.unit }, unit).value), reps: s.reps, rpe: s.rpe, orig: { value: s.load.value, unit: s.load.unit } });
+    }
+    return sets;
+  };
+  const sets = read(h);
   const top = topOf(sets, dir);
   if (top === null) return null;
-  return { sessionId: h.sessionId, performedAtUtc: h.performedAtUtc, tz: h.tz ?? 'UTC', source: h.imported ? 'fitnotes' : 'app', sets, top, ...(h.deload === true ? { deload: true as const } : {}) };
+  const judgedTop = h.judged === undefined ? null : topOf(read({ ...h, sets: h.judged }), dir);
+  return {
+    sessionId: h.sessionId,
+    performedAtUtc: h.performedAtUtc,
+    tz: h.tz ?? 'UTC',
+    source: h.imported ? 'fitnotes' : 'app',
+    sets,
+    top,
+    ...(h.deload === true ? { deload: true as const } : {}),
+    ...(h.easier === true ? { easier: true as const } : {}),
+    ...(h.hold === true ? { hold: true as const } : {}),
+    ...(h.painHeld === true ? { painHeld: true as const } : {}),
+    ...(judgedTop === null ? {} : { judgedTop }),
+  };
 }
 
 /** Own reference from sessions newest first (§8.5): the last 3 within the window. */
@@ -238,10 +268,38 @@ export function lastSessionE1rm(own: OwnReference | null): number | null {
   return referenceE1rm(newest.sets);
 }
 
-/** The hardest set of the newest of `own`'s sessions (deload weeks left out where a normal one compares); null when there is none. */
-export function lastSessionTop(own: OwnReference | null): { value: number; reps: number } | null {
-  const top = own?.sessions[0]?.top;
-  return top === undefined ? null : { value: top.value, reps: top.reps };
+/** The top set of the last normal session, as today's targets read it (`SlotLoadInput.lastTop`). */
+export interface LastTop {
+  value: number;
+  reps: number;
+  /** Its logged RPE; null: not logged. */
+  rpe?: number | null;
+  /** (ET10) A Harder day: repeated, no step up from it. */
+  hold?: true;
+  /** (ST2) The lift has stalled: Harder leaves it alone (ET7). */
+  stalled?: true;
+}
+
+/** The hardest set of the newest of `own`'s sessions (deload weeks and Easier days left out where a normal one compares); null when there is none. */
+export function lastSessionTop(own: OwnReference | null): LastTop | null {
+  const last = own?.sessions[0];
+  if (last === undefined) return null;
+  const top = last.judgedTop ?? last.top;
+  return { value: top.value, reps: top.reps, ...(top.rpe === null ? {} : { rpe: top.rpe }), ...(last.hold === true ? { hold: true as const } : {}), ...(own?.stalled === true ? { stalled: true as const } : {}) };
+}
+
+/** ST2 on the comparable sessions' top sets (deload, Easier and pain-held ones skipped); at the item's hardest load it is a ceiling. */
+function stalledNow(sessions: readonly RefSession[], dir: LoadDirection, hardest: number | null): boolean {
+  const points = [...sessions].reverse().map((s) => {
+    const date = localDateOf(toMs(s.performedAtUtc), s.tz);
+    return {
+      value: s.top,
+      week: addDays(date, -weekdayIndexOfDate(date)),
+      ...(s.deload === true || s.easier === true || s.painHeld === true ? { skip: true } : {}),
+      ...(hardest !== null && !harderThan(hardest, s.top.value, dir) ? { ceiling: true } : {}),
+    };
+  });
+  return noProgressStall(points, (a, b) => (harderThan(a.value, b.value, dir) ? 1 : harderThan(b.value, a.value, dir) ? -1 : a.reps - b.reps)).state === 'stalled';
 }
 
 export interface LoadReferencesInput {
@@ -274,9 +332,21 @@ export function loadReferences(input: LoadReferencesInput): LoadReferences {
   });
   const machine = equipment !== null && MACHINE_KINDS.has(equipment.kind);
   // (PM, 23 Oct) The estimate reads normal weeks: a deload week's lighter sessions only when nothing else compares.
-  const est = skipDeload(all);
+  // (Ben, 22 Dec, ET9) Easier days likewise; they still count as training for the gap (R1).
+  const est = skipDeload(withoutEasier(all, (e, n) => harderThan(n.top.value, e.top.value, direction)));
   const app = est.filter((s) => s.source === 'app');
-  const own = machine && app.length > 0 ? ownReferenceOf(app, convention, input.nowMs, false) : machine ? ownReferenceOf(est, convention, input.nowMs, true) : ownReferenceOf(est, convention, input.nowMs, false);
+  const read = machine && app.length > 0 ? ownReferenceOf(app, convention, input.nowMs, false) : machine ? ownReferenceOf(est, convention, input.nowMs, true) : ownReferenceOf(est, convention, input.nowMs, false);
+  const trained = all.find((x) => x.easier === true);
+  const loads = equipment === null || isPresenceOnly(equipment) ? [] : getAchievableLoads(equipment).loads;
+  const hardest = loads.length === 0 ? null : direction === 'resistance' ? Math.max(...loads) : Math.min(...loads);
+  const own =
+    read === null
+      ? null
+      : {
+          ...read,
+          ...(trained === undefined ? {} : { gapDays: Math.min(read.gapDays, Math.max(0, Math.floor((input.nowMs - toMs(trained.performedAtUtc)) / DAY_MS))) }),
+          ...(stalledNow(all, direction, hardest) ? { stalled: true as const } : {}),
+        };
   return {
     exerciseId: exercise.id,
     unit,

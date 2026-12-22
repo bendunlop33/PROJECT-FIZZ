@@ -2,6 +2,7 @@ import type { ResolvedWarmupPrefs } from '../training-profile';
 import type { BuilderPace } from './pace';
 import type { BuilderGroup, DraftLoadSource, EquipmentInstance, LoadConvention, PlanWarmups, SetType, WeightUnit } from '@fizz/schemas';
 import type { RuleReps } from '../rep-range';
+import type { LastTop } from '../session/builder-loads';
 import type { WarmupExerciseFacts } from '../warmup/plan';
 import type { RestDefaults } from './rest';
 
@@ -151,7 +152,7 @@ export interface SlotLoadInput {
    */
   lastE1rm?: number | null;
   /** Hardest set of the most recent normal session: the same load is never planned for fewer reps than this (Ben, 21 Dec). */
-  lastTop?: { value: number; reps: number } | null;
+  lastTop?: LastTop | null;
   /** Days since the newest of those sets (`OwnReference.gapDays`): a gap of 14+ days cuts the e1RM when it overrides an anchor. */
   e1rmGapDays?: number | null;
   /** `noReferenceCeiling` for `Start light`; null = none. */

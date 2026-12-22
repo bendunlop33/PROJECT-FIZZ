@@ -159,6 +159,30 @@ function targetText(sets: readonly WorkoutSet[]): string | null {
   return best;
 }
 
+/**
+ * (Ben, 22 Dec, ET10) A Harder day's sets as the plan is judged: the rep or load it raised at its as-planned target,
+ * and a set it added as one beyond the plan, so missing only the extra is a hit. Any other workout: its sets as they are.
+ */
+function judgedSets(a: Pick<SessionAggregate, 'exercises' | 'sets'> & { session?: Pick<SessionAggregate['session'], 'startChoice'> }): readonly WorkoutSet[] {
+  const choice = a.session?.startChoice;
+  if (choice?.effort !== 'harder') return a.sets;
+  const instead = new Map<string, WorkoutSet>();
+  for (const entry of choice.planned ?? []) {
+    if (entry.change === undefined) continue;
+    const rows = new Set(a.exercises.filter((e) => e.exerciseId === entry.exerciseId).map((e) => e.id));
+    const work = a.sets.filter((s) => rows.has(s.sessionExerciseId) && isWorking(s) && s.planned.addedInWorkout !== true).sort((x, y) => x.index - y.index);
+    if (entry.change === 'sets') {
+      for (const s of work.slice(entry.sets.length)) instead.set(s.id, { ...s, planned: { ...s.planned, addedInWorkout: true } });
+      continue;
+    }
+    const topIndex = entry.sets.findIndex((x) => x.setType === 'top');
+    const target = topIndex >= 0 ? entry.sets[topIndex] : entry.sets.at(-1);
+    const set = topIndex >= 0 ? work.find((s) => s.setType === 'top') : work[entry.sets.length - 1];
+    if (target !== undefined && set !== undefined) instead.set(set.id, { ...set, planned: { ...set.planned, reps: target.reps, load: target.load } });
+  }
+  return a.sets.map((s) => instead.get(s.id) ?? s);
+}
+
 /** One exercise's sets against its plan, or null when nothing on it was planned. */
 export function exercisePlanRow(ex: SessionExercise, sets: readonly WorkoutSet[]): PlannedVsDoneRow | null {
   const work = sets.filter((s) => s.sessionExerciseId === ex.id && isWorking(s)).sort((a, b) => a.index - b.index);
@@ -225,18 +249,19 @@ function repsVerdict(s: WorkoutSet): PlanVerdict {
  * exercise that had a plan, in workout order. Null when nothing was
  * planned (an empty start, or a FitNotes import).
  */
-export function plannedVsDone(a: Pick<SessionAggregate, 'exercises' | 'sets'>): PlannedVsDone | null {
+export function plannedVsDone(a: Pick<SessionAggregate, 'exercises' | 'sets'> & { session?: Pick<SessionAggregate['session'], 'startChoice'> }): PlannedVsDone | null {
+  const sets = judgedSets(a);
   const rows = [...a.exercises]
     .filter((e) => e.removed === undefined)
     .sort((x, y) => x.order - y.order)
     .flatMap((e) => {
-      const r = exercisePlanRow(e, a.sets);
+      const r = exercisePlanRow(e, sets);
       return r === null ? [] : [r];
     });
   if (rows.length === 0) return null;
   const plannedSets = rows.reduce((n, r) => n + r.plannedSets, 0);
   const doneSets = rows.reduce((n, r) => n + Math.min(r.doneSets, r.plannedSets), 0);
-  const r = plannedRepsOf(a);
+  const r = plannedRepsOf({ ...a, sets: [...sets] });
   const skipped = rows.filter((x) => x.doneSets === 0).map((x) => x.name);
   const short = rows.filter((x) => x.verdict === 'short' && x.doneSets > 0).map((x) => x.name);
   const shortText = [short.length > 0 ? `Short: ${short.join(', ')}` : null, skipped.length > 0 ? `Skipped: ${skipped.join(', ')}` : null].filter((x): x is string => x !== null).join(' · ');
@@ -499,13 +524,14 @@ export function exerciseTargetHistory(sessions: readonly Pick<SessionAggregate, 
   const newest = [...sessions].sort((a, b) => toMs(b.session.startedAt.utc) - toMs(a.session.startedAt.utc));
   const rows: ExerciseTargetRow[] = [];
   for (const a of newest) {
+    const judgedAs = judgedSets(a);
     const live = a.exercises.filter((e) => e.exerciseId === exerciseId && e.removed === undefined).sort((x, y) => x.order - y.order);
     // (Review S1) Each copy of the exercise (the same one twice, 19 Oct) is its own row; parts of
     // one exercise split across gyms stay one row.
     const roots = live.filter((e) => partRootOf(a.exercises, e.id) === e.id);
     for (const root of roots) {
       const parts = live.filter((e) => partRootOf(a.exercises, e.id) === root.id);
-      const planRows = parts.map((p) => exercisePlanRow(p, a.sets)).filter((r): r is PlannedVsDoneRow => r !== null);
+      const planRows = parts.map((p) => exercisePlanRow(p, judgedAs)).filter((r): r is PlannedVsDoneRow => r !== null);
       const done = parts.flatMap((p) =>
         a.sets
           .filter((s) => s.sessionExerciseId === p.id && isWorking(s) && s.status === 'completed' && s.actual !== null)

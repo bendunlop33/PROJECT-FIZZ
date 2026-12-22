@@ -43,18 +43,20 @@ const BENS_WARMUP_RULES = ['SW1', 'PH1', 'PL1'];
 
 /** (Ben, 8 Nov) The one-session pain hold and the in-session fatigue rules, in short form. */
 const APPROVED_8_NOV = ['PN1', 'SF1', 'SF2', 'SF3', 'SF4', 'SF5', 'SF6', 'SF7', 'SF8', 'SF9'];
+/** (Ben, 22 Dec) Easier / As planned / Harder at Start, in short form. */
+const APPROVED_22_DEC = ['ET1', 'ET2', 'ET3', 'ET4', 'ET5', 'ET6', 'ET7', 'ET8', 'ET9', 'ET10', 'ET11'];
 
 describe('the playbook bundle (ADR 0020 §6)', () => {
   it('matches the approved playbook Markdown (regenerate with scripts/playbook-bundle.ts --write)', () => {
     const fromMd = buildPlaybookBundle(readFileSync(PLAYBOOK_MD, 'utf8'));
     expect(JSON.parse(readFileSync(PLAYBOOK_JSON, 'utf8'))).toEqual(fromMd);
-    expect(PLAYBOOK_V1.rules.map((r) => r.id)).toEqual(['1', '2', '3', '4', '5', '6', '7', '7-F', '8', '9', '10', '11', '12', '13', 'G', 'T', ...APPROVED_22_OCT, ...APPROVED_2_NOV, ...APPROVED_8_NOV]);
+    expect(PLAYBOOK_V1.rules.map((r) => r.id)).toEqual(['1', '2', '3', '4', '5', '6', '7', '7-F', '8', '9', '10', '11', '12', '13', 'G', 'T', ...APPROVED_22_OCT, ...APPROVED_2_NOV, ...APPROVED_8_NOV, ...APPROVED_22_DEC]);
   });
 
   it('(Ben, 2 Nov) every rule approved since v1 that the app enforces is in the coach context, in use, by its ID', () => {
     const ctx = buildCoachContext(input());
     const rules = ctx.coachingKnowledge.playbook.rules;
-    for (const id of [...APPROVED_22_OCT, ...APPROVED_2_NOV]) {
+    for (const id of [...APPROVED_22_OCT, ...APPROVED_2_NOV, ...APPROVED_22_DEC]) {
       const r = rules.find((x) => x.id === id);
       expect(r, id).toBeDefined();
       expect(r?.status, id).toBe('in use');
@@ -271,7 +273,7 @@ describe('describeCoachContext (What the coach can see)', () => {
       { label: 'Memories', detail: '1 memory' },
     ]);
     expect(d.coachingKnowledge).toEqual([
-      { label: 'Playbook v1 (2026-10-09)', detail: '54 rules, 3 not in use' },
+      { label: 'Playbook v1 (2026-10-09)', detail: '65 rules, 3 not in use' },
       { label: 'Exercise cues', detail: 'Bench press' },
     ]);
     expect(d.notAvailable).toHaveLength(4);

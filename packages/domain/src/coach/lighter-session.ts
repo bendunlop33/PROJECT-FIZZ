@@ -7,6 +7,10 @@ import { validateTodayAdjustment } from './adjust';
 import type { SessionAdjustment } from './session-adjust';
 
 /**
+ * Retired (Ben, 22 Dec). Effort `Easier` at Start replaces it (ET2–ET4, `builder/effort.ts`): nothing offers it any
+ * more (`evaluateCheckInOffer`). Kept so today's coach service compiles and an offer already stored still reads; the UI
+ * slice removes it with that code.
+ *
  * (Ben, 23 Oct) The built-in lighter session after a low check-in, for when
  * the coach can't answer (not connected, offline). Pure and deterministic: no
  * AI call, no network.

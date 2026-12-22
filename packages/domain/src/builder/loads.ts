@@ -3,7 +3,7 @@ import { PLAYBOOK_DEFAULT_MAX_RPE } from '../default-rule';
 import type { NextTargets, ProgressionDecision } from '../progression';
 import { addedWeightEquipment } from '../added-weight';
 import { compareDifficulty, getAchievableLoads, isPresenceOnly, loadDirection } from '../equipment';
-import { expectedLoad, referenceE1rm, returnCut } from '../session/builder-loads';
+import { expectedLoad, referenceE1rm, returnCut, type LastTop } from '../session/builder-loads';
 import { fitOn, fitWithoutEquipment, type LoadFit } from '../session/snap';
 import { convertMass } from '../units';
 import type { AnchorLoad, BuilderLoadSourceKind, RoundedLoad, SlotLoadInput } from './types';
@@ -88,7 +88,7 @@ export function builderLoad(raw: SlotLoadInput, set: { reps: number; rpe: number
 const GAP_DAYS = 14;
 
 /** Last time's top set when today's must not fall below it; null after a miss, reset, pain or a gap, and where the formula doesn't apply. */
-function lastTimeFloor(input: SlotLoadInput): { value: number; reps: number } | null {
+function lastTimeFloor(input: SlotLoadInput): LastTop | null {
   const last = input.lastTop ?? null;
   if (last === null || last.value <= 0 || !formulaApplies(input.convention)) return null;
   if (input.painCap !== null || input.ruleTarget?.yieldsToHistory !== true || (input.e1rmGapDays ?? 0) >= GAP_DAYS) return null;
@@ -107,7 +107,8 @@ function aboveLastTime(r: BuilderLoadResult, raw: SlotLoadInput, set: { reps: nu
   if (r.working === null || (r.source !== 'rule' && r.source !== 'calc')) return r;
   const input = inFrame(raw, loadFrameOf(raw));
   const last = lastTimeFloor(input);
-  if (last === null || set.reps >= last.reps) return r;
+  // (Ben, 22 Dec, ET10) After a Harder day last time is repeated, never stepped up from (`repsAtLeastLast` keeps its reps).
+  if (last === null || last.hold === true || set.reps >= last.reps) return r;
   const ctx = roundContextOf(raw);
   const planned = roundDownHere(r.working, ctx);
   if (planned === null || planned.value > last.value + 1e-6) return r;

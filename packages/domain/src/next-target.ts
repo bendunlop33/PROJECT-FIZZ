@@ -2,6 +2,7 @@ import type { CheckIn, EquipmentInstance, Load, LoadConvention, Measurement, Pai
 import { compareDifficulty, loadDirection, stepLoad } from './equipment';
 import { formatNumber } from './display';
 import { cushionReps, cushionWhy, pickLikeForLike, resolveContext, sharedEarlierWork, type ContextExposure, type MusclesOf, type ResolvedContext, type WorkContext } from './in-session-fatigue';
+import { withoutEasier } from './effort-day';
 import { painMentionedNotFlagged, painStatusFor } from './checkin';
 import { builtInDefaultRule, ruleCategory, type RuleExerciseInfo } from './default-rule';
 import { calculateNextTargets, latestJudgedSession, type EarlierWorkNote, type HistorySession, type NextTargets, type NextTargetsInput, type PainStatus } from './progression';
@@ -60,6 +61,12 @@ export interface NextTargetRequest {
   fatigue?: { today: WorkContext | null; musclesOf: MusclesOf };
 }
 
+/** ET7: a miss or a stall the rule read (Harder does nothing to that exercise). */
+function noHarderOf(r: NextTargets): Pick<RuleReps, 'noHarder'> {
+  if (r.stalled === true || r.decision === 'reduce_load') return { noHarder: 'stalled' };
+  return r.decision === 'hold_after_miss' ? { noHarder: 'missed' } : {};
+}
+
 /** The rule and the rule input for a request (the built-in default unless the routine names a rule). */
 function baseOf(req: NextTargetRequest): { input: NextTargetsInput; base: ProgressionRule; category: ReturnType<typeof ruleCategory> } {
   const own = ruleCategory(req.exercise, req.equipment?.kind ?? null, req.convention);
@@ -108,8 +115,8 @@ function coreTargets(req: NextTargetRequest, history: readonly HistorySession[],
   }
   const { p, rule, result } = planned;
   const first = result.sets.find((s) => s.setType !== 'warmup');
-  const aim = aimReps(result.decision, first?.reps ?? p.range, last, latest === null ? null : { from: latest.load, to: first?.load?.value ?? null, direction: latest.direction }, latest?.effortOk ?? true);
-  const reps: RuleReps = { last, goal: { ...base.repRange }, range: p.range, kind: p.kind, aim };
+  const aim = aimReps(result.decision, first?.reps ?? p.range, last, latest === null ? null : { from: latest.load, to: first?.load?.value ?? null, direction: latest.direction }, latest === null || (latest.effortOk && !latest.hold));
+  const reps: RuleReps = { last, goal: { ...base.repRange }, range: p.range, kind: p.kind, aim, cap: rule.ceilingRepCap, ...noHarderOf(result) };
   const fact = ruleRepsFact(reps);
   const explanation = fact === null ? result.explanation : { ...result.explanation, facts: [fact, ...result.explanation.facts] };
   return { result: { ...result, explanation, reps }, rule };
@@ -122,7 +129,8 @@ function coreTargets(req: NextTargetRequest, history: readonly HistorySession[],
  * load step (one achievable step easier only below the range bottom). A pain hold (rule 9, SF9) reads every
  * exposure, as before. Nothing here raises a load.
  */
-export function nextTargetsFor(req: NextTargetRequest): { result: NextTargets; rule: ProgressionRule } {
+export function nextTargetsFor(asked: NextTargetRequest): { result: NextTargets; rule: ProgressionRule } {
+  const req = asked.history.some((h) => h.easier === true) ? { ...asked, history: normalHistory(asked) } : asked;
   const plain = () => coreTargets(req, req.history, false);
   const f = req.fatigue;
   if (f === undefined || req.measurement !== 'reps') return plain();
@@ -164,6 +172,21 @@ export function nextTargetsFor(req: NextTargetRequest): { result: NextTargets; r
   return fromOther(req, today, only(pick.sessionIds), pick.reference, pick.cushion, note);
 }
 
+/** ET9: the history without Easier days (`withoutEasier`), judged on what compares with today's equipment and unit. */
+function normalHistory(req: NextTargetRequest): HistorySession[] {
+  const { input } = baseOf(req);
+  const read = new Map(req.history.map((h) => [h, latestJudgedSession({ ...input, history: [h] })]));
+  const kept = withoutEasier(
+    req.history.filter((h) => read.get(h) != null),
+    (e, n) => {
+      const a = read.get(e) ?? null;
+      const b = read.get(n) ?? null;
+      return a !== null && b !== null && a.load !== null && b.load !== null && compareDifficulty(a.load, b.load, a.direction) < 0;
+    },
+  );
+  return [...req.history.filter((h) => read.get(h) == null), ...kept];
+}
+
 /** Targets read from another context's exposures: SF3's cushion when today has ≥ 2 more earlier sets, else the rule as is. */
 function fromOther(
   req: NextTargetRequest,
@@ -198,7 +221,7 @@ function fromOther(
   const first = sets.find((s) => s.setType !== 'warmup');
   const loadText = first?.load == null || first.load.convention === 'bodyweight' ? 'bodyweight' : formatNumber(ref?.load ?? first.load.value);
   const why = cushionWhy(today, reference.context, loadText, last, planned);
-  const reps: RuleReps | undefined = held.result.reps === undefined ? undefined : { ...held.result.reps, aim: planned };
+  const reps: RuleReps | undefined = held.result.reps === undefined ? undefined : { ...held.result.reps, aim: planned, noHarder: 'est' };
   return {
     rule,
     result: {
