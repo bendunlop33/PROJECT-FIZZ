@@ -1,9 +1,9 @@
-import { act } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { PlanSetupScreen } from '../../src/screens/plan/PlanSetupScreen';
 import { StepModel } from '../coach-model';
 import { createHarness, setUpGym, type Harness } from '../harness';
+import { seePlan, step, tapStarting, toAnswers } from './plan-setup-actions';
 import { expectHealthy, renderScreen, type Rendered } from './render-screen';
 
 /**
@@ -20,22 +20,9 @@ afterEach(async () => {
 });
 
 async function openOnePage(h: Harness, launched: Awaited<ReturnType<Harness['launch']>>): Promise<Rendered> {
-  const r = await renderScreen(h, launched, PlanSetupScreen, { name: 'PlanSetup' }, (t) => t.includes('Check your lifts') || t.includes('YOUR WEEK'));
-  await r.layout();
-  if (r.text().includes('Check your lifts')) {
-    await r.press('Continue');
-    await r.waitFor((t) => t.includes('YOUR WEEK'), 'the one page');
-    await r.layout();
-  }
+  const r = await renderScreen(h, launched, PlanSetupScreen, { name: 'PlanSetup' }, (t) => t.includes('Check your lifts') || t.includes('New plan'));
+  await toAnswers(r);
   return r;
-}
-
-async function tapLabel(r: Rendered, label: string): Promise<void> {
-  const n = r.all((x) => typeof x.props.onPress === 'function' && typeof x.props.accessibilityLabel === 'string' && x.props.accessibilityLabel.startsWith(label))[0];
-  if (n === undefined) throw new Error(`nothing to tap labelled ${label}`);
-  await act(async () => {
-    await (n.props.onPress as (e: unknown) => unknown)({ nativeEvent: {} });
-  });
 }
 
 describe('Plan builder S4: Offline', () => {
@@ -65,16 +52,8 @@ describe('Plan builder S4: Offline', () => {
     expect(r.text()).not.toMatch(/Nothing changes unless you say so/i);
 
     // Rows, sheets, the week redraw and Apply plan all still work with the network off.
-    await tapLabel(r, 'Days');
-    await r.waitFor((t) => t.includes('Sessions a week'), 'the Days sheet');
-    await r.layout();
-    act(() => {
-      const five = r.all((n) => n.props.accessibilityLabel === '5')[0];
-      (five?.props.onPress as (() => void) | undefined)?.();
-    });
-    await r.press('Done');
-    await r.waitFor((t) => t.includes('YOUR WEEK'), 'back on the one page, rebuilt');
-    await r.layout();
+    await step(r, 'Days a week', 'increment');
+    await seePlan(r);
     expect(r.text()).toContain('5 days');
 
     const applyBtn = () => r.all((n) => n.props.accessibilityLabel === 'Apply plan')[0];
@@ -109,16 +88,8 @@ describe('Plan builder S4: AI off', () => {
 
     expect(r.text()).not.toMatch(/Nothing changes unless you say so/i);
 
-    await tapLabel(r, 'Days');
-    await r.waitFor((t) => t.includes('Sessions a week'), 'the Days sheet');
-    await r.layout();
-    act(() => {
-      const five = r.all((n) => n.props.accessibilityLabel === '5')[0];
-      (five?.props.onPress as (() => void) | undefined)?.();
-    });
-    await r.press('Done');
-    await r.waitFor((t) => t.includes('YOUR WEEK'), 'back on the one page, rebuilt');
-    await r.layout();
+    await step(r, 'Days a week', 'increment');
+    await seePlan(r);
     expect(r.text()).toContain('5 days');
 
     const applyBtn = () => r.all((n) => n.props.accessibilityLabel === 'Apply plan')[0];
@@ -145,24 +116,18 @@ describe('Plan builder S4: stale', () => {
     const applied = await s.planBuilder.apply({ planId: built.planId, versionN: built.versionN, expectedVersion: built.version, opId: h.ids() });
     if (!applied.ok) throw new Error('not applied');
 
-    const r = await renderScreen(h, launched, PlanSetupScreen, { name: 'PlanSetup', params: { editPlanId: built.planId } }, (t) => t.includes('Edit plan') && t.includes('YOUR WEEK'));
+    const r = await renderScreen(h, launched, PlanSetupScreen, { name: 'PlanSetup', params: { editPlanId: built.planId } }, (t) => t.includes('Edit plan') && t.includes('Your week'));
     await r.layout();
 
     // Offline shows (coach offline above), no stale banner yet.
     expect(r.text()).toContain('Offline · Not reviewed');
     expect(r.text()).not.toContain('Out of date. Nothing changed.');
 
-    // Create a pending change (abs 10 → 14) via the Goal sheet, without applying yet.
-    await tapLabel(r, 'Goal');
-    await r.waitFor((t) => t.includes('sets a week'), 'the Goal sheet');
-    await r.layout();
-    act(() => {
-      const fourteen = r.all((n) => n.props.accessibilityLabel === '14')[0];
-      (fourteen?.props.onPress as (() => void) | undefined)?.();
-    });
-    await r.press('Done');
-    await r.waitFor((t) => t.includes('YOUR WEEK'), 'back on the one page with change lines');
-    await r.layout();
+    // Create a pending change (abs 10 → 14) in Setup, without applying yet.
+    await tapStarting(r, 'Setup');
+    await r.waitFor((t) => t.includes('Abs a week'), 'the answers');
+    await step(r, 'Abs a week', 'increment');
+    await seePlan(r);
 
     // Someone else (another device/session) writes the plan first, so this screen's session is now behind.
     const e2 = await s.planBuilder.open({ editPlanId: built.planId });

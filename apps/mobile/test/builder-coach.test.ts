@@ -395,8 +395,12 @@ describe('Coach review (§2.9) and day notes', () => {
 });
 
 describe('pre-session nudge on Today (§6.1)', () => {
-  const quiet = { today: '2026-10-20', recent: [], checkIn: null, offerAtOrBelow: 2, activities: [] };
-  const low = { ...quiet, checkIn: { id: '9a1d2c3e-4f50-4a61-8b72-c3d4e5f60718', score: 1, localDate: '2026-10-20' } };
+  const quiet = { today: '2026-10-20', recent: [], activities: [] };
+  /** Three hard sessions in a row. */
+  const hot = {
+    ...quiet,
+    recent: ['2026-10-18', '2026-10-16', '2026-10-14'].map((d, i) => ({ sessionId: `0c0c0c0c-0000-4000-8000-00000000000${String(i)}`, localDate: d, exercises: [{ exerciseId: 'bench', sets: [{ working: true, reps: 6, targetRepsMin: 6, rpe: 9.5 }] }] })),
+  };
 
   it('no clear signal: silent by code, no model call, stored as silent', async () => {
     const h = await harness();
@@ -418,10 +422,6 @@ describe('pre-session nudge on Today (§6.1)', () => {
   });
 
   it('after Apply the nudge stays quiet that day: no new offer a step lighter, no model call (review B1)', async () => {
-    const hot = {
-      ...quiet,
-      recent: ['2026-10-18', '2026-10-16', '2026-10-14'].map((d, i) => ({ sessionId: `0c0c0c0c-0000-4000-8000-00000000000${String(i)}`, localDate: d, exercises: [{ exerciseId: 'bench', sets: [{ working: true, reps: 6, targetRepsMin: 6, rpe: 9.5 }] }] })),
-    };
     const model = new StepModel([() => call('pre_session_nudge', { speak: true, line: 'Three hard sessions in a row. Lighter today?' }), () => call('pre_session_nudge', { speak: true, line: 'Lighter again?' })]);
     const h = await harness({ model });
     const r = await h.service.preSessionNudge({ draftId: DRAFT, splitDayId: 'chest', input: hot, opId: 'n-a' });
@@ -440,35 +440,35 @@ describe('pre-session nudge on Today (§6.1)', () => {
   });
 
   it('Skip also settles the day; a new signal (a new input) may speak again', async () => {
-    const model = new StepModel([() => call('pre_session_nudge', { speak: true, line: 'Rough morning: one set fewer?' }), () => call('pre_session_nudge', { speak: true, line: 'Hard run yesterday too.' })]);
+    const model = new StepModel([() => call('pre_session_nudge', { speak: true, line: 'Three hard sessions. Lighter today?' }), () => call('pre_session_nudge', { speak: true, line: 'Hard run yesterday too.' })]);
     const h = await harness({ model });
-    expect((await h.service.preSessionNudge({ draftId: DRAFT, splitDayId: 'chest', input: low, opId: 'k-1' })).kind).toBe('line');
+    expect((await h.service.preSessionNudge({ draftId: DRAFT, splitDayId: 'chest', input: hot, opId: 'k-1' })).kind).toBe('line');
     await h.service.skipNudge({ localDate: '2026-10-20', opId: 'skip-1' });
-    expect(await h.service.preSessionNudge({ draftId: DRAFT, splitDayId: 'chest', input: low, opId: 'k-2' })).toMatchObject({ kind: 'settled', outcome: 'skipped' });
+    expect(await h.service.preSessionNudge({ draftId: DRAFT, splitDayId: 'chest', input: hot, opId: 'k-2' })).toMatchObject({ kind: 'settled', outcome: 'skipped' });
     expect(h.applied).toEqual([]);
     expect(h.model?.requests).toHaveLength(1);
   });
 
-  it('a low check-in: the light model speaks once; the same inputs reuse the stored line with code’s offer', async () => {
-    const model = new StepModel([() => call('pre_session_nudge', { speak: true, line: 'Rough morning: one set fewer on the accessories?' })]);
+  it('three hard sessions: the light model speaks once; the same inputs reuse the stored line with code’s offer', async () => {
+    const model = new StepModel([() => call('pre_session_nudge', { speak: true, line: 'Three hard sessions in a row. Lighter today?' })]);
     const h = await harness({ model });
-    const r = await h.service.preSessionNudge({ draftId: DRAFT, splitDayId: 'chest', input: low, opId: 'n-2' });
+    const r = await h.service.preSessionNudge({ draftId: DRAFT, splitDayId: 'chest', input: hot, opId: 'n-2' });
     expect(h.model?.requests[0]).toMatchObject({ model: 'gpt-light', effort: 'low' });
     const card = nudgeCardView(r);
-    expect(card?.line).toBe('✦ Rough morning: one set fewer on the accessories?');
-    expect(card?.offer?.lines[0]).toBe('Incline dumbbell press: 3 → 2 sets');
-    const again = await h.service.preSessionNudge({ draftId: DRAFT, splitDayId: 'chest', input: low, opId: 'n-3' });
+    expect(card?.line).toBe('✦ Three hard sessions in a row. Lighter today?');
+    expect(card?.offer?.lines[0]).toBe('Barbell bench press: 100 → 97.5 kg');
+    const again = await h.service.preSessionNudge({ draftId: DRAFT, splitDayId: 'chest', input: hot, opId: 'n-3' });
     expect(h.model?.requests).toHaveLength(1);
     expect(nudgeCardView(again)).toEqual(card);
     // Nothing applied until Apply (rule 3); Apply writes it.
     expect(h.applied).toEqual([]);
-    expect(todayCoachWhy(again)).toEqual({ coachReason: 'Rough morning: one set fewer on the accessories?', review: 'reviewed' });
+    expect(todayCoachWhy(again)).toEqual({ coachReason: 'Three hard sessions in a row. Lighter today?', review: 'reviewed' });
     if (card?.offer) expect(await h.service.apply(card.offer.proposal)).toMatchObject({ kind: 'applied' });
   });
 
   it('a signal while offline: not reviewed, no line anywhere, the Why? says so', async () => {
     const h = await harness({ availability: OFFLINE });
-    const r = await h.service.preSessionNudge({ draftId: DRAFT, splitDayId: 'chest', input: low, opId: 'n-4' });
+    const r = await h.service.preSessionNudge({ draftId: DRAFT, splitDayId: 'chest', input: hot, opId: 'n-4' });
     expect(r).toEqual({ kind: 'not_reviewed', status: 'offline' });
     expect(nudgeCardView(r)).toBeNull();
     expect(todayCoachWhy(r)).toEqual({ coachReason: null, review: 'offline' });
@@ -478,7 +478,7 @@ describe('pre-session nudge on Today (§6.1)', () => {
   it('a line with an unchecked number stays silent (never shown unchecked)', async () => {
     const model = new StepModel([() => call('pre_session_nudge', { speak: true, line: 'Your HRV is 42, take it easy.' })]);
     const h = await harness({ model });
-    const r = await h.service.preSessionNudge({ draftId: DRAFT, splitDayId: 'chest', input: low, opId: 'n-5' });
+    const r = await h.service.preSessionNudge({ draftId: DRAFT, splitDayId: 'chest', input: hot, opId: 'n-5' });
     expect(r).toEqual({ kind: 'silent', by: 'coach' });
     expect(todayCoachWhy(r)).toEqual({ coachReason: null, review: 'reviewed' });
   });

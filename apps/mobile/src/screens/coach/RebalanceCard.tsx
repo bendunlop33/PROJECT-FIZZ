@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import { PB_EDIT_COPY, PLAN_MUSCLES_COPY } from '@fizz/domain';
 import type { ActionRecord } from '@fizz/schemas';
 
+import { useKeptSkips } from '../../device/use-kept-skip';
 import type { RebalanceCardData, RebalanceCoachState } from '../../services/plan-muscles-service';
 import { useServices } from '../../shell/context';
 import { useTheme } from '../../theme';
@@ -23,6 +24,8 @@ export function RebalanceCard({ record, onChanged }: { record: ActionRecord; onC
   const [state, setState] = useState<RebalanceCoachState | { kind: 'skipped' } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const busy = useRef(false);
+  const kept = useKeptSkips();
+  const wasSkipped = kept.isSkipped(record.actionId);
   const d = record.detail.kind === 'propose_rebalance' ? record.detail : null;
 
   useEffect(() => {
@@ -32,7 +35,7 @@ export function RebalanceCard({ record, onChanged }: { record: ActionRecord; onC
       .coachCard(d, record.actionId, rejected)
       .catch((): RebalanceCoachState => ({ kind: 'gone' }))
       .then((s) => {
-        if (screen.alive) setState((was) => (was?.kind === 'skipped' ? was : s));
+        if (screen.alive) setState((was) => (was?.kind === 'skipped' ? was : s.kind === 'open' && wasSkipped ? { kind: 'skipped' } : s));
       });
     return () => {
       screen.alive = false;
@@ -102,6 +105,7 @@ export function RebalanceCard({ record, onChanged }: { record: ActionRecord; onC
               label="Skip"
               onPress={() => {
                 setState({ kind: 'skipped' });
+                kept.skip(record.actionId);
               }}
             />
             <TextButton label={PB_EDIT_COPY.apply} disabled={!state.card.canApply} onPress={() => void run(() => services.planMuscles.applyCoach(d, record.actionId, [...rejected]))} />

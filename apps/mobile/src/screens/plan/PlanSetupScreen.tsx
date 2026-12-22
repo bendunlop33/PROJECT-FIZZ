@@ -1,5 +1,5 @@
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Children, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ActionSheetIOS, Alert, Pressable, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -21,7 +21,6 @@ import {
   PB_FOCUSES,
   PB_GROUP_LIST,
   PB_INFO,
-  PB_LENGTHS,
   PB_SPORT_CHIPS,
   PB_WARMUPS,
   PB_WEEKDAYS,
@@ -33,36 +32,42 @@ import {
   COACH_DRAFT_SECTION_LABEL,
   groupCoachDraftReasons,
   dayViews,
+  exerciseCountText,
   expectTable,
   pbDaySheetSubtitle,
   pbTableUnit,
   likeGroups,
   liftFromLine,
+  listSteps,
+  minutesSteps,
   ONEPAGE_COPY,
-  onePageBlockValue,
   onePageDayRows,
   onePageDaysValue,
-  onePageGoalValue,
-  onePageLengthValue,
   onePageRunningDayRows,
   otherOf,
+  otherTrainingValue,
   pbFirstPage,
   prefQuestions,
   prefsRowValue,
+  prioritiesValue,
   rotatesLine,
   splitBoxes,
   targetChoices,
   type PbRunningDayRow,
 } from '../../plan-builder/plan-builder-view';
+import { RestRows, useRestTimes } from '../../profile/RestRows';
 import type { PlanBuilderSession } from '../../services/plan-builder-service';
 import { useDataChanged, useServices } from '../../shell/context';
 import { useTheme } from '../../theme';
-import { AppText, BottomCard, Card, Chip, Group, Icon, PrimaryButton, Row, Screen, SecondaryButton, StatusLine, TextButton, TextField, Toast } from '../../ui';
+import { Segmented } from '../../progress/components';
+import { AppSwitch, AppText, BottomCard, Card, Chip, ChoiceRow, Group, Icon, InfoButton, Labelled, PrimaryButton, Quiet, Row, Screen, SecondaryButton, SectionHeader, StatusLine, StepRow, TextButton, TextField, Toast } from '../../ui';
 import { chipGrid, tableValueWidths } from '../../ui/chip-fit';
 
 type Page = 'check' | 'onepage';
-/** (S2, plan-builder-onepage.md §2.1) The one-page new-plan screen's five answer sheets, plus `Lifts` when needed. */
-type OnePageSheet = 'goal' | 'days' | 'length' | 'block' | 'prefs' | 'lifts';
+/** (Build-22dec, settings look) `setup`: every answer, in place. `week`: the built week and Apply. */
+type SetupView = 'setup' | 'week';
+/** The answers that need a list: their row on `setup` opens a sheet. */
+type OnePageSheet = 'split' | 'other' | 'priorities' | 'expect' | 'prefs' | 'lifts';
 type Sheet =
   | { kind: 'info'; title: string; lines: readonly (readonly [string, string])[] | string }
   | { kind: 'lift'; key: string; value: number; reps: number }
@@ -80,32 +85,39 @@ type Draft = PlanBuilderSession['draft'];
 type PlanEditScopeKind = 'now' | 'from' | 'only';
 
 /**
- * The plan builder (plan-builder.md; D7, Ben 22–23 Oct): (Check your lifts when needed) → Gym goals → Your week →
- * Your plan, with `Build plan` on every page and the ✦ answers already selected. Your plan: day cards that open to an
- * inset panel, Sets per week, Abs, and the `Goals ›` / `Week ›` / `Any preferences ›` rows; `Apply plan` goes to Today
- * with `Plan applied · Undo`. Offline: every number comes from the engine through the service; nothing here computes
- * a load, a set count or a progression.
+ * The plan builder (plan-builder.md; the look: build-22dec, `settings-look-21dec.html`): (Check your lifts when
+ * needed) → every answer on one page → `See plan`: the week, its days, and `Apply plan`, which goes to Today with
+ * `Plan applied · Undo`. The plan in use opens on its week, with the answers behind `Setup`. A new plan's answers are
+ * saved as its draft as they change. Offline: every number comes from the engine through the service; nothing here
+ * computes a load, a set count or a progression.
  */
 export function PlanSetupScreen() {
   const theme = useTheme();
   const services = useServices();
   const changed = useDataChanged();
   const navigation = useNavigation();
+  const largeText = useWindowDimensions().fontScale >= LARGE_TEXT;
   // (Ben, 23 Oct: plan length = block 1) `Start next block ›`: the finished block's answers.
   const params = useRoute<RouteProp<RootStackParams, 'PlanSetup'>>().params;
   const fromPlanId = params?.fromPlanId;
   // `Edit plan` only: the one entry that opens on Your plan. `Set up a plan` always starts a new plan at step 1.
   const editPlanId = params?.editPlanId;
-  // (Redesign 27 Oct, D4) Change plan's `Days and time` / `Goal`: open on that page, then `Review changes` (the Changes
-  // review on Your plan), and Apply lands back on Library › Plan with `Plan updated · Undo`.
+  // (Redesign 27 Oct, D4) Change plan's `Days and time` / `Goal`: open on the answers, then `See plan` (the changes
+  // under each day), and Apply lands back on Library › Plan with `Plan updated · Undo`.
   const start = editPlanId === undefined ? undefined : params?.start;
   // (S2, S3, plan-builder-onepage.md) Every entry (`Set up a plan`, `Start next block`, `Edit plan`, `Change plan`)
   // now opens the same one-page screen; the old Gym goals / Your week / Your plan wizard is reached by none of them.
-  const insets = useSafeAreaInsets();
   const [session, setSession] = useState<PlanBuilderSession | null | 'error'>(null);
   const [answers, setAnswers] = useState<PlanBuilderAnswers | null>(null);
   const [page, setPage] = useState<Page>('onepage');
-  const [draft, setDraft] = useState<Draft>(null);
+  const [view, setView] = useState<SetupView>('setup');
+  const [draft, setDraftState] = useState<Draft>(null);
+  // The latest draft for a save that runs after another one (its version is the one the write expects, rule 5).
+  const draftRef = useRef<Draft>(null);
+  const setDraft = (d: Draft): void => {
+    draftRef.current = d;
+    setDraftState(d);
+  };
   // (Ben, 23 Oct) A built plan left unapplied: a quiet `Continue last draft ›` on the first page.
   const [lastDraft, setLastDraft] = useState<PlanBuilderSession['lastDraft']>(null);
   // (ai-plan-builder-7dec §1, §2) "Let the coach draft this": the row's status word, the sheet's phase, and the
@@ -126,10 +138,8 @@ export function PlanSetupScreen() {
   const [sheet, setSheet] = useState<Sheet>(null);
   const [toast, setToast] = useState<{ text: string; undo?: () => void } | null>(null);
   const [busy, setBusy] = useState(false);
-  const [priYes, setPriYes] = useState<boolean | null>(null);
   // (S2) Preferences sheet: which question's "Other" muscle-exercise chips are open (inline, no nested sheet).
   const [openOtherQ, setOpenOtherQ] = useState<string | null>(null);
-  const [lenOpen, setLenOpen] = useState(false);
   const applyOp = useRef(newUuid());
   // (Ben, 26 Oct) Editing the plan in use: rejected lines, `Apply to`, and the week viewed on the strip.
   const [rejected, setRejected] = useState<ReadonlySet<string>>(new Set());
@@ -137,14 +147,20 @@ export function PlanSetupScreen() {
   const [viewWeek, setViewWeek] = useState<number | null>(null);
   // (S3, plan-builder-onepage.md §3.1) `Apply changes` refused as stale: the banner + `Refresh` replace the toast.
   const [stale, setStale] = useState(false);
-  // (S3) `Change plan › Days and time / Goal` pre-opens the matching sheet on first load only.
-  const startSheetOpened = useRef(false);
+  // The first load picks the page and view; a later one (Refresh, a gym added) keeps them.
+  const opened = useRef(false);
   // (S2 bugfix, found while verifying S4 rule 1 end to end) The answers a new plan's `draft` was last saved against.
-  // Sheets apply live into `answers` (spec §4 interaction 1), so by the time a sheet's `Done` runs, `answers` already
-  // equals the just-picked value: comparing `onePageDone`'s result to `answers` itself was always equal and the
-  // no-op guard skipped every save, leaving `draft` null and `Apply plan` permanently disabled. Compare to this
-  // snapshot of what was actually last written instead.
+  // Answers change on screen at once, so a save compares with this snapshot of what was last written, never with
+  // `answers` itself.
   const savedAnswersRef = useRef<PlanBuilderAnswers | null>(null);
+  /** The records that write was built from: changed rests make other days from the same answers. */
+  const savedSessionRef = useRef<PlanBuilderSession | null>(null);
+  /** Ben changed an answer here: only then is a draft saved without `See plan`. */
+  const touched = useRef(false);
+  /** Saves run one after another, each from the version the last one wrote. */
+  const saving = useRef<Promise<unknown>>(Promise.resolve());
+  /** This visit, so a new plan never reopens an earlier one that had the same answers. */
+  const visit = useRef(newUuid());
 
   /** Reads Ben's records for the builder. `keep`: the answers on screen stay (a gym was just added). */
   const load = (keep: PlanBuilderAnswers | null = null): void => {
@@ -159,6 +175,7 @@ export function PlanSetupScreen() {
         setDraft(s.draft);
         setLastDraft(s.lastDraft);
         savedAnswersRef.current = s.draft !== null ? s.answers : null;
+        savedSessionRef.current = s.draft !== null ? s : null;
         if (keep !== null) {
           setAnswers(keep);
           return;
@@ -167,9 +184,9 @@ export function PlanSetupScreen() {
         // (S3) Every entry opens the one page: Check your lifts first only when needed and not already editing an
         // applied plan (`pbFirstPage` still names the running-plan step `'plan'`, now drawn as the one page).
         setPage(s.needsCheck && pbFirstPage(s) !== 'plan' ? 'check' : 'onepage');
-        if (start !== undefined && !startSheetOpened.current) {
-          startSheetOpened.current = true;
-          setSheet({ kind: 'onePage', which: start === 'week' ? 'days' : 'goal' });
+        if (!opened.current) {
+          opened.current = true;
+          setView(s.running !== null && start === undefined ? 'week' : 'setup');
         }
       })
       .catch(() => {
@@ -177,6 +194,31 @@ export function PlanSetupScreen() {
       });
   };
   useEffect(() => { load(); }, []);
+
+  // Rests are Profile's own, saved as they change (never with Apply); the days are then built again from them.
+  const [restOpen, setRestOpen] = useState(false);
+  const [estimating, setEstimating] = useState(false);
+  const estimate = useRef(0);
+  const rests = useRestTimes(() => {
+    estimate.current += 1;
+    const n = estimate.current;
+    setEstimating(true);
+    void services.planBuilder
+      .open(editPlanId !== undefined ? { editPlanId } : fromPlanId === undefined ? {} : { fromPlanId })
+      .catch(() => null)
+      .then((next) => {
+        // A later tap's read wins. The answers and the draft on screen stay.
+        if (n !== estimate.current) return;
+        if (next === null) setToast({ text: C.failed });
+        else {
+          setSession(next);
+          if (draftRef.current !== null) touched.current = true;
+        }
+        setEstimating(false);
+      });
+  });
+  useEffect(() => { rests.load(); }, [rests.load]);
+  useEffect(() => { if (rests.failed) setToast({ text: C.restNotSaved }); }, [rests.failed]);
   useEffect(() => { void services.planDraftCoach.status().then(setCoachReach); }, []);
   // (Ben, 26 Oct; app review findings 17, 20) While loading: the frame and Close at once, a light skeleton after a beat.
   const [placeholder, setPlaceholder] = useState(false);
@@ -192,6 +234,12 @@ export function PlanSetupScreen() {
   }, [toast, theme.timing.undoToast]);
 
   const s = session !== null && session !== 'error' ? session : null;
+  // A new plan's draft follows the answers: saved a moment after the last change (a held stepper is one save).
+  useEffect(() => {
+    if (s === null || s.running !== null || answers === null || sheet !== null || !touched.current || !pbDaysReady(answers)) return;
+    const t = setTimeout(() => { void saveDraft(answers); }, AUTOSAVE_MS);
+    return () => { clearTimeout(t); };
+  }, [answers, s, sheet]);
   const plan = useMemo(() => (s === null || answers === null || page !== 'onepage' ? null : s.build(answers)), [s, answers, page]);
   const run = s?.running ?? null;
   const scopeWeek = run === null ? 1 : Math.max(run.week, viewWeek ?? run.week);
@@ -213,7 +261,9 @@ export function PlanSetupScreen() {
   const blockView = run === null || editView === null ? null : editView.views[Math.max(0, (viewedWeek ?? run.week) - 1)] ?? null;
   const runningRows: readonly PbRunningDayRow[] | null = plan !== null && run !== null && editView !== null && blockView !== null ? onePageRunningDayRows(plan, blockView.days, s.nameOf, editView.items) : null;
 
-  const set = (next: PlanBuilderAnswers): void => { setAnswers(next); };
+  const set = (next: PlanBuilderAnswers): void => { touched.current = true; setAnswers(next); };
+  /** The view this visit opened on; the other one has a Back. */
+  const root: SetupView = run !== null && start === undefined ? 'week' : 'setup';
   // (S3, S5) Every entry's flow is now Check your lifts (when needed) then the one page; the old wizard's `goals` /
   // `week` / `prefs` / `plan` pages are no longer reached and their dead code has been removed.
   const flow: Page[] = [...(s.needsCheck ? (['check'] as const) : []), 'onepage'];
@@ -224,47 +274,69 @@ export function PlanSetupScreen() {
   const perHand = (k: string): boolean => kitOf(k)?.convention === 'per_hand';
 
   /**
-   * (S2, plan-builder-onepage.md §4 interaction 7) A one-page sheet's `Done`: the op ID is derived from the answers
-   * (`deriveId(stableStringify(answers))`), not random, so a force-close keeps the page via `lastDraft` and a retried
-   * `Done` on the same answers is idempotent rather than writing a new version each time. Nothing is written for a
-   * sheet closed without changing anything from the last saved answers.
+   * (S2, plan-builder-onepage.md §4 interaction 7) Writes the answers as the new plan's draft; true when they are
+   * saved. Nothing is written for answers already saved, or for the plan in use (only `Apply changes` writes that,
+   * rule 2). The op ID comes from the answers and the draft version they follow, so a retry writes once, and going
+   * back to earlier answers is a new write (from the answers alone it replayed the old one and the draft kept the
+   * answers in between).
    */
-  async function onePageDone(next: PlanBuilderAnswers, coachDraft?: { headline: string; reasons: readonly { section: 'split' | 'mainLifts' | 'setScheme'; line: string }[] }): Promise<void> {
-    if (s === null) return;
+  function saveDraft(next: PlanBuilderAnswers, coachDraft?: { headline: string; reasons: readonly { section: 'split' | 'mainLifts' | 'setScheme'; line: string }[] }): Promise<boolean> {
+    const write = async (): Promise<boolean> => {
+      if (s === null || s.running !== null) return true;
+      const ready = readyAnswers(next);
+      // (Ben, 15 Dec) A later change to a coach-drafted plan carries the same headline/reasons forward (the headline
+      // still shows on screen unchanged by hand-editing) unless this call names its own (`Use this plan`).
+      const carriedDraft = coachDraft ?? draftInfo ?? undefined;
+      if (coachDraft === undefined && savedAnswersRef.current !== null && savedSessionRef.current === s && JSON.stringify(ready) === JSON.stringify(savedAnswersRef.current)) return true;
+      const from = draftRef.current;
+      const r = await services.planBuilder.save(s, ready, from, deriveId(stableStringify({ answers: ready, from: from === null ? visit.current : [from.planId, from.version] })), carriedDraft);
+      if (!r.ok) {
+        setToast({ text: r.reason === 'empty' ? C.empty : r.reason === 'stale' ? C.stale : C.failed });
+        if (r.reason === 'stale') load();
+        return false;
+      }
+      setDraft({ planId: r.planId, version: r.version, versionN: r.versionN });
+      setLastDraft(null);
+      savedAnswersRef.current = ready;
+      savedSessionRef.current = s;
+      changed();
+      return true;
+    };
+    const run = saving.current.then(write);
+    saving.current = run.catch(() => false);
+    return run;
+  }
+
+  /** `See plan`, a sheet's `Done`, and `Use this plan`: the answers saved now; false when they can't be used yet. */
+  async function commit(next: PlanBuilderAnswers, coachDraft?: { headline: string; reasons: readonly { section: 'split' | 'mainLifts' | 'setScheme'; line: string }[] }): Promise<boolean> {
     setSheet(null);
     if (!pbDaysReady(next)) {
       setAnswers(next);
       setToast({ text: C.pickDays(next.sessions) });
-      return;
+      return false;
     }
-    const ready = next.schedule === 'any' && next.days.length !== next.sessions ? { ...next, days: [...(PB_PREF_DAYS[next.sessions] ?? [])] } : next;
-    setAnswers(ready);
-    // (S3) The plan in use: nothing is written until `Apply changes` (rule 2); the change lines under the week show
-    // the difference, and this answers change is only a sheet state until Apply.
-    if (s.running !== null) return;
-    // (Ben, 15 Dec) A later sheet `Done` on a coach-drafted plan carries the same headline/reasons forward (the
-    // headline still shows on screen unchanged by hand-editing) unless this call names its own (the first save
-    // right after `Use this plan`).
-    const carriedDraft = coachDraft ?? draftInfo ?? undefined;
-    if (coachDraft === undefined && savedAnswersRef.current !== null && JSON.stringify(ready) === JSON.stringify(savedAnswersRef.current)) return;
+    setAnswers(readyAnswers(next));
     setBusy(true);
-    const r = await services.planBuilder.save(s, ready, draft, deriveId(stableStringify(ready)), carriedDraft);
+    const ok = await saveDraft(next, coachDraft);
     setBusy(false);
-    if (!r.ok) {
-      setToast({ text: r.reason === 'empty' ? C.empty : r.reason === 'stale' ? C.stale : C.failed });
-      if (r.reason === 'stale') load();
-      return;
-    }
-    setDraft({ planId: r.planId, version: r.version, versionN: r.versionN });
-    setLastDraft(null);
-    savedAnswersRef.current = ready;
-    changed();
+    return ok;
+  }
+
+  async function seePlan(): Promise<void> {
+    if (answers !== null && (await commit(answers))) setView('week');
   }
 
   async function apply(): Promise<void> {
-    if (draft === null) return;
+    if (draft === null || answers === null) return;
     setBusy(true);
-    const r = await services.planBuilder.apply({ planId: draft.planId, versionN: draft.versionN, expectedVersion: draft.version, opId: applyOp.current });
+    // The week on screen is what's applied: a draft built from older rests is written again first.
+    const saved = await saveDraft(answers);
+    const latest = draftRef.current;
+    if (!saved || latest === null) {
+      setBusy(false);
+      return;
+    }
+    const r = await services.planBuilder.apply({ planId: latest.planId, versionN: latest.versionN, expectedVersion: latest.version, opId: applyOp.current });
     setBusy(false);
     if (!r.ok) {
       setToast({ text: r.message });
@@ -301,7 +373,7 @@ export function PlanSetupScreen() {
     load();
   }
 
-  /** `Continue last draft ›`: that built plan's answers on Your plan (Build there writes its next version). */
+  /** `Continue last draft ›`: that built plan's week (a change then writes its next version). */
   const continueLast = (): void => {
     if (lastDraft === null) return;
     setAnswers(lastDraft.answers);
@@ -309,6 +381,7 @@ export function PlanSetupScreen() {
     savedAnswersRef.current = lastDraft.answers;
     setLastDraft(null);
     setPage('onepage');
+    setView('week');
   };
   const continueRow = lastDraft !== null && draft === null && (page === flow[0] || page === 'onepage') ? <TextButton label={C.continueDraft} tone="secondary" onPress={continueLast} /> : null;
 
@@ -378,11 +451,12 @@ export function PlanSetupScreen() {
     // (Ben, 15 Dec: "once I tap off the Why sheet, it's gone") Save straight away, with the headline/reasons carried
     // onto the version's builder record, so Apply (and Library › Plan after it) can show "Why this plan?" without
     // Ben having to open and close an answer sheet first for the draft to be written at all.
-    void onePageDone(draftCandidate.answers, coachDraft);
+    void commit(draftCandidate.answers, coachDraft);
+    setView('week');
   }
 
   // ---------------------------------------------------------------------------
-  // Top bar: `Close` only (spec §1.1: no `Build plan` button, no step counter, no back control)
+  // Top bar: one chevron. `Back` between the answers and the week, `Close` on the view this visit opened on.
 
   /**
    * (S3, plan-builder-onepage.md §3.1 Discard?) `Close` on a running plan whose answers differ from the plan:
@@ -397,26 +471,27 @@ export function PlanSetupScreen() {
       ]);
       return;
     }
+    // A change made a moment ago is still saved.
+    if (s.running === null && touched.current && pbDaysReady(answers)) void saveDraft(answers);
     navigation.goBack();
   };
-  const topBar = (
-    <View style={{ flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', paddingTop: insets.top, paddingHorizontal: theme.components.screenMargin, minHeight: 44 + insets.top, backgroundColor: theme.colors['bg.canvas'] }}>
-      <TextButton label={C.close} tone="secondary" onPress={closePage} />
-    </View>
-  );
+  const pushed = page === 'onepage' && view !== root;
+  const topBar = <TopBar label={pushed ? BACK : C.close} onPress={pushed ? () => { setView(root); } : closePage} />;
 
   const footer =
     page === 'check' ? (
       <PrimaryButton label={ONEPAGE_COPY.continue} busy={busy} onPress={() => { setPage('onepage'); }} />
+    ) : view === 'setup' ? (
+      <PrimaryButton label={pbDaysReady(answers) ? ONEPAGE_COPY.seePlan(answers.sessions) : C.pickDays(answers.sessions)} busy={busy} disabled={estimating || !pbDaysReady(answers)} onPress={() => void seePlan()} />
     ) : s.running !== null ? (
       <PrimaryButton
         label={stale ? ONEPAGE_COPY.refresh : busy ? ONEPAGE_COPY.applying : ONEPAGE_COPY.applyChanges}
         busy={busy}
-        disabled={!stale && editView?.canApply !== true}
+        disabled={estimating || (!stale && editView?.canApply !== true)}
         onPress={() => { if (stale) refresh(); else void applyChanges(); }}
       />
     ) : (
-      <PrimaryButton label={ONEPAGE_COPY.apply} busy={busy} disabled={draft === null} onPress={() => void apply()} />
+      <PrimaryButton label={ONEPAGE_COPY.apply} busy={busy} disabled={estimating || draft === null} onPress={() => void apply()} />
     );
 
   const toastView = toast === null ? null : <Toast icon="info.circle" text={toast.text} {...(toast.undo ? { action: C.undo, onAction: toast.undo } : {})} />;
@@ -431,8 +506,6 @@ export function PlanSetupScreen() {
   );
 
   let body: ReactNode = null;
-  // `Any priorities?`: Yes while a group or target is picked, or Ben tapped Yes (no ✦ pick yet: none is computed).
-  const yes = priYes ?? (answers.priorities.length > 0 || answers.specific.length > 0);
   // (Ben, 26 Oct) Every load names its unit: each lift's kit unit, the header Ben's (or the one the rows share).
   const unitOf = (k: string) => kitOf(k)?.unit ?? null;
   if (page === 'check') {
@@ -500,9 +573,10 @@ export function PlanSetupScreen() {
         else if (i === 2) setScopeKind('only');
       });
     };
-    body = (
+    const atRoot = view === root;
+    const statuses = (
       <>
-        {title(run !== null ? ONEPAGE_COPY.editTitle : ONEPAGE_COPY.title)}
+        {title(run !== null ? ONEPAGE_COPY.editTitle : view === 'setup' ? ONEPAGE_COPY.title : ONEPAGE_COPY.planTitle)}
         {continueRow}
         {draftInfo !== null ? (
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: theme.space['2'] }}>
@@ -510,34 +584,100 @@ export function PlanSetupScreen() {
             <TextButton label={C.why} onPress={() => { setSheet({ kind: 'coachDraftWhy', reasons: draftInfo.reasons }); }} />
           </View>
         ) : null}
-        {offline ? (
+        {!atRoot ? null : offline ? (
           <StatusLine icon="wifi.slash" tone="warning" text={ONEPAGE_COPY.offline} />
         ) : aiOff ? (
           <StatusLine icon="nosign" tone="warning" text={ONEPAGE_COPY.aiOff} />
         ) : null}
         {stale ? <StatusLine icon="exclamationmark.triangle" tone="warning" text={ONEPAGE_COPY.stale} action={<TextButton label={ONEPAGE_COPY.refresh} onPress={refresh} />} /> : null}
         {plan.heldForPain.length > 0 ? <StatusLine icon="exclamationmark.triangle" tone="warning" text={`${C.heldForPain}: ${plan.heldForPain.map(s.nameOf).join(', ')}`} /> : null}
+      </>
+    );
+    // The coach rows sit at the end of the view this visit opened on (Ben, 9 Dec: after the questions, never the top).
+    const coachRows = !atRoot ? null : (
+      <Group>
+        <Row title={coachRowLabel} disabled={offline || aiOff} onPress={() => { navigation.navigate('Coach', { entry: { kind: 'today' }, focus: true, draft: '' }); }} />
+        <Row title={draftRowLabel} chevron={false} disabled={offline || aiOff} onPress={() => { setDraftPhase('idle'); setDraftCandidate(null); setDraftRoundError(null); setDraftWords(''); setSheet({ kind: 'coachDraft' }); }} />
+      </Group>
+    );
+    const open = (which: OnePageSheet) => () => { setSheet({ kind: 'onePage', which }); };
+    const info = (heading: string, lines: readonly (readonly [string, string])[] | string) => () => { setSheet({ kind: 'info', title: heading, lines }); };
+    const minutes = minutesSteps(answers.minutes);
+    const weeks = listSteps(PB_WEEKS, answers.weeks);
+    const abs = listSteps(PB_ABS_OPTIONS, plan.abs);
+    const split = splitBoxes(answers, s.profileSplit).find((b) => b.selected);
+    /** `✦ Balanced`: the suggested answer, only while another one is chosen. */
+    const suggested = (options: readonly { key: string; label: string }[], rec: string, chosen: string): string | null => (chosen === rec ? null : ONEPAGE_COPY.suggested(options.find((o) => o.key === rec)?.label ?? ''));
+    const setupBody = (
+      <>
+        {statuses}
+        <Labelled title={C.focus} note={suggested(PB_FOCUSES, 'balanced', answers.focus)} onInfo={info(C.focus, PB_INFO.focus)}>
+          <Segmented label={C.focus} options={PB_FOCUSES} selected={answers.focus} onSelect={(focus) => { set({ ...answers, focus }); }} />
+        </Labelled>
+        <Labelled title={C.effort} note={suggested(PB_EFFORTS, 'standard', answers.effort)} onInfo={info(C.effort, PB_INFO.effort)}>
+          <Segmented label={C.effort} options={PB_EFFORTS} selected={answers.effort} onSelect={(effort) => { set({ ...answers, effort }); }} />
+        </Labelled>
+        <SectionHeader title={ONEPAGE_COPY.days} />
         <Group>
-          <Row title={ONEPAGE_COPY.goal} subtitle={onePageGoalValue(answers)} onPress={() => { setSheet({ kind: 'onePage', which: 'goal' }); }} />
-          <Row title={ONEPAGE_COPY.days} subtitle={onePageDaysValue(answers, s.profileSplit)} onPress={() => { setSheet({ kind: 'onePage', which: 'days' }); }} />
-          <Row title={ONEPAGE_COPY.length} subtitle={onePageLengthValue(answers)} onPress={() => { setSheet({ kind: 'onePage', which: 'length' }); }} />
-          <Row title={ONEPAGE_COPY.block} subtitle={onePageBlockValue(answers)} onPress={() => { setSheet({ kind: 'onePage', which: 'block' }); }} />
-          <Row title={ONEPAGE_COPY.prefs} subtitle={prefsRowValue(answers)} onPress={() => { setSheet({ kind: 'onePage', which: 'prefs' }); }} />
-          {needsLiftCheck ? (
-            <Row
-              title={ONEPAGE_COPY.lifts}
-              subtitle={ONEPAGE_COPY.liftsToCheck(s.lifts(answers).filter((l) => l.open).length)}
-              icon="exclamationmark.triangle"
-              onPress={() => { setSheet({ kind: 'onePage', which: 'lifts' }); }}
-            />
+          <StepRow title={C.sessions} valueText={String(answers.sessions)} canMinus={answers.sessions > 2} canPlus={answers.sessions < 7} onStep={(d) => { set(pbWithSessions(answers, answers.sessions + d)); }} />
+          <Row title={C.setDays} trailing={<AppSwitch accessibilityLabel={C.setDays} value={answers.schedule === 'set'} onValueChange={(on) => { set({ ...answers, schedule: on ? 'set' : 'any' }); }} />} />
+          {answers.schedule === 'set' ? (
+            <View style={{ paddingVertical: theme.space['3'] }}>
+              <DayRow on={(d) => answers.days.includes(d)} onTap={(d) => { set(pbToggleDay(answers, d)); }} />
+            </View>
           ) : null}
-          {run !== null ? <Row title={ONEPAGE_COPY.applyTo} subtitle={applyToValue} onPress={openApplyTo} /> : null}
         </Group>
+        <SectionHeader title={ONEPAGE_COPY.time} />
+        <Group>
+          <StepRow title={C.minutes} subtitle={exerciseCountText(plan)} valueText={`~${String(answers.minutes)} min`} canMinus={minutes.down !== null} canPlus={minutes.up !== null} onStep={(d) => { const next = d > 0 ? minutes.up : minutes.down; if (next !== null) set({ ...answers, minutes: next }); }} />
+          {rests.profile === null || rests.profile === 'error' ? null : <Row title={C.rest} value={restOpen ? C.done : C.restBySet} onPress={() => { setRestOpen(!restOpen); }} />}
+          {restOpen && rests.profile !== null && rests.profile !== 'error' ? <RestRows profile={rests.profile} onChange={(change) => void rests.save(change)} /> : null}
+          <StepRow title={C.length} subtitle={answers.weeks === 6 ? null : ONEPAGE_COPY.suggested('6 weeks')} valueText={`${String(answers.weeks)} weeks`} canMinus={weeks.down !== null} canPlus={weeks.up !== null} onStep={(d) => { const next = d > 0 ? weeks.up : weeks.down; if (next !== null) set({ ...answers, weeks: next }); }} />
+          <Row title={ONEPAGE_COPY.expect} onPress={open('expect')} />
+        </Group>
+        <Labelled title={C.warmups}>
+          <Segmented label={C.warmups} options={PB_WARMUPS} selected={answers.warmups ?? 'full'} onSelect={(warmups) => { set({ ...answers, warmups }); }} />
+        </Labelled>
+        <SectionHeader title={ONEPAGE_COPY.more} />
+        <Group>
+          <StepRow title={C.absRow} valueText={C.absSets(plan.abs)} canMinus={abs.down !== null} canPlus={abs.up !== null} onStep={(d) => { const next = d > 0 ? abs.up : abs.down; if (next !== null) set({ ...answers, abs: next }); }} />
+          <Row title={C.split} value={split?.label.replace('✦ ', '') ?? null} onPress={open('split')} />
+          <Row
+            title={C.supersets}
+            trailing={
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space['4'] }}>
+                <InfoButton about={C.supersets} onPress={info(C.supersets, PB_INFO.supersets)} />
+                <AppSwitch accessibilityLabel={C.supersets} value={answers.supersets} onValueChange={(supersets) => { set({ ...answers, supersets }); }} />
+              </View>
+            }
+          />
+          {s.gym === null ? (
+            <StatusLine icon="info.circle" tone="info" text={C.noGym} action={<TextButton label={C.useTypicalGym} onPress={() => void services.setup.useTypicalGym().then(() => { changed(); load(answers); })} />} />
+          ) : (
+            <Row title={C.gym} value={s.gym.name} />
+          )}
+          <Row title={C.priorities} value={prioritiesValue(answers)} onPress={open('priorities')} />
+          <Row title={C.other} value={otherTrainingValue(answers)} onPress={open('other')} />
+          <Row title={ONEPAGE_COPY.prefs} value={prefsRowValue(answers)} onPress={open('prefs')} />
+          {needsLiftCheck ? <Row title={ONEPAGE_COPY.lifts} value={ONEPAGE_COPY.liftsToCheck(s.lifts(answers).filter((l) => l.open).length)} icon="exclamationmark.triangle" iconColor="status.warning" onPress={open('lifts')} /> : null}
+        </Group>
+        {coachRows}
+      </>
+    );
+    const weekBody = (
+      <>
+        {statuses}
+        {run !== null ? (
+          <Group>
+            {root === 'week' ? <Row title={ONEPAGE_COPY.setup} value={onePageDaysValue(answers, s.profileSplit)} onPress={() => { setView('setup'); }} /> : null}
+            <Row title={ONEPAGE_COPY.applyTo} value={applyToValue} onPress={openApplyTo} />
+          </Group>
+        ) : null}
         {run !== null && blockView !== null ? (
           <WeekStrip weeks={planWeekStrip(planTabChips(blockView.strip, viewed ?? run.week))} onSelect={(w) => { setViewWeek(w); }} />
         ) : null}
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
-          <AppText variant="sectionLabel" color="text.secondary">{ONEPAGE_COPY.yourWeek}</AppText>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', columnGap: theme.space['3'] }}>
+          <AppText variant="headline" accessibilityRole="header">{ONEPAGE_COPY.yourWeek}</AppText>
           <AppText variant="callout" color="text.secondary" numeric>
             {runningRows !== null
               ? (editView?.items.length ?? 0) > 0
@@ -549,6 +689,8 @@ export function PlanSetupScreen() {
         <View>
           {rows.map((r, i) => {
             const rr = runningRows !== null ? (r as PbRunningDayRow) : null;
+            // Large text: the minutes go under the lifts, so neither is squeezed.
+            const minutesLine = <AppText variant="callout" color="text.secondary" numeric>{rr?.done === true ? rr.doneText ?? '' : r.minutesText}</AppText>;
             const hasDay = !(rr !== null && rr.minutesText === '' && rr.mainLifts === '');
             return (
               <View key={r.index} style={{ paddingVertical: theme.space['2'], borderTopWidth: i === 0 ? 0 : theme.dividerWidth, borderTopColor: theme.colors['border.divider'], opacity: hasDay ? 1 : 0.5 }}>
@@ -565,14 +707,15 @@ export function PlanSetupScreen() {
                     </View>
                   ) : (
                     <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 1.5, borderColor: theme.colors['text.tertiary'], alignItems: 'center', justifyContent: 'center' }}>
-                      <AppText variant="label" color="text.secondary" numeric style={{ fontSize: 13, lineHeight: 16 }}>{String(r.n)}</AppText>
+                      <AppText variant="label" color="text.secondary" numeric style={{ fontSize: 14, lineHeight: 18 }}>{String(r.n)}</AppText>
                     </View>
                   )}
                   <View style={{ flex: 1, gap: 2 }}>
                     <AppText variant="body">{r.name}</AppText>
-                    {r.mainLifts !== '' ? <AppText variant="callout" color="text.secondary" numberOfLines={1}>{r.mainLifts}</AppText> : null}
+                    {r.mainLifts !== '' ? <AppText variant="callout" color="text.secondary" numberOfLines={largeText ? 3 : 1}>{r.mainLifts}</AppText> : null}
+                    {largeText ? minutesLine : null}
                   </View>
-                  <AppText variant="callout" color="text.secondary" numeric>{rr?.done === true ? rr.doneText ?? '' : r.minutesText}</AppText>
+                  {largeText ? null : minutesLine}
                   {hasDay ? <Icon name="chevron.right" size={14} color="text.tertiary" /> : null}
                 </Pressable>
                 {rr?.changes.map((c) => (
@@ -600,14 +743,10 @@ export function PlanSetupScreen() {
             {week.line}
           </AppText>
         ) : null}
-        <Group>
-          <Row title={coachRowLabel} icon="sparkles" disabled={offline || aiOff} onPress={() => { navigation.navigate('Coach', { entry: { kind: 'today' }, focus: true, draft: '' }); }} />
-        </Group>
-        <Group>
-          <Row title={draftRowLabel} icon="sparkles" disabled={offline || aiOff} onPress={() => { setDraftPhase('idle'); setDraftCandidate(null); setDraftRoundError(null); setDraftWords(''); setSheet({ kind: 'coachDraft' }); }} />
-        </Group>
+        {coachRows}
       </>
     );
+    body = view === 'setup' ? setupBody : weekBody;
   }
 
   // ---------------------------------------------------------------------------
@@ -618,7 +757,7 @@ export function PlanSetupScreen() {
   if (sheet?.kind === 'info') {
     sheetBody = (
       <>
-        <AppText variant="headline">{sheet.title}</AppText>
+        <SheetTitle text={sheet.title} />
         {typeof sheet.lines === 'string' ? (
           <AppText variant="body" color="text.secondary">{sheet.lines}</AppText>
         ) : (
@@ -643,13 +782,15 @@ export function PlanSetupScreen() {
     const stale = lift?.status === 'stale';
     sheetBody = (
       <>
-        <AppText variant="headline">{s.nameOf(sheet.key)}</AppText>
+        <SheetTitle text={s.nameOf(sheet.key)} />
         {lift === undefined ? null : <AppText variant="callout" color="text.secondary">{liftFromLine(lift, s.nameOf, (utc) => formatShortDate(toMs(utc), s.tz))}</AppText>}
-        <Stepper label={C.weight} value={`${fmt(sheet.value)} ${kit?.unit ?? s.unit}${perHand(sheet.key) ? ' each' : ''}`} onDown={() => { step(-1); }} onUp={() => { step(1); }} />
-        <Stepper label={C.reps} value={String(sheet.reps)} onDown={() => { setSheet({ ...sheet, reps: Math.max(1, sheet.reps - 1) }); }} onUp={() => { setSheet({ ...sheet, reps: Math.min(30, sheet.reps + 1) }); }} />
+        <Group>
+          <StepRow title={C.weight} valueText={`${fmt(sheet.value)} ${kit?.unit ?? s.unit}${perHand(sheet.key) ? ' each' : ''}`} canMinus={kit?.loads.some((l) => l < sheet.value - 1e-9) === true} canPlus={kit?.loads.some((l) => l > sheet.value + 1e-9) === true} onStep={(d) => { step(d > 0 ? 1 : -1); }} />
+          <StepRow title={C.reps} valueText={String(sheet.reps)} canMinus={sheet.reps > 1} canPlus={sheet.reps < 30} onStep={(d) => { setSheet({ ...sheet, reps: Math.min(30, Math.max(1, sheet.reps + d)) }); }} />
+        </Group>
         {lift !== undefined && lift.status !== 'recent' && lift.sources.length > 1 && lift.from?.kind !== 'history' && lift.from?.kind !== 'entered' ? (
           <View style={{ gap: theme.space['1'] }}>
-            <AppText variant="sectionLabel" color="text.secondary">{C.otherLift}</AppText>
+            <AppText variant="callout" color="text.secondary">{C.otherLift}</AppText>
             {lift.sources.map((src) => (
               <Chip key={src.index} size="min" label={`${s.nameOf(src.fromKey)} · ${C.est} ${src.six === null ? '—' : `${fmt(src.six)} ${kit?.unit ?? s.unit}`}`} selected={lift.from?.kind === 'similar' && lift.from.index === src.index} onPress={() => { set({ ...answers, lifts: { ...answers.lifts, [sheet.key]: { kind: 'similar', source: src.index } } }); setSheet(null); }} />
             ))}
@@ -675,7 +816,7 @@ export function PlanSetupScreen() {
   } else if (sheet?.kind === 'addLift') {
     sheetBody = (
       <>
-        <AppText variant="headline">{C.addLift.replace('＋ ', '')}</AppText>
+        <SheetTitle text={C.addLift.replace('＋ ', '')} />
         <Group>
           {PB_EXTRA_LIFTS.filter((k) => !answers.extraLifts.includes(k) && kitOf(k) !== null).map((k) => (
             <Row key={k} title={s.nameOf(k)} onPress={() => { set({ ...answers, extraLifts: [...answers.extraLifts, k] }); setSheet(null); }} />
@@ -687,8 +828,8 @@ export function PlanSetupScreen() {
     const choices = targetChoices((k) => s.kitOf(k) !== null);
     sheetBody = (
       <>
-        <AppText variant="headline">{C.specific}</AppText>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space['2'] }}>
+        <SheetTitle text={C.specific} />
+        <ChipWrap>
           {choices.map((t: PlanTarget) => (
             <Chip
               key={t}
@@ -702,7 +843,7 @@ export function PlanSetupScreen() {
               }}
             />
           ))}
-        </View>
+        </ChipWrap>
       </>
     );
   } else if (sheet?.kind === 'other') {
@@ -711,13 +852,13 @@ export function PlanSetupScreen() {
       q === undefined ? null : (
         <>
           <AppText variant="headline">{`${q.label}: ${C.otherPick.toLowerCase()}`}</AppText>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space['2'] }}>
+          <ChipWrap>
             {q.other
               .filter((k) => s.kitOf(k) !== null)
               .map((k) => (
                 <Chip key={k} size="min" label={s.nameOf(k)} selected={otherOf(answers, q.id) === k} onPress={() => { set({ ...answers, prefs: { ...answers.prefs, [q.id]: { other: k } } }); setSheet(null); }} />
               ))}
-          </View>
+          </ChipWrap>
         </>
       );
   } else if (sheet?.kind === 'coachDraft' && draftCandidate === null) {
@@ -725,7 +866,7 @@ export function PlanSetupScreen() {
     const facts: readonly PlanDraftFact[] = services.planDraftCoach.facts(s, answers);
     sheetBody = (
       <>
-        <AppText variant="headline">{C.coachDraftTitle}</AppText>
+        <SheetTitle text={C.coachDraftTitle} />
         <StatusLine
           icon={coachReach === 'ok' ? 'checkmark.circle' : 'info.circle'}
           tone={coachReach === 'ok' ? 'info' : 'warning'}
@@ -764,13 +905,13 @@ export function PlanSetupScreen() {
     const reasonGroups = groupCoachDraftReasons(draftCandidate.reasons);
     sheetBody = (
       <>
-        <AppText variant="headline">{C.coachDraftTitle}</AppText>
+        <SheetTitle text={C.coachDraftTitle} />
         <AppText variant="callout" color="text.secondary">{draftCandidate.headline}</AppText>
         {reasonGroups.length > 0 ? (
           <View style={{ gap: theme.space['2'] }}>
             {reasonGroups.map((g) => (
               <View key={g.section} style={{ gap: theme.space['1'] }}>
-                <AppText variant="sectionLabel" color="text.secondary">{COACH_DRAFT_SECTION_LABEL[g.section]}</AppText>
+                <AppText variant="callout" color="text.secondary">{COACH_DRAFT_SECTION_LABEL[g.section]}</AppText>
                 {g.lines.map((line, i) => (
                   <AppText key={`${g.section}${String(i)}`} variant="callout">{line}</AppText>
                 ))}
@@ -812,13 +953,13 @@ export function PlanSetupScreen() {
     }
     sheetBody = (
       <>
-        <AppText variant="headline">{C.why}</AppText>
+        <SheetTitle text={C.why} />
         {bySection.length === 0 ? (
           <AppText variant="callout" color="text.secondary">{C.coachDraftNoReasons}</AppText>
         ) : (
           bySection.map((g) => (
             <View key={g.section} style={{ gap: theme.space['1'] }}>
-              <AppText variant="sectionLabel" color="text.secondary">{COACH_DRAFT_SECTION_LABEL[g.section]}</AppText>{/* grouped, not a flat list (§4.4 richer rationale) */}
+              <AppText variant="callout" color="text.secondary">{COACH_DRAFT_SECTION_LABEL[g.section]}</AppText>{/* grouped, not a flat list (§4.4 richer rationale) */}
               {g.lines.map((line, i) => (
                 <AppText key={`${g.section}${String(i)}`} variant="callout">{line}</AppText>
               ))}
@@ -829,93 +970,64 @@ export function PlanSetupScreen() {
     );
   } else if (sheet?.kind === 'onePage') {
     const which = sheet.which;
-    sheetFooter = <PrimaryButton label={C.done} busy={busy} onPress={() => void onePageDone(answers)} />;
-    if (which === 'goal') {
+    sheetFooter = <PrimaryButton label={C.done} busy={busy} onPress={() => void commit(answers)} />;
+    if (which === 'priorities') {
       sheetBody = (
         <>
-          <AppText variant="headline">{ONEPAGE_COPY.goal}</AppText>
-          <Question label={C.effort} onInfo={() => { setSheet({ kind: 'info', title: C.effort, lines: PB_INFO.effort }); }}>
-            <Boxes items={PB_EFFORTS.map((e) => ({ key: e.key, label: e.label, rec: e.key === 'standard', selected: answers.effort === e.key }))} onPick={(k) => { set({ ...answers, effort: k as PlanBuilderAnswers['effort'] }); }} />
-          </Question>
-          <Question label={C.focus} onInfo={() => { setSheet({ kind: 'info', title: C.focus, lines: PB_INFO.focus }); }}>
-            <Boxes items={PB_FOCUSES.map((f) => ({ key: f.key, label: f.label, rec: f.key === 'balanced', selected: answers.focus === f.key }))} onPick={(k) => { set({ ...answers, focus: k as PlanBuilderAnswers['focus'] }); }} />
-          </Question>
-          <Question label={C.priorities} onInfo={() => { setSheet({ kind: 'info', title: C.priorities, lines: PB_INFO.priority }); }}>
-            <Boxes
-              items={[
-                { key: 'no', label: 'No', selected: !yes },
-                { key: 'yes', label: 'Yes', selected: yes },
-              ]}
-              onPick={(k) => {
-                setPriYes(k === 'yes');
-                if (k === 'no') set({ ...answers, priorities: [], specific: [] });
-              }}
-            />
-            {yes ? (
-              <>
-                <Boxes
-                  columns={3}
-                  items={PB_GROUP_LIST.map((g) => ({ key: g, label: g, selected: answers.priorities.includes(g) }))}
-                  onPick={(k) => {
-                    const next = pbTogglePriority(answers, k as PlanBuilderAnswers['priorities'][number]);
-                    if (next === null) setToast({ text: C.upTo2 });
-                    else set(next);
+          <SheetTitle text={C.priorities} onInfo={() => { setSheet({ kind: 'info', title: C.priorities, lines: PB_INFO.priority }); }} />
+          <Boxes
+            columns={3}
+            wrap={largeText}
+            items={PB_GROUP_LIST.map((g) => ({ key: g, label: g, selected: answers.priorities.includes(g) }))}
+            onPick={(k) => {
+              const next = pbTogglePriority(answers, k as PlanBuilderAnswers['priorities'][number]);
+              if (next === null) setToast({ text: C.upTo2 });
+              else set(next);
+            }}
+          />
+          <Question label={C.specific}>
+            <ChipWrap>
+              {targetChoices((k) => s.kitOf(k) !== null).map((t) => (
+                <Chip
+                  key={t}
+                  size="min"
+                  label={t}
+                  selected={answers.specific.includes(t)}
+                  onPress={() => {
+                    if (answers.specific.includes(t)) set({ ...answers, specific: answers.specific.filter((x) => x !== t) });
+                    else if (answers.specific.length >= 4) setToast({ text: C.upTo4 });
+                    else set({ ...answers, specific: [...answers.specific, t] });
                   }}
                 />
-                <AppText variant="callout" color="text.secondary">{C.specific}</AppText>
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space['2'] }}>
-                  {targetChoices((k) => s.kitOf(k) !== null).map((t) => (
-                    <Chip
-                      key={t}
-                      size="min"
-                      label={t}
-                      selected={answers.specific.includes(t)}
-                      onPress={() => {
-                        if (answers.specific.includes(t)) set({ ...answers, specific: answers.specific.filter((x) => x !== t) });
-                        else if (answers.specific.length >= 4) setToast({ text: C.upTo4 });
-                        else set({ ...answers, specific: [...answers.specific, t] });
-                      }}
-                    />
-                  ))}
-                </View>
-              </>
-            ) : null}
+              ))}
+            </ChipWrap>
           </Question>
-          {plan !== null ? (
-            <Question label={C.abs(plan.abs)}>
-              <Boxes items={PB_ABS_OPTIONS.map((n) => ({ key: String(n), label: String(n), selected: plan.abs === n }))} onPick={(k) => { set({ ...answers, abs: Number(k) as PlanBuilderAnswers['abs'] }); }} />
-            </Question>
-          ) : null}
+          <TextButton label="Clear" accessibilityLabel="Clear priorities" tone="secondary" disabled={answers.priorities.length === 0 && answers.specific.length === 0} onPress={() => { set({ ...answers, priorities: [], specific: [] }); }} />
         </>
       );
-    } else if (which === 'days') {
+    } else if (which === 'split') {
       sheetBody = (
         <>
-          <AppText variant="headline">{ONEPAGE_COPY.days}</AppText>
-          <Question label={C.sessions}>
-            <Boxes items={[2, 3, 4, 5, 6, 7].map((n) => ({ key: String(n), label: String(n), selected: answers.sessions === n }))} onPick={(k) => { set(pbWithSessions(answers, Number(k))); }} />
-          </Question>
-          <Question label={C.days}>
-            <Boxes
-              columns={2}
-              items={[
-                { key: 'any', label: C.anyDays, selected: answers.schedule === 'any' },
-                { key: 'set', label: C.setDays, selected: answers.schedule === 'set' },
-              ]}
-              onPick={(k) => { set({ ...answers, schedule: k as PlanBuilderAnswers['schedule'] }); }}
-            />
-            {answers.schedule === 'set' ? <DayRow on={(d) => answers.days.includes(d)} onTap={(d) => { set(pbToggleDay(answers, d)); }} /> : null}
-          </Question>
-          <Question label={C.split} note={rotatesLine(answers, s.profileSplit)}>
-            <Boxes columns={2} items={splitBoxes(answers, s.profileSplit).map((b) => ({ key: b.key, label: b.label, selected: b.selected }))} onPick={(k) => { set({ ...answers, split: k as PlanBuilderAnswers['split'] }); }} />
-          </Question>
-          <Question label={C.other}>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space['2'] }}>
+          <SheetTitle text={C.split} note={rotatesLine(answers, s.profileSplit)} />
+          <View accessibilityRole="radiogroup" accessibilityLabel={C.split}>
+            <Group>
+              {splitBoxes(answers, s.profileSplit).map((b) => (
+                <ChoiceRow key={b.key} label={b.label} accessibilityLabel={b.label.startsWith('✦ ') ? `${b.label.slice(2)}, suggested` : b.label} selected={b.selected} onPress={() => { set({ ...answers, split: b.key }); }} />
+              ))}
+            </Group>
+          </View>
+        </>
+      );
+    } else if (which === 'other') {
+      sheetBody = (
+        <>
+          <SheetTitle text={C.other} />
+            <ChipWrap>
               {PB_SPORT_CHIPS.map((sp) => {
                 const o = answers.other.find((x) => x.sport === sp);
                 return <Chip key={sp} size="min" label={`${o?.star === true ? '★ ' : ''}${sp}`} selected={o !== undefined} onPress={() => { set(pbTapSport(answers, sp)); }} />;
               })}
-            </View>
+            </ChipWrap>
             {answers.other.map((o) => (
               <View key={o.sport} style={{ gap: theme.space['1'] }}>
                 <AppText variant="callout" color="text.secondary">
@@ -935,57 +1047,15 @@ export function PlanSetupScreen() {
                 ) : null}
               </View>
             ))}
-          </Question>
         </>
       );
-    } else if (which === 'length') {
-      const lenOther = !(PB_LENGTHS as readonly number[]).includes(answers.minutes);
-      sheetBody = (
-        <>
-          <AppText variant="headline">{ONEPAGE_COPY.length}</AppText>
-          <Question label={C.minutes}>
-            <Boxes
-              columns={4}
-              items={[...PB_LENGTHS.map((n) => ({ key: String(n), label: String(n), selected: answers.minutes === n })), { key: 'other', label: lenOther ? String(answers.minutes) : C.otherPick, selected: lenOther }]}
-              onPick={(k) => {
-                setLenOpen(k === 'other');
-                if (k !== 'other') set({ ...answers, minutes: Number(k) });
-              }}
-            />
-            {lenOther || lenOpen ? (
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space['3'] }}>
-                <Chip size="min" label="−" accessibilityLabel="Shorter" selected={false} onPress={() => { set({ ...answers, minutes: Math.max(15, answers.minutes - 5) }); }} />
-                <AppText variant="headline" numeric>{`${String(answers.minutes)} min`}</AppText>
-                <Chip size="min" label="＋" accessibilityLabel="Longer" selected={false} onPress={() => { set({ ...answers, minutes: Math.min(180, answers.minutes + 5) }); }} />
-              </View>
-            ) : null}
-          </Question>
-          <Question label={C.supersets} onInfo={() => { setSheet({ kind: 'info', title: C.supersets, lines: PB_INFO.supersets }); }}>
-            <Boxes columns={2} items={[{ key: 'no', label: 'No', selected: !answers.supersets }, { key: 'yes', label: 'Yes', selected: answers.supersets }]} onPick={(k) => { set({ ...answers, supersets: k === 'yes' }); }} />
-          </Question>
-          <Question label={C.warmups}>
-            <Boxes columns={3} items={PB_WARMUPS.map((w) => ({ key: w.key, label: w.label, selected: (answers.warmups ?? 'full') === w.key }))} onPick={(k) => { const w = PB_WARMUPS.find((x) => x.key === k); if (w !== undefined) set({ ...answers, warmups: w.key }); }} />
-          </Question>
-          <Question label={C.gym}>
-            {s.gym === null ? (
-              <StatusLine icon="info.circle" tone="info" text={C.noGym} action={<TextButton label={C.useTypicalGym} onPress={() => void services.setup.useTypicalGym().then(() => { changed(); load(answers); })} />} />
-            ) : (
-              <AppText variant="body">{s.gym.name}</AppText>
-            )}
-          </Question>
-        </>
-      );
-    } else if (which === 'block') {
+    } else if (which === 'expect') {
       const expect = s.expect(answers);
       const expectView = expectTable(expect, answers.weeks, s.nameOf, unitOf, s.unit);
       sheetBody = (
         <>
-          <AppText variant="headline">{ONEPAGE_COPY.block}</AppText>
-          <Question label={C.length}>
-            <Boxes items={PB_WEEKS.map((w) => ({ key: String(w), label: `${String(w)} weeks`, rec: w === 6, selected: answers.weeks === w }))} onPick={(k) => { set({ ...answers, weeks: Number(k) as PlanBuilderAnswers['weeks'] }); }} />
-          </Question>
+          <SheetTitle text={C.expect(answers.weeks)} />
           {expect.rows.length > 0 ? (
-            <Question label={C.expect(answers.weeks)}>
               <Card>
                 <FitTable cells={[expectView.head, ...expectView.rows.map((r) => r.cells)]}>
                   {(widths) => (
@@ -998,18 +1068,19 @@ export function PlanSetupScreen() {
                   )}
                 </FitTable>
               </Card>
-            </Question>
-          ) : null}
+          ) : (
+            <AppText variant="body" color="text.secondary">{C.none}</AppText>
+          )}
         </>
       );
     } else if (which === 'prefs') {
       sheetBody = (
         <>
-          <AppText variant="headline">{ONEPAGE_COPY.prefs}</AppText>
+          <SheetTitle text={ONEPAGE_COPY.prefs} />
           {run !== null ? <NotPreferredInPlanLines answers={answers} /> : null}
           {prefQuestions(answers).map((g) => (
             <View key={g.group} style={{ gap: theme.space['3'] }}>
-              <AppText variant="title2">{g.group}</AppText>
+              <AppText variant="headline" accessibilityRole="header">{g.group}</AppText>
               {g.questions.map((q) => {
                 const a = answers.prefs[q.id];
                 const sug = s.prefSuggestion(q.id);
@@ -1017,7 +1088,7 @@ export function PlanSetupScreen() {
                 const pick = (v: PlanPrefAnswer): void => { set({ ...answers, prefs: { ...answers.prefs, [q.id]: v } }); };
                 return (
                   <View key={q.id} style={{ gap: theme.space['2'] }}>
-                    <Question label={q.label}>
+                    <Question label={q.label} sub>
                       <Boxes
                         columns={2}
                         items={[
@@ -1030,11 +1101,11 @@ export function PlanSetupScreen() {
                       />
                     </Question>
                     {other !== null || openOtherQ === q.id ? (
-                      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space['2'] }}>
+                      <ChipWrap>
                         {q.other.filter((k) => s.kitOf(k) !== null).map((k) => (
                           <Chip key={k} size="min" label={s.nameOf(k)} selected={other === k} onPress={() => { setOpenOtherQ(null); set({ ...answers, prefs: { ...answers.prefs, [q.id]: { other: k } } }); }} />
                         ))}
-                      </View>
+                      </ChipWrap>
                     ) : null}
                   </View>
                 );
@@ -1042,15 +1113,15 @@ export function PlanSetupScreen() {
             </View>
           ))}
           <Question label={C.likes}>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space['2'] }}>
+            <ChipWrap>
               {answers.likes.map((k) => (
                 <Chip key={k} size="min" label={`${s.nameOf(k)} ×`} selected onPress={() => { set({ ...answers, likes: answers.likes.filter((x) => x !== k) }); }} />
               ))}
-            </View>
+            </ChipWrap>
             {likeGroups((k) => s.kitOf(k) !== null).map((g) => (
               <View key={g.muscle} style={{ gap: theme.space['1'] }}>
-                <AppText variant="sectionLabel" color="text.secondary">{g.muscle}</AppText>
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space['2'] }}>
+                <AppText variant="callout" color="text.secondary">{g.muscle}</AppText>
+                <ChipWrap>
                   {g.keys.map((k) => (
                     <Chip
                       key={k}
@@ -1064,20 +1135,20 @@ export function PlanSetupScreen() {
                       }}
                     />
                   ))}
-                </View>
+                </ChipWrap>
               </View>
             ))}
           </Question>
           <Question label={C.notPreferred}>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space['2'] }}>
+            <ChipWrap>
               {answers.never.map((k) => (
                 <Chip key={k} size="min" label={`${s.nameOf(k)} ×`} selected onPress={() => { set({ ...answers, never: answers.never.filter((x) => x !== k) }); }} />
               ))}
-            </View>
+            </ChipWrap>
             {likeGroups((k) => s.kitOf(k) !== null).map((g) => (
               <View key={g.muscle} style={{ gap: theme.space['1'] }}>
-                <AppText variant="sectionLabel" color="text.secondary">{g.muscle}</AppText>
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space['2'] }}>
+                <AppText variant="callout" color="text.secondary">{g.muscle}</AppText>
+                <ChipWrap>
                   {g.keys.map((k) => (
                     <Chip
                       key={k}
@@ -1091,7 +1162,7 @@ export function PlanSetupScreen() {
                       }}
                     />
                   ))}
-                </View>
+                </ChipWrap>
               </View>
             ))}
           </Question>
@@ -1106,7 +1177,7 @@ export function PlanSetupScreen() {
       const left = PB_EXTRA_LIFTS.filter((k) => !answers.extraLifts.includes(k) && kitOf(k) !== null);
       sheetBody = (
         <>
-          <AppText variant="headline">{ONEPAGE_COPY.lifts}</AppText>
+          <SheetTitle text={ONEPAGE_COPY.lifts} />
           <Card>
             <FitTable cells={[checkHeader(headUnit), ...liftRows.map((r) => [r.name, r.six, r.oneRm])]}>
               {(widths) => (
@@ -1155,7 +1226,7 @@ export function PlanSetupScreen() {
     sheetBody =
       dv === null ? null : (
         <>
-          <AppText variant="headline">{dv.title}</AppText>
+          <SheetTitle text={dv.title} />
           {done ? <AppText variant="callout" color="text.secondary">{ONEPAGE_COPY.done}</AppText> : null}
           <View>
             {dv.rows.map((r, i) => (
@@ -1192,11 +1263,11 @@ export function PlanSetupScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors['bg.canvas'] }}>
       {topBar}
-      <Screen footer={footer} toast={toastView}>
+      <Screen key={page === 'check' ? page : view} quiet footer={footer} toast={toastView}>
         {body}
       </Screen>
       <BottomCard visible={sheet !== null} onClose={() => { setSheet(null); }} {...(sheetFooter === null ? {} : { footer: sheetFooter })}>
-        {sheetBody}
+        <Quiet>{sheetBody}</Quiet>
       </BottomCard>
     </View>
   );
@@ -1205,18 +1276,52 @@ export function PlanSetupScreen() {
 // ---------------------------------------------------------------------------
 // Parts
 
+const BACK = 'Back';
+/** From here values go under names (as `Row` does). */
+const LARGE_TEXT = 1.35;
+/** A held stepper settles before its draft is written. */
+const AUTOSAVE_MS = 400;
+
+/** Any days with a stale pick: the usual days for the count (what the engine and the draft both use). */
+function readyAnswers(a: PlanBuilderAnswers): PlanBuilderAnswers {
+  return a.schedule === 'any' && a.days.length !== a.sessions ? { ...a, days: [...(PB_PREF_DAYS[a.sessions] ?? [])] } : a;
+}
+
+/** The one back control, clear of the clock: `‹`, named `Close` or `Back` for VoiceOver. */
+function TopBar({ label, onPress }: { label: string; onPress: () => void }) {
+  const theme = useTheme();
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={{ flexDirection: 'row', paddingTop: insets.top, paddingHorizontal: theme.components.screenMargin, backgroundColor: theme.colors['bg.canvas'] }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={8} style={({ pressed }) => ({ width: 44, height: 44, marginLeft: -12, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
+        <Icon name="chevron.left" size={20} color="text.primary" />
+      </Pressable>
+    </View>
+  );
+}
+
+function SheetTitle({ text, note, onInfo }: { text: string; note?: string | null; onInfo?: () => void }) {
+  const theme = useTheme();
+  return (
+    <View style={{ gap: 2 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space['2'] }}>
+        <AppText variant="title2" accessibilityRole="header" style={{ flexShrink: 1 }}>{text}</AppText>
+        {onInfo ? <InfoButton about={text} onPress={onInfo} /> : null}
+      </View>
+      {note ? <AppText variant="callout" color="text.secondary">{note}</AppText> : null}
+    </View>
+  );
+}
+
 /**
  * (Ben, 26 Oct; app review findings 17, 20) The builder while its read runs: the top bar with `Close` at once (the
  * modal has no swipe-down), then a few static placeholder blocks after `timing.placeholderDelay` (no shimmer).
  */
 function PlanSetupLoading({ placeholder, onClose }: { placeholder: boolean; onClose: () => void }) {
   const theme = useTheme();
-  const insets = useSafeAreaInsets();
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors['bg.canvas'] }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', paddingTop: insets.top, paddingHorizontal: theme.components.screenMargin, minHeight: 44 + insets.top }}>
-        <TextButton label={C.close} tone="secondary" onPress={onClose} />
-      </View>
+      <TopBar label={C.close} onPress={onClose} />
       {placeholder ? (
         <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ paddingHorizontal: theme.components.screenMargin, paddingTop: theme.space['4'], gap: theme.space['3'] }}>
           <View style={{ height: 34, width: '55%', borderRadius: theme.radius.sm, backgroundColor: theme.colors['bg.surface'] }} />
@@ -1229,24 +1334,13 @@ function PlanSetupLoading({ placeholder, onClose }: { placeholder: boolean; onCl
   );
 }
 
-/** A question: its label (ⓘ when it has an explanation), its options, a divider under it (Ben, 22 Oct). */
-function Question({ label, onInfo, note, children }: { label: string; onInfo?: () => void; note?: string | null; children: ReactNode }) {
+/** A question in a sheet: its label (ⓘ when it has an explanation) and its options. `sub`: one of a group's. */
+function Question({ label, onInfo, sub = false, children }: { label: string; onInfo?: () => void; sub?: boolean; children: ReactNode }) {
   const theme = useTheme();
+  if (!sub) return <Labelled title={label} {...(onInfo ? { onInfo } : {})}>{children}</Labelled>;
   return (
-    <View style={{ gap: theme.space['2'], paddingBottom: theme.space['3'], borderBottomWidth: theme.dividerWidth, borderBottomColor: theme.colors['border.divider'] }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.space['2'] }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space['1'] }}>
-          <AppText variant="sectionLabel" color="text.secondary" accessibilityRole="header">
-            {label}
-          </AppText>
-          {onInfo ? <TextButton label="ⓘ" accessibilityLabel={`About ${label}`} tone="secondary" onPress={onInfo} /> : null}
-        </View>
-        {note ? (
-          <AppText variant="label" color="text.tertiary">
-            {note}
-          </AppText>
-        ) : null}
-      </View>
+    <View style={{ gap: theme.space['2'] }}>
+      <AppText variant="callout" color="text.secondary" accessibilityRole="header">{label}</AppText>
       {children}
     </View>
   );
@@ -1307,13 +1401,13 @@ function ChangeLine({ text, accepted, nextWeek, onAccept, onReject }: { text: st
 /**
  * One row (or grid) of equal answer boxes. (Ben, 2 Nov) Labels never wrap mid-word: the grid drops to fewer columns
  * (`chipGrid`: 4 → 2 → 1, 7 → 4 → 1) until the widest label fits on one line at the row's width and Dynamic Type size;
- * `rec` is the inline ✦. A row's chips are one height. `tight`: 4 pt chip padding (the weekdays).
+ * `rec` is the inline ✦. A row's chips are one height.
  */
-function Boxes({ items, onPick, columns, gap: gapProp, tight = false }: { items: readonly { key: string; label: string; selected: boolean; rec?: boolean }[]; onPick: (key: string) => void; columns?: number; gap?: number; tight?: boolean }) {
+function Boxes({ items, onPick, columns, wrap = false }: { items: readonly { key: string; label: string; selected: boolean; rec?: boolean }[]; onPick: (key: string) => void; columns?: number; /** Chips at their own width, wrapping (large text), not a grid. */ wrap?: boolean }) {
   const theme = useTheme();
   const { width: windowWidth, fontScale } = useWindowDimensions();
   const [measured, setMeasured] = useState<number | null>(null);
-  const gap = gapProp ?? theme.space['2'];
+  const gap = theme.space['2'];
   const grid = chipGrid({
     labels: items.map((x) => x.label),
     marked: items.map((x) => x.rec === true),
@@ -1321,10 +1415,19 @@ function Boxes({ items, onPick, columns, gap: gapProp, tight = false }: { items:
     columns: columns ?? items.length,
     fontScale,
     gap,
-    inset: (tight ? theme.space['1'] : theme.space['3']) + 1,
+    inset: theme.space['3'] + 1,
     fontSize: theme.type.label.fontSize,
     maxScale: theme.type.label.maxFontSizeMultiplier,
   });
+  if (wrap) {
+    return (
+      <ChipWrap>
+        {items.map((x) => (
+          <Chip key={x.key} size="min" recommended={x.rec === true} label={x.label} selected={x.selected} onPress={() => { onPick(x.key); }} />
+        ))}
+      </ChipWrap>
+    );
+  }
   const per = grid.columns;
   const rows: (typeof items)[] = [];
   for (let i = 0; i < items.length; i += per) rows.push(items.slice(i, i + per));
@@ -1343,7 +1446,7 @@ function Boxes({ items, onPick, columns, gap: gapProp, tight = false }: { items:
       {rows.map((r) => (
         <View key={r.map((x) => x.key).join('|')} style={{ flexDirection: 'row', alignItems: 'stretch', gap }}>
           {r.map((x) => (
-            <Chip key={x.key} grow={multiRow} tight={tight} oneLine={grid.oneLine} recommended={x.rec === true} size={multiRow ? 'min' : 'workout'} label={x.label} selected={x.selected} onPress={() => { onPick(x.key); }} />
+            <Chip key={x.key} grow={multiRow} oneLine={grid.oneLine} recommended={x.rec === true} size={multiRow ? 'min' : 'workout'} label={x.label} selected={x.selected} onPress={() => { onPick(x.key); }} />
           ))}
           {multiRow && r.length < per ? Array.from({ length: per - r.length }, (_, i) => <View key={`pad${String(i)}`} style={{ flex: 1 }} />) : null}
         </View>
@@ -1352,9 +1455,38 @@ function Boxes({ items, onPick, columns, gap: gapProp, tight = false }: { items:
   );
 }
 
+/** Chips at their own width; one longer than the row wraps its label instead of running off the edge. */
+function ChipWrap({ children }: { children: ReactNode }) {
+  const theme = useTheme();
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space['2'] }}>
+      {Children.map(children, (c) => <View style={{ maxWidth: '100%' }}>{c}</View>)}
+    </View>
+  );
+}
+
+/** Seven day toggles across the row: a lighter fill and bold when on, the day's name for VoiceOver. */
 function DayRow({ on, onTap }: { on: (d: number) => boolean; onTap: (d: number) => void }) {
   const theme = useTheme();
-  return <Boxes tight gap={theme.space['1']} items={PB_WEEKDAYS.map((w, d) => ({ key: String(d), label: w, selected: on(d) }))} onPick={(k) => { onTap(Number(k)); }} />;
+  return (
+    <View style={{ flexDirection: 'row', gap: 6 }}>
+      {PB_WEEKDAYS.map((w, d) => {
+        const selected = on(d);
+        return (
+          <Pressable
+            key={w}
+            accessibilityRole="button"
+            accessibilityLabel={w}
+            accessibilityState={{ selected }}
+            onPress={() => { onTap(d); }}
+            style={{ flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: theme.radius.sm, borderWidth: 1, borderColor: selected ? theme.colors['text.secondary'] : 'transparent', backgroundColor: theme.colors[selected ? 'accent.subtle' : 'bg.raised'] }}
+          >
+            <AppText variant="callout" color={selected ? 'text.primary' : 'text.secondary'} style={{ fontWeight: selected ? '600' : '400' }}>{w.slice(0, 1)}</AppText>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
 }
 
 /** A table's rows, given the value columns' widths (`tableValueWidths`) at its measured width and Dynamic Type size. */
@@ -1387,6 +1519,21 @@ function FitTable({ cells, children }: { cells: readonly (readonly string[])[]; 
  */
 function TableRow({ cells, widths, head = false, dim = false, dot = false, warn = false }: { cells: readonly string[]; widths?: readonly number[]; head?: boolean; dim?: boolean; dot?: boolean; warn?: boolean }) {
   const theme = useTheme();
+  // Large text: the name has its own line, so no word is split.
+  if (useWindowDimensions().fontScale >= LARGE_TEXT) {
+    const color = head ? 'text.tertiary' : dim ? 'text.secondary' : 'text.primary';
+    return (
+      <View style={{ minHeight: head ? 28 : 44, paddingVertical: theme.space['1'] }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <AppText variant={head ? 'label' : 'callout'} color={head ? 'text.tertiary' : 'text.primary'} style={{ flexShrink: 1 }}>{cells[0]}</AppText>
+          {dot ? <View accessibilityLabel="Check" style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: theme.colors['status.warning'] }} /> : null}
+        </View>
+        <View style={{ flexDirection: 'row', gap: theme.space['3'] }}>
+          {cells.slice(1).map((c, i) => (c === '' ? null : <AppText key={i} variant={head ? 'label' : 'callout'} numeric color={warn && i === cells.length - 2 ? 'status.warning' : color} style={{ flex: 1 }}>{c}</AppText>))}
+        </View>
+      </View>
+    );
+  }
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: head ? 28 : 44, gap: theme.space['2'] }}>
       {cells.map((c, i) => {
@@ -1406,22 +1553,6 @@ function TableRow({ cells, widths, head = false, dim = false, dot = false, warn 
           </View>
         );
       })}
-    </View>
-  );
-}
-
-function Stepper({ label, value, onDown, onUp }: { label: string; value: string; onDown: () => void; onUp: () => void }) {
-  const theme = useTheme();
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.space['3'] }}>
-      <AppText variant="body">{label}</AppText>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space['3'] }}>
-        <Chip size="min" label="−" accessibilityLabel={`Less ${label.toLowerCase()}`} selected={false} onPress={onDown} />
-        <AppText variant="headline" numeric style={{ minWidth: 72, textAlign: 'center' }}>
-          {value}
-        </AppText>
-        <Chip size="min" label="＋" accessibilityLabel={`More ${label.toLowerCase()}`} selected={false} onPress={onUp} />
-      </View>
     </View>
   );
 }

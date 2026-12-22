@@ -17,6 +17,7 @@ import { returnToWorkout } from '../src/navigation/actions';
 import { whyView } from '../src/coach/sheet-view';
 import { coachCouldNotAnswer, offerCandidates, ruleOfferOutcome, slotAfterTurn, slotView } from '../src/coach/slot-view';
 import { exerciseMenu } from '../src/workout/exercise-menu';
+import { isOwnReview } from './coach-model';
 import { createHarness, logWorkout, setUpGym, type Harness } from './harness';
 
 /**
@@ -34,6 +35,7 @@ class StepModel implements CoachModelPort {
   readonly requests: ModelRequest[] = [];
   constructor(private readonly steps: ((req: ModelRequest) => ModelEvent[])[]) {}
   async *stream(request: ModelRequest): AsyncIterable<ModelEvent> {
+    if (isOwnReview(request)) return;
     this.requests.push(request);
     const step = this.steps[this.requests.length - 1];
     const events = step === undefined ? [{ type: 'error' as const, error: 'unavailable' as const }] : step(request);
@@ -507,6 +509,7 @@ describe('S1: Ben’s own Too hard / Too easy with no coach: the built-in rule a
 class HangingModel implements CoachModelPort {
   readonly requests: ModelRequest[] = [];
   async *stream(request: ModelRequest): AsyncIterable<ModelEvent> {
+    if (isOwnReview(request)) return;
     this.requests.push(request);
     await new Promise<void>((resolve) => request.signal?.addEventListener('abort', () => { resolve(); }));
     yield* [];

@@ -12,7 +12,8 @@ import { AppText, Chip, ChipRow, Icon, SecondaryButton, StatusLine, Tag, TextBut
  * `TimeLeftLine` and the `Time left` sheet (active-workout.md §2.15). Every
  * word comes from the domain (`timeLeftLine`, `timeLeftSheet`); nothing is
  * worked out here. It's an estimate: worded `about`, never a countdown, and
- * it never changes a set. `Shorten to fit…` is build step 4 and absent.
+ * it never changes a set. Over the time set, `Shorten to fit` opens the
+ * `+N min` offer (Apply, Undo).
  */
 
 export function TimeLeftLine({ view, onPress }: { view: TimeLeftView; onPress: () => void }) {
@@ -60,6 +61,8 @@ export function TimeLeftSheet({
   tz,
   onClose,
   onFinishBy,
+  onFit,
+  onDismissed,
 }: {
   visible: boolean;
   view: TimeLeftView | null;
@@ -69,6 +72,9 @@ export function TimeLeftSheet({
   onClose: () => void;
   /** `null` = `Not set`. Resolves with an error message when it wasn't saved. */
   onFinishBy: (finishByUtc: string | null) => Promise<string | null>;
+  /** (Ben, 22 Dec) Over the time set: the `+N min` offer for the sets left. */
+  onFit: () => void;
+  onDismissed: () => void;
 }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -96,7 +102,7 @@ export function TimeLeftSheet({
   }
 
   return (
-    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
+    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose} onDismiss={onDismissed}>
       <View style={{ flex: 1, backgroundColor: theme.colors['bg.surface'] }}>
         <ScrollView contentContainerStyle={{ padding: theme.space['4'], paddingBottom: theme.space['4'] + insets.bottom, gap: theme.space['4'] }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -151,6 +157,7 @@ export function TimeLeftSheet({
                   disabled={saving || (current !== null && valueMs === null)}
                   onPress={() => void save(toIso(shownMs))}
                 />
+                {(view.estimate.overByMinutes ?? 0) > 0 ? <SecondaryButton label={`Shorten to fit · ${String(view.estimate.overByMinutes)} min over`} disabled={saving} onPress={onFit} /> : null}
                 {current !== null ? <TextButton label="Not set" tone="secondary" onPress={() => void save(null)} /> : null}
                 {error ? <StatusLine icon="exclamationmark.triangle" tone="warning" text={error} /> : null}
               </View>

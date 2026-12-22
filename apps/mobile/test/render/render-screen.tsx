@@ -63,7 +63,7 @@ export async function renderScreen(
   Screen: ComponentType,
   route: { name: string; params?: unknown },
   ready: (text: string) => boolean,
-  opts: { prefs?: Partial<DevicePrefs>; launch?: Partial<LaunchInfo> } = {},
+  opts: { prefs?: Partial<DevicePrefs>; /** What the screen saves to this phone's preferences. */ onPrefs?: (change: Partial<DevicePrefs>) => void; launch?: Partial<LaunchInfo> } = {},
 ): Promise<Rendered> {
   // Screens read the device clock (`clock.ts`); the services read the harness clock. Same instant for both.
   vi.useFakeTimers({ toFake: ['Date'], now: h.clockMs });
@@ -85,7 +85,7 @@ export async function renderScreen(
     signOutNotConfirmed: launched.signOutNotConfirmed,
     ...opts.launch,
   };
-  const prefs = { prefs: { ...DEFAULT_PREFS, ...opts.prefs }, update: () => undefined, clear: () => undefined };
+  const prefs = { prefs: { ...DEFAULT_PREFS, ...opts.prefs }, update: (change: Partial<DevicePrefs>) => { opts.onPrefs?.(change); }, clear: () => undefined };
   const value = { route: { key: `${route.name}-render-test`, ...route }, navigation: createNavigation(nav), calls: nav };
   const tree = (
     <ThemeProvider savedDirection={null} onChangeDirection={() => undefined}>

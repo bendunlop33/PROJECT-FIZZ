@@ -356,6 +356,8 @@ export const SetRestAfterCommandSchema = z.object({
   setId: IdSchema,
   seconds: DurationSecondsSchema.refine((s) => s <= 3600, { message: 'At most an hour' }),
   scope: z.enum(['set', 'exercise', 'type', 'round']),
+  /** (Ben, 22 Dec) With `set`: these sets too, in the one write (the workout's `Rest` sheet); one done meanwhile is left as it is. */
+  setIds: z.array(IdSchema).max(200).optional(),
   expectedVersion: z.int().min(1),
 });
 

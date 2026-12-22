@@ -1,6 +1,9 @@
 import type { CoachModelPort, ModelEvent, ModelRequest } from '@fizz/coach';
 import type { TextCoachState } from '@fizz/providers';
 
+/** (22 Dec) A review the app starts by itself (after a workout; the Training review), not part of the flow under test. */
+export const isOwnReview = (r: ModelRequest): boolean => typeof r.toolChoice === 'object' && (r.toolChoice.name === 'workout_review' || r.toolChoice.name === 'training_review');
+
 /** A scripted model for the coach tests: each step is computed from the request (so it can name real set IDs and versions). */
 export class StepModel implements CoachModelPort {
   readonly requests: ModelRequest[] = [];

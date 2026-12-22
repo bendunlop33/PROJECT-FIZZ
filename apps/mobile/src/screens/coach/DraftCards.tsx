@@ -6,6 +6,7 @@ import type { ActionRecord } from '@fizz/schemas';
 
 import type { DraftEditCardState } from '../../coach/coach-service';
 import { DRAFT_EDIT_COPY } from '../../coach/sheet-view';
+import { useKeptSkips } from '../../device/use-kept-skip';
 import { newUuid } from '../../device/runtime';
 import { useServices } from '../../shell/context';
 import { useTheme } from '../../theme';
@@ -23,6 +24,8 @@ export function DraftEditCard({ record, onChanged }: { record: ActionRecord; onC
   const [state, setState] = useState<DraftEditCardState | { kind: 'skipped' } | { kind: 'undone' } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const busy = useRef(false);
+  const kept = useKeptSkips();
+  const wasSkipped = kept.isSkipped(record.actionId);
   const undoOp = useRef(newUuid());
 
   useEffect(() => {
@@ -31,7 +34,7 @@ export function DraftEditCard({ record, onChanged }: { record: ActionRecord; onC
       .draftEditCard(record.actionId)
       .catch((): DraftEditCardState => ({ kind: 'gone' }))
       .then((s) => {
-        if (screen.alive) setState(s);
+        if (screen.alive) setState(s.kind === 'open' && wasSkipped ? { kind: 'skipped' } : s);
       });
     return () => {
       screen.alive = false;
@@ -84,6 +87,7 @@ export function DraftEditCard({ record, onChanged }: { record: ActionRecord; onC
               label={DRAFT_EDIT_COPY.skip}
               onPress={() => {
                 setState({ kind: 'skipped' });
+                kept.skip(record.actionId);
               }}
             />
             <TextButton

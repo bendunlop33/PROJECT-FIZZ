@@ -49,7 +49,7 @@ describe('plan builder units (Ben, 26 Oct)', () => {
     expect(screen).not.toContain('return <Screen>{null}</Screen>');
     expect(screen).toContain('return <PlanSetupLoading placeholder={placeholder} onClose={() => { navigation.goBack(); }} />;');
     const loading = screen.slice(screen.indexOf('function PlanSetupLoading('));
-    expect(loading).toContain('<TextButton label={C.close}');
+    expect(loading).toContain('<TopBar label={C.close} onPress={onClose} />');
     expect(loading).toContain('{placeholder ? (');
     expect(screen).toContain('theme.timing.placeholderDelay');
   });

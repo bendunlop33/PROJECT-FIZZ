@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ActionSheetIOS, Alert, Modal, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { checkRoutineName, startMoveWrite, summaryEditableSets, SUMMARY_VS_LAST_SHOWN, summaryHighlights, summaryPlanLine, summaryStats, summaryTimeBounds, summaryTimeline, timingUndoCommand, toIso, toMs, type StartMove, type SummaryHighlight, type WorkoutSummary } from '@fizz/domain';
+import { checkRoutineName, effortWordOf, startMoveWrite, summaryEditableSets, SUMMARY_VS_LAST_SHOWN, summaryHighlights, summaryPlanLine, summaryStats, summaryTimeBounds, summaryTimeline, timingUndoCommand, toIso, toMs, type StartMove, type SummaryHighlight, type WorkoutSummary } from '@fizz/domain';
 import type { SessionAggregate } from '@fizz/schemas';
 import { nextTargetTapOpId } from '@fizz/coach';
 import { readTextCoachState } from '@fizz/providers';
@@ -19,11 +19,13 @@ import { formatCalendarDate, formatShortDate, formatTime } from '../../format/da
 import { popToTabs, popToToday } from '../../navigation/actions';
 import type { RootStackParams } from '../../navigation/types';
 import type { WorkoutPresence } from '../../services/history-services';
+import { useKeptSkips } from '../../device/use-kept-skip';
 import { firstTime, useDataChanged, useScreenData, useServices } from '../../shell/context';
 import { finishMotion, listEnterMotion, shouldPlayFinish, TIMING, useTheme } from '../../theme';
 import { AppText, BottomBar, DelayedFade, FadeIn, RevealOnce, ChecklistRow, HeroHeader, Icon, LinkLine, PrimaryButton, SecondaryButton, SectionHeader, StatusLine, TextButton, TEXT_PRESSED_OPACITY, Toast, Trophy } from '../../ui';
 import { summaryDoneRows, summaryMenu, summarySavedLine, summaryShownRows, type SummaryMenuId } from '../../workout/summary-view';
 import { createAfterDismiss } from '../../workout/after-dismiss';
+import { PlanChangeCard } from '../coach/PlanChangeCard';
 import { NameSheet } from '../routines/NameSheet';
 import { useSaveToWorkouts } from '../routines/SaveWorkoutSheet';
 import { LIBRARY_COPY_UI } from '../../workout/library-view';
@@ -40,7 +42,7 @@ import { painClearConfirm, painClearedToast } from '../../workout/pain-clear';
 /**
  * Workout summary (workout-summary.md). Shown only after `finishWorkout`
  * committed. Facts first; `Next time` from the built-in rule, tagged with
- * its source; the check-in exactly as Ben gave it; the on-phone backup line.
+ * its source; the pain or illness he reported; the on-phone backup line.
  * The coach has no summary turn in this build (ADR 0020 C8): the tag and the
  * note follow the real connection state and never claim a coach review.
  */
@@ -48,6 +50,7 @@ export function SummaryScreen() {
   const theme = useTheme();
   const changed = useDataChanged();
   const services = useServices();
+  const keptSkips = useKeptSkips();
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
   const { sessionId, back = false, justFinished: finishedNow = false, editTimes = false } = useRoute<RouteProp<RootStackParams, 'Summary'>>().params;
@@ -102,7 +105,9 @@ export function SummaryScreen() {
     const extras = await s.workout.summaryExtras(sessionId).catch(() => ({ plan: null, previousVolumeKg: null }));
     // (Ben, 10 Dec; backlog #154) The full aggregate, only for "Edit sets": which sets a done exercise has to correct.
     const aggregate = (await s.workout.load(sessionId).catch(() => null))?.aggregate ?? null;
-    return { summary, backup, painFlags, savedAs, coachNote: turnNote ?? coach.note, nextTime, presence, planVsDone, planChange, keep, mainLift, newBests, extras, aggregate };
+    // (Ben, 22 Dec, ET11) After three Easier workouts in a row: one lighter-week proposal. Skip is remembered on this phone.
+    const lighterWeek = await s.lighterWeek.offer(sessionId).catch(() => null);
+    return { lighterWeek, summary, backup, painFlags, savedAs, coachNote: turnNote ?? coach.note, nextTime, presence, planVsDone, planChange, keep, mainLift, newBests, extras, aggregate };
   });
   // The one coach review after Finish (D21). It runs in the service, so leaving the Summary doesn't stop it;
   // its small changes are saved when it answers, until a workout starts from this one (CA10).
@@ -425,7 +430,7 @@ export function SummaryScreen() {
                 <HeroHeader
                   title={`${sum.title} done`}
                   titleLines={2}
-                  lines={[(sum.dateOnly !== null ? [formatCalendarDate(sum.dateOnly), 'date only'] : [formatShortDate(toMs(sum.startedAtUtc), tz), `${range}${edited}`, sum.gymName?.includes('→') === true ? sum.gymName : null]).filter(Boolean).join(' · '), planLine]}
+                  lines={[[...(sum.dateOnly !== null ? [formatCalendarDate(sum.dateOnly), 'date only'] : [formatShortDate(toMs(sum.startedAtUtc), tz), `${range}${edited}`, sum.gymName?.includes('→') === true ? sum.gymName : null]), effortWordOf(data.value.aggregate?.session.startChoice).effort ?? null].filter(Boolean).join(' · '), planLine]}
                 />
               </Pressable>
               {savedAs !== null ? (
@@ -471,7 +476,7 @@ export function SummaryScreen() {
           <View testID="summary-stats" accessible accessibilityLabel={stats.map((x) => x.spoken).join(', ')} style={{ flexDirection: 'row', gap: theme.space['2'] }}>
             {stats.map((x) => (
               <View key={x.key} style={{ flex: 1, backgroundColor: theme.colors['bg.surface'], borderRadius: theme.radius.md, paddingVertical: theme.space['3'], paddingHorizontal: theme.space['3'], gap: 2 }}>
-                <AppText numeric style={{ fontSize: 26, lineHeight: 32, fontWeight: '600' }} maxFontSizeMultiplier={1.6} numberOfLines={1}>
+                <AppText numeric style={{ fontSize: 26, lineHeight: 32, fontWeight: '600' }} maxFontSizeMultiplier={1.6} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
                   {x.value}
                 </AppText>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space['1'] }}>
@@ -684,6 +689,16 @@ export function SummaryScreen() {
                 }}
               />
             ) : null}
+          </View>
+        ) : null}
+
+        {data.value.lighterWeek !== null && !keptSkips.isSkipped(data.value.lighterWeek.actionId) ? (
+          <View testID="lighter-week" style={{ gap: theme.space['2'] }}>
+            <SectionHeader title="Lighter week?" />
+            <PlanChangeCard
+              record={data.value.lighterWeek}
+              onChanged={changed}
+            />
           </View>
         ) : null}
 
@@ -992,7 +1007,7 @@ function OneLineRow({ name, text, spoken, info = [], actions, trailing = null, l
   );
 }
 
-const SMALL = { fontSize: 13, lineHeight: 18 } as const;
+const SMALL = { fontSize: 14, lineHeight: 18 } as const;
 
 /** (Ben, 22 Nov; Summary v2) A card of ruled rows (Highlights, Vs last time, Next time). */
 function SummaryCard({ children }: { children: ReactNode }) {

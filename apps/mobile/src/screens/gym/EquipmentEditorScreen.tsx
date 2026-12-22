@@ -1,6 +1,6 @@
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { useEffect, useMemo, useRef, useState, type ReactNode, type Ref } from 'react';
+import { useEffect, useMemo, useRef, useState, type Ref } from 'react';
 import { Alert, TextInput, View } from 'react-native';
 
 import {
@@ -37,8 +37,7 @@ import type { ProfileStackParams } from '../../navigation/types';
 import { useDataChanged, useServices } from '../../shell/context';
 import { Segmented } from '../../progress/components';
 import { useTheme } from '../../theme';
-import { AppText, Chip, ChipRow, DangerTextButton, Group, InfoLine, KeyboardDoneAccessory, NumberAccessory, NUMBER_ACCESSORY_ID, PrimaryButton, Row, Screen, SectionHeader, StatusLine, TextButton, Toast } from '../../ui';
-import { Stepper } from '../../ui/table-parts';
+import { AppText, Chip, ChipRow, DangerTextButton, Group, InfoLine, KeyboardDoneAccessory, Labelled, NumberAccessory, NUMBER_ACCESSORY_ID, PrimaryButton, Row, Screen, SectionHeader, StatusLine, StepRow, TextButton, Toast } from '../../ui';
 import { nextFieldText, parseNumber, rangeNextField } from '../../ui/number-text';
 
 /**
@@ -482,32 +481,6 @@ function AddValue({ label, unit, onAdd }: { label: string; unit: string; onAdd: 
           setText('');
         }}
       />
-    </View>
-  );
-}
-
-/** A heading with its one control under it (the settings look). */
-function Labelled({ title, children }: { title: string; children: ReactNode }) {
-  const theme = useTheme();
-  return (
-    <View style={{ gap: theme.space['2'] }}>
-      <View accessibilityRole="header">
-        <AppText variant="headline">{title}</AppText>
-      </View>
-      {children}
-    </View>
-  );
-}
-
-/** `Bar … − 20 kg +`: one VoiceOver adjustable; the control wraps under the name when text is large. */
-function StepRow({ title, valueText, canMinus, canPlus, onStep, label = title }: { title: string; valueText: string; canMinus: boolean; canPlus: boolean; onStep: (delta: number) => void; label?: string }) {
-  const theme = useTheme();
-  return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: theme.space['3'], minHeight: 60, paddingVertical: theme.space['2'] }}>
-      <AppText variant="body" numeric accessible={false} style={{ flexShrink: 1 }}>
-        {title}
-      </AppText>
-      <Stepper label={label} valueText={valueText} canMinus={canMinus} canPlus={canPlus} onStep={onStep} repeat />
     </View>
   );
 }

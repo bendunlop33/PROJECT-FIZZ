@@ -487,8 +487,8 @@ export function RestRows({ rests, onStep, onDefault }: { rests: readonly PopupRe
       {rests.map((x, i) => (
         <View key={x.kind}>
           {i > 0 ? <Divider /> : null}
-          <View style={{ minHeight: 54, flexDirection: 'row', alignItems: 'center', paddingLeft: theme.space['4'], paddingRight: theme.space['2'] }}>
-            <AppText variant="body" style={{ flex: 1 }}>
+          <View style={{ minHeight: 54, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', paddingLeft: theme.space['4'], paddingRight: theme.space['2'] }}>
+            <AppText variant="body" style={{ flexGrow: 1 }}>
               {x.label}
             </AppText>
             {x.own === true && onDefault !== undefined ? <TextButton label={POPUP_COPY.restDefault} tone="secondary" accessibilityLabel={`${x.label}, ${POPUP_COPY.restDefault}`} onPress={() => { onDefault(x); }} /> : null}

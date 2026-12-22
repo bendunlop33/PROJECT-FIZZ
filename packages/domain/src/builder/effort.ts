@@ -278,6 +278,8 @@ export function harderBlockOf(slot: BuilderSlot, ctx: BuilderContext, painUnspec
   if (load.lastTop == null && (reps === null || reps.last === null)) return 'no_history';
   if (reps?.noHarder !== undefined) return reps.noHarder;
   if (load.lastTop?.stalled === true) return 'stalled';
+  // Its load is worked out from an estimated max, shown `est.`: nothing done at it to go above.
+  if (slot.source === 'calc') return 'est';
   // No reps from the rule: its load says it (a miss or a reduction never yields to history).
   if (reps === null && load.ruleTarget !== null && load.ruleTarget.yieldsToHistory !== true) return 'missed';
   return slot.touched === true ? 'edited' : null;
@@ -616,7 +618,7 @@ export interface StartRestRow {
   seconds: number;
 }
 
-const REST_ROW_LABELS: readonly { key: StartRestKey; label: string }[] = [
+export const REST_ROW_LABELS: readonly { key: StartRestKey; label: string }[] = [
   { key: 'top', label: 'Top set' },
   { key: 'backoff', label: 'Back-off' },
   { key: 'workingCompound', label: 'Compound' },

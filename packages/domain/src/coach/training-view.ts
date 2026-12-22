@@ -59,7 +59,7 @@ export function startChoiceText(c: SessionStartChoice | undefined): string | nul
 }
 
 /** `Easier` or `Harder` when Ben chose it. */
-const effortWordOf = (c: SessionStartChoice | undefined): { effort?: 'Easier' | 'Harder' } => (c?.effort === 'easier' ? { effort: 'Easier' } : c?.effort === 'harder' ? { effort: 'Harder' } : {});
+export const effortWordOf = (c: SessionStartChoice | undefined): { effort?: 'Easier' | 'Harder' } => (c?.effort === 'easier' ? { effort: 'Easier' } : c?.effort === 'harder' ? { effort: 'Harder' } : {});
 
 export interface ReadSetLine {
   type: SetType;

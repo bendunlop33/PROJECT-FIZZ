@@ -10,8 +10,8 @@ import { AppText } from './Text';
 
 /**
  * Shared components first made for the Workout overview (retired 22 Oct):
- * `StatStrip` (Progress, Summary), `OutlinePill` and the inline
- * `CheckInScale` (Your workout). Direction D tokens only; no new colours.
+ * `StatStrip` (Progress, Summary), `OutlinePill` and
+ * Your workout's parts. Direction D tokens only; no new colours.
  * They show what they're given and compute nothing.
  */
 

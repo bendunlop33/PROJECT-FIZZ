@@ -281,7 +281,7 @@ export function WorkoutsList({ from, handedToast, onHandedToast, scrollTopKey }:
             }
           />
         ) : (
-          // (Ben, 26 Oct) The top row: one tap, Today's own start (gym, alerts question, check-in gate); one Tabs,
+          // (Ben, 26 Oct) The top row: one tap, Today's own start (gym, alerts question); one Tabs,
           // never a second (actions.ts). Hidden while a workout is open (Resume above takes over).
           <View style={{ alignSelf: 'flex-start' }}>
             <TextButton

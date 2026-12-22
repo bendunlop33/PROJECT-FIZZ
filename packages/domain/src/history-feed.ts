@@ -1,6 +1,7 @@
 import type { ActivityEffort, ActivityKind, Exercise, HealthActivityProvenance, SessionAggregate } from '@fizz/schemas';
 import { ACTIVITY_WORD, EFFORT_WORD, activityDistanceText, activityDurationText, activitySortMs } from './activity';
 import { addDays, localDateOf, weekdayIndexOfDate } from './calendar';
+import { effortWordOf } from './coach/training-view';
 import { NBSP, formatMinutes, formatNumber } from './display';
 import { deriveWorkoutTitle, storedWorkoutName } from './session/first-run';
 import { workoutDurationMs } from './session/view';
@@ -36,6 +37,8 @@ export interface FeedWorkoutInput {
   source: 'manual' | 'import';
   /** (ADR 0035) A Health workout is linked to it: its source (`Garmin`), for the row's small linked mark. */
   linkedSource?: string | null;
+  /** (Ben, 22 Dec) What he chose at Start: a quiet `Easier` or `Harder` on the row; absent: as planned. */
+  effort?: 'Easier' | 'Harder';
 }
 
 /** An activity (a run, a ride), as the feed reads it. */
@@ -175,8 +178,8 @@ function spokenWhen(date: string): string {
 }
 
 /** A workout's value line: `52 min · 16 sets`; date-only: `16 sets`. */
-export function workoutValueText(w: Pick<FeedWorkoutInput, 'durationMs' | 'sets'>): string {
-  return [w.durationMs === null ? null : formatMinutes(w.durationMs), count(w.sets, 'set', 'sets')].filter((x): x is string => x !== null).join(' · ');
+export function workoutValueText(w: Pick<FeedWorkoutInput, 'durationMs' | 'sets' | 'effort'>): string {
+  return [w.durationMs === null ? null : formatMinutes(w.durationMs), count(w.sets, 'set', 'sets'), w.effort ?? null].filter((x): x is string => x !== null).join(' · ');
 }
 
 /** An activity's value line: distance and time (`5.2 km · 28 min`); neither logged: its effort word (`easy`). */
@@ -213,6 +216,7 @@ export function feedWorkoutOf(w: Pick<SessionAggregate, 'session' | 'exercises' 
     durationMs: s.endedAt === null ? null : workoutDurationMs(w, opts.nowMs),
     sets: w.sets.filter((x) => x.status === 'completed' && x.pairedWithSetId === null).length,
     source: s.source,
+    ...effortWordOf(s.startChoice),
   };
 }
 

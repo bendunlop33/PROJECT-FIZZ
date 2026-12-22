@@ -60,7 +60,7 @@ export function WorkoutRoundsSheet(p: {
   /** The sheet's scrolling list: rows scrolled out of it are no drop targets (review S2). */
   const listView = useRef<View | null>(null);
   const head = (t: string, style: object) => (
-    <AppText variant="label" color="text.tertiary" style={{ fontSize: 11, lineHeight: 14, letterSpacing: 0.8, textTransform: 'uppercase', ...style }} maxFontSizeMultiplier={1.6}>
+    <AppText variant="label" color="text.tertiary" style={{ fontSize: 14, lineHeight: 18, letterSpacing: 0.4, textTransform: 'uppercase', ...style }} maxFontSizeMultiplier={1.6}>
       {t}
     </AppText>
   );
@@ -122,7 +122,7 @@ export function WorkoutRoundsSheet(p: {
           >
             <View style={{ width: 30, flexDirection: 'row', alignItems: 'center', gap: 2 }}>
               {r.done ? <Icon name="checkmark" color="status.done" size={11} /> : null}
-              <AppText variant="label" numeric color={r.current ? 'text.primary' : 'text.secondary'} style={{ fontSize: 13 }}>
+              <AppText variant="label" numeric color={r.current ? 'text.primary' : 'text.secondary'} style={{ fontSize: 14 }}>
                 {r.label}
               </AppText>
             </View>
@@ -131,7 +131,7 @@ export function WorkoutRoundsSheet(p: {
                 {r.name}
               </AppText>
               {r.works !== null ? (
-                <AppText variant="callout" color="text.secondary" style={{ fontSize: 12, lineHeight: 16 }}>
+                <AppText variant="callout" color="text.secondary" style={{ fontSize: 14, lineHeight: 18 }}>
                   {r.works}
                 </AppText>
               ) : null}

@@ -171,6 +171,12 @@ describe('file names and rotation plan', () => {
     expect(planRotation(list, 2, 'x').map((r) => r.fileName)).toEqual(['fizz-backup-2026-10-11-1200-auto.json']);
   });
 
+  it('a backup made after a review takes none of the kept places (22 Dec)', () => {
+    const rec = (day: number, hour: number, reason: BackupRecord['reason']): BackupRecord => ({ fileName: `fizz-backup-2026-11-0${String(day)}-${String(hour)}00-auto.json`, kind: 'automatic', reason, createdAtUtc: `2026-11-0${String(day)}T${String(hour)}:00:00.000Z`, tz: TZ, sha256: '0'.repeat(64), textLength: 1, finishedWorkouts: day, loggedSets: day, exercises: 1, integrityOk: true, integrityIssues: 0 });
+    const list = [1, 2, 3].flatMap((d) => [rec(d, 12, 'workout_finished'), rec(d, 13, 'review_saved')]);
+    expect(planRotation(list, 2, list.at(-1)?.fileName ?? '').map((r) => r.fileName).sort()).toEqual([rec(1, 12, 'workout_finished').fileName, rec(1, 13, 'review_saved').fileName]);
+  });
+
   it('never deletes the newest backup that passed its integrity check (review B2, SP2)', () => {
     const rec = (day: number, integrityOk: boolean): BackupRecord => ({
       fileName: `fizz-backup-2026-11-${String(day).padStart(2, '0')}-1200-auto.json`,

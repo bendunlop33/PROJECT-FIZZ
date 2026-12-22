@@ -69,6 +69,8 @@ export interface TrainingReviewServiceDeps extends ReviewReaderDeps {
   planMainLifts: () => Promise<string[] | null>;
   muscleGoal: () => Promise<{ goal: VolumeGoal | null; priorities: ReadonlySet<MuscleGroup> } | null>;
   changes: ReviewChanges;
+  /** Called once the coach's review is stored. */
+  saved?: () => void;
 }
 
 /** `none`: not reviewed yet (live figures). `offline`, `not_connected`, `failed`: code's verdict and an honest line. */
@@ -351,6 +353,7 @@ export function createTrainingReviewService(deps: TrainingReviewServiceDeps) {
     });
     if (saved === null) return { kind: 'not_reviewed', status: 'failed' };
     const s = asked.coach.status;
+    if (s === 'reviewed') deps.saved?.();
     return s === 'reviewed' ? { kind: 'reviewed', newChanges: asked.content?.changes.length ?? 0 } : { kind: 'not_reviewed', status: s === 'offline' || s === 'not_connected' ? s : 'failed' };
   }
 

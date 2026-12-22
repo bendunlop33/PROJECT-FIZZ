@@ -11,6 +11,7 @@ import type { SessionAggregate } from '@fizz/schemas';
 import type { AppServices } from '../src/services/app-services';
 import type { OverviewData } from '../src/services/workout-services';
 import { startFromOverview } from './overview-driver';
+import { isOwnReview } from './coach-model';
 import { createHarness, logWorkout, setUpGym, type Harness } from './harness';
 
 /**
@@ -28,6 +29,7 @@ class NeverModel implements CoachModelPort {
   async *stream(request: ModelRequest): AsyncIterable<ModelEvent> {
     // The weekly review the app starts by itself on open (workout-builder-v3 §6.1) isn't part of this flow.
     if (typeof request.toolChoice === 'object' && request.toolChoice.name === 'weekly_review') return;
+    if (isOwnReview(request)) return;
     this.requests.push(request);
     await Promise.resolve();
     throw new Error('the overview never calls the coach');

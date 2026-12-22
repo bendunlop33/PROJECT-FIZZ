@@ -86,7 +86,7 @@ export function ExerciseContextMenu(p: ExerciseContextMenuProps) {
             })}
           >
             <Icon name={m.icon} color="text.primary" size={18} />
-            <AppText variant="label" style={{ fontSize: 11, lineHeight: 13 }} maxFontSizeMultiplier={1.4}>
+            <AppText variant="label" style={{ fontSize: 14, lineHeight: 18 }} maxFontSizeMultiplier={1.4} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
               {m.label}
             </AppText>
           </Pressable>

@@ -18,6 +18,11 @@ export const FLOATING_PILL_ROOM = 44 + 16 + 16;
  */
 const QuietContext = createContext(false);
 
+/** The settings look for content outside a `Screen` (a sheet's). */
+export function Quiet({ children }: { children: ReactNode }) {
+  return <QuietContext value={true}>{children}</QuietContext>;
+}
+
 /**
  * A scrolling screen on `bg.canvas` with the look's side margin. `floating`:
  * something drawn over the bottom of the scroll area (the `Ask` pill); the

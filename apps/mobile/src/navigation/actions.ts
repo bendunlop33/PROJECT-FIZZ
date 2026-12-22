@@ -38,7 +38,7 @@ export function popToToday(toast?: string): PopToTabsAction {
 }
 
 /**
- * After a start from a sheet or a pushed screen (check-in, Repeat): the stack
+ * After a start from a sheet or a pushed screen (the Start sheet, Repeat): the stack
  * becomes exactly `[Tabs, Workout]`, so minimising lands on Today, never on
  * the screen the workout was started from.
  */

@@ -87,7 +87,7 @@ export function dumpHtml(r: Rendered, name: string): void {
   writeFileSync(
     join(DUMP_DIR, `${name}.html`),
     `<!doctype html><meta charset="utf-8"><style>*{box-sizing:border-box}body{margin:0;font-family:-apple-system,Inter,"Helvetica Neue",Arial,sans-serif;background:${c['bg.canvas']};color:${c['text.primary']}}
-.phone{width:393px;height:852px;position:relative;display:flex;flex-direction:column;overflow:hidden}.phone>.v:first-child{flex:1}.v{display:flex;flex-direction:column;align-items:stretch;position:relative;min-width:0;flex-shrink:0;border:0 solid}
+.phone{width:393px;height:852px;position:relative;display:flex;flex-direction:column;overflow:hidden}.phone>.v:first-child{flex:1}.v{display:flex;flex-direction:column;align-items:stretch;position:relative;min-width:0;min-height:0;flex-shrink:0;border:0 solid}
 .t{min-width:0;white-space:pre-wrap;overflow-wrap:break-word;position:relative}.scroll{flex-grow:1;flex-shrink:1;min-height:0;overflow:hidden}.phone>.v{min-height:0}.modal{position:fixed;inset:0;z-index:50}</style><div class="phone">${body}</div>`,
   );
 }

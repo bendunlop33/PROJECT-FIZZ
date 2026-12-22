@@ -594,12 +594,12 @@ describe('cues win over coach replies (review S1)', () => {
 });
 
 describe('quick toggle in the workout ⋯ menu', () => {
-  it('shows the opposite of the setting, before Ask the coach; absent when this build can’t speak', () => {
+  it('shows the opposite of the setting, before Pain or illness and Ask the coach; absent when this build can’t speak', () => {
     const base = { view: 'table' as const, paused: false, openEnded: false, ax: false, gymName: null };
     expect(workoutMenu({ ...base, cuesOn: true }).map((m) => m.label)).toContain('Turn off spoken cues');
     expect(workoutMenu({ ...base, cuesOn: false }).map((m) => m.label)).toContain('Turn on spoken cues');
     const labels = workoutMenu({ ...base, cuesOn: true }).map((m) => m.id);
-    expect(labels.indexOf('cues')).toBe(labels.indexOf('coach') - 1);
+    expect(labels.indexOf('cues')).toBe(labels.indexOf('report') - 1);
     expect(workoutMenu(base).some((m) => m.id === 'cues')).toBe(false);
   });
 

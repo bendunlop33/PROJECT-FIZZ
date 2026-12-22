@@ -57,12 +57,12 @@ describe('Today: the screen draws it and starts it the one way', () => {
   const screen = read('screens/TodayScreen.tsx');
   const card = read('screens/today/TodaySession.tsx');
 
-  it('one start for every Empty workout on Today: start({ kind: "empty" }) (gym, alerts, check-in gate, op ID per intent)', () => {
-    expect(screen).toContain("const startEmptyNow = () => void start({ kind: 'empty' });");
+  it('one start for every Empty workout on Today: startEmptyWorkout (gym, alerts, op ID per intent), no Start sheet', () => {
+    expect(screen).toContain("const startEmptyNow = () => void startEmptyWorkout();");
     // (Redesign v3 §A6) One pinned `Start Empty Workout` under Start Plan Workout, in every state but an open workout.
     expect(screen).toContain('{!openWorkout ? <StartDock plan={dockPlan} planLabel={dockLabel} busy={starting} onPlan={onDockPlan} onEmpty={startEmptyNow}');
     // The idempotent op ID: kept per intent key (`empty`) until a start succeeds, so a double tap starts one workout.
-    expect(screen).toContain('const opId = startOps.current.get(key) ?? newUuid();');
+    expect(screen).toContain("const opId = startOps.current.get('empty') ?? newUuid();");
     expect(card).toContain('<SecondaryButton label={TODAY_PICK_COPY.startEmpty} disabled={busy} onPress={onEmpty} />');
   });
 

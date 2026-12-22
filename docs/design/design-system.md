@@ -91,6 +91,7 @@ Dark mode is the default. Light mode follows the system setting, and Profile can
 | `color.status.warning.subtle` | `#3A2C10` | `#FBF0D9` | Warning banner background |
 | `color.status.danger` | `#FF7B72` | `#B3261E` | Destructive actions, errors, recording indicator |
 | `color.status.danger.subtle` | `#3A1A1A` | `#FBE4E2` | Error banner background |
+| `color.status.best` | `#DDBB7C` | `#7A5A12` | (22 Dec) A new best: its icon and value on the workout, Summary, Today and History. Never on a button or link, and never without the words (`New best`) |
 | `color.scrim` | `#000000` at 50% | `#0F1620` at 30% | Behind sheets |
 
 ### Contrast notes
@@ -554,6 +555,10 @@ Each component lists its anatomy, sizes, states and accessibility. Screen specs 
 | Paused session | accent fill | `Resume` |
 
 - VoiceOver label: "Log set 2, 100 kilograms, 8 reps". Hint: "Saves this set and starts rest".
+
+### 9.2c Text button (`TextButton`) (22 Dec)
+- Look D: plain text, no underline and no chevron. An action (`Edit`, `Apply`) is `text.primary`, semibold; a quiet one (`Default`, `Not now`) is `text.secondary`, regular. Disabled: `text.tertiary`. An icon goes before the word only when the action has its own meaning.
+- `type.callout`, at least 44pt tall, `motion.pressOpacity.text`. Never `accent` or `status.*`.
 
 ### 9.2a Secondary button (`SecondaryButton`) (revision consolidation)
 - Used wherever specs say "secondary-style accent button": `Apply` on cards, `Review ›`, a `RoutineRow`'s `Start`, `Back up first`, `Not now` when it is a button rather than a text link.

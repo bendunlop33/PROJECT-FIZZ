@@ -59,14 +59,14 @@ const planStubOf = (days: typeof FOUR) => (req: ModelRequest): ModelEvent[] => {
 
 const planStub = planStubOf(FOUR);
 
-async function benWithPlan(stub = planStub) {
+async function benWithPlan(stub = planStub, rpe = 8) {
   const { services: s } = await h.launch();
   const gymId = await setUpGym(h, s);
-  await logWorkout(h, s, gymId, [{ exercise: 'Bench press', sets: [{ load: 100, reps: 7, rpe: 8 }, { load: 100, reps: 7, rpe: 8 }] }]);
+  await logWorkout(h, s, gymId, [{ exercise: 'Bench press', sets: [{ load: 100, reps: 7, rpe }, { load: 100, reps: 7, rpe }] }]);
   h.clockMs += DAY;
-  await logWorkout(h, s, gymId, [{ exercise: 'Lat pulldown', sets: [{ load: 60, reps: 10, rpe: 8 }, { load: 60, reps: 10, rpe: 8 }] }]);
+  await logWorkout(h, s, gymId, [{ exercise: 'Lat pulldown', sets: [{ load: 60, reps: 10, rpe }, { load: 60, reps: 10, rpe }] }]);
   h.clockMs += DAY;
-  await logWorkout(h, s, gymId, [{ exercise: 'Back squat', sets: [{ load: 100, reps: 5, rpe: 8 }, { load: 100, reps: 5, rpe: 8 }] }]);
+  await logWorkout(h, s, gymId, [{ exercise: 'Back squat', sets: [{ load: 100, reps: 5, rpe }, { load: 100, reps: 5, rpe }] }]);
   h.clockMs += DAY;
   model = new StepModel([stub, () => replyWith('Here is your week.')]);
   const r = await s.coach.send({ entry: { kind: 'today' }, threadId: null, input: { kind: 'words', text: 'Build me a 4-day plan', spoken: false }, turnId: h.ids() });
@@ -404,17 +404,15 @@ describe('Today (v2) session card from the plan', () => {
     expect(await s.builder.keepNextTimeOf(started.aggregate.session.id)).toBeNull();
   });
 
-  it('merge: the coach on Today — a low check-in gets the nudge’s line in Why? with code’s offer; Apply writes it to the card’s draft once and the day goes quiet', async () => {
-    const { s } = await benWithPlan();
-    const ci = await s.checkIns.record({ checkInId: '0d7f6c2e-4b1a-4c3d-9e8f-1a2b3c4d5e6f', opId: 'ci-1', score: 1 });
-    expect(ci.ok).toBe(true);
-    model = new StepModel([() => toolCall('pre_session_nudge', { speak: true, line: 'Low check-in today, so a little less volume.' })]);
+  it('merge: the coach on Today — three hard sessions get the nudge’s line in Why? with code’s offer; Apply writes it to the card’s draft once and the day goes quiet', async () => {
+    const { s } = await benWithPlan(planStub, 9.5);
+    model = new StepModel([() => toolCall('pre_session_nudge', { speak: true, line: 'Three hard sessions in a row, so a little lighter.' })]);
     const data = await loaded(s);
     const key = data.nextKey ?? '';
     const r = await s.todaySession.review(data, sel(data, key), 'nudge-1');
     if (r?.kind !== 'line' || r.offer === null) throw new Error(`no offer: ${JSON.stringify(r)}`);
     const shown = s.todaySession.card(data, sel(data, key), { nudge: r });
-    expect(shown?.why.at(-1)).toBe('✦ Coach: Low check-in today, so a little less volume.');
+    expect(shown?.why.at(-1)).toBe('✦ Coach: Three hard sessions in a row, so a little lighter.');
     expect(shown?.why).not.toContain('Not reviewed');
     // Rule 3: nothing changed until Apply.
     expect(shown?.title).not.toMatch(/edited/);
@@ -850,10 +848,8 @@ describe('Today (v2) session card from the plan', () => {
 
 describe('Wave 2 merge integrity (reviews wave2-integrity, wave2-wiring)', () => {
   async function nudged() {
-    const { s, gymId } = await benWithPlan();
-    const ci = await s.checkIns.record({ checkInId: '0d7f6c2e-4b1a-4c3d-9e8f-1a2b3c4d5e6f', opId: 'ci-1', score: 1 });
-    expect(ci.ok).toBe(true);
-    model = new StepModel([() => toolCall('pre_session_nudge', { speak: true, line: 'Low check-in today, so a little less volume.' })]);
+    const { s, gymId } = await benWithPlan(planStub, 9.5);
+    model = new StepModel([() => toolCall('pre_session_nudge', { speak: true, line: 'Three hard sessions in a row, so a little lighter.' })]);
     const data = await loaded(s);
     const key = data.nextKey ?? '';
     const r = await s.todaySession.review(data, sel(data, key), 'nudge-1');

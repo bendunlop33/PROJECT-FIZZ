@@ -205,6 +205,12 @@ describe('ET5 Harder: main lift', () => {
     expect(p.changes).toEqual([]);
     expect(p.line).toBeNull();
   });
+  it('a load from an estimated max (`est.`) is never made harder; the others still are', () => {
+    expect(run(workout(benchSlot({ source: 'calc' })), { effort: 'harder' }).harder).toMatchObject({ available: false, reason: 'est' });
+    const p = run(workout(benchSlot({ source: 'calc' }), pulldown()), { effort: 'harder' });
+    expect(rowsOf(p.workout, 'bench')).toEqual(rowsOf(workout(benchSlot()), 'bench'));
+    expect(p.harder).toMatchObject({ available: true, blocked: [{ slotKey: 'bench', reason: 'est' }] });
+  });
   it('pain with no movement chosen holds every exercise', () => {
     expect(run(workout(benchSlot(), fly()), { painUnspecified: true }).harder).toMatchObject({ available: false, reason: 'pain' });
   });

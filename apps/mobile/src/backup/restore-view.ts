@@ -270,6 +270,8 @@ export function backupReasonLabel(reason: BackupRecord['reason']): string {
       return 'Before Reset coaching knowledge';
     case 'kept_for_undo':
       return 'Copy kept for Undo, saved before Reset';
+    case 'review_saved':
+      return 'After a review';
     case 'workout_finished':
     case 'catch_up':
       return 'After a workout';

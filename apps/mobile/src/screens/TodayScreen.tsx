@@ -52,7 +52,7 @@ import { createOnDeviceSpeech } from '../voice/on-device-speech';
 /**
  * Today (v2) (workout-builder-v3 §2.0 with Ben's 20 Oct additions; prototypes/today-v2.html): `Tuesday`
  * with the gym and a compact `✦ Coach` + mic, the 7-day strip (3 back, 3 ahead: only what Ben did,
- * logged or told the coach), the rare lines (banners, check-in, pain check), then Today's session: the
+ * logged or told the coach), the rare lines (banners, pain check), then Today's session: the
  * day control (the plan's days, or with no plan Profile › Split's; `NEXT`, `⋯` other workouts), the lean
  * session card (rows, Time with its fit note, Why?, one-tap Start and Edit; D3, V5); `Build your own` and
  * `＋ Activity` below. Resume and the stale card replace the session while a workout is open (today.md,
@@ -60,7 +60,7 @@ import { createOnDeviceSpeech } from '../voice/on-device-speech';
  *
  * The card's workout comes from `todaySession` (the builder rules); this screen only lays it out and
  * keeps the selection. Picking a day, chip or control writes nothing; Start commits the card as
- * today's builder draft and starts it (check-in sheet when due). Supersedes today.md's Up next card,
+ * today's builder draft and starts it from the Start sheet. Supersedes today.md's Up next card,
  * alternatives, Recent and Ask pill (§2.0.9, §7). (Ben, 26 Oct) `Recent` is back under the session: the last 14
  * days of workouts and activities, then `All history ›` (history.md §2).
  */

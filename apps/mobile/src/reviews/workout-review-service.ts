@@ -4,7 +4,7 @@
  *
  * - **When:** once by itself when a live workout is finished (`ensure`, not awaited by Finish); a run a force-close cut
  *   off, or one that was offline within a day, is picked up on the next open (`resume`); else `Try again` (`retry`).
- * - **Stored** on the workout's `post_session` review (Your data: in backups, export and Delete my data; removed with
+ * - **Stored** only once written (a phone with no coach stores nothing), on the workout's `post_session` review (Your data: in backups, export and Delete my data; removed with
  *   the workout when it is purged). One `current` review a workout. Its input hash is the workout as done (sets, order,
  *   pain, Start choice), so a corrected set makes it `out_of_date` until Ben runs it again; his feel tap or a note doesn't.
  * - **Never here:** next-time weights and reps. Those are the existing `Next time` rows (the coach's saved targets, or
@@ -33,6 +33,8 @@ export interface WorkoutReviewServiceDeps {
   catalogueExercises?: () => readonly Exercise[];
   planContext: PlanSwapService['context'];
   changes: ReviewChanges;
+  /** Called once a review is stored: the workout's own backup was made before it. */
+  saved?: () => void;
   /** The Summary's own `Next time` (`nextTimeView`), as it stands. */
   nextTime: (sessionId: string) => Promise<NextTimeView | null>;
 }
@@ -101,6 +103,8 @@ export function createWorkoutReviewService(deps: WorkoutReviewServiceDeps) {
   const repos = () => deps.store().repos;
   const { infoOf, logOf, planDays, change } = createReviewReader(deps);
   const running = new Map<string, Promise<Run>>();
+  /** Why a workout has no review yet, this run of the app only: nothing is stored until there is a review to keep. */
+  const unsettled = new Map<string, 'offline' | 'not_connected' | 'failed'>();
   const listeners = new Set<(sessionId: string) => void>();
   const emit = (sessionId: string) => {
     for (const l of listeners) {
@@ -172,25 +176,23 @@ export function createWorkoutReviewService(deps: WorkoutReviewServiceDeps) {
     if (a === null || !a.sets.some((s) => s.status === 'completed' && s.setType !== 'warmup')) return { status: 'nothing' };
     const inputsHash = workoutReviewHash(a);
     const previous = await currentOf(owner.id, sessionId);
-    const at = deps.now();
+    if (previous?.coach.status === 'reviewed' && previous.inputsHash === inputsHash) return { status: 'cached' };
+    emit(sessionId);
     const opId = `workout-review:${deps.newId()}`;
-    const review: TrainingReview = { id: deriveId(opId), ownerId: owner.id, version: 1, createdAtUtc: at.utc, updatedAtUtc: at.utc, subject: { kind: 'post_session', sessionId }, inputsHash, facts: [], coach: { status: 'pending' }, status: 'current', supersededById: null, opIds: [opId], createdAt: at };
+    const id = deriveId(opId);
+    const input = await gather(owner, a).catch(() => null);
+    const asked = input === null ? null : await ask(input, id).catch(() => null);
+    const status = asked?.coach.status;
+    if (asked?.content === undefined) return { status: status === 'offline' || status === 'not_connected' ? status : 'failed' };
+    // A change Ben applied from the review this one replaces stays, with its Undo.
+    const applied = previous?.workout?.suggestion?.status === 'applied' ? previous.workout.suggestion : null;
+    const at = deps.now();
+    const review: TrainingReview = { id, ownerId: owner.id, version: 1, createdAtUtc: at.utc, updatedAtUtc: at.utc, subject: { kind: 'post_session', sessionId }, inputsHash, facts: [], coach: asked.coach, status: 'current', supersededById: null, opIds: [opId], createdAt: at, workout: { ...asked.content, suggestion: applied ?? asked.content.suggestion } };
     const w = await repos().reviews.record(owner.id, review).catch(() => null);
     if (w === null || w.status === 'invalid' || w.status === 'stale') return { status: 'failed' };
-    if (w.status === 'unchanged' || w.status === 'replayed') return { status: 'cached' };
-    const id = w.review.id;
-    if (w.review.coach.status !== 'pending') await change(id, `${opId}:again`, (r) => ({ ...r, coach: { status: 'pending' } }));
-    emit(sessionId);
-    const input = await gather(owner, a).catch(() => null);
-    const failed = (): { coach: ReviewCoach; content?: WorkoutReviewContent } => ({ coach: { status: 'failed', atUtc: deps.now().utc } });
-    const asked = input === null ? failed() : await ask(input, id).catch(failed);
-    // A change Ben applied from the review this one replaces stays, with its Undo.
-    const kept = previous !== null && previous.id !== id && previous.workout?.suggestion?.status === 'applied' ? previous.workout.suggestion : null;
-    const content = asked.content !== undefined ? { ...asked.content, suggestion: kept ?? asked.content.suggestion } : undefined;
-    const saved = await change(id, `${opId}:coach`, (r) => ({ ...r, coach: asked.coach, ...(content === undefined ? {} : { workout: content }) }));
-    if (saved === null) return { status: 'failed' };
-    const s = asked.coach.status;
-    return { status: s === 'reviewed' ? 'reviewed' : s === 'offline' || s === 'not_connected' ? s : 'failed' };
+    if (w.status !== 'written') return { status: 'cached' };
+    deps.saved?.();
+    return { status: 'reviewed' };
   }
 
   function start(sessionId: string): Promise<Run> {
@@ -198,6 +200,11 @@ export function createWorkoutReviewService(deps: WorkoutReviewServiceDeps) {
     if (existing !== undefined) return existing;
     const p = run(sessionId)
       .catch((): Run => ({ status: 'failed' }))
+      .then((r) => {
+        if (r.status === 'offline' || r.status === 'not_connected' || r.status === 'failed') unsettled.set(sessionId, r.status);
+        else unsettled.delete(sessionId);
+        return r;
+      })
       .finally(() => {
         running.delete(sessionId);
         emit(sessionId);
@@ -259,11 +266,8 @@ export function createWorkoutReviewService(deps: WorkoutReviewServiceDeps) {
       const nowMs = toMs(deps.now().utc);
       const recent = await repos().sessions.listFinishedBetweenReadable(owner.id, toIso(nowMs - 2 * DAY_MS), toIso(nowMs + 1)).catch(() => ({ sessions: [] as HistoryWorkout[] }));
       for (const a of recent.sessions) {
-        const r = await currentOf(owner.id, a.session.id);
         const endedMs = a.session.endedAt === null ? 0 : toMs(a.session.endedAt.utc);
-        if (r === null) {
-          if (nowMs - endedMs < DAY_MS && a.session.pastLog === undefined && a.session.source !== 'import') await start(a.session.id);
-        } else if ((r.coach.status === 'pending' || r.coach.status === 'offline') && nowMs - toMs(r.createdAtUtc) < 2 * DAY_MS && r.inputsHash === workoutReviewHash(a)) await start(a.session.id);
+        if (nowMs - endedMs < DAY_MS && a.session.pastLog === undefined && a.session.source !== 'import' && (await currentOf(owner.id, a.session.id)) === null) await start(a.session.id);
       }
     },
 
@@ -276,7 +280,9 @@ export function createWorkoutReviewService(deps: WorkoutReviewServiceDeps) {
       const r = await currentOf(owner.id, sessionId);
       const title = feedWorkoutTitle(a, info);
       const outOfDate = r !== null && r.inputsHash !== workoutReviewHash(a);
-      const state: WorkoutReviewState = running.has(sessionId) ? 'writing' : r === null ? 'none' : outOfDate && r.coach.status === 'reviewed' ? 'out_of_date' : r.coach.status === 'reviewed' ? 'done' : r.coach.status === 'pending' || r.coach.status === 'silent' ? 'failed' : r.coach.status;
+      const missed = unsettled.get(sessionId);
+      // An older review that couldn't be written again still shows, out of date.
+      const state: WorkoutReviewState = running.has(sessionId) ? 'writing' : r?.coach.status === 'reviewed' ? (outOfDate ? 'out_of_date' : 'done') : (missed ?? 'none');
       const c = state === 'done' || state === 'out_of_date' ? (r?.workout ?? null) : null;
       const ms = workoutDurationMs(a, toMs(deps.now().utc));
       const sets = a.sets.filter((s) => s.status === 'completed' && s.pairedWithSetId === null && s.setType !== 'warmup').length;
@@ -289,7 +295,7 @@ export function createWorkoutReviewService(deps: WorkoutReviewServiceDeps) {
         meta: [...(ms === null ? [] : [formatMinutes(ms)]), `${String(sets)} ${sets === 1 ? 'set' : 'sets'}`].join(' · '),
         state,
         statusText: state === 'done' || state === 'none' ? null : WORKOUT_REVIEW_COPY[state],
-        canRetry: state === 'offline' || state === 'not_connected' || state === 'failed' || state === 'out_of_date',
+        canRetry: state === 'none' || state === 'offline' || state === 'not_connected' || state === 'failed' || state === 'out_of_date',
         headline: c?.headline ?? workoutDoneHeadline(title),
         lead: c?.lead ?? null,
         // Figures of sets corrected since aren't drawn beside the corrected ones.

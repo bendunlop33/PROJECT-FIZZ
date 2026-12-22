@@ -116,6 +116,37 @@ describe('the after-workout review', () => {
     expect(await settled(bare.s, other)).toMatchObject({ state: 'not_connected', statusText: 'Not reviewed. Coach not connected.' });
   });
 
+  it('backups: nothing is stored without a review; once written, a backup right after holds it', async () => {
+    const same = async (s: AppServices) => {
+      const newest = (await s.backups.getStatus()).onPhone.lastSuccess;
+      const text = newest === null ? null : await s.restore.readOnPhone(newest.fileName);
+      if (newest === null || text === null) throw new Error('no backup');
+      const p = await s.restore.prepare(text);
+      if (!p.ok) throw new Error('not prepared');
+      return { reason: newest.reason, identical: p.preview.identical, only: p.preview.onlyOnPhone.otherRecords, changed: p.preview.changedOnPhone.otherRecords };
+    };
+    const model = new ReviewModel();
+    const { h, s, gymId } = await app(model);
+    const id = await logWorkout(h, s, gymId, BENCH);
+    expect((await settled(s, id)).state).toBe('offline');
+    await h.settle(s);
+    expect(await same(s)).toEqual({ reason: 'workout_finished', identical: true, only: 0, changed: 0 });
+    model.answer = review({ headline: 'A solid day.', question: { text: 'Slept badly?', replies: ['Yes'] } });
+    h.clockMs += 60_000;
+    await s.workoutReview.retry(id);
+    await h.settle(s);
+    expect(await same(s)).toEqual({ reason: 'review_saved', identical: true, only: 0, changed: 0 });
+    // Ben's answer changes it after that backup: the comparison says so, and the next automatic backup has it.
+    expect(await s.workoutReview.answer({ sessionId: id, text: 'Yes', opId: 'late' })).toBe(true);
+    expect(await same(s)).toEqual({ reason: 'review_saved', identical: false, only: 0, changed: 1 });
+    model.answer = () => [{ type: 'error', error: 'network' }];
+    h.clockMs += DAY;
+    const next = await logWorkout(h, s, gymId, BENCH);
+    await settled(s, next);
+    await h.settle(s);
+    expect(await same(s)).toEqual({ reason: 'workout_finished', identical: true, only: 0, changed: 0 });
+  });
+
   it('a force-close while writing: picked up on the next open; the answer is stored once and goes in the backup', async () => {
     const model = new ReviewModel();
     model.answer = 'hang';

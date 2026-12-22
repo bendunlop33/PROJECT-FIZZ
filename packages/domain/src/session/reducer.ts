@@ -1728,7 +1728,7 @@ function handleSetRestAfter(state: SessionAggregate, cmd: CommandOf<'set_rest_af
   if (!ex) return fail('exercise_not_found', 'Exercise not found in this workout.');
   const rest =
     cmd.scope === 'set'
-      ? { seconds: cmd.seconds, source: 'set_override' as const, sourceLabel: 'This set', byOpId: cmd.opId }
+      ? { seconds: cmd.seconds, source: 'set_override' as const, sourceLabel: cmd.setIds === undefined ? 'This set' : 'Today (yours)', byOpId: cmd.opId }
       : cmd.scope === 'type'
         ? { seconds: cmd.seconds, source: 'set_override' as const, sourceLabel: `${REST_TYPE_LABEL[set.setType]} (yours)`, byOpId: cmd.opId }
         : cmd.scope === 'round'
@@ -1737,7 +1737,7 @@ function handleSetRestAfter(state: SessionAggregate, cmd: CommandOf<'set_rest_af
   // Only sets not done yet; completed sets and the running timer are never touched.
   const targets =
     cmd.scope === 'set'
-      ? [set]
+      ? [set, ...state.sets.filter((s) => s.id !== set.id && s.status === 'pending' && cmd.setIds?.includes(s.id) === true)]
       : state.sets.filter((s) => s.sessionExerciseId === ex.id && s.status === 'pending' && (cmd.scope === 'exercise' || cmd.scope === 'round' || s.setType === set.setType));
   const ids = new Set(targets.map((s) => s.id));
   const sets = state.sets.map((s) => (ids.has(s.id) ? { ...s, rest, version: s.version + 1 } : s));

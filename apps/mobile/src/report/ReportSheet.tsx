@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { REPORT_COPY as C } from '@fizz/domain';
+import { PAIN_PROFESSIONAL_TEXT, PAIN_RED_FLAG_TEXT, REPORT_COPY as C } from '@fizz/domain';
 
 import { newUuid } from '../device/runtime';
 import { useServices } from '../shell/context';
@@ -163,6 +163,14 @@ export function useReportSheet(p: ReportSheetProps): { open: () => void; sheet: 
           )}
           {row('pain', C.notSure, said.pain, () => void say('pain'))}
           {row('ill', C.ill, said.ill, () => void say('ill'))}
+          <View style={{ paddingTop: theme.space['3'], gap: theme.space['1'] }}>
+            <AppText variant="callout" color="text.secondary">
+              {PAIN_PROFESSIONAL_TEXT}
+            </AppText>
+            <AppText variant="callout" color="text.secondary">
+              {PAIN_RED_FLAG_TEXT}
+            </AppText>
+          </View>
         </View>
       )}
     </BottomCard>

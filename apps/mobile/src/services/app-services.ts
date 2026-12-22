@@ -107,6 +107,7 @@ import { createBuilderCoachService, createDayNotes } from '../coach/builder-coac
 import { createPlanDraftCoachService } from '../coach/plan-draft-coach-service';
 import { createBuilderReviewProvider } from '../coach/builder-review-provider';
 import { deloadAtOf } from './deload-at';
+import { createLighterWeekService } from './lighter-week-service';
 import { createHealthService } from '../health/health-service';
 import { createBodyweightService } from './bodyweight-service';
 import { createProgressCompareService } from './progress-compare-service';
@@ -1566,6 +1567,7 @@ export function createAppServices(deps: AppServicesDeps) {
     catalogueExercises,
     planContext: () => planSwap.context(),
     changes: reviewChanges,
+    saved: () => void backups.backUpOnPhone('review_saved'),
     nextTime: async (sessionId) => {
       const availability = await coach.availability();
       const [summary, coachRows, stale, ruleRows, holdRows] = await Promise.all([loop.workout.summary(sessionId, availability.status === 'ok' ? 'connected' : availability.status === 'offline' ? 'unavailable' : 'not_connected'), coach.nextTargets(sessionId), coach.staleNextTargets(sessionId), coach.ruleResets(sessionId), coach.ruleHolds(sessionId)]);
@@ -1597,6 +1599,18 @@ export function createAppServices(deps: AppServicesDeps) {
    */
   const blockReview = createBlockReviewService({ store: () => deps.manager.store, profile: getProfile, now: deps.now, blocks: blockProgress, planBuilder, catalogueExercises });
 
+  // (22 Dec) On open, after the weekly review: an after-workout review left unfinished, then the Training review. The
+  // one `reviews` object is kept, so its own reads and the feed's see the same functions.
+  const weeklyOnOpen = reviews.runOnOpen.bind(reviews);
+  reviews.runOnOpen = async (opts) => {
+    const r = await weeklyOnOpen(opts);
+    void workoutReview
+      .resume()
+      .catch(() => undefined)
+      .then(() => trainingReview.runOnOpen());
+    return r;
+  };
+
   /** (22 Dec, build-22dec S4) Progress against the period before: Lifts list, one lift, Training and Body. */
   const progressCompare = createProgressCompareService({
     store: () => deps.manager.store,
@@ -1626,6 +1640,7 @@ export function createAppServices(deps: AppServicesDeps) {
     planMainLifts: planMainLiftsNow,
     muscleGoal: muscleGoalNow,
     changes: reviewChanges,
+    saved: () => void backups.backUpOnPhone('review_saved'),
   });
 
   /**
@@ -1745,6 +1760,8 @@ export function createAppServices(deps: AppServicesDeps) {
   });
 
   /** (Ben, 7 Dec) Today's plan rows: changes, muscles, deload, stalled lifts (local reads, no coach). */
+  /** (Ben, 22 Dec, ET11) Summary's `Lighter week?`. */
+  const lighterWeek = createLighterWeekService({ store: () => deps.manager.store, profile: getProfile, now: deps.now, planChange, nextDeload: async () => (await planMuscles.summary())?.deload?.mondayLocalDate ?? null });
   const planActions = createPlanActionsService({ changes: () => libraryChanges.read(), muscles: () => planMuscles.summary(), block: () => blockProgress.thisBlock() });
 
   return {
@@ -1755,18 +1772,7 @@ export function createAppServices(deps: AppServicesDeps) {
     builder,
     builderCoach,
     planDraftCoach,
-    // (22 Dec) On open, after the weekly review: an after-workout review left unfinished, then the Training review.
-    reviews: {
-      ...reviews,
-      runOnOpen: async (opts: { signal?: AbortSignal } = {}) => {
-        const r = await reviews.runOnOpen(opts);
-        void workoutReview
-          .resume()
-          .catch(() => undefined)
-          .then(() => trainingReview.runOnOpen());
-        return r;
-      },
-    },
+    reviews,
     /** (22 Dec, S3) The after-workout review: `view`, `retry`, `apply`, `skip`, `undo`, `answer`, `headlines`. */
     workoutReview,
     /** (22 Dec, S4) The Training review: `view`, `reviewNow`, `past`, `apply`, `skip`, `undo`. */
@@ -1793,6 +1799,7 @@ export function createAppServices(deps: AppServicesDeps) {
     exercisePrefs,
     /** (Ben, 2 Nov) The coach's plan-level change card: Apply, Undo. */
     planChange,
+    lighterWeek,
     /** (Ben, 2 Nov) The coach's rest-settings card: `Today too?` and its Undo. */
     restSettings,
     /** (Ben, 20 Oct) Runs, rides, swims and sport: add, edit, delete, Undo; Recent and calendar rows. */

@@ -4,6 +4,7 @@ import { Alert, View } from 'react-native';
 import type { ActionRecord } from '@fizz/schemas';
 
 import { workoutFixLines } from '../../coach/sheet-view';
+import { useKeptSkips } from '../../device/use-kept-skip';
 import { newUuid } from '../../device/runtime';
 import { WORKOUT_FIX_COPY, type WorkoutFixCardState } from '../../services/workout-fix-service';
 import { useServices } from '../../shell/context';
@@ -22,6 +23,8 @@ export function WorkoutFixCard({ record, onChanged }: { record: ActionRecord; on
   const [state, setState] = useState<WorkoutFixCardState | { kind: 'skipped' } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const busy = useRef(false);
+  const kept = useKeptSkips();
+  const wasSkipped = kept.isSkipped(record.actionId);
   const undoOp = useRef(newUuid());
 
   useEffect(() => {
@@ -30,7 +33,7 @@ export function WorkoutFixCard({ record, onChanged }: { record: ActionRecord; on
       .card(record.actionId)
       .catch((): WorkoutFixCardState => ({ kind: 'gone' }))
       .then((s) => {
-        if (screen.alive) setState(s);
+        if (screen.alive) setState(s.kind === 'open' && wasSkipped ? { kind: 'skipped' } : s);
       });
     return () => {
       screen.alive = false;
@@ -82,6 +85,7 @@ export function WorkoutFixCard({ record, onChanged }: { record: ActionRecord; on
               label={WORKOUT_FIX_COPY.skip}
               onPress={() => {
                 setState({ kind: 'skipped' });
+                kept.skip(record.actionId);
               }}
             />
             <TextButton

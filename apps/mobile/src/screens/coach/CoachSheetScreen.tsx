@@ -43,6 +43,7 @@ import {
   takeAsk,
 } from '../../coach/sheet-view';
 import { useDevicePrefs } from '../../device/DevicePrefsContext';
+import { useKeptSkips } from '../../device/use-kept-skip';
 import { newUuid } from '../../device/runtime';
 import { addedMessage, takeAdded } from '../../library/exercise-form-handoff';
 import { createReplyVoice, replyToSpeak, sheetReadOn } from '../../voice/read-aloud';
@@ -163,13 +164,12 @@ function ThreadCoachSheet({ entry, focus = false, build: buildParam, draft: draf
    * Ben is typing, is never spoken (review B2).
    */
   const { prefs } = useDevicePrefs();
+  const keptSkips = useKeptSkips();
   const replyVoice = useMemo(() => createReplyVoice(appleSpeaker), []);
   const readAloud = useRef(false);
   const [readOverride, setReadOverride] = useState<boolean | null>(null);
   /** A workout in progress, however the sheet was opened. */
   const [sessionActive, setSessionActive] = useState(false);
-  /** The offer card Ben skipped on this visit (nothing is written: an offer changes nothing until Apply). */
-  const [skipped, setSkipped] = useState<string | null>(null);
   /** The sheet is showing (focused and mounted). */
   const sheetOpen = useRef(false);
   const typedText = useRef(text);
@@ -808,9 +808,9 @@ function ThreadCoachSheet({ entry, focus = false, build: buildParam, draft: draf
             onOffer={(tap) => {
               if (r.kind !== 'card' || r.card.offer === undefined || live !== null) return;
               if (tap === 'apply') void send(r.card.offer);
-              else setSkipped(r.key);
+              else keptSkips.skip(`offer:${r.key}`);
             }}
-            skipped={skipped === r.key}
+            skipped={keptSkips.isSkipped(`offer:${r.key}`)}
             onAccept={() => r.kind === 'offer' && live === null && void send(r.input)}
             onDraft={{ gymId: buildGym?.id ?? null, open: openDraft, openRoutine: openRoutine, openSetup, changed: () => { changed(); void loadRows(threadId ?? null); } }}
             stamped={stamps.has(r.key)}

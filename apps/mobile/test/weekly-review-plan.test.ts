@@ -22,6 +22,11 @@ class Router implements CoachModelPort {
   weeklyCalls = 0;
   buildCalls = 0;
   async *stream(request: ModelRequest): AsyncIterable<ModelEvent> {
+    // The 22 Dec reviews run by themselves; they take none of the scripted answers.
+    if (typeof request.toolChoice === 'object' && (request.toolChoice.name === 'workout_review' || request.toolChoice.name === 'training_review')) {
+      yield { type: 'error', error: 'unavailable' };
+      return;
+    }
     const isWeekly = typeof request.toolChoice === 'object' && request.toolChoice.name === 'weekly_review';
     const step = isWeekly ? this.weekly[this.weeklyCalls++] : this.build[this.buildCalls++];
     const events = step === undefined ? [{ type: 'error' as const, error: 'unavailable' as const }] : await step(request);

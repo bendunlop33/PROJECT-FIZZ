@@ -15,6 +15,9 @@ import {
   type GymLearn,
   type RoundJump,
   type SupersetPartner,
+  leftRestCommand,
+  leftRestRows,
+  stepRestDefault,
 } from '@fizz/domain';
 import type { BuilderGroup, SessionAggregate, SessionCommand, SetType } from '@fizz/schemas';
 
@@ -25,7 +28,7 @@ import { haptic } from '../../device/haptics';
 import type { ActiveWorkoutData } from '../../services/workout-services';
 import type { AppServices } from '../../services/app-services';
 import { RestSheet } from '../../ui/exercise-popup';
-import { holdMenu, POPUP_COPY, typeMenu, type PopupRestRow } from '../../ui/exercise-popup-model';
+import { holdMenu, POPUP_COPY, restText, typeMenu, type PopupRestRow } from '../../ui/exercise-popup-model';
 import { SwapSheet } from '../../ui/swap-sheet';
 import { SWAP_SHEET_COPY, type ChoiceSection } from '../../ui/swap-sheet-model';
 import { useAddOwn } from '../../ui/use-add-own';
@@ -102,6 +105,7 @@ const sheetFor = (s: Sheet): SheetFor => (s.mode === 'add' ? { mode: 'add' } : {
 export function useWorkoutEdits(p: WorkoutEditsInput) {
   /** (Ben, 2 Nov) The round menu's `Rest`: rest by set type for this exercise. */
   const [restFor, setRestFor] = useState<string | null>(null);
+  const [restLeftOpen, setRestLeftOpen] = useState(false);
   const [sheet, setSheet] = useState<Sheet | null>(null);
   /** (Ben, 31 Oct) The swap sheet's `Not at this gym ›` was tapped since it opened: the row goes (its toast has Undo). */
   const [markedHere, setMarkedHere] = useState(false);
@@ -471,6 +475,16 @@ export function useWorkoutEdits(p: WorkoutEditsInput) {
     void edit((a, opId) => popupRestCommand(a, sessionExerciseId, { kind: rest.kind, seconds: currentRest(a, sessionExerciseId, rest.kind) ?? rest.seconds }, dir, { opId, at: at() }), null);
   }
 
+  /** (Ben, 22 Dec) `⋯ › Rest`: the Start sheet's rest rows for the sets left, a step at a time as above. */
+  function restLeftStep(key: string, dir: 1 | -1) {
+    void edit((a, opId) => {
+      const row = restLeft(a).find((x) => x.key === key);
+      const seconds = row === undefined ? null : stepRestDefault(row.seconds, dir);
+      return row === undefined || seconds === null ? null : leftRestCommand(a, row, seconds, { opId, at: at() });
+    }, null);
+  }
+  const restLeft = (a: SessionAggregate) => leftRestRows(a, (id) => p.latest()?.builderInfo?.[id]?.role === 'compound', new Set([...(p.latest()?.mainExerciseIds ?? []), ...(a.session.planDay?.mainLiftExerciseId == null ? [] : [a.session.planDay.mainLiftExerciseId])]));
+
   const data = p.data;
   const restExercise = restFor === null || data === null ? undefined : data.aggregate.exercises.find((e) => e.id === restFor && e.removed === undefined);
 
@@ -487,6 +501,17 @@ export function useWorkoutEdits(p: WorkoutEditsInput) {
         }}
         onClose={() => {
           setRestFor(null);
+        }}
+        toast={p.toast}
+      />
+      <RestSheet
+        name={restLeftOpen && data !== null ? 'Sets left' : null}
+        rests={data === null ? [] : restLeft(data.aggregate).map((r) => ({ kind: r.key, label: r.label, seconds: r.seconds, text: restText(r.seconds), canMinus: stepRestDefault(r.seconds, -1) !== null, canPlus: stepRestDefault(r.seconds, 1) !== null }))}
+        onStep={(rest, dir) => {
+          restLeftStep(rest.kind, dir);
+        }}
+        onClose={() => {
+          setRestLeftOpen(false);
         }}
         toast={p.toast}
       />
@@ -557,6 +582,15 @@ export function useWorkoutEdits(p: WorkoutEditsInput) {
     openRest: (sessionExerciseId: string) => {
       latest.current.beforeEdit();
       setRestFor(sessionExerciseId);
+    },
+    /** (Ben, 22 Dec) `⋯ › Rest`, for every set left; false: nothing to change. */
+    hasRestLeft: () => {
+      const a = current();
+      return a !== null && restLeft(a).length > 0;
+    },
+    openRestLeft: () => {
+      latest.current.beforeEdit();
+      setRestLeftOpen(true);
     },
     addWarmup: (sessionExerciseId: string) => void addWarmup(sessionExerciseId),
     openSwap: (sessionExerciseId: string) => void openSwap(sessionExerciseId),

@@ -60,15 +60,18 @@ export const PB_COPY = {
   coachDraftWhyRow: 'Why this plan?',
   retry: 'Retry',
   prefs: 'Any preferences',
+  rest: 'Rest',
+  restBySet: 'By set type',
+  restNotSaved: 'Not saved. Try again.',
   length: 'Plan length',
   effort: 'Effort',
-  focus: 'Main focus',
-  priorities: 'Any priorities?',
+  focus: 'Focus',
+  priorities: 'Priorities',
   specific: 'Specific',
   add: '＋ Add',
   expect: (weeks: number) => `What to expect in ${String(weeks)} weeks`,
-  sessions: 'Sessions a week',
-  minutes: 'Session length (min)',
+  sessions: 'Days a week',
+  minutes: 'Usual workout',
   split: 'Split',
   days: 'Days',
   anyDays: 'Any days',
@@ -87,7 +90,8 @@ export const PB_COPY = {
   back: '‹ Back',
   close: 'Close',
   yourPlan: '‹ Your plan',
-  abs: (n: number) => `Abs: ${String(n)} sets a week`,
+  absRow: 'Abs a week',
+  absSets: (n: number) => `${String(n)} sets`,
   change: 'Change',
   goalsRow: 'Goals',
   weekRow: 'Week',
@@ -141,7 +145,6 @@ export const PB_SPLITS: readonly { key: PlanSplit; label: string }[] = [
   { key: 'body', label: 'Chest / Legs / Shoulders / Back' },
   { key: 'full', label: 'Full body' },
 ];
-export const PB_LENGTHS = [30, 35, 40, 45, 50, 55, 60] as const;
 /** (Ben, 23 Oct) Your week › Warm-ups: the three options. */
 export const PB_WARMUPS: readonly { key: PlanWarmups; label: string }[] = [
   { key: 'full', label: 'Full' },
@@ -191,16 +194,21 @@ export function weekRowValue(a: PlanBuilderAnswers): string {
  * touch.
  */
 export const ONEPAGE_COPY = {
-  title: 'Plan',
-  goal: 'Goal',
+  /** (Build-22dec, settings look) The answers on one page, then `See plan`: the week and Apply. */
+  title: 'New plan',
+  planTitle: 'Your plan',
+  setup: 'Setup',
   days: 'Days',
-  length: 'Length',
-  block: 'Block',
-  prefs: 'Preferences',
+  time: 'Time',
+  more: 'More',
+  expect: 'What to expect',
+  prefs: 'Exercise choices',
+  suggested: (label: string) => `✦ ${label}`,
+  seePlan: (days: number) => `See plan, ${String(days)} days`,
   lifts: 'Lifts',
   liftsToCheck: (n: number) => `${String(n)} to check`,
   continue: 'Continue',
-  yourWeek: 'YOUR WEEK',
+  yourWeek: 'Your week',
   askCoach: 'Ask coach',
   askCoachOffline: 'Ask coach · Offline',
   askCoachAiOff: 'Ask coach · AI off',
@@ -226,11 +234,6 @@ export const ONEPAGE_COPY = {
   done: 'Done',
 } as const;
 
-/** `Standard · Balanced · ★ Back`. */
-export function onePageGoalValue(a: PlanBuilderAnswers): string {
-  return [effortWord(a.effort), focusWord(a.focus), ...(a.priorities.length > 0 ? [`★ ${a.priorities.join(', ')}`] : [])].join(' · ');
-}
-
 /** `4 days · Upper / Lower · any days` (Set days: `Mon Tue Thu Sat`). */
 export function onePageDaysValue(a: PlanBuilderAnswers, profileSplit: 'ppl' | 'body' | null): string {
   const key = a.split ?? pbSuggestedSplit(a.sessions, profileSplit);
@@ -239,21 +242,40 @@ export function onePageDaysValue(a: PlanBuilderAnswers, profileSplit: 'ppl' | 'b
   return [`${String(a.sessions)} days`, split, days].join(' · ');
 }
 
-/** `60 min · warm-ups full` (adds `· supersets` when on). */
-export function onePageLengthValue(a: PlanBuilderAnswers): string {
-  const w = a.warmups ?? 'full';
-  return [`${String(a.minutes)} min`, ...(a.supersets ? ['supersets'] : []), ...(w === 'short' ? ['short warm-ups'] : w === 'none' ? ['no warm-ups'] : [])].join(' · ');
+/** The usual workout's exercise count, from the built days: `5–6 exercises`; null before anything is built. */
+export function exerciseCountText(plan: Pick<PbPlan, 'days'>): string | null {
+  const counts = plan.days.map((d) => d.exercises.length).filter((n) => n > 0);
+  if (counts.length === 0) return null;
+  const lo = Math.min(...counts);
+  const hi = Math.max(...counts);
+  return lo === hi ? `${String(lo)} ${lo === 1 ? 'exercise' : 'exercises'}` : `${String(lo)}–${String(hi)} exercises`;
 }
 
-/** `6 weeks`. (Deload detail is a running-plan block-strip concern, not shown on a new plan, rule 6: no invented data.) */
-export function onePageBlockValue(a: PlanBuilderAnswers): string {
-  return `${String(a.weeks)} weeks`;
+/** The session length's − / +: 5 min steps, 15 to 180. */
+export function minutesSteps(minutes: number): { down: number | null; up: number | null } {
+  return { down: minutes <= 15 ? null : Math.max(15, minutes - 5), up: minutes >= 180 ? null : Math.min(180, minutes + 5) };
 }
 
-/** `None`, `3 set`. */
+/** − / + through a fixed list (plan weeks, abs sets); a value outside it goes to its nearest neighbours. */
+export function listSteps<T extends number>(options: readonly T[], value: number): { down: T | null; up: T | null } {
+  return { down: [...options].reverse().find((n) => n < value) ?? null, up: options.find((n) => n > value) ?? null };
+}
+
+/** `None`, `Chest, Back`: the groups, then the specific targets. */
+export function prioritiesValue(a: PlanBuilderAnswers): string {
+  const all = [...a.priorities, ...a.specific];
+  return all.length === 0 ? PB_COPY.none : all.join(', ');
+}
+
+/** `None`, `Running, Yoga` (★: the main one). */
+export function otherTrainingValue(a: PlanBuilderAnswers): string {
+  return a.other.length === 0 ? PB_COPY.none : a.other.map((o) => `${o.star ? '★ ' : ''}${o.sport}`).join(', ');
+}
+
+/** `None`, `3 picked`. */
 export function prefsRowValue(a: PlanBuilderAnswers): string {
   const n = Object.values(a.prefs).filter((x) => x !== 'either').length + a.likes.length + a.never.length;
-  return n === 0 ? PB_COPY.none : `${String(n)} set`;
+  return n === 0 ? PB_COPY.none : `${String(n)} picked`;
 }
 
 /** The split boxes, ✦ on the suggested one; the selected one is Ben's pick, else the ✦. */

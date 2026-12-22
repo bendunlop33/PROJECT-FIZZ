@@ -322,7 +322,7 @@ export function laterDraftCommand(
 
 export type WorkoutView = 'table' | 'focus';
 
-export type WorkoutMenuId = 'view' | 'add_exercise' | 'time_left' | 'pause' | 'rename' | 'gym' | 'cues' | 'coach' | 'report' | 'undo_fit' | 'edit_times' | 'discard';
+export type WorkoutMenuId = 'view' | 'add_exercise' | 'time_left' | 'rest' | 'pause' | 'rename' | 'gym' | 'cues' | 'coach' | 'report' | 'undo_fit' | 'edit_times' | 'discard';
 
 /**
  * The top bar's `⋯` (§4.6), in order. (Ben, 27 Oct; redesign §E1) `Finish` is always in the top bar itself (and in
@@ -342,6 +342,8 @@ export function workoutMenu(o: {
   pastLog?: boolean | undefined;
   /** (Ben, 30 Nov) The Time left sheet has something to show (the elapsed time is tappable): `Time left` opens it too. */
   timeLeft?: boolean | undefined;
+  /** (Ben, 22 Dec) Sets are left whose rest can change: `Rest`. */
+  rest?: boolean | undefined;
 }): { id: WorkoutMenuId; label: string }[] {
   const past = o.pastLog === true;
   return [
@@ -349,6 +351,8 @@ export function workoutMenu(o: {
     // (Ben, 30 Nov: "there's no in-workout option to add another exercise") Always here, in either view, not only on the last exercise.
     { id: 'add_exercise' as const, label: 'Add exercise' },
     ...(o.timeLeft === true && !past ? [{ id: 'time_left' as const, label: 'Time left' }] : []),
+    // (Ben, 22 Dec) The Start sheet's rests, for the sets left.
+    ...(o.rest === true && !past ? [{ id: 'rest' as const, label: 'Rest' }] : []),
     ...(past ? [] : [{ id: 'pause' as const, label: o.paused ? 'Resume workout' : 'Pause workout' }]),
     ...(o.openEnded ? [] : [{ id: 'rename' as const, label: 'Rename workout' }]),
     // (Ben, 27 Oct; redesign §E1) The top bar keeps the name, the time, ⋯ and Finish: the gym is in ⋯ at every text size.

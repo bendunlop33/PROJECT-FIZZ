@@ -139,10 +139,10 @@ describe('§12 check 1: no rule labels or standing reassurance in on-screen copy
   });
 
   it('the scan reads literals and JSX text, not comments', () => {
-    const texts = literalTexts(join(ROOT, 'apps/mobile/src/screens/workout/CheckInScreen.tsx')).map((f) => f.text);
-    expect(texts.some((t) => t.includes('Which movements hurt?'))).toBe(true);
-    // A comment in that file mentions "minimal copy"; comments are never collected.
-    expect(texts.some((t) => t.includes('Behind an ⓘ by the title'))).toBe(false);
+    const texts = literalTexts(join(ROOT, 'apps/mobile/src/report/ReportSheet.tsx')).map((f) => f.text);
+    expect(texts.some((t) => t.includes('Not saved. Try again.'))).toBe(true);
+    // Comments are never collected.
+    expect(texts.some((t) => t.includes('never a diagnosis'))).toBe(false);
   });
 
   it('no banned phrase in any on-screen string', () => {
@@ -205,12 +205,12 @@ describe('§12 check 6: honesty kept', () => {
   });
 });
 
-describe('§12 check 7: the pain step (D2)', () => {
+describe('§12 check 7: `Pain or illness` (D2)', () => {
   it('shows the professional line and the red-flag line, and never says the coach can’t diagnose', () => {
     expect(PAIN_PROFESSIONAL_TEXT).toBe('Sharp or lasting pain: see a physio or doctor.');
     expect(PAIN_RED_FLAG_TEXT).toBe('Chest pain, faintness or sudden severe pain: stop and get medical help now.');
     expect(PAIN_RED_FLAG_TEXT).toMatch(/medical/);
-    const src = readFileSync(join(ROOT, 'apps/mobile/src/screens/workout/CheckInScreen.tsx'), 'utf8');
+    const src = readFileSync(join(ROOT, 'apps/mobile/src/report/ReportSheet.tsx'), 'utf8');
     // Both lines are shown from the domain constants, not copies, and not behind the ⓘ.
     expect(src).toContain('{PAIN_PROFESSIONAL_TEXT}');
     expect(src).toContain('{PAIN_RED_FLAG_TEXT}');

@@ -56,14 +56,7 @@ describe('Finish sheet (2.2; redesign 27 Oct §E1)', () => {
   });
 });
 
-describe('check-in, gym switch, picker, Why? link (2.6–2.9)', () => {
-  it('the pain step puts Flag n under the title and grows it', () => {
-    const src = read('CheckInScreen.tsx');
-    const pain = src.slice(src.indexOf("case 'pain':"), src.indexOf("case 'ill':"));
-    expect(pain).toContain('barFirst');
-    expect(flat(pain)).toContain('<View style={{ flex: 1 }}> <PrimaryButton');
-    expect(src).toContain('automaticallyAdjustKeyboardInsets');
-  });
+describe('gym switch, picker, Why? link (2.6–2.9)', () => {
   it('the switch card’s pills wrap; both sheets clear the home indicator', () => {
     const src = read('GymSwitch.tsx');
     expect(src).toContain("flexDirection: 'row', flexWrap: 'wrap', columnGap: theme.space['3'], rowGap: theme.space['2']");

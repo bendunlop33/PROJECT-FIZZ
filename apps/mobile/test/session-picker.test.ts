@@ -12,6 +12,7 @@ import type { AppServices } from '../src/services/app-services';
 import type { OverviewData, OverviewTarget, SessionList, SessionPickerRow } from '../src/services/workout-services';
 import { startFromOverview } from './overview-driver';
 import { allRows, hasChoice, isShownRow, lastDoneText, pickerRowDetail, pickerRowLabel, pickerSections, SESSION_PICKER_COPY, switchSession, todaySessions } from './session-picker-driver';
+import { isOwnReview } from './coach-model';
 import { createHarness, logWorkout, setUpGym, TZ, type Harness } from './harness';
 
 /**
@@ -28,6 +29,7 @@ class NeverModel implements CoachModelPort {
   async *stream(request: ModelRequest): AsyncIterable<ModelEvent> {
     // The weekly review the app starts by itself on open (workout-builder-v3 §6.1) isn't part of this flow.
     if (typeof request.toolChoice === 'object' && request.toolChoice.name === 'weekly_review') return;
+    if (isOwnReview(request)) return;
     this.requests.push(request);
     await Promise.resolve();
     throw new Error('the session picker never calls the coach');
@@ -38,6 +40,7 @@ class StepModel implements CoachModelPort {
   readonly requests: ModelRequest[] = [];
   constructor(private readonly steps: ((req: ModelRequest) => ModelEvent[])[]) {}
   async *stream(request: ModelRequest): AsyncIterable<ModelEvent> {
+    if (isOwnReview(request)) return;
     this.requests.push(request);
     const step = this.steps[this.requests.length - 1];
     const events = step === undefined ? [{ type: 'error' as const, error: 'unavailable' as const }] : step(request);

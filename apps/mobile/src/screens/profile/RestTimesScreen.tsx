@@ -1,14 +1,11 @@
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { useCallback, useRef, useState } from 'react';
 
 import { fitRestLevelOf, REST_LEVEL_NAMES, REST_TIMES_COPY, REST_WHEN_SHORT_COPY, restDefaultsOf, restTimesView } from '@fizz/domain';
-import type { TrainingChange, TrainingProfile } from '@fizz/schemas';
 
 import type { ProfileStackParams } from '../../navigation/types';
-import { newUuid } from '../../device/runtime';
-import { useDataChanged, useServices } from '../../shell/context';
-import { CountStepper, Group, Row, Screen, StatusLine, TextButton } from '../../ui';
+import { RestRows, useRestTimes } from '../../profile/RestRows';
+import { Group, Row, Screen, StatusLine, TextButton } from '../../ui';
 
 /**
  * Profile › Rest (Ben, 28 Oct): Ben's default rests, `Main lift`, `Top set`, `Back-off`, `Compound`, `Isolation`,
@@ -17,25 +14,10 @@ import { CountStepper, Group, Row, Screen, StatusLine, TextButton } from '../../
  * them; an open workout and done sets keep theirs (rule 2). Values only (minimal copy); the domain gives every value.
  */
 export function RestTimesScreen() {
-  const services = useServices();
   const navigation = useNavigation<NativeStackNavigationProp<ProfileStackParams>>();
-  const changed = useDataChanged();
-  const [profile, setProfile] = useState<TrainingProfile | null | 'error'>(null);
-  const [failed, setFailed] = useState(false);
-  const busy = useRef(false);
-
-  const load = () => {
-    void services.training
-      .snapshot()
-      .then((s) => {
-        setProfile(s?.profile ?? 'error');
-      })
-      .catch(() => {
-        setProfile('error');
-      });
-  };
+  const { profile, failed, load, save } = useRestTimes();
   // Back from `When short on time`, the row shows what was chosen there.
-  useFocusEffect(useCallback(load, [services]));
+  useFocusEffect(load);
 
   if (profile === 'error') {
     return (
@@ -48,38 +30,9 @@ export function RestTimesScreen() {
 
   const view = restTimesView(restDefaultsOf(profile));
 
-  async function save(change: TrainingChange) {
-    if (profile === null || profile === 'error' || busy.current) return;
-    busy.current = true;
-    try {
-      const r = await services.training.change(change, profile.version, newUuid());
-      setFailed(!r.ok);
-      if (r.ok) {
-        setProfile(r.profile);
-        changed();
-      } else if (r.profile !== null) setProfile(r.profile);
-    } finally {
-      busy.current = false;
-    }
-  }
-
   return (
     <Screen quiet>
-      <Group>
-        {view.rows.map((row) => (
-          <CountStepper
-            key={row.key}
-            label={row.label}
-            value={row.seconds}
-            valueText={row.text}
-            limits={{ min: 0, max: 0 }}
-            steps={{ down: row.down, up: row.up }}
-            fewerLabel={`${row.label} shorter`}
-            moreLabel={`${row.label} longer`}
-            onChange={(seconds) => void save({ kind: 'rest_default', key: row.key, seconds })}
-          />
-        ))}
-      </Group>
+      <RestRows profile={profile} onChange={(change) => void save(change)} />
       {/* (Build-22dec S5) One `Rest` row on Profile; how far Time may shorten rests is here. */}
       <Group>
         <Row

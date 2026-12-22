@@ -11,7 +11,7 @@ import { getAlertPermission, requestAlertPermission } from './notifier';
 
 /**
  * `Rest alerts` (premium-feel §3.5): asked once, in context, on the first
- * Start, before the check-in. Either answer continues the same Start. A
+ * Start, before the Start sheet. Either answer continues the same Start. A
  * plain RN Modal bottom card, not a native-stack form sheet: form-sheet
  * detents rendered blank on device (commit aa1ee3d, D2), and this card has
  * its content from the first frame.
@@ -34,7 +34,7 @@ export function useStartAlertsAsk(): { ensureAsked: () => Promise<void>; sheet: 
 
   const answer = (allow: boolean) => {
     update({ alertsAsk: allow ? 'answered' : 'later' });
-    // Continue only once the card has gone, so the next sheet (check-in) or the workout presents cleanly.
+    // Continue only once the card has gone, so the Start sheet or the workout presents cleanly.
     afterDismiss.arm(() => {
       const go = resume.current;
       resume.current = null;

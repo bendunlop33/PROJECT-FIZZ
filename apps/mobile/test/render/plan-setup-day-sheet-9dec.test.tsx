@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { PlanSetupScreen } from '../../src/screens/plan/PlanSetupScreen';
 import { finishWorkout } from '../finish-workout';
 import { createHarness, setUpGym, type Harness } from '../harness';
+import { seePlan, toAnswers } from './plan-setup-actions';
 import { expectHealthy, renderScreen, type Rendered } from './render-screen';
 
 /**
@@ -19,13 +20,9 @@ afterEach(async () => {
 });
 
 async function openOnePage(h: Harness, launched: Awaited<ReturnType<Harness['launch']>>): Promise<Rendered> {
-  const r = await renderScreen(h, launched, PlanSetupScreen, { name: 'PlanSetup' }, (t) => t.includes('Check your lifts') || t.includes('YOUR WEEK'));
-  await r.layout();
-  if (r.text().includes('Check your lifts')) {
-    await r.press('Continue');
-    await r.waitFor((t) => t.includes('YOUR WEEK'), 'the one page');
-    await r.layout();
-  }
+  const r = await renderScreen(h, launched, PlanSetupScreen, { name: 'PlanSetup' }, (t) => t.includes('Check your lifts') || t.includes('New plan'));
+  await toAnswers(r);
+  await seePlan(r);
   return r;
 }
 
@@ -62,7 +59,7 @@ describe('Plan setup: day sheet (fix, 9 Dec)', () => {
     expect(bold.length).toBeGreaterThan(0);
 
     await r.press('Done');
-    await r.waitFor((t) => t.includes('YOUR WEEK'), 'back on the one page');
+    await r.waitFor((t) => t.includes('Your week'), 'back on the one page');
     expectHealthy(r);
     await r.unmount();
   });
@@ -80,7 +77,7 @@ describe('Plan setup: day sheet (fix, 9 Dec)', () => {
     const applied = await s.planBuilder.apply({ planId: built.planId, versionN: built.versionN, expectedVersion: built.version, opId: h.ids() });
     if (!applied.ok) throw new Error('not applied');
 
-    const r = await renderScreen(h, launched, PlanSetupScreen, { name: 'PlanSetup', params: { editPlanId: built.planId } }, (t) => t.includes('Edit plan') && t.includes('YOUR WEEK'));
+    const r = await renderScreen(h, launched, PlanSetupScreen, { name: 'PlanSetup', params: { editPlanId: built.planId } }, (t) => t.includes('Edit plan') && t.includes('Your week'));
     await r.layout();
 
     await tapSessionOne(r);
@@ -130,7 +127,7 @@ describe('Plan setup: day sheet (fix, 9 Dec)', () => {
     h.clockMs += 60_000;
     await finishWorkout(h, s, started.aggregate.session.id);
 
-    const r = await renderScreen(h, launched, PlanSetupScreen, { name: 'PlanSetup', params: { editPlanId: built.planId } }, (t) => t.includes('Edit plan') && t.includes('YOUR WEEK'));
+    const r = await renderScreen(h, launched, PlanSetupScreen, { name: 'PlanSetup', params: { editPlanId: built.planId } }, (t) => t.includes('Edit plan') && t.includes('Your week'));
     await r.layout();
 
     await tapSessionOne(r);

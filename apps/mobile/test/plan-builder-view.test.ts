@@ -4,7 +4,7 @@ import { pbDefaultAnswers, pbWithSessions } from '@fizz/domain';
 
 import type { PbPlan } from '@fizz/domain';
 
-import { goalsRowValue, likeGroups, onePageBlockValue, onePageDayRows, onePageDaysValue, onePageGoalValue, onePageLengthValue, prefQuestions, prefsRowValue, rotatesLine, splitBoxes, targetChoices, weekRowValue } from '../src/plan-builder/plan-builder-view';
+import { exerciseCountText, goalsRowValue, likeGroups, listSteps, minutesSteps, onePageDayRows, onePageDaysValue, otherTrainingValue, PB_ABS_OPTIONS, PB_WEEKS, prefQuestions, prefsRowValue, prioritiesValue, rotatesLine, splitBoxes, targetChoices, weekRowValue } from '../src/plan-builder/plan-builder-view';
 
 /** The plan builder's screen values (minimal copy; numbers from the engine). */
 
@@ -28,7 +28,7 @@ describe('plan builder view', () => {
   it('rows on Your plan show the answers it was built from', () => {
     expect(goalsRowValue({ ...a, priorities: ['Back', 'Arms'] })).toBe('6 weeks · Standard · Balanced · ★ Back, Arms');
     expect(weekRowValue({ ...a, supersets: true, minutes: 45 })).toBe('4 days · 45 min · supersets');
-    expect(prefsRowValue({ ...a, prefs: { flat: 1, row: 'either' }, likes: ['cable-fly'] })).toBe('2 set');
+    expect(prefsRowValue({ ...a, prefs: { flat: 1, row: 'either' }, likes: ['cable-fly'] })).toBe('2 picked');
   });
 
   it('Hips is asked only with a legs priority or a hips target; targets need an exercise here', () => {
@@ -50,11 +50,21 @@ describe('plan builder view', () => {
   });
 
   it('(S2) one-page row values are separate from the old wizard rows: no weeks on Goal, no minutes on Days', () => {
-    expect(onePageGoalValue({ ...a, priorities: ['Back'] })).toBe('Standard · Balanced · ★ Back');
     expect(onePageDaysValue(a, null)).toBe('4 days · Upper / Lower · any days');
     expect(onePageDaysValue({ ...a, schedule: 'set', days: [2, 0, 4] }, null)).toBe('4 days · Upper / Lower · Mon Wed Fri');
-    expect(onePageLengthValue({ ...a, supersets: true, minutes: 45 })).toBe('45 min · supersets');
-    expect(onePageBlockValue({ ...a, weeks: 8 })).toBe('8 weeks');
+    expect(prioritiesValue(a)).toBe('None');
+    expect(prioritiesValue({ ...a, priorities: ['Back', 'Arms'] })).toBe('Back, Arms');
+    expect(otherTrainingValue(a)).toBe('None');
+    expect(otherTrainingValue({ ...a, other: [{ sport: 'Running', days: [2, 6], star: true, longRunDay: 6 }, { sport: 'Yoga', days: [3], star: false }] })).toBe('★ Running, Yoga');
+    // The steppers offer exactly what the chips did: 5 min steps from 15 to 180, the four lengths, the five abs counts.
+    expect(minutesSteps(50)).toEqual({ down: 45, up: 55 });
+    expect([minutesSteps(15).down, minutesSteps(180).up]).toEqual([null, null]);
+    expect(listSteps(PB_WEEKS, 8)).toEqual({ down: 6, up: 12 });
+    expect(listSteps(PB_WEEKS, 4).down).toBeNull();
+    expect(listSteps(PB_ABS_OPTIONS, 18).up).toBeNull();
+    expect(listSteps(PB_ABS_OPTIONS, 8)).toEqual({ down: 6, up: 10 });
+    const daysOf = (...n: number[]) => ({ days: n.map((x) => ({ exercises: Array.from({ length: x }) })) }) as unknown as Parameters<typeof exerciseCountText>[0];
+    expect([exerciseCountText(daysOf(6, 5)), exerciseCountText(daysOf(5, 5)), exerciseCountText(daysOf(0))]).toEqual(['5–6 exercises', '5 exercises', null]);
   });
 
   it('(S2) one-page day rows: session number, name, up to two main lifts, `~min`, no counts or bars', () => {

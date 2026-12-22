@@ -46,8 +46,8 @@ describe('Plan setup: Let the coach draft this (Start next block)', () => {
     }
 
     expect(r.text()).toContain('Let the coach draft this ›');
-    // (9 Dec) Not at the top any more: it sits after the five answer rows, not before them.
+    // (9 Dec) Not at the top any more: it sits after the answers, not before them.
     const textOrder = r.text();
-    expect(textOrder.indexOf('Preferences')).toBeLessThan(textOrder.indexOf('Let the coach draft this ›'));
+    expect(textOrder.indexOf('Exercise choices')).toBeLessThan(textOrder.indexOf('Let the coach draft this ›'));
   });
 });

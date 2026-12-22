@@ -61,7 +61,8 @@ export function CountStepper({ label, value, limits, onChange, fewerLabel, moreL
     if (e.nativeEvent.actionName === 'decrement' && steps.down !== null) onChange(steps.down);
   };
   return (
-    <View style={{ flexDirection: stacked ? 'column' : 'row', alignItems: stacked ? 'flex-start' : 'center', minHeight: 52, gap: theme.space['2'] }}>
+    // Large text: the buttons go under the label rather than squeezing it mid-word.
+    <View style={{ flexDirection: stacked ? 'column' : 'row', flexWrap: stacked ? 'nowrap' : 'wrap', alignItems: stacked ? 'flex-start' : 'center', minHeight: 52, paddingVertical: theme.space['1'], columnGap: theme.space['2'], rowGap: stacked ? theme.space['2'] : 0 }}>
       <View
         accessible
         accessibilityRole="adjustable"
@@ -69,7 +70,7 @@ export function CountStepper({ label, value, limits, onChange, fewerLabel, moreL
         accessibilityValue={{ text: valueText ?? String(value) }}
         accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
         onAccessibilityAction={onAction}
-        style={{ flex: stacked ? 0 : 1, minHeight: 44, justifyContent: 'center' }}
+        style={{ ...(stacked ? { flex: 0 } : { flexGrow: 1, flexShrink: 1 }), minHeight: 44, justifyContent: 'center' }}
       >
         <AppText variant="body">{label}</AppText>
       </View>

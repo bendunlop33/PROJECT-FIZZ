@@ -1,3 +1,4 @@
+import { isOwnReview } from './coach-model';
 import { readFileSync } from 'node:fs';
 
 import type { CoachModelPort, ModelEvent, ModelRequest } from '@fizz/coach';
@@ -15,6 +16,7 @@ export class SpyLayoutPort implements CoachModelPort {
   readonly requests: ModelRequest[] = [];
   constructor(public steps: ((req: ModelRequest) => ModelEvent[])[] = []) {}
   async *stream(request: ModelRequest): AsyncIterable<ModelEvent> {
+    if (isOwnReview(request)) return;
     this.requests.push(request);
     const step = this.steps[this.requests.length - 1];
     const events: ModelEvent[] = step === undefined ? [{ type: 'error', error: 'unavailable' }] : step(request);

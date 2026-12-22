@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import type { ActionRecord } from '@fizz/schemas';
 
 import { planSwapLines, planSwapWhen } from '../../coach/sheet-view';
+import { useKeptSkips } from '../../device/use-kept-skip';
 import { newUuid } from '../../device/runtime';
 import { PLAN_SWAP_COPY, type PlanSwapCardState } from '../../services/plan-swap-service';
 import { useServices } from '../../shell/context';
@@ -23,6 +24,8 @@ export function PlanSwapCard({ record, onChanged }: { record: ActionRecord; onCh
   const [state, setState] = useState<PlanSwapCardState | { kind: 'skipped'; today: null } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const busy = useRef(false);
+  const kept = useKeptSkips();
+  const wasSkipped = kept.isSkipped(record.actionId);
   const undoOp = useRef(newUuid());
 
   useEffect(() => {
@@ -31,7 +34,7 @@ export function PlanSwapCard({ record, onChanged }: { record: ActionRecord; onCh
       .card(record.actionId)
       .catch((): PlanSwapCardState => ({ kind: 'gone' }))
       .then((s) => {
-        if (screen.alive) setState(s);
+        if (screen.alive) setState(s.kind === 'open' && wasSkipped ? { kind: 'skipped', today: null } : s);
       });
     return () => {
       screen.alive = false;
@@ -89,6 +92,7 @@ export function PlanSwapCard({ record, onChanged }: { record: ActionRecord; onCh
               label={PLAN_SWAP_COPY.skip}
               onPress={() => {
                 setState({ kind: 'skipped', today: null });
+                kept.skip(record.actionId);
               }}
             />
             <TextButton

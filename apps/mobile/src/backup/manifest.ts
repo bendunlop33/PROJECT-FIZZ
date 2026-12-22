@@ -27,8 +27,10 @@ export const BackupRecordSchema = z.object({
    * `after_delete`: the one backup left after `Delete my data` (coaching knowledge only, §4.5 step 3).
    * `kept_for_undo`: the copy kept for Undo, saved before Reset deletes it because it holds data that isn't
    *   on this phone (review r5 B1). Its content is older than the phone's; never rotated (kind `manual`).
+   * `review_saved` (22 Dec): the coach's review was written after its workout's own backup; it takes none of the
+   *   `keep` places, so the copies still reach back as many workouts.
    */
-  reason: z.enum(['workout_finished', 'manual', 'catch_up', 'before_import', 'after_import', 'after_undo_import', 'before_reset', 'after_delete', 'kept_for_undo']),
+  reason: z.enum(['workout_finished', 'manual', 'catch_up', 'before_import', 'after_import', 'after_undo_import', 'before_reset', 'after_delete', 'kept_for_undo', 'review_saved']),
   createdAtUtc: UtcSchema,
   tz: z.string().min(1),
   /** SHA-256 of the whole file text, checked again before rotation deletes it. */
@@ -149,5 +151,11 @@ export function planRotation(files: readonly BackupRecord[], keep: number | null
   // Of this phone's data: a `kept_for_undo` backup is of another database (review r5 B1).
   const newestGood = [...files].filter((f) => f.integrityOk && f.reason !== 'kept_for_undo').sort(newestFirst)[0]?.fileName ?? null;
   const automatic = files.filter((f) => f.kind === 'automatic' && AUTOMATIC_NAME.test(f.fileName)).sort(newestFirst);
-  return automatic.slice(keep).filter((f) => f.fileName !== justWritten && f.fileName !== newestGood);
+  let places = 0;
+  const beyond = automatic.filter((f) => {
+    const full = places >= keep;
+    if (f.reason !== 'review_saved') places += 1;
+    return full;
+  });
+  return beyond.filter((f) => f.fileName !== justWritten && f.fileName !== newestGood);
 }

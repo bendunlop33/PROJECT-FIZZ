@@ -8,6 +8,7 @@ import type { CoachEntry } from '../src/coach/coach-service';
 import { nextTimeView } from '../src/coach/next-time-view';
 import { statusView, threadRows } from '../src/coach/sheet-view';
 import { slotAfterTurn, slotView } from '../src/coach/slot-view';
+import { isOwnReview } from './coach-model';
 import { createHarness, logWorkout, setUpGym, type Harness } from './harness';
 
 /**
@@ -23,6 +24,7 @@ class StepModel implements CoachModelPort {
   readonly requests: ModelRequest[] = [];
   constructor(private readonly steps: ((req: ModelRequest) => ModelEvent[])[]) {}
   async *stream(request: ModelRequest): AsyncIterable<ModelEvent> {
+    if (isOwnReview(request)) return;
     this.requests.push(request);
     const step = this.steps[this.requests.length - 1];
     const events = step === undefined ? [{ type: 'error' as const, error: 'unavailable' as const }] : step(request);

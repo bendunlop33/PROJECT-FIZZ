@@ -1,10 +1,10 @@
-import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { catalogueExerciseId } from '@fizz/domain';
 
 import { PlanSetupScreen } from '../../src/screens/plan/PlanSetupScreen';
 import { createHarness, type Harness } from '../harness';
+import { tapStarting } from './plan-setup-actions';
 import { expectHealthy, renderScreen } from './render-screen';
 
 /**
@@ -44,14 +44,10 @@ describe('Any preferences: In your plan … · Replace', () => {
       expect((await s.plans.editDayEveryWeek({ routineId: d.routineId, expectedVersion: t.version, opId: h.ids(), edit: { kind: 'add', rowId: h.ids(), fromExerciseId: null, toExerciseId: le, afterRowId: null } })).ok).toBe(true);
     }
 
-    const r = await renderScreen(h, launched, PlanSetupScreen, { name: 'PlanSetup', params: { editPlanId: built.planId } }, (t) => t.includes('Preferences'));
-    // (S3, plan-builder-onepage.md §2) The one-page screen's row is `Preferences` (was `Any preferences`).
-    const row = r.all((n) => typeof n.props.onPress === 'function' && typeof n.props.accessibilityLabel === 'string' && n.props.accessibilityLabel.startsWith('Preferences'))[0];
-    if (row === undefined) throw new Error('no Preferences row');
-    const onPress = row.props.onPress as (e: unknown) => unknown;
-    await act(async () => {
-      await onPress({ nativeEvent: {} });
-    });
+    const r = await renderScreen(h, launched, PlanSetupScreen, { name: 'PlanSetup', params: { editPlanId: built.planId } }, (t) => t.includes('Setup'));
+    // The plan in use opens on its week; the answers are behind `Setup` (build-22dec settings look).
+    await tapStarting(r, 'Setup');
+    await tapStarting(r, 'Exercise choices');
     await r.waitFor((t) => t.includes('Leg extension · In your plan: Legs A, Legs B') && t.includes('Replace'), 'the not-preferred line');
     await r.press('Replace');
     await r.waitFor((t) => t.includes('From this week') && t.includes('Leg extension → ') && t.includes('Apply'), 'the swap card');

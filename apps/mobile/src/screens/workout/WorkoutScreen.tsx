@@ -163,6 +163,7 @@ export function WorkoutScreen() {
   /** (Ben, 26 Oct) `Tick all as planned`: one operation per intent, so a retry is the same write. */
   const tickAllOp = useRef(newUuid());
   const [renameAfter] = useState(() => createAfterDismiss());
+  const [fitAfter] = useState(() => createAfterDismiss());
   /** `Rest after` for one set (the open row's, or the set `Why?` names): its number, exercise, seconds and where they came from. */
   const [restEditor, setRestEditor] = useState<{ setId: string; stepName: string; exerciseName: string; seconds: number; sourceLabel: string } | null>(null);
   /** `Notes` on the focused exercise (§4.4). */
@@ -2240,6 +2241,7 @@ export function WorkoutScreen() {
       time_left: () => {
         setTimeLeftOpen(true);
       },
+      rest: workoutEdits.openRestLeft,
       pause: () => void pauseOrResume(),
       rename: () => {
         renameOp.current = newUuid();
@@ -2261,7 +2263,7 @@ export function WorkoutScreen() {
     };
     const cuesOn = voiceCapability().speech ? prefs.voice.cuesOn : undefined;
     const undoFit = undoableTimeFit(loaded.aggregate, services.now()) !== null;
-    const items = workoutMenu({ view: mode, paused: session.pause !== null, openEnded: view?.openEnded ?? false, ax, gymName: loaded.gymName, cuesOn, undoFit, pastLog: session.pastLog !== undefined, timeLeft: timeLeft !== null }).map((m) => ({ label: m.label, run: run[m.id] }));
+    const items = workoutMenu({ view: mode, paused: session.pause !== null, openEnded: view?.openEnded ?? false, ax, gymName: loaded.gymName, cuesOn, undoFit, pastLog: session.pastLog !== undefined, timeLeft: timeLeft !== null, rest: workoutEdits.hasRestLeft() }).map((m) => ({ label: m.label, run: run[m.id] }));
     const options = [...items.map((x) => x.label), 'Cancel'];
     ActionSheetIOS.showActionSheetWithOptions({ options, destructiveButtonIndex: items.length - 1, cancelButtonIndex: items.length }, (i) => {
       items[i]?.run();
@@ -3917,6 +3919,13 @@ export function WorkoutScreen() {
         onClose={() => {
           setTimeLeftOpen(false);
         }}
+        onFit={() => {
+          setTimeLeftOpen(false);
+          fitAfter.arm(() => {
+            if (!offerTimeFit()) showToast({ icon: 'info.circle', text: 'Nothing left to shorten' });
+          });
+        }}
+        onDismissed={fitAfter.dismissed}
         onFinishBy={async (finishByUtc) => {
           const r = await services.workout.setFinishBy({ sessionId: session.id, finishByUtc, tz, expectedVersion: session.version, opId: newUuid() });
           if (!r.ok) {

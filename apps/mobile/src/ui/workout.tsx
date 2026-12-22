@@ -710,7 +710,7 @@ export function Chip({
       })}
     >
       {recommended ? (
-        <AppText variant="label" color={filled && selected ? 'on.accent' : 'text.secondary'} accessible={false} numberOfLines={1} style={{ fontSize: 11 }}>
+        <AppText variant="label" color={filled && selected ? 'on.accent' : 'text.secondary'} accessible={false} numberOfLines={1} style={{ fontSize: 14, lineHeight: 18 }}>
           ✦
         </AppText>
       ) : null}
@@ -923,7 +923,7 @@ export function Toast({
   );
 }
 
-/** A tappable line (Last result, Rest after, check-in line): ≥ 44pt, the whole line is the target. */
+/** A tappable line (Last result, Rest after): ≥ 44pt, the whole line is the target. */
 export function LinkLine({ children, onPress, accessibilityLabel }: { children: ReactNode; onPress: () => void; accessibilityLabel: string }) {
   const theme = useTheme();
   return (
