@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "cable-fly",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "front",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 3000,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "legGroove": "wide",
+  "foreshorten": {"arms":"sweep"},
+  "props": [
+    {"id":"cableNear","type":"cable_stack","x":0.66,"pulleyY":1.02,"hand":"near","handle":"stirrup","restLength":0.35,"cableFront":true},
+    {"id":"cableFar","type":"cable_stack","x":-0.66,"pulleyY":1.02,"hand":"far","handle":"stirrup","restLength":0.35,"cableFront":true}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Open","caption":"Arms wide, elbows softly bent, chest open","root":{"x":0,"y":0.527,"pelvisDeg":0},"joints":{},"ik":{"footNear":{"x":0.1,"y":0,"planted":true},"footFar":{"x":-0.1,"y":0,"planted":true},"handNear":{"reach":0.3713,"sweepDeg":2.91,"raiseDeg":-3.48,"elbowOut":0,"elbowUp":-0.5145,"elbowAhead":-0.8575},"handFar":{"reach":0.3713,"sweepDeg":2.91,"raiseDeg":-3.48,"elbowOut":0,"elbowUp":-0.5145,"elbowAhead":-0.8575}},"ease":"smooth"},
+    {"t":0.1198,"pass":true,"ik":{"handNear":{"sweepDeg":34.6,"raiseDeg":-15.45,"elbowOut":0.3945,"elbowUp":-0.4814,"elbowAhead":-0.7827},"handFar":{"sweepDeg":34.6,"raiseDeg":-15.45,"elbowOut":0.3945,"elbowUp":-0.4814,"elbowAhead":-0.7827}},"ease":"smooth"},
+    {"t":0.1667,"pass":true,"ik":{"handNear":{"sweepDeg":59.32,"raiseDeg":-21.3,"elbowOut":0.7547,"elbowUp":-0.3541,"elbowAhead":-0.5524},"handFar":{"sweepDeg":59.32,"raiseDeg":-21.3,"elbowOut":0.7547,"elbowUp":-0.3541,"elbowAhead":-0.5524}},"ease":"smooth"},
+    {"t":0.2135,"pass":true,"ik":{"handNear":{"sweepDeg":82.32,"raiseDeg":-23.34,"elbowOut":0.9514,"elbowUp":-0.1789,"elbowAhead":-0.2505},"handFar":{"sweepDeg":82.32,"raiseDeg":-23.34,"elbowOut":0.9514,"elbowUp":-0.1789,"elbowAhead":-0.2505}},"ease":"smooth"},
+    {"t":0.3333,"label":"Together","caption":"Hands meet in front of the lower chest","holdMs":300,"ik":{"handNear":{"sweepDeg":104.82,"raiseDeg":-22.09,"elbowOut":0.9996,"elbowUp":-0.03,"elbowAhead":0},"handFar":{"sweepDeg":104.82,"raiseDeg":-22.09,"elbowOut":0.9996,"elbowUp":-0.03,"elbowAhead":0}},"ease":"smooth"},
+    {"t":0.637,"sameAs":3,"ease":"smooth"},
+    {"t":0.7167,"sameAs":2,"caption":"Open slowly, same elbow bend","ease":"smooth"},
+    {"t":0.7963,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "focus": {"workPhase":[{"from":0,"to":0.3333}]},
+  "checks": {"planted":["footNear","footFar"],"romProfile":"adult-default"},
+  "a11y": {"summary":"Front view, standing between two high pulleys with a handle in each hand. Sweep the arms in a wide arc down and in until the hands meet in front of the lower chest, then open slowly. The elbows keep the same soft bend and the torso stays still."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

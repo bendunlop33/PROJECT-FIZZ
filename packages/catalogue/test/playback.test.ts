@@ -177,13 +177,13 @@ describe('key-frame stops (the Reduce Motion frames)', () => {
     expect(stops.map((s) => s.t)).toEqual([0, 0.28, 0.5714]);
   });
 
-  it('match the catalogue entry key positions for every bundled guide', () => {
+  it('match the catalogue entry key positions for every bundled guide (a static hold shows only the held one)', () => {
     const catalogue = lazyBundledCatalogue();
     for (const key of bundledGuides().keys) {
       const g = bundledGuides().load(key);
       const e = catalogue.entry(key);
       if (!g.ok || !e.ok || e.entry.tier !== 'rich') throw new Error(`${key}: guide and rich entry should load`);
-      expect(keyFrameStops(g.value.prepared).map((s) => s.label), key).toEqual(e.entry.guideBrief.keyPositions.map((p) => p.label));
+      expect(keyFrameStops(g.value.prepared).map((s) => s.label), key).toEqual(e.entry.guideBrief.keyPositions.map((p) => p.label).slice(g.value.guide.hold === true ? -1 : 0));
     }
   });
 

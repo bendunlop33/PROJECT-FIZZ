@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "dumbbell-forward-lunge",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 3500,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"dbFar","type":"dumbbell","size":"medium","seen":"side","anchor":{"kind":"hand","hand":"far"}},
+    {"id":"dbNear","type":"dumbbell","size":"medium","seen":"side","anchor":{"kind":"hand","hand":"near"}}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Standing","caption":"Stand tall, dumbbells at your sides","holdMs":200,"root":{"x":-0.5034,"y":0.5272,"pelvisDeg":0},"joints":{"hipNear":7.99678,"kneeNear":11.18138,"ankleNear":3.1846,"shoulderNear":0,"elbowNear":4,"shoulderFar":0,"elbowFar":4,"neck":0},"ik":{"footNear":null,"footFar":{"x":-0.41,"y":0,"soleDeg":0,"pivot":"ball","planted":true}},"ease":"smooth"},
+    {"t":0.1101,"pass":true,"root":{"x":-0.4618,"y":0.5305,"pelvisDeg":0.6},"joints":{"hipNear":15.6986,"kneeNear":19.33319,"ankleNear":2.88872,"shoulderNear":0.6,"shoulderFar":0.6,"neck":-0.24},"ik":{"footFar":{"soleDeg":5.16}},"ease":"smooth"},
+    {"t":0.1464,"pass":true,"root":{"x":-0.3665,"y":0.5205,"pelvisDeg":2},"joints":{"hipNear":30.75742,"kneeNear":32.53921,"ankleNear":2.19834,"shoulderNear":2,"shoulderFar":2,"neck":-0.8},"ik":{"footFar":{"soleDeg":17.2}},"ease":"smooth"},
+    {"t":0.1853,"pass":true,"root":{"x":-0.2596,"y":0.4758,"pelvisDeg":3.75},"joints":{"hipNear":48.07289,"kneeNear":46.49629,"ankleNear":1.33535,"shoulderNear":3.75,"shoulderFar":3.75,"neck":-1.5},"ik":{"footFar":{"soleDeg":32.25}},"ease":"smooth"},
+    {"t":0.2571,"pass":false,"caption":"Land heel first about a stride in front","root":{"x":-0.1974,"y":0.4258,"pelvisDeg":5},"joints":{"shoulderNear":5,"shoulderFar":5,"neck":-2,"hipNear":59.91627,"kneeNear":55.6352,"ankleNear":0.71893},"ik":{"footNear":{"x":0,"y":0,"planted":true},"footFar":{"soleDeg":43}},"ease":"smooth"},
+    {"t":0.3496,"pass":true,"root":{"x":-0.1993,"y":0.3923},"ease":"smooth"},
+    {"t":0.4024,"pass":true,"root":{"x":-0.2021,"y":0.3428},"ik":{"footFar":{"soleDeg":48.11}},"ease":"smooth"},
+    {"t":0.5143,"pass":false,"label":"Bottom","caption":"Back knee just above the floor, torso upright","holdMs":200,"root":{"x":-0.205,"y":0.292},"ik":{"footFar":{"soleDeg":60}},"ease":"smooth"},
+    {"t":0.6647,"sameAs":6,"ease":"smooth"},
+    {"t":0.7087,"sameAs":5,"ease":"smooth"},
+    {"t":0.7857,"pass":false,"label":"Push back","caption":"Push off the front foot to step back","root":{"x":-0.1974,"y":0.4258,"pelvisDeg":5},"joints":{"hipNear":59.91627,"kneeNear":55.6352,"ankleNear":0.71893,"shoulderNear":5,"elbowNear":4,"shoulderFar":5,"elbowFar":4,"neck":-2},"ik":{"footNear":null,"footFar":{"x":-0.41,"y":0,"soleDeg":43,"pivot":"ball","planted":true}},"ease":"smooth"},
+    {"t":0.8627,"sameAs":3,"ease":"smooth"},
+    {"t":0.9044,"sameAs":2,"ease":"smooth"},
+    {"t":0.9432,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "focus": {"workPhase":[{"from":0.5714,"to":0.7857},{"from":0.7857,"to":1}]},
+  "checks": {"planted":["footFar"],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, standing tall with a dumbbell in each hand. Step the near leg forward about a stride and land heel first, then lower until the back knee is just above the floor. Push off the front foot to step back and stand tall. The torso stays upright and the back foot stays on its ball."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

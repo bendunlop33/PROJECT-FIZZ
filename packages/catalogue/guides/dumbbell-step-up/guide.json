@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "dumbbell-step-up",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 3200,
+  "loop": "cycle",
+  "motion": "phases",
+  "drive": {"joint":"legNear","solves":"root.xy"},
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"bench","type":"block","x":-0.085,"y":0,"w":0.42,"h":0.16},
+    {"id":"dbFar","type":"dumbbell","size":"medium","seen":"side","anchor":{"kind":"hand","hand":"far"}},
+    {"id":"dbNear","type":"dumbbell","size":"medium","seen":"side","anchor":{"kind":"hand","hand":"near"}}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Start","caption":"Whole near foot on the bench, lean in slightly","root":{"x":-0.1652,"y":0.5112,"pelvisDeg":12},"joints":{"hipFar":3.72,"kneeFar":12.67,"ankleFar":20.95,"shoulderNear":12,"elbowNear":4,"shoulderFar":12,"elbowFar":4,"neck":-4.8},"ik":{"footNear":{"x":0,"y":0.16,"planted":true}},"ease":"smooth"},
+    {"t":0.0994,"pass":true,"root":{"x":-0.1588,"y":0.5458,"pelvisDeg":11.83},"joints":{"hipFar":4.92,"kneeFar":37.04,"shoulderNear":11.83,"shoulderFar":11.83,"neck":-4.73},"ease":"smooth"},
+    {"t":0.1417,"pass":true,"root":{"x":-0.1434,"y":0.5881,"pelvisDeg":11.06},"joints":{"hipFar":6.81,"kneeFar":58.79,"ankleFar":20.85,"shoulderNear":11.06,"shoulderFar":11.06,"neck":-4.42},"ease":"smooth"},
+    {"t":0.1875,"pass":true,"label":"Halfway","caption":"Push through the top leg","root":{"x":-0.1107,"y":0.6363,"pelvisDeg":9},"joints":{"hipFar":8.25,"kneeFar":68.62,"ankleFar":19.86,"shoulderNear":9,"shoulderFar":9,"neck":-3.6},"ease":"smooth"},
+    {"t":0.2402,"pass":true,"root":{"x":-0.0612,"y":0.6737,"pelvisDeg":5.25},"joints":{"hipFar":6.89,"kneeFar":51.59,"ankleFar":15.4,"shoulderNear":5.25,"shoulderFar":5.25,"neck":-2.1},"ease":"smooth"},
+    {"t":0.375,"label":"Top","caption":"Stand tall on the bench","holdMs":300,"root":{"x":-0.0042,"y":0.6895,"pelvisDeg":0},"joints":{"hipFar":1.14,"kneeFar":4.56,"ankleFar":3.41,"shoulderNear":0,"shoulderFar":0,"neck":0},"ease":"smooth"},
+    {"t":0.6597,"sameAs":4,"ease":"smooth"},
+    {"t":0.7344,"sameAs":3,"caption":"Lower yourself slowly","ease":"smooth"},
+    {"t":0.7992,"sameAs":2,"ease":"smooth"},
+    {"t":0.8592,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "focus": {"workPhase":[{"from":0,"to":0.375}]},
+  "checks": {"planted":["footNear"],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, facing a bench with the whole near foot on it, a dumbbell in each hand and a slight forward lean. Push through the near foot to stand up on the bench until that leg is straight, then lower slowly back to the floor. The dumbbells hang straight down."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

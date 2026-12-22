@@ -305,8 +305,8 @@ describe('how-to view (catalogue → screen)', () => {
     expect(howToLayout(squat, true).textDraftLabel).toBe('Draft');
   });
 
-  it('all 146 bundled guides are still drafts', () => {
-    expect(bundledGuides().keys.size).toBe(146);
+  it('all 164 bundled guides are still drafts', () => {
+    expect(bundledGuides().keys.size).toBe(164);
     for (const key of bundledGuides().keys) expect(buildHowToView({ name: key, catalogueKey: key }, src).guide?.draftLabel, key).toBe('Draft guide');
   });
 

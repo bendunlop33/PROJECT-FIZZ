@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "bodyweight-dead-hang",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "front",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 4000,
+  "loop": "cycle",
+  "motion": "phases",
+  "hold": true,
+  "ground": {"y":0,"scrollPerCycle":0},
+  "legGroove": "wide",
+  "props": [
+    {"id":"posts","type":"frame","points":[[-0.42,0.01],[-0.42,1.4],[0.42,1.4],[0.42,0.01]],"width":0.024},
+    {"id":"bar","type":"barbell","plates":"none","anchor":{"kind":"fixed","x":0,"y":1.4},"gripHalfWidth":0.135},
+    {"id":"box","type":"block","x":-0.17,"y":0,"w":0.34,"h":0.13,"layer":"back","solid":false}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Hang","caption":"Arms straight, body still, breathe steadily","root":{"x":0,"y":0.7379,"pelvisDeg":0},"joints":{"neck":0,"hipNear":1,"hipFar":1},"ik":{"handNear":{"prop":"bar","bend":"cw"},"handFar":{"prop":"bar","bend":"cw"}},"projection":{"armNear":0.9993,"armFar":0.9993,"forearmNear":0.9999,"forearmFar":0.9999},"ease":"smooth"},
+    {"t":0.1438,"pass":true,"joints":{"neck":0.38},"ease":"smooth"},
+    {"t":0.2,"pass":true,"joints":{"neck":0.75},"ease":"smooth"},
+    {"t":0.2562,"pass":true,"joints":{"neck":1.13},"ease":"smooth"},
+    {"t":0.4,"holdMs":200,"joints":{"neck":1.5},"ease":"smooth"},
+    {"t":0.6477,"sameAs":3,"ease":"smooth"},
+    {"t":0.725,"sameAs":2,"ease":"smooth"},
+    {"t":0.8023,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "focus": {"workPhase":[{"from":0,"to":1}],"hide":["forearms"],"add":[{"muscle":"grip","region":"forearm.face 0.05–0.85 c0 w0.8"}]},
+  "checks": {"planted":[],"romProfile":"adult-default"},
+  "a11y": {"summary":"Front view, hanging from a bar with straight arms, hands about shoulder width and the legs relaxed. A box is under the feet to step back onto. The hang is still, with steady breathing."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

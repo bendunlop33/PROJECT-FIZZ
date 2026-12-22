@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "bodyweight-side-plank",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "front",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 4000,
+  "loop": "cycle",
+  "motion": "phases",
+  "hold": true,
+  "ground": {"y":0,"scrollPerCycle":0},
+  "legGroove": "wide",
+  "foreshorten": {"arms":"raise","lying":true},
+  "props": [
+    {"id":"mat","type":"block","x":-0.5,"y":-0.014,"w":1.15,"h":0.014,"solid":false}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Hold","caption":"Straight line from head to feet, hips up","root":{"x":0,"y":0.2383,"pelvisDeg":-73.44},"joints":{"hipNear":63.44,"hipFar":-77.44,"neck":0},"ik":{"handFar":{"reach":0.2666,"sweepDeg":63.43,"raiseDeg":-44.24,"elbowOut":0,"elbowUp":-1,"elbowAhead":0},"handNear":{"reach":0.2501,"sweepDeg":4.85,"raiseDeg":-18.8,"elbowOut":0.2414,"elbowUp":0.9656,"elbowAhead":0.0966}},"ease":"smooth"},
+    {"t":0.1438,"pass":true,"joints":{"neck":0.38},"ik":{"handNear":{"reach":0.2491}},"ease":"smooth"},
+    {"t":0.2,"pass":true,"joints":{"neck":0.75},"ik":{"handNear":{"reach":0.2481}},"ease":"smooth"},
+    {"t":0.2562,"pass":true,"joints":{"neck":1.13},"ik":{"handNear":{"reach":0.2471}},"ease":"smooth"},
+    {"t":0.4,"holdMs":200,"joints":{"neck":1.5},"ik":{"handNear":{"reach":0.2461}},"ease":"smooth"},
+    {"t":0.6477,"sameAs":3,"ease":"smooth"},
+    {"t":0.725,"sameAs":2,"ease":"smooth"},
+    {"t":0.8023,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "focus": {"workPhase":[{"from":0,"to":1}]},
+  "checks": {"planted":[],"romSkip":{"angles":["pelvis","hipNear","hipFar"],"reason":"the whole body lies across the picture, so these are its tilt, not joint angles"},"romProfile":"adult-default"},
+  "a11y": {"summary":"Front view of the body lying across the picture, head on the left. On one forearm with the elbow under the shoulder and the feet stacked, the hips are lifted so the head, hips and feet make one straight line. The top hand rests on the hip. The hold is still, with steady breathing."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

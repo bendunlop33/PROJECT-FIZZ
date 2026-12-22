@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "bodyweight-hollow-body-hold",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 4000,
+  "loop": "cycle",
+  "motion": "phases",
+  "hold": true,
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"mat","type":"block","x":-0.85,"y":-0.014,"w":1.5,"h":0.014,"solid":false}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Hold","caption":"Lower back pressed down, ribs down, breathe","root":{"x":0.02,"y":0.068,"pelvisDeg":-90},"joints":{"lumbar":5,"thoracic":14,"neck":6,"hipNear":24,"hipFar":23.4,"kneeNear":2,"kneeFar":2,"ankleNear":-38,"ankleFar":-38,"shoulderNear":168,"shoulderFar":168,"elbowNear":5,"elbowFar":5},"ease":"smooth"},
+    {"t":0.1438,"pass":true,"joints":{"thoracic":13.7,"neck":6.15},"ease":"smooth"},
+    {"t":0.2,"pass":true,"joints":{"thoracic":13.4,"neck":6.3},"ease":"smooth"},
+    {"t":0.2562,"pass":true,"joints":{"thoracic":13.1,"neck":6.45},"ease":"smooth"},
+    {"t":0.4,"holdMs":200,"joints":{"thoracic":12.8,"neck":6.6},"ease":"smooth"},
+    {"t":0.6477,"sameAs":3,"ease":"smooth"},
+    {"t":0.725,"sameAs":2,"ease":"smooth"},
+    {"t":0.8023,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "focus": {"workPhase":[{"from":0,"to":1}]},
+  "checks": {"planted":[],"rests":[{"part":"trunk","on":"floor"}],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, lying on the back with the head on the left. The shoulder blades and the straight legs are lifted a little off the mat, arms by the ears, so the body makes a shallow curve and only the lower back and hips touch the mat. The hold is still, with steady breathing."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

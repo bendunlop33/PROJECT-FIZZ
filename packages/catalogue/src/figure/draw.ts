@@ -13,7 +13,7 @@
  * The background and its rounded-corner clip are not ops: each renderer
  * draws them its own way (`GUIDE_CORNER_FRACTION`).
  */
-import { BODY_GROUPS, groupContours, groupStrokeContours, soleBand, type BodyGroup } from './body';
+import { BODY_GROUPS, groupContours, groupStrokeContours, handContours, segmentOutline, soleBand, type BodyGroup } from './body';
 import { add, dist, pointInPolygon, pointSegmentDistance, polygonsWithin, scale, sub, v, type Vec } from './math';
 import { definitionGroupsFor, effectiveDefinition, focusViewOf, hasListedMuscles, resolveFocus, type MuscleDefinition, type MuscleInput, type MuscleLevel } from './muscle-map';
 import { counterClockwise, signedArea } from './paths';
@@ -552,8 +552,10 @@ export function frameOps(pose: Pose, opts: FrameOpsOptions): DrawOp[] {
   // Supporting colour that can't read as an anatomical shape is left out (§4.3): forearm and grip tints below
   // `SUPPORT_DETAIL_MIN_PT` (spots on the hands), and any soft region under `SUPPORT_MIN_AREA_PT2` at the drawn size.
   const ptPerH = k / ptPx;
+  // An exercise that works the grip alone (a dead hang) keeps its forearm colour at every size: there is nothing else to colour.
+  const gripOnly = focus?.strong.length === 1 && focus.strong[0] === 'grip';
   const regions = (focus ? regionShapes(body, focus) : []).filter(
-    (r) => r.level === 'strong' || ((pt >= SUPPORT_DETAIL_MIN_PT || !SMALL_SUPPORT.has(r.muscle)) && Math.abs(signedArea(r.contour)) * ptPerH * ptPerH * r.alpha >= SUPPORT_MIN_AREA_PT2),
+    (r) => r.level === 'strong' || ((pt >= SUPPORT_DETAIL_MIN_PT || !SMALL_SUPPORT.has(r.muscle) || (gripOnly && r.muscle === 'grip')) && Math.abs(signedArea(r.contour)) * ptPerH * ptPerH * r.alpha >= SUPPORT_MIN_AREA_PT2),
   );
   // Muscle definition (§4.11): faint shapes for the groups the colour doesn't take, one opaque op per region group.
   const definition = effectiveDefinition(opts.definition ?? 'off', {
@@ -673,12 +675,56 @@ export function frameOps(pose: Pose, opts: FrameOpsOptions): DrawOp[] {
     }
   };
 
+  /**
+   * A 3D arm (`foreshorten.arms`), upper arm then forearm and fist: where the
+   * limb points at the camera nearer parts lie over further ones, so each gets
+   * a soft edge of its own (none while the arm is in the picture plane, where
+   * it would be a seam across the elbow).
+   */
+  const solid = body.segments.some((s) => s.name === 'upperArm' && s.depth !== undefined);
+  const solidArm = (g: BodyGroup, parts: readonly ('upper' | 'fore')[]): void => {
+    const upper = body.segments.find((s) => s.group === g && s.name === 'upperArm');
+    const fore = body.segments.find((s) => s.group === g && s.name === 'forearm');
+    const hand = body.hands.find((h) => h.group === g);
+    if (upper === undefined || fore === undefined || hand === undefined) return;
+    const flat = side && g === 'armFar';
+    const fill: Paint = flat ? 'farBody' : 'nearBody';
+    const turned = (p: number): number => {
+      const x = Math.min(1, Math.max(0, (0.95 - p) / 0.45));
+      return x * x * (3 - 2 * x);
+    };
+    const width = 2 * (full ? c.sw(STROKE.contour, 'contour') : Math.min(1, COMPACT_ARM_EDGE_PT * (pt / COMPACT_REFERENCE_PT)) * ptPx);
+    const edge = (pts: readonly Vec[], opacity: number): void => {
+      if (opacity > 0.02) ops.push(pathOp([project(pts)], { smooth: true, stroke: 'shade', width, join: 'round', opacity }));
+    };
+    const strength = ic ? 0.85 : full ? 0.6 : 0.75;
+    if (parts.includes('upper')) {
+      edge(segmentOutline(upper), strength * 0.6);
+      ops.push(pathOp([project(segmentOutline(upper))], { smooth: true, fill }));
+      if (!flat) {
+        faintOps(g);
+        regionOps(g);
+        const own = lines.filter((l) => l.group === g).map((l) => ({ alpha: l.alpha * (1 - turned(upper.projection)), points: l.points.map(c.P) }));
+        for (const [alpha, gl] of byAlpha(fadeOver(own, cs('trunk')))) ops.push(pathOp(gl, { closed: false, smooth: true, stroke: 'shade', width: c.sw(STROKE.hair, 'hair'), join: 'round', cap: 'round', opacity: (ic ? 0.5 : 0.35) * alpha }));
+      }
+    }
+    if (parts.includes('fore')) {
+      const fist = handContours(hand, body.view)[0] ?? [];
+      edge(segmentOutline(fore), strength * Math.max(turned(fore.projection), turned(upper.projection)));
+      ops.push(pathOp([project(segmentOutline(fore))], { smooth: true, fill }));
+      edge(fist, strength * Math.max(0.35, turned(fore.projection)));
+      ops.push(pathOp([project(fist)], { smooth: true, fill }));
+    }
+  };
+
   emitLayer('back');
   if (side) {
     // Far limbs: flat, slightly narrower, with halos; no shading, contours or muscle colour.
     for (const g of ['legFar', 'armFar'] as const) {
       if (cs(g).length === 0) continue;
-      ops.push(halo(g), pathOp(cs(g), { smooth: true, fill: 'farBody' }));
+      ops.push(halo(g));
+      if (solid && g === 'armFar') solidArm(g, ['upper', 'fore']);
+      else ops.push(pathOp(cs(g), { smooth: true, fill: 'farBody' }));
     }
   }
   emitLayer('far');
@@ -706,6 +752,8 @@ export function frameOps(pose: Pose, opts: FrameOpsOptions): DrawOp[] {
   // Legs drawn over the trunk put their outline (S: halo, M/L: contour) under it too: the trunk fill hides the part
   // inside the pelvis, so the thigh joins the hip without a seam line, and the outline outside the trunk stays (ADR 0015).
   if (!legsFirst) for (const g of legs) if (cs(g).length > 0) outline(g);
+  // Seen from behind, forearms and hands in front of the body are hidden by it; the shoulders are not.
+  if (solid && legsFirst) for (const g of arms) solidArm(g, ['fore']);
   drawGroup('trunk');
   // Side view: the faint pelvis shapes go with the near leg, after its fill and before its colour, so a faint glute or
   // hip shape never cuts the quads into islands; the pelvis colour still goes after the leg, so the thigh doesn't cut
@@ -715,7 +763,10 @@ export function frameOps(pose: Pose, opts: FrameOpsOptions): DrawOp[] {
     if (legs.every((g) => cs(g).length === 0)) faintOps('pelvis');
     regionOps('pelvis');
   }
-  for (const g of arms) drawGroup(g);
+  for (const g of arms) {
+    if (solid) solidArm(g, legsFirst ? ['upper'] : ['upper', 'fore']);
+    else drawGroup(g);
+  }
   emitLayer('body');
   emitLayer('near');
   // Side and front views: the static path overlay sits above the body and below front implements, so it stays visible.

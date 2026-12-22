@@ -14,55 +14,38 @@ import { TEMPLATE_SPECS } from './templates/index.ts';
 const LEFT_OUT: Readonly<Record<string, string>> = {
   'barbell-reverse-curl': 'The brief needs the overhand grip to be seen; the fist looks the same either way up. Needs a hand drawing that shows the grip.',
   'cable-reverse-grip-lat-pulldown': 'The brief needs the underhand grip to be seen; the fist looks the same either way up. Needs a hand drawing that shows the grip.',
-  'barbell-reverse-lunge': 'The working front leg is the far one in this view, and far limbs carry no muscle colour. Brief needs the near leg in front.',
-  'dumbbell-forward-lunge': 'Drafted: the stills were right, but the knee snapped while stepping (fails guide:motion). Needs a stepping template timed in phases.',
-  'cable-fly': 'Drafted: with the hands together the arms point at the camera, shrink to stumps and lose the handles. Needs a foreshortened arm drawing.',
-  'dumbbell-fly': 'Needs an end-on view of a lying figure, which the rig does not have.',
-  'cable-face-pull': 'The finish (elbows out, forearms up) points the upper arm at the camera. Needs a foreshortened arm drawing.',
-  'dumbbell-rear-delt-fly': 'Needs a trunk foreshortened towards the camera, which the front view does not have.',
-  'machine-pec-deck': 'The upper arms finish pointing at the camera. Needs a foreshortened arm drawing.',
+  'dumbbell-fly': 'Drafted from the feet: the torso squashes flat, so it reads as a seated lateral raise. Needs a real end-on trunk drawing.',
+  'dumbbell-rear-delt-fly': 'Needs a trunk foreshortened towards the camera, and the rear delts cannot be coloured from the front.',
   'barbell-sumo-deadlift': 'Front view of a leaning trunk: without a foreshortened trunk the hands cannot reach the floor bar at the right height.',
-  'dumbbell-walking-lunge': 'Alternating steps on a moving floor. Needs the stepping template (knee timing in phases).',
-  'machine-lateral-raise': 'Drafted: the bent forearms point at the camera and look like stumps. Needs a foreshortened forearm drawing.',
-  'dumbbell-incline-fly': 'The arms open towards the camera, out of the side view. Needs a front or head-end view.',
+  'dumbbell-incline-fly': 'The arms open towards the camera, and the end-on view drafted for the flat fly reads as a different exercise.',
   'dumbbell-suitcase-carry': 'Walking towards the camera needs a foreshortened gait the figure does not have.',
   'cable-hip-abduction': 'Drafted: the side glutes are a sliver in the front view, so the colour reads as an ab exercise. Needs a front-view hip muscle shape.',
   'bodyweight-scapular-pull-up': 'Drafted: the shoulder passes straight overhead and fails the joint limit check.',
   'barbell-landmine-squat': 'Drafted: keeping the hands on the bar arc made the trunk lean back at the bottom, against the brief.',
   'barbell-meadows-row': 'The staggered stance in the brief contradicts its side view.',
-  'bodyweight-side-plank': 'A static hold: a loop would show movement that should not be there. Needs a static-hold guide type.',
   'cable-pallof-press': 'The cable pulls sideways, straight at the camera in the side view, so the pull being resisted cannot be seen.',
-  'machine-hip-abduction': 'Seated front view: the thighs point at the camera. Needs a foreshortened leg drawing.',
-  'machine-hip-adduction': 'Seated front view: the thighs point at the camera. Needs a foreshortened leg drawing.',
-  'machine-reverse-pec-deck': 'The arms start pointing at the camera. Needs a foreshortened arm drawing.',
   'machine-assisted-pull-up': 'Fixed hands swing the elbow forward and back down, so it needs the relaxed elbow limit approved only for five other exercises.',
-  'dumbbell-arnold-press': 'Drafted: the elbows start pointing at the camera, so the target muscle shrinks to a dot and the arm jumps. Needs a foreshortened arm drawing.',
-  'dumbbell-step-up': 'Drafted: the stills were right, but the free leg has to fold out and back to clear the bench (fails guide:motion). Needs a stepping template timed in phases.',
   'dowel-hip-hinge': 'Drafted: the stick cannot touch the head, upper back and tailbone at once on this figure, and that contact is the whole point.',
   'bodyweight-dead-bug': 'Two sides in one loop. Needs an alternating-sides template.',
   'bodyweight-bicycle-crunch': 'Two sides in one loop with a trunk twist. Needs an alternating-sides template and a rotated trunk.',
   'bodyweight-mountain-climber': 'Two sides in one loop. Needs an alternating-sides template.',
   'barbell-push-press': 'Four stops (rack, dip, drive, lockout). Needs a multi-stop template.',
   'dumbbell-thruster': 'Four stops (rack, squat, drive, lockout). Needs a multi-stop template.',
-  'dumbbell-single-arm-bench-press': 'Needs an end-on or overhead view of a lying figure, which the rig does not have.',
+  'dumbbell-single-arm-bench-press': 'Needs the end-on view of a lying figure; the draft of it (flat fly) reads as sitting up.',
   'dumbbell-renegade-row': 'Needs an end-on or overhead view of a lying figure, which the rig does not have.',
   'bodyweight-oblique-crunch': 'The point is the twist, which the figure cannot show. Needs a rotated trunk.',
   'bodyweight-russian-twist': 'The point is the twist, which the figure cannot show. Needs a rotated trunk.',
   'cable-woodchop': 'The point is the twist, which the figure cannot show. Needs a rotated trunk.',
   'barbell-landmine-rotation': 'The point is the twist, which the figure cannot show. Needs a rotated trunk.',
-  'cable-rear-delt-fly': 'The arms start pointing at the camera. Needs a foreshortened arm drawing.',
   'kettlebell-press': 'The bell must rest on the back of the forearm; the prop only hangs from the hand.',
-  'bodyweight-dead-hang': 'A static hold. Needs a static-hold guide type.',
-  'bodyweight-hollow-body-hold': 'A static hold. Needs a static-hold guide type.',
-  'bodyweight-mcgill-curl-up': 'A static hold. Needs a static-hold guide type.',
-  'bodyweight-copenhagen-plank': 'A static hold. Needs a static-hold guide type.',
+  'bodyweight-mcgill-curl-up': 'A static hold on the back with the head just lifted. Can use the static-hold guide type; not drafted yet.',
+  'bodyweight-copenhagen-plank': 'A static hold. Can use the static-hold guide type and the side plank; not drafted yet.',
   'barbell-wrist-curl': 'The wrist joint does not move on this figure. Needs a wrist and hand drawing.',
   'barbell-reverse-wrist-curl': 'The wrist joint does not move on this figure. Needs a wrist and hand drawing.',
   'bodyweight-tibialis-raise': 'The figure has no front-of-shin muscle shape to colour.',
   'machine-leg-press-calf-raise': 'The leg press prop holds the whole foot flat; it has no edge for the balls of the feet.',
   'machine-plate-loaded-high-row': 'The handle path in the brief cannot be an arc round the pivot in the brief. Needs a brief fix.',
   'bodyweight-toes-to-bar': 'The brief needs more hip and spine bend than the figure allows.',
-  'bodyweight-wall-sit': 'A 5 s hold does not fit the 6 s loop limit. Needs a static-hold guide type.',
 };
 
 const done = new Set(guideIds());
@@ -92,7 +75,7 @@ ${['done', 'not started', 'needs brief', 'left out'].map((s) => `| ${s} | ${coun
 ## Plan
 
 1. Next batch: the \`not started\` rows that fit an existing template in \`scripts/templates/families.ts\`.
-2. Then new templates, in this order: step/lunge in phases, jump and throw, static hold, band and rotation in front view.
+2. Then new templates, in this order: alternating sides, jump and throw, band and rotation in front view.
 3. \`needs brief\` rows wait for \`exercise-researcher\` to write their guide briefs.
 4. \`left out\` rows wait for the change named in their note.
 

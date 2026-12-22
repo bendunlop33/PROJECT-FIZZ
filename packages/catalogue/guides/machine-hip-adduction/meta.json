@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "machine-hip-adduction",
+  "format": "fizz-figure-guide@1",
+  "rig": "adult-v1",
+  "view": "front",
+  "durationMs": 3200,
+  "keyframes": 9,
+  "renderFps": 30,
+  "frames": 96,
+  "guideBytes": 3392,
+  "attribution": "Original figure animation made for Fizz; no third-party media.",
+  "reviewStatus": "draft",
+  "check": {
+    "status": "pass",
+    "failed": [],
+    "warnings": []
+  },
+  "focus": [
+    {
+      "muscle": "adductors",
+      "level": "strong",
+      "shown": true
+    }
+  ],
+  "faintGroups": [
+    "chest",
+    "abs",
+    "obliques",
+    "lats",
+    "upperBack",
+    "outerHip",
+    "deltoid",
+    "frontArm",
+    "forearm",
+    "quads",
+    "calves"
+  ]
+}

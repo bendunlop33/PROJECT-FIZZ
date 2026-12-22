@@ -47,6 +47,12 @@ export function projectionFade(projection: number): number {
   return x * x * (3 - 2 * x);
 }
 
+/** A segment's fade: a solid limb (`foreshorten`) still shows its near surface when it points well towards the camera, so it keeps its colour longer and loses it more gradually. */
+const segmentFade = (seg: BodySegment): number => projectionFade(seg.depth === undefined ? seg.projection : 0.4 + (seg.projection - 0.12) * 0.8);
+
+/** Faint shapes on a solid upper arm go sooner than its colour: turned well towards the camera, the grooves between them close up. */
+const faintFade = (seg: BodySegment): number => projectionFade(0.4 + (seg.projection - 0.55) / 2.55);
+
 const taper = (s: number, s0: number, s1: number): number => Math.max(0, Math.sin((Math.PI * (s - s0)) / (s1 - s0))) ** 0.6;
 
 function sampleRange(s0: number, s1: number, n = REGION_SAMPLES): number[] {
@@ -313,8 +319,10 @@ type FoldClip = (seg: BodySegment, spec: LimbSpec, contours: Vec[][]) => Vec[][]
  * moves smoothly and a shape shrinks rather than pops. Used for faint shapes
  * and for muscle regions: two coloured bands meeting in a tight fold made
  * arrowhead spikes (the one-arm row's elbow; visual review of 9 Oct 2026).
+ * A solid (3D) upper arm is not cut: its forearm is drawn over it, so the
+ * cover does the job. `covered` cuts it anyway, to measure what stays visible.
  */
-function foldClipper(body: FigureBody): FoldClip {
+function foldClipper(body: FigureBody, covered = false): FoldClip {
   const outlines = new Map<string, Occluder>();
   const outlineOf = (other: BodySegment, seg: BodySegment): Occluder => {
     const shared = sharedEnd(other, seg);
@@ -328,6 +336,7 @@ function foldClipper(body: FigureBody): FoldClip {
     return o;
   };
   return (seg, spec, contours) => {
+    if (!covered && seg.name === 'upperArm' && seg.depth !== undefined) return contours;
     const box = bounds(contours.flat());
     const groove = DEFINITION_GROOVE;
     const near = body.segments
@@ -358,13 +367,13 @@ interface SpecShape {
  * side, fade out as their segment turns towards the camera, and stop short
  * of the limb's other segments at a fold (`clip`).
  */
-function specShapes(body: FigureBody, spec: RegionSpec, sides: readonly ('Near' | 'Far')[], chain: RegionBase | null, clip: FoldClip): SpecShape[] {
+function specShapes(body: FigureBody, spec: RegionSpec, sides: readonly ('Near' | 'Far')[], chain: RegionBase | null, clip: FoldClip, fade = segmentFade): SpecShape[] {
   const out: SpecShape[] = [];
   if (spec.kind === 'hand') {
     for (const hand of body.hands) {
       if (!sides.includes(hand.side)) continue;
       const forearm = body.segments.find((s) => s.name === 'forearm' && s.side === hand.side);
-      const alpha = forearm === undefined ? 1 : projectionFade(forearm.projection);
+      const alpha = forearm === undefined ? 1 : segmentFade(forearm);
       if (alpha <= 0) continue;
       for (const c of handContours(hand, body.view)) out.push({ group: hand.group, contour: insetPolygon(counterClockwise(c), MUSCLE_INSET), alpha });
     }
@@ -376,7 +385,7 @@ function specShapes(body: FigureBody, spec: RegionSpec, sides: readonly ('Near' 
     return out;
   }
   for (const seg of segmentsFor(body, spec.seg, sides)) {
-    const alpha = projectionFade(seg.projection);
+    const alpha = fade(seg);
     if (alpha <= 0) continue;
     const trunk = seg.side === null;
     const all = specContours(segmentBase(seg), trunk, spec);
@@ -386,11 +395,11 @@ function specShapes(body: FigureBody, spec: RegionSpec, sides: readonly ('Near' 
   return out;
 }
 
-/** Every muscle region for this frame, grouped for draw order. Regions on far side-view limbs never appear. */
-export function regionShapes(body: FigureBody, focus: ResolvedFocus): RegionShape[] {
+/** Every muscle region for this frame, grouped for draw order. Regions on far side-view limbs never appear. `covered`: see `foldClipper`. */
+export function regionShapes(body: FigureBody, focus: ResolvedFocus, covered = false): RegionShape[] {
   const sides = limbSides(body, focus);
   const chain = chainBase(trunkSegments(body));
-  const clip = foldClipper(body);
+  const clip = foldClipper(body, covered);
   return focus.regions.flatMap((r) => specShapes(body, r.spec, sides, chain, clip).map((sh) => ({ ...sh, level: r.level, muscle: r.muscle })));
 }
 
@@ -426,7 +435,9 @@ export function definitionShapes(body: FigureBody, groups: readonly DefinitionGr
     if (fold === undefined) return DEFINITION_MAP[g][view] ?? [];
     return fold.groups[0] === g ? [fold.region] : [];
   };
-  return groups.flatMap((g) => specsOf(g).flatMap((spec) => specShapes(body, spec, sides, chain, clip).map((sh) => ({ definition: g, ...sh }))));
+  // A solid (3D) arm carries no faint forearm shapes: its forearm is drawn plain, over the upper arm.
+  const solidArms = body.segments.some((s) => s.name === 'upperArm' && s.depth !== undefined);
+  return groups.filter((g) => !(solidArms && g === 'forearm')).flatMap((g) => specsOf(g).flatMap((spec) => specShapes(body, spec, sides, chain, clip, (seg) => (seg.name === 'upperArm' && seg.depth !== undefined ? faintFade(seg) : segmentFade(seg))).map((sh) => ({ definition: g, ...sh }))));
 }
 
 /** Light direction for shading (§3.7), in the facing-right frame: above and slightly in front. */
@@ -645,7 +656,7 @@ export function anatomyLines(body: FigureBody): LineShape[] {
           alpha = 0;
           break;
         }
-        alpha = Math.min(alpha, projectionFade(seg.projection));
+        alpha = Math.min(alpha, segmentFade(seg));
         if (line.name === 'kneecap') alpha = Math.min(alpha, kneecapFade(body, inst.side));
         group = seg.group;
         pts.push(segmentPoint(seg, lp.s, lp.x * inst.flip, MUSCLE_INSET));

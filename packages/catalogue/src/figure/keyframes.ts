@@ -29,7 +29,11 @@ export interface HandTarget {
   prop: string | null;
   bend: 'ccw' | 'cw' | null;
   contact: 'grip' | 'palm';
+  /** 3D arms (`foreshorten.arms`): where the hand is from its shoulder and which way the elbow points. Null = a flat arm. */
+  depth: Depth | null;
 }
+const DEPTH_FIELDS = ['reach', 'sweepDeg', 'raiseDeg', 'elbowOut', 'elbowUp', 'elbowAhead'] as const;
+export type Depth = Record<(typeof DEPTH_FIELDS)[number], number>;
 
 export interface FrameState {
   root: { x: number; y: number; pelvisDeg: number };
@@ -69,8 +73,8 @@ function cloneState(s: FrameState): FrameState {
     ik: {
       footNear: s.ik.footNear && { ...s.ik.footNear },
       footFar: s.ik.footFar && { ...s.ik.footFar },
-      handNear: s.ik.handNear && { ...s.ik.handNear },
-      handFar: s.ik.handFar && { ...s.ik.handFar },
+      handNear: s.ik.handNear && { ...s.ik.handNear, depth: s.ik.handNear.depth && { ...s.ik.handNear.depth } },
+      handFar: s.ik.handFar && { ...s.ik.handFar, depth: s.ik.handFar.depth && { ...s.ik.handFar.depth } },
     },
     props: Object.fromEntries(Object.entries(s.props).map(([k, p]) => [k, { ...p }])),
     proj: { ...s.proj },
@@ -94,8 +98,11 @@ function mergeFoot(prev: FootTarget | null, k: FootIk, dt: number, scroll: numbe
 }
 
 function mergeHand(prev: HandTarget | null, k: HandIk): HandTarget {
-  const base: HandTarget = prev ?? { x: 0, y: 0, prop: null, bend: null, contact: 'grip' };
-  return { x: k.x ?? base.x, y: k.y ?? base.y, prop: k.prop ?? base.prop, bend: k.bend ?? base.bend, contact: k.contact ?? base.contact };
+  const base: HandTarget = prev ?? { x: 0, y: 0, prop: null, bend: null, contact: 'grip', depth: null };
+  const deep = base.depth !== null || DEPTH_FIELDS.some((f) => k[f] !== undefined);
+  const d: Depth = base.depth ?? { reach: 0.37, sweepDeg: 0, raiseDeg: 0, elbowOut: 0, elbowUp: -1, elbowAhead: 0 };
+  const depth = deep ? (Object.fromEntries(DEPTH_FIELDS.map((f) => [f, k[f] ?? d[f]])) as Depth) : null;
+  return { x: k.x ?? base.x, y: k.y ?? base.y, prop: k.prop ?? base.prop, bend: k.bend ?? base.bend, contact: k.contact ?? base.contact, depth };
 }
 
 export function resolveKeyframes(guide: Guide): ResolvedKeyframe[] {
@@ -205,6 +212,7 @@ function flatten(s: FrameState): Channels {
     if (t === null) continue;
     c.set(`ik.${limb}.x`, t.x);
     c.set(`ik.${limb}.y`, t.y);
+    if (t.depth !== null) for (const f of DEPTH_FIELDS) c.set(`ik.${limb}.${f}`, t.depth[f]);
   }
   for (const [id, p] of Object.entries(s.props)) {
     c.set(`props.${id}.x`, p.x);
@@ -230,6 +238,8 @@ function unflatten(base: FrameState, c: Channels): FrameState {
     const t = out.ik[limb];
     if (t === null) continue;
     out.ik[limb] = { ...t, x: c.get(`ik.${limb}.x`) ?? t.x, y: c.get(`ik.${limb}.y`) ?? t.y };
+    const d = t.depth;
+    if (d !== null) out.ik[limb].depth = Object.fromEntries(DEPTH_FIELDS.map((f) => [f, c.get(`ik.${limb}.${f}`) ?? d[f]])) as Depth;
   }
   for (const [id, p] of Object.entries(out.props)) {
     out.props[id] = { x: c.get(`props.${id}.x`) ?? p.x, y: c.get(`props.${id}.y`) ?? p.y, s: c.get(`props.${id}.s`) ?? p.s };

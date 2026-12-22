@@ -36,6 +36,11 @@ export interface BodySegment {
   /** Trunk chain only: the normal blends to these at the ends, so the spine bends without seams. */
   nStart: Vec;
   nEnd: Vec;
+  /**
+   * `foreshorten` guides: how far each end is towards the camera from the
+   * body, H. The segment is drawn as a solid limb (`solidOutline`).
+   */
+  depth?: { j0: number; j1: number };
 }
 
 export interface BodyHand {
@@ -51,6 +56,8 @@ export interface BodyHand {
   contact: Vec;
   /** The forearm's front normal (the thumb sits on this side). */
   front: Vec;
+  /** `foreshorten` guides: how far the fist is towards the camera; drawn as a solid, rounded fist. */
+  depth?: number;
 }
 
 export interface BodyFoot {
@@ -125,6 +132,32 @@ export function chainTrunk(segments: BodySegment[]): void {
     b.nStart = mid;
   }
 }
+
+/** How much bigger a limb looks per H it is nearer the camera: enough to read as nearer, not a wide-angle lens. */
+const PERSPECTIVE = 0.45;
+const nearness = (z: number): number => 1 + PERSPECTIVE * z;
+
+/**
+ * A segment that may point at the camera: the outline of the rounded solid
+ * limb, i.e. the hull of a disc at each station of its profile. Side on it is
+ * the usual shape; end on it is the limb's cross-section, never a stump.
+ */
+function solidOutline(seg: BodySegment): Vec[] {
+  const depth = seg.depth ?? { j0: 0, j1: 0 };
+  const pts: Vec[] = [];
+  // From the joint itself: the profile's taper above the shoulder would stand up as a knob once the arm points forwards.
+  for (const s of sampleS(seg.profile, Math.max(0, profileRange(seg.profile)[0]))) {
+    const { p, n } = frameAt(seg, s);
+    const w = widthsAt(seg, s);
+    const k = nearness(lerp(depth.j0, depth.j1, Math.min(1, Math.max(0, s))));
+    const c = add(p, scale(n, (k * (w.front - w.back)) / 2));
+    pts.push(...ellipsePoints(c, (k * (w.front + w.back)) / 2, (k * (w.front + w.back)) / 2, 0, 16));
+  }
+  return convexHull(pts);
+}
+
+/** A segment's closed outline: solid in a `foreshorten` guide, else its flat profile. */
+export const segmentOutline = (seg: BodySegment): Vec[] => (seg.depth === undefined ? chainOutline([seg]) : solidOutline(seg));
 
 const BLEND = 0.25;
 
@@ -286,6 +319,12 @@ export function handContours(hand: BodyHand, view: 'side' | 'front'): Vec[][] {
     return [slab, thumb];
   }
   const half = view === 'front' ? HAND.fistHalfFront : HAND.fistHalf;
+  if (hand.depth !== undefined) {
+    // A solid fist: rounded from every side, a little wider at the knuckles.
+    const r = half * nearness(hand.depth);
+    const end = add(hand.wrist, scale(hand.dir, Math.max(0, hand.length - r)));
+    return [convexHull([...ellipsePoints(hand.wrist, r * 0.85, r * 0.85, 0, 16), ...ellipsePoints(end, r * 1.08, r * 1.08, 0, 16)])];
+  }
   const L = hand.length;
   const u = hand.dir;
   // The box's thumb side follows the forearm's front, whichever way the hand points.
@@ -339,6 +378,11 @@ export function footContour(foot: BodyFoot, view: 'side' | 'front'): Vec[] {
     const cx = foot.ankle.x + 0.012 * foot.sign;
     const top = foot.ankle.y + 0.004;
     const bottom = foot.ankle.y - 0.039;
+    if (foot.u.y !== 0) {
+      // A body lying across the picture: the same foot, turned with its shin.
+      const at = (x: number, y: number): Vec => add(foot.ankle, add(scale(foot.u, x), scale(foot.n, y)));
+      return [at(-0.03, 0.004), at(0.03, 0.004), at(0.04, -0.023), at(0.045, -0.033), at(0.036, -0.039), at(-0.036, -0.039), at(-0.045, -0.033), at(-0.04, -0.023)];
+    }
     return [v(cx - 0.03, top), v(cx + 0.03, top), v(cx + 0.04, bottom + 0.016), v(cx + 0.045, bottom + 0.006), v(cx + 0.036, bottom), v(cx - 0.036, bottom), v(cx - 0.045, bottom + 0.006), v(cx - 0.04, bottom + 0.016)];
   }
   const m = footMapper(foot);
@@ -350,6 +394,10 @@ export function soleBand(foot: BodyFoot, view: 'side' | 'front'): Vec[] {
   if (view === 'front') {
     const cx = foot.ankle.x + 0.012 * foot.sign;
     const bottom = foot.ankle.y - 0.039;
+    if (foot.u.y !== 0) {
+      const at = (x: number, y: number): Vec => add(foot.ankle, add(scale(foot.u, x), scale(foot.n, y)));
+      return [at(-0.044, -0.039 + SOLE_BAND), at(0.044, -0.039 + SOLE_BAND), at(0.045, -0.033), at(0.036, -0.039), at(-0.036, -0.039), at(-0.045, -0.033)];
+    }
     return [v(cx - 0.044, bottom + SOLE_BAND), v(cx + 0.044, bottom + SOLE_BAND), v(cx + 0.045, bottom + 0.006), v(cx + 0.036, bottom), v(cx - 0.036, bottom), v(cx - 0.045, bottom + 0.006)];
   }
   const m = footMapper(foot);
@@ -385,20 +433,37 @@ export function groupContours(body: FigureBody, group: BodyGroup): Vec[][] {
     const neck = body.segments.find((s) => s.name === 'neck');
     const fillet = neckFillet(body);
     const crease = hipCreaseFill(body);
-    return [trunkOutline(body), ...(crease ? [crease] : []), ...(neck ? [chainOutline([neck])] : []), ...(fillet ? [fillet] : []), headContour(body)];
+    const girdle = shoulderGirdle(body);
+    return [trunkOutline(body), ...(girdle ? [girdle] : []), ...(crease ? [crease] : []), ...(neck ? [chainOutline([neck])] : []), ...(fillet ? [fillet] : []), headContour(body)];
   }
   const out: Vec[][] = [];
   const fillet = group === 'legNear' ? hipFillet(body) : null;
   if (fillet !== null) out.push(fillet);
   const knee = group === 'legNear' || group === 'legFar' ? kneeCreaseFill(body, group === 'legNear' ? 'Near' : 'Far') : null;
   if (knee !== null) out.push(knee);
-  for (const seg of body.segments) if (seg.group === group) out.push(chainOutline([seg]));
+  for (const seg of body.segments) if (seg.group === group) out.push(segmentOutline(seg));
   for (const f of body.feet) if (f.group === group) out.push(footContour(f, body.view));
   for (const h of body.hands) if (h.group === group) out.push(...handContours(h, body.view));
   return out;
 }
 
 export const BODY_GROUPS: readonly BodyGroup[] = ['trunk', 'legNear', 'legFar', 'armNear', 'armFar'];
+
+/** Shoulder joint disc of the girdle patch, H. */
+const GIRDLE_RADIUS = 0.024;
+
+/**
+ * Front and back views of a `foreshorten` guide: the shoulders themselves,
+ * from the top of the ribcage out to both shoulder joints, so an arm that
+ * points at the camera grows out of a shoulder instead of floating beside the chest.
+ */
+function shoulderGirdle(body: FigureBody): Vec[] | null {
+  if (body.view !== 'front') return null;
+  const arms = body.segments.filter((s) => s.name === 'upperArm' && s.depth !== undefined);
+  const thorax = body.segments.find((s) => s.name === 'thorax');
+  if (arms.length === 0 || thorax === undefined) return null;
+  return convexHull([...arms.flatMap((a) => ellipsePoints(a.j0, GIRDLE_RADIUS, GIRDLE_RADIUS, 0, 16)), segmentPoint(thorax, 0.62, 1), segmentPoint(thorax, 0.62, -1)]);
+}
 
 /** Neck fillet reach: trunk outline within this distance of the neck base (side, front/back view), and the neck's edges up to this share of its length. */
 const NECK_FILLET_RADIUS = { side: 0.075, front: 0.1 } as const;
@@ -575,7 +640,7 @@ function edgeCurveOf(seg: BodySegment, x: 1 | -1, from: number, to: number): Vec
 export function groupStrokeContours(body: FigureBody, group: BodyGroup): { open: Vec[][]; closed: Vec[][] } {
   if (group !== 'armNear' && group !== 'armFar') return { open: [], closed: groupContours(body, group) };
   const open: Vec[][] = [];
-  for (const seg of body.segments) if (seg.group === group) open.push(openSegmentOutline(seg));
+  for (const seg of body.segments) if (seg.group === group) open.push(seg.depth === undefined ? openSegmentOutline(seg) : segmentOutline(seg));
   const closed: Vec[][] = [];
   for (const h of body.hands) if (h.group === group) closed.push(...handContours(h, body.view));
   return { open, closed };

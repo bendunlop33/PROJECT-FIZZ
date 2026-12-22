@@ -235,6 +235,8 @@ describe('C2 spline slopes (E2a)', () => {
         if (k.t <= 0 || k.t >= 1 || k.holdEnd > k.t) continue;
         for (const name of flattenState(k.state).keys()) {
           if (name.startsWith('ik.foot') && g.ground.scrollPerCycle > 0) continue;
+          // A foot that goes from a target to joint angles at a stop has no target on the other side; `pose-continuity` covers that hand-over.
+          if ([-1e-5, 1e-5].some((h) => !flattenState(stateAt(g, p.keys, k.t + h)).has(name))) continue;
           const vm = velocity(g, p, name, k.t, -1);
           const vp = velocity(g, p, name, k.t, 1);
           expect(Math.abs(vp - vm), `${id} key ${k.index} ${name}`).toBeLessThan(1e-3 * Math.max(1, Math.abs(vm)));

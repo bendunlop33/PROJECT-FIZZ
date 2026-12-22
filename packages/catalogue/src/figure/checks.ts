@@ -66,6 +66,7 @@ export const CHECK_IDS = [
   'outline-contact',
   'definition',
   'target-legible',
+  'still-hold',
 ] as const;
 export type CheckId = (typeof CHECK_IDS)[number];
 
@@ -432,10 +433,29 @@ export function keyframeLabels(prepared: PreparedGuide): string[] {
   return seen;
 }
 
+/** How far any joint may drift from the held position in a static hold (a breath), H. */
+export const HOLD_DRIFT = 0.012;
+
+/** A static hold stays still: nothing but a breath from the held position (`hold` guides only). */
+function checkStillHold(prepared: PreparedGuide, poses: readonly Pose[]): CheckItem | null {
+  if (prepared.guide.hold !== true) return null;
+  const held = poseAt(prepared, 0).points;
+  let worst = { name: '', d: 0, t: 0 };
+  for (const p of poses) for (const [name, q] of Object.entries(p.points)) {
+    const h = held[name];
+    if (h !== undefined && dist(h, q) > worst.d) worst = { name, d: dist(h, q), t: p.t };
+  }
+  return { id: 'still-hold', ok: worst.d <= HOLD_DRIFT, detail: `Largest drift from the hold: ${worst.d.toFixed(4)} H at ${worst.name} (allowed ${HOLD_DRIFT})` };
+}
+
 function checkKeyPositions(prepared: PreparedGuide, entry: CatalogueEntry | null): CheckItem {
   if (entry?.tier !== 'rich') return { id: 'key-positions', ok: false, detail: 'No rich catalogue entry with a guide brief' };
   const want = entry.guideBrief.keyPositions.map((p) => p.label);
   const got = keyframeLabels(prepared);
+  if (prepared.guide.hold === true) {
+    const held = want[want.length - 1] ?? '';
+    return { id: 'key-positions', ok: got.length === 1 && got[0] === held, detail: `A static hold shows only the brief's last position (${held}); guide has ${got.join(' · ')}` };
+  }
   const same = want.length === got.length && want.every((l, i) => l === got[i]);
   return same
     ? { id: 'key-positions', ok: true, detail: `Labels match the brief: ${got.join(' · ')}` }
@@ -619,13 +639,15 @@ function checkTargetLegible(prepared: PreparedGuide, entry: CatalogueEntry | nul
   if (entry === null) return { id: 'target-legible', ok: true, detail: 'No entry, no muscle colour' };
   const { guide, keys } = prepared;
   const focus = resolveFocus({ primary: entry.primaryMuscles, secondary: entry.secondaryMuscles }, guide.focus, focusViewOf(guide));
+  // A hang works the grip alone, which is never drawn stronger than soft (§4.7): its soft colour is then the target.
+  const gripOnly = focus.strong.length === 1 && focus.strong[0] === 'grip';
   if (focus.strong.length === 0) return { id: 'target-legible', ok: true, detail: 'No primary muscle drawn in this view' };
   const camera = fitCamera(prepared);
   const k = COMPACT_REFERENCE_PT / camera.size;
   const areas = keys
     .filter((key) => key.label !== null && key.t < 1)
     .map((key) => {
-      const strong = regionShapes(poseAt(prepared, key.t).body, focus).filter((r) => r.level === 'strong');
+      const strong = regionShapes(poseAt(prepared, key.t).body, focus, true).filter((r) => r.level === 'strong' || (gripOnly && r.muscle === 'grip'));
       return { label: key.label ?? '', pt2: strong.reduce((a, r) => a + Math.abs(signedArea(r.contour)) * r.alpha, 0) * k * k };
     });
   const best = Math.max(0, ...areas.map((a) => a.pt2));
@@ -673,6 +695,7 @@ export function checkGuide(input: GuideCheckInput): GuideCheckReport {
     { id: 'file-size', ok: input.bytes <= LIMITS.maxBytes, detail: `${input.bytes} bytes (limit ${LIMITS.maxBytes})` },
     checkCaptions(prepared),
     checkKeyPositions(prepared, input.entry),
+    ...[checkStillHold(prepared, poses)].filter((x) => x !== null),
     focus.item,
     checkOutlineContact(guide, poses),
     definition.item,

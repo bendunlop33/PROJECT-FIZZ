@@ -241,6 +241,24 @@ export const PropSchema = z.discriminatedUnion('type', [
     /** `mid`: between the legs, so the near leg covers it (a deadlift or swing). Default in front of the body. */
     layer: layer.optional(),
   }),
+  z.strictObject({
+    ...base,
+    type: z.literal('limb_pad'),
+    /**
+     * A machine pad, foot plate or upright handle that moves with a hand or
+     * limb and stays upright: `out` (away from the midline) and `up` from the
+     * anchor. `arm` draws the machine arm from a fixed point to its top (an
+     * arm that swings about an upright axis, so it is no circle in the picture).
+     */
+    anchor: AnchorSchema,
+    out: coord.optional(),
+    up: coord.optional(),
+    w: num.min(0.01).max(0.3),
+    h: num.min(0.01).max(0.3),
+    paint: z.enum(['pad', 'implement']).optional(),
+    arm: z.tuple([coord, coord]).optional(),
+    layer: layer.optional(),
+  }),
   z.strictObject({ ...base, type: z.literal('ball'), r: num.min(0.03).max(0.25), anchor: AnchorSchema }),
 ]);
 export type GuideProp = z.infer<typeof PropSchema>;
@@ -273,6 +291,20 @@ export const HandIkSchema = z.strictObject({
    * the hand lies flat, fingers forward (a hand braced on a bench).
    */
   contact: z.enum(['grip', 'palm']).optional(),
+  /**
+   * Guides with `foreshorten.arms` only: the arm is solved in 3D, seen from
+   * its own shoulder, instead of reaching for `x`, `y`. `reach` is shoulder to
+   * grip (it sets the elbow bend), `sweepDeg` how far the hand is round from
+   * straight out to the side (0) to straight ahead (90), `raiseDeg` how far
+   * above (+) or below (−) shoulder height. The elbow points towards
+   * `elbowOut` (away from the midline), `elbowUp`, `elbowAhead`.
+   */
+  reach: num.min(0.05).max(0.376).optional(),
+  sweepDeg: angle.optional(),
+  raiseDeg: angle.optional(),
+  elbowOut: coord.optional(),
+  elbowUp: coord.optional(),
+  elbowAhead: coord.optional(),
 });
 export type HandIk = z.infer<typeof HandIkSchema>;
 
@@ -281,7 +313,9 @@ export const LIMB_GROUPS = ['armNear', 'armFar', 'legNear', 'legFar'] as const;
 export type LimbGroup = (typeof LIMB_GROUPS)[number];
 export type IkLimb = (typeof IK_LIMBS)[number];
 
-const projection = num.min(0.2).max(1);
+/** Below 0.2 only in guides with `foreshorten` (checked on the guide): without it such a limb draws as a stump. */
+const projection = num.min(0.02).max(1);
+const MIN_FLAT_PROJECTION = 0.2;
 
 /** Foreshortening factors per limb (1 = in the picture plane). */
 export const ProjectionSchema = z.strictObject({
@@ -454,6 +488,18 @@ export const GuideSchema = z
      * Guides without it draw exactly as before.
      */
     legGroove: z.literal('wide').optional(),
+    /**
+     * Opt-in: limbs that point at the camera are drawn as solid, rounded
+     * limbs seen end on, nearer parts over further ones, instead of flat
+     * outlines that shrink. `arms`: hands are solved in 3D (`ik.hand*.reach`) and
+     * the elbow angle is the real one; the shoulder angle is how far the upper
+     * arm is from straight ahead (`sweep`) or from hanging (`raise`).
+     * `legs` (front view): the thighs may point straight at the camera, and
+     * the hip angle is how far each one is from straight ahead.
+     * `lying` (front view): the feet turn with the shins, for a body lying across the picture.
+     * Guides without it draw exactly as before.
+     */
+    foreshorten: z.strictObject({ arms: z.enum(['sweep', 'raise']).optional(), legs: z.literal(true).optional(), lying: z.literal(true).optional() }).optional(),
     focus: FocusSchema.optional(),
     /**
      * Interpolation model (ADR 0015). `channels` (default): each channel is a
@@ -464,6 +510,13 @@ export const GuideSchema = z
      * are timed with `npm run guide:motion -- <id> --suggest`.
      */
     motion: z.enum(['channels', 'phases']).optional(),
+    /**
+     * A static hold (a side plank, a wall sit): the guide shows only the held
+     * position, breathing gently, so the loop never suggests a repetition. It
+     * is labelled as the brief's last position; `guide:check` `still-hold`
+     * fails if anything moves more than a breath.
+     */
+    hold: z.literal(true).optional(),
     /**
      * A joint that drives a root channel (ADR 0017, E6). Only
      * `{ joint: "kneeNear", solves: "root.y" }`, for `motion: "phases"`
@@ -519,6 +572,20 @@ export const GuideSchema = z
     review: z.strictObject({ status: z.enum(['draft', 'checked', 'approved']), renderedWith: text(60) }),
   })
   .superRefine((g, ctx) => {
+    const solidArm = g.foreshorten?.arms !== undefined;
+    if (g.foreshorten?.legs === true && g.view !== 'front') ctx.addIssue({ code: 'custom', path: ['foreshorten'], message: 'foreshorten.legs is for front-view guides' });
+    [g.projection, ...g.keyframes.map((k) => k.projection)].forEach((p) => {
+      for (const key of PROJECTION_KEYS) {
+        const x = p?.[key];
+        if (x !== undefined && x < MIN_FLAT_PROJECTION && !(key.startsWith('leg') && g.foreshorten?.legs === true)) ctx.addIssue({ code: 'custom', message: `projection.${key} below ${String(MIN_FLAT_PROJECTION)} needs foreshorten.legs` });
+      }
+    });
+    g.keyframes.forEach((k, i) => {
+      for (const limb of ['handNear', 'handFar'] as const) {
+        const h = k.ik?.[limb];
+        if (h != null && !solidArm && h.reach !== undefined) ctx.addIssue({ code: 'custom', path: ['keyframes', i, 'ik', limb], message: 'A 3D hand needs foreshorten.arms' });
+      }
+    });
     if (g.legGroove !== undefined && g.view !== 'front') ctx.addIssue({ code: 'custom', path: ['legGroove'], message: 'legGroove is for front-view guides' });
     const ids = g.props.map((p) => p.id);
     if (new Set(ids).size !== ids.length) ctx.addIssue({ code: 'custom', message: 'Prop ids must be unique', path: ['props'] });
@@ -548,7 +615,7 @@ export const GuideSchema = z
       if (p.type === 'frame' && p.faint === true && p.points.length > 2) ctx.addIssue({ code: 'custom', message: 'A faint frame is one straight tube', path: ['props', i, 'faint'] });
       const anchors = p.type === 'lever' ? [p.end] : p.type === 'band' ? [p.from, p.to] : [];
       for (const a of anchors) if (a.kind === 'hang') ctx.addIssue({ code: 'custom', message: 'A hang anchor is for a side-view barbell', path: ['props', i] });
-      if ('anchor' in p && p.anchor.kind === 'limb') ctx.addIssue({ code: 'custom', message: 'A limb anchor is for lever and band ends', path: ['props', i, 'anchor'] });
+      if ('anchor' in p && p.type !== 'limb_pad' && p.anchor.kind === 'limb') ctx.addIssue({ code: 'custom', message: 'A limb anchor is for lever ends, band ends and limb pads', path: ['props', i, 'anchor'] });
     });
     for (const r of g.checks.rests ?? []) {
       if (r.on !== 'floor' && !known.has(r.on)) ctx.addIssue({ code: 'custom', message: `Unknown prop ${r.on}`, path: ['checks', 'rests'] });

@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "cable-face-pull",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 3000,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "foreshorten": {"arms":"sweep"},
+  "props": [
+    {"id":"cable","type":"cable_stack","x":0.72,"pulleyY":1.06,"hand":"near","handle":"rope","restLength":0.25,"cableFront":false}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Start","caption":"Arms straight, reaching to the high pulley","root":{"x":-0.0042,"y":0.5291,"pelvisDeg":0},"joints":{},"ik":{"footNear":{"x":0,"y":0,"planted":true},"footFar":{"x":-0.012,"y":0,"planted":true},"handNear":{"reach":0.3671,"sweepDeg":103.58,"raiseDeg":9.41,"elbowOut":0.9656,"elbowUp":-0.2414,"elbowAhead":0.0966},"handFar":{"reach":0.3671,"sweepDeg":103.58,"raiseDeg":9.41,"elbowOut":0.9656,"elbowUp":-0.2414,"elbowAhead":0.0966}},"ease":"smooth"},
+    {"t":0.1198,"pass":true,"ik":{"handNear":{"reach":0.326,"sweepDeg":79.33,"raiseDeg":21.26,"elbowOut":0.9808,"elbowUp":-0.1751,"elbowAhead":0.0859},"handFar":{"reach":0.326,"sweepDeg":79.33,"raiseDeg":21.26,"elbowOut":0.9808,"elbowUp":-0.1751,"elbowAhead":0.0859}},"ease":"smooth"},
+    {"t":0.1667,"pass":true,"ik":{"handNear":{"reach":0.2951,"sweepDeg":61.08,"raiseDeg":30.18,"elbowOut":0.9893,"elbowUp":-0.1233,"elbowAhead":0.0774},"handFar":{"reach":0.2951,"sweepDeg":61.08,"raiseDeg":30.18,"elbowOut":0.9893,"elbowUp":-0.1233,"elbowAhead":0.0774}},"ease":"smooth"},
+    {"t":0.2135,"pass":true,"ik":{"handNear":{"reach":0.2661,"sweepDeg":43.89,"raiseDeg":38.57,"elbowOut":0.9949,"elbowUp":-0.0735,"elbowAhead":0.069},"handFar":{"reach":0.2661,"sweepDeg":43.89,"raiseDeg":38.57,"elbowOut":0.9949,"elbowUp":-0.0735,"elbowAhead":0.069}},"ease":"smooth"},
+    {"t":0.3333,"label":"Finish","caption":"Rope at the forehead, elbows out wide","holdMs":400,"ik":{"handNear":{"reach":0.2352,"sweepDeg":25.67,"raiseDeg":47.48,"elbowOut":0.998,"elbowUp":-0.02,"elbowAhead":0.0599},"handFar":{"reach":0.2352,"sweepDeg":25.67,"raiseDeg":47.48,"elbowOut":0.998,"elbowUp":-0.02,"elbowAhead":0.0599}},"ease":"smooth"},
+    {"t":0.6584,"sameAs":3,"ease":"smooth"},
+    {"t":0.7333,"sameAs":2,"caption":"Reach forward slowly, torso still","ease":"smooth"},
+    {"t":0.8083,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "focus": {"workPhase":[{"from":0,"to":0.3333}]},
+  "checks": {"planted":["footNear","footFar"],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, standing and facing a high pulley with a rope in both hands, arms straight. Pull the rope to the forehead with the elbows out to the sides at shoulder height, until the hands are beside the head, then reach forward slowly. The torso stays upright."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

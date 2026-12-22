@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "barbell-reverse-lunge",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 3600,
+  "loop": "cycle",
+  "motion": "phases",
+  "drive": {"joint":"legNear","solves":"root.xy"},
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"bar","type":"barbell","plates":"medium","anchor":{"kind":"segment","segment":"thorax","at":0.97,"front":-0.06}}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Standing","caption":"Stand tall, bar on the upper back","holdMs":200,"root":{"x":-0.0042,"y":0.5291,"pelvisDeg":0},"joints":{"hipFar":2.51242,"kneeFar":6.83094,"ankleFar":4.31853,"neck":0},"ik":{"footNear":{"x":0,"y":0,"planted":true},"footFar":null,"handNear":{"prop":"bar"},"handFar":{"prop":"bar"}},"projection":{"armNear":0.8,"armFar":0.8,"forearmNear":0.68,"forearmFar":0.68},"ease":"smooth"},
+    {"t":0.1311,"pass":true,"root":{"x":-0.0535,"y":0.5212,"pelvisDeg":1.1},"joints":{"hipFar":2.10417,"kneeFar":29.16159,"ankleFar":14.85655,"neck":-0.44},"ease":"smooth"},
+    {"t":0.1786,"pass":true,"root":{"x":-0.1319,"y":0.4867,"pelvisDeg":3},"joints":{"hipFar":1.15161,"kneeFar":47.60073,"ankleFar":20.37924,"neck":-1.2},"ease":"smooth"},
+    {"t":0.2778,"pass":false,"caption":"Far foot lands on its ball, near foot unmoved","root":{"x":-0.1974,"y":0.4258,"pelvisDeg":5},"joints":{"neck":-2,"hipFar":0.00045,"kneeFar":62.22302,"ankleFar":24.22257},"ik":{"footFar":{"x":-0.41,"y":0,"soleDeg":43,"pivot":"ball","planted":true}},"ease":"smooth"},
+    {"t":0.3676,"pass":true,"root":{"x":-0.1993,"y":0.3923,"pelvisDeg":6.25},"joints":{"neck":-2.5},"ease":"smooth"},
+    {"t":0.4028,"pass":true,"root":{"x":-0.2012,"y":0.3589,"pelvisDeg":7.5},"joints":{"neck":-3},"ik":{"footFar":{"soleDeg":45.63}},"ease":"smooth"},
+    {"t":0.4379,"pass":true,"root":{"x":-0.2031,"y":0.3254,"pelvisDeg":8.75},"joints":{"neck":-3.5},"ik":{"footFar":{"soleDeg":51.53}},"ease":"smooth"},
+    {"t":0.5278,"pass":false,"label":"Bottom","caption":"Near thigh level, back knee off the floor","holdMs":200,"root":{"x":-0.205,"y":0.292,"pelvisDeg":10},"joints":{"neck":-4},"ik":{"footFar":{"soleDeg":60}},"ease":"smooth"},
+    {"t":0.6582,"sameAs":6,"ease":"smooth"},
+    {"t":0.6875,"sameAs":5,"ease":"smooth"},
+    {"t":0.7168,"sameAs":4,"ease":"smooth"},
+    {"t":0.7917,"pass":false,"label":"Return","caption":"Push through the front foot to step back in","root":{"x":-0.1974,"y":0.4258,"pelvisDeg":5},"joints":{"hipFar":0.00045,"kneeFar":62.22302,"ankleFar":24.22257,"neck":-2},"ik":{"footNear":{"x":0,"y":0,"planted":true},"footFar":null,"handNear":{"prop":"bar"},"handFar":{"prop":"bar"}},"projection":{"armNear":0.8,"armFar":0.8,"forearmNear":0.68,"forearmFar":0.68},"ease":"smooth"},
+    {"t":0.8846,"sameAs":2,"ease":"smooth"},
+    {"t":0.9291,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "focus": {"workPhase":[{"from":0.5833,"to":0.7917},{"from":0.7917,"to":1}]},
+  "checks": {"planted":["footNear"],"barProp":"bar","barDriftMax":0.25,"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, standing tall with the bar on the upper back. Step the far leg back onto the ball of the foot, then drop until the near thigh is level and the back knee is just above the floor. Push through the near foot to stand and bring the feet together. The near foot never moves."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

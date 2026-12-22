@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "dumbbell-arnold-press",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "front",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 3100,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "legGroove": "wide",
+  "foreshorten": {"arms":"raise","legs":true},
+  "props": [
+    {"id":"post","type":"frame","points":[[0,0.01],[0,0.365]],"width":0.03},
+    {"id":"foot","type":"frame","points":[[-0.17,0.008],[0.17,0.008]]},
+    {"id":"back","type":"block","x":-0.085,"y":0.415,"w":0.17,"h":0.25,"layer":"back","solid":false},
+    {"id":"seat","type":"block","x":-0.15,"y":0.26,"w":0.3,"h":0.05,"layer":"back","solid":false},
+    {"id":"dbFar","type":"dumbbell","size":"small","seen":"side","anchor":{"kind":"hand","hand":"far"}},
+    {"id":"dbNear","type":"dumbbell","size":"small","seen":"side","anchor":{"kind":"hand","hand":"near"}}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Bottom","caption":"Dumbbells in front of the chest, elbows in","root":{"x":0,"y":0.365,"pelvisDeg":0},"joints":{"hipNear":41.81,"kneeNear":-41.81,"hipFar":41.81,"kneeFar":-41.81},"ik":{"handNear":{"reach":0.144,"sweepDeg":98,"raiseDeg":-2,"elbowOut":0,"elbowUp":-0.8,"elbowAhead":0.6},"handFar":{"reach":0.144,"sweepDeg":98,"raiseDeg":-2,"elbowOut":0,"elbowUp":-0.8,"elbowAhead":0.6}},"projection":{"legNear":0.4381,"legFar":0.4381,"shankNear":1,"shankFar":1},"ease":"smooth"},
+    {"t":0.1122,"pass":true,"ik":{"handNear":{"reach":0.1782,"sweepDeg":72.15,"raiseDeg":13.07,"elbowOut":0.2861,"elbowUp":-0.7801,"elbowAhead":0.5564},"handFar":{"reach":0.1782,"sweepDeg":72.15,"raiseDeg":13.07,"elbowOut":0.2861,"elbowUp":-0.7801,"elbowAhead":0.5564}},"ease":"smooth"},
+    {"t":0.1554,"pass":true,"ik":{"handNear":{"reach":0.217,"sweepDeg":48.81,"raiseDeg":28.5,"elbowOut":0.5874,"elbowUp":-0.6746,"elbowAhead":0.4472},"handFar":{"reach":0.217,"sweepDeg":48.81,"raiseDeg":28.5,"elbowOut":0.5874,"elbowUp":-0.6746,"elbowAhead":0.4472}},"ease":"smooth"},
+    {"t":0.1935,"pass":true,"label":"Halfway","caption":"Elbows open out to the sides as you press","ik":{"handNear":{"reach":0.258,"sweepDeg":30.72,"raiseDeg":44.19,"elbowOut":0.784,"elbowUp":-0.5317,"elbowAhead":0.3204},"handFar":{"reach":0.258,"sweepDeg":30.72,"raiseDeg":44.19,"elbowOut":0.784,"elbowUp":-0.5317,"elbowAhead":0.3204}},"ease":"smooth"},
+    {"t":0.2317,"pass":true,"ik":{"handNear":{"reach":0.299,"sweepDeg":19.01,"raiseDeg":59.48,"elbowOut":0.8737,"elbowUp":-0.427,"elbowAhead":0.2329},"handFar":{"reach":0.299,"sweepDeg":19.01,"raiseDeg":59.48,"elbowOut":0.8737,"elbowUp":-0.427,"elbowAhead":0.2329}},"ease":"smooth"},
+    {"t":0.2749,"pass":true,"ik":{"handNear":{"reach":0.3378,"sweepDeg":13.32,"raiseDeg":73.66,"elbowOut":0.9063,"elbowUp":-0.3767,"elbowAhead":0.1919},"handFar":{"reach":0.3378,"sweepDeg":13.32,"raiseDeg":73.66,"elbowOut":0.9063,"elbowUp":-0.3767,"elbowAhead":0.1919}},"ease":"smooth"},
+    {"t":0.3871,"label":"Top","caption":"Arms straight overhead","holdMs":200,"ik":{"handNear":{"reach":0.372,"sweepDeg":12,"raiseDeg":86,"elbowOut":0.9129,"elbowUp":-0.3651,"elbowAhead":0.1826},"handFar":{"reach":0.372,"sweepDeg":12,"raiseDeg":86,"elbowOut":0.9129,"elbowUp":-0.3651,"elbowAhead":0.1826}},"ease":"smooth"},
+    {"t":0.6106,"sameAs":5,"ease":"smooth"},
+    {"t":0.6718,"sameAs":4,"ease":"smooth"},
+    {"t":0.7258,"sameAs":3,"caption":"Same path back down, elbows come in","ease":"smooth"},
+    {"t":0.7798,"sameAs":2,"ease":"smooth"},
+    {"t":0.841,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "focus": {"workPhase":[{"from":0,"to":0.3871}]},
+  "checks": {"planted":[],"romProfile":"adult-default"},
+  "a11y": {"summary":"Front view, seated with the back on an upright bench, dumbbells close together in front of the upper chest and the elbows in front of the body. Open the elbows out to the sides and press overhead in one movement, then follow the same path down."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

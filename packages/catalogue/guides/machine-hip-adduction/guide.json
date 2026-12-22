@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "machine-hip-adduction",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "front",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 3200,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "legGroove": "wide",
+  "foreshorten": {"arms":"raise","legs":true},
+  "props": [
+    {"id":"post","type":"frame","points":[[0,0.01],[0,0.435]],"width":0.03},
+    {"id":"foot","type":"frame","points":[[-0.17,0.008],[0.17,0.008]]},
+    {"id":"back","type":"block","x":-0.085,"y":0.485,"w":0.17,"h":0.35,"layer":"back","solid":false},
+    {"id":"seat","type":"block","x":-0.15,"y":0.33,"w":0.3,"h":0.05,"layer":"back","solid":false},
+    {"id":"restFar","type":"limb_pad","anchor":{"kind":"limb","segment":"shankFar","at":1,"front":0},"up":-0.048,"w":0.1,"h":0.018,"layer":"back"},
+    {"id":"padFar","type":"limb_pad","anchor":{"kind":"limb","segment":"shankFar","at":0.04,"front":0},"out":-0.05,"w":0.036,"h":0.12},
+    {"id":"gripFar","type":"frame","points":[[-0.1,0.345],[-0.21,0.345],[-0.21,0.465]],"width":0.018},
+    {"id":"restNear","type":"limb_pad","anchor":{"kind":"limb","segment":"shankNear","at":1,"front":0},"up":-0.048,"w":0.1,"h":0.018,"layer":"back"},
+    {"id":"padNear","type":"limb_pad","anchor":{"kind":"limb","segment":"shankNear","at":0.04,"front":0},"out":-0.05,"w":0.036,"h":0.12},
+    {"id":"gripNear","type":"frame","points":[[0.1,0.345],[0.21,0.345],[0.21,0.465]],"width":0.018}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Open","caption":"Knees apart, pads inside the knees","root":{"x":0,"y":0.435,"pelvisDeg":0},"joints":{"hipNear":60.7,"kneeNear":-60.7,"hipFar":60.7,"kneeFar":-60.7},"ik":{"handNear":{"reach":0.3655,"sweepDeg":26.84,"raiseDeg":-75.34,"elbowOut":0.3283,"elbowUp":-0.9379,"elbowAhead":-0.1125},"handFar":{"reach":0.3655,"sweepDeg":26.84,"raiseDeg":-75.34,"elbowOut":0.3283,"elbowUp":-0.9379,"elbowAhead":-0.1125}},"projection":{"legNear":0.6673,"legFar":0.6673,"shankNear":1,"shankFar":1},"ease":"smooth"},
+    {"t":0.1123,"pass":true,"joints":{"hipNear":56.71,"kneeNear":-56.71,"hipFar":56.71,"kneeFar":-56.71},"projection":{"legNear":0.595,"legFar":0.595},"ease":"smooth"},
+    {"t":0.1563,"pass":true,"joints":{"hipNear":51.25,"kneeNear":-51.25,"hipFar":51.25,"kneeFar":-51.25},"projection":{"legNear":0.5217,"legFar":0.5217},"ease":"smooth"},
+    {"t":0.2002,"pass":true,"joints":{"hipNear":43.66,"kneeNear":-43.66,"hipFar":43.66,"kneeFar":-43.66},"projection":{"legNear":0.4514,"legFar":0.4514},"ease":"smooth"},
+    {"t":0.3125,"label":"Closed","caption":"Knees squeezed together, hips still","holdMs":500,"joints":{"hipNear":33.07,"kneeNear":-33.07,"hipFar":33.07,"kneeFar":-33.07},"projection":{"legNear":0.3897,"legFar":0.3897},"ease":"smooth"},
+    {"t":0.6597,"sameAs":3,"ease":"smooth"},
+    {"t":0.7344,"sameAs":2,"caption":"Open slowly under control","ease":"smooth"},
+    {"t":0.809,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "focus": {"workPhase":[{"from":0,"to":0.3125}]},
+  "checks": {"planted":[],"romProfile":"adult-default"},
+  "a11y": {"summary":"Front view, seated in a hip adduction machine with the back on the pad, hands on the handles and pads on the inside of the knees. Squeeze both knees together, pause, then open slowly. The hips and torso stay still."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

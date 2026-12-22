@@ -45,6 +45,22 @@ export interface Frame {
   projection?: Projection;
 }
 
+/** One stop-to-stop part of a movement with more than two of them (step, drop, rise, step back). */
+export interface Stage {
+  /** The pose from the last stop (0) to this one (1). */
+  move: (p: number) => Frame;
+  ms: number;
+  /** Still time at this stop. */
+  hold?: number;
+  samples?: readonly number[];
+  /** Label and caption of the stop this part ends at (null: caption only, the brief has no such position; the last part ends at `start`). */
+  end?: readonly [label: string | null, caption: string];
+  /** The same keys as an earlier part, backwards. */
+  reverses?: number;
+  /** Part of the effort (muscle emphasis). */
+  work?: boolean;
+}
+
 export interface GuideSpec {
   key: string;
   view?: Guide['view'];
@@ -53,6 +69,8 @@ export interface GuideSpec {
   props: Guide['props'];
   out: (p: number) => Frame;
   back?: (p: number) => Frame;
+  /** Stepping lifts: these parts in order instead of `out` and `back` (`out` is then the first of them, `ms` unused). */
+  stages?: readonly Stage[];
   /** Progress of the pass keys on the way out (default quarters) and back (default the same, mirrored). */
   samples?: readonly number[];
   backSamples?: readonly number[];
@@ -64,9 +82,18 @@ export interface GuideSpec {
   ms: { out: number; hold: number; back: number; startHold?: number };
   /** Which half is the effort. */
   work: 'out' | 'back';
+  /**
+   * Walking: the whole cycle on a floor that scrolls `scroll` H, as keys at
+   * these times instead of `out` and `back` (`t` 0–1; labels where the brief has a position).
+   */
+  gait?: { scroll: number; ms: number; keys: readonly { t: number; frame: Frame; label?: string; caption?: string }[]; work: readonly { from: number; to: number }[] };
   drive?: Guide['drive'];
   /** Front view standing: see `legGroove` in the guide schema. */
   legGroove?: 'wide';
+  /** Limbs that point at the camera: see `foreshorten` in the guide schema. */
+  foreshorten?: Guide['foreshorten'];
+  /** A static hold: `out` is one breath (0 = the held position), `start` its label; `end` isn't used. */
+  hold?: true;
   projection?: Projection;
   focus?: Omit<NonNullable<Guide['focus']>, 'workPhase'>;
   /** Prop whose path is drawn on the still key positions. */
@@ -233,15 +260,16 @@ export function circleThrough(a: Vec, b: Vec, c: Vec): Vec {
 
 /* ---------- Spec → guide.json ---------- */
 
-const round = (f: Frame): Frame => ({
+/** `fine`: joint angles to 5 places, so a foot swung by joint angles lands exactly where its planted contact holds it; foot positions to 6, so one planted on a moving floor keeps the floor's speed. */
+const round = (f: Frame, minLeg = 0.2, fine = false): Frame => ({
   root: { x: r4(f.root.x), y: r4(f.root.y), pelvisDeg: r2(f.root.pelvisDeg) },
-  joints: Object.fromEntries(Object.entries(f.joints ?? {}).map(([k, x]) => [k, r2(x)])),
+  joints: Object.fromEntries(Object.entries(f.joints ?? {}).map(([k, x]) => [k, fine && /^(hip|knee|ankle)/.test(k) ? Number(x.toFixed(5)) + 0 : r2(x)])),
   ...(f.shoulderLift === undefined ? {} : { shoulderLift: r4(f.shoulderLift) }),
   ...(f.ik === undefined
     ? {}
-    : { ik: Object.fromEntries(Object.entries(f.ik).map(([k, t]) => [k, t === null ? null : Object.fromEntries(Object.entries(t as Record<string, unknown>).map(([n, x]) => [n, typeof x === 'number' ? (n === 'soleDeg' ? r2(x) : r4(x)) : x]))])) }),
+    : { ik: Object.fromEntries(Object.entries(f.ik).map(([k, t]) => [k, t === null ? null : Object.fromEntries(Object.entries(t as Record<string, unknown>).map(([n, x]) => [n, typeof x === 'number' ? (n.endsWith('Deg') ? r2(x) : fine && n === 'x' ? Number(x.toFixed(6)) + 0 : r4(x)) : x]))])) }),
   ...(f.props === undefined ? {} : { props: Object.fromEntries(Object.entries(f.props).map(([k, q]) => [k, Object.fromEntries(Object.entries(q).map(([n, x]) => [n, r4(x)]))])) }),
-  ...(f.projection === undefined ? {} : { projection: Object.fromEntries(Object.entries(f.projection).map(([k, x]) => [k, r4(Math.max(0.2, Math.min(1, x ?? 1)))])) }),
+  ...(f.projection === undefined ? {} : { projection: Object.fromEntries(Object.entries(f.projection).map(([k, x]) => [k, r4(Math.max(k.startsWith('leg') ? minLeg : 0.2, Math.min(1, x ?? 1)))])) }),
 });
 
 /** Only what changed since the previous key (values carry forward). */
@@ -262,6 +290,61 @@ function cycleMs(ms: GuideSpec['ms']): number {
   return Math.min(6000, Math.max(2000, Math.round(((ms.startHold ?? 0) + ms.out + ms.hold + ms.back) / 100) * 100));
 }
 
+/** Keys, length and work phases of a movement in more than two parts. */
+function stagedKeys(s: GuideSpec, stages: readonly Stage[]): { keys: Record<string, unknown>[]; durationMs: number; work: { from: number; to: number }[] } {
+  const total = stages.reduce((t, x) => t + x.ms + (x.hold ?? 0), s.ms.startHold ?? 0);
+  const durationMs = Math.min(6000, Math.max(2000, Math.round(total / 100) * 100));
+  const holdMs = (ms: number): number => Math.round((ms * durationMs) / total);
+  const keys: Record<string, unknown>[] = [];
+  const work: { from: number; to: number }[] = [];
+  const spans: { first: number; last: number }[] = [];
+  let prev: Record<string, unknown> = {};
+  const push = (t: number, extra: Record<string, unknown>, f: Frame): void => {
+    const cur = round(f, 0.2, true) as unknown as Record<string, unknown>;
+    keys.push({ t: r4(t), ...extra, ...changes(cur, prev), ease: 'smooth' });
+    prev = cur;
+  };
+  push(0, { label: s.start[0], caption: s.start[1], ...(s.ms.startHold ? { holdMs: holdMs(s.ms.startHold) } : {}) }, s.out(0));
+  let at = (s.ms.startHold ?? 0) / total;
+  stages.forEach((stage, i) => {
+    const from = at;
+    const to = i === stages.length - 1 ? 1 : from + stage.ms / total;
+    const first = keys.length - 1;
+    const named = { ...(stage.end === undefined ? {} : { ...(stage.end[0] === null ? {} : { label: stage.end[0] }), caption: stage.end[1] }), ...(stage.hold ? { holdMs: holdMs(stage.hold) } : {}) };
+    const next = stages[i + 1];
+    const nextStart = next === undefined ? null : next.reverses === undefined ? next.move(0) : next.move(1);
+    // The stop takes the next part's IK (a foot leaves or lands there) and keeps this part's joint angles, so both sides meet at one pose.
+    const stopAt = (f: Frame): Frame => ({ ...f, joints: { ...(nextStart?.joints ?? {}), ...(f.joints ?? {}) }, ...(nextStart?.ik === undefined ? {} : { ik: { ...(f.ik ?? {}), ...nextStart.ik } }) });
+    const mirror = stage.reverses === undefined ? undefined : spans[stage.reverses];
+    if (mirror !== undefined) {
+      const source = stage.samples ?? [0.25, 0.5, 0.75];
+      source.map((p) => 1 - p).reverse().forEach((p, j) => keys.push({ t: r4(from + (to - from) * minimumJerkInverse(p)), sameAs: mirror.last - 1 - j, ease: 'smooth' }));
+      prev = {};
+      push(to, { pass: false, ...named }, stopAt(stage.move(0)));
+    } else {
+      for (const p of stage.samples ?? [0.25, 0.5, 0.75]) push(from + (to - from) * minimumJerkInverse(p), { pass: true }, stage.move(p));
+      push(to, { pass: false, ...named }, stopAt(stage.move(1)));
+    }
+    spans.push({ first, last: keys.length - 1 });
+    if (stage.work === true) work.push({ from: r4(from), to: r4(to) });
+    at = to + (stage.hold ?? 0) / total;
+  });
+  keys.pop();
+  keys.push({ t: 1, sameAs: 0 });
+  return { keys, durationMs, work };
+}
+
+function gaitKeys(gait: NonNullable<GuideSpec['gait']>): Record<string, unknown>[] {
+  let prev: Record<string, unknown> = {};
+  const keys = gait.keys.map((k) => {
+    const cur = round(k.frame, 0.2, true) as unknown as Record<string, unknown>;
+    const out = { t: r4(k.t), ...(k.label === undefined ? {} : { label: k.label }), ...(k.caption === undefined ? {} : { caption: k.caption }), ...changes(cur, prev), ease: 'smooth' };
+    prev = cur;
+    return out;
+  });
+  return [...keys, { t: 1, sameAs: 0 }];
+}
+
 export function buildGuide(s: GuideSpec): Record<string, unknown> {
   const total = (s.ms.startHold ?? 0) + s.ms.out + s.ms.hold + s.ms.back;
   const durationMs = cycleMs(s.ms);
@@ -277,13 +360,13 @@ export function buildGuide(s: GuideSpec): Record<string, unknown> {
   const keys: Record<string, unknown>[] = [];
   let prev: Record<string, unknown> = {};
   const push = (t: number, extra: Record<string, unknown>, f: Frame): void => {
-    const cur = round(f) as unknown as Record<string, unknown>;
+    const cur = round(f, s.foreshorten?.legs === true ? 0.02 : 0.2) as unknown as Record<string, unknown>;
     keys.push({ t: r4(t), ...extra, ...changes(cur, prev), ease: 'smooth' });
     prev = cur;
   };
   push(0, { label: s.start[0], caption: s.start[1], ...(s.ms.startHold ? { holdMs: holdMs(s.ms.startHold) } : {}) }, s.out(0));
   for (const p of outP) push(A0 + (B0 - A0) * minimumJerkInverse(p), { pass: true, ...(s.mid?.p === p ? { label: s.mid.label, caption: s.mid.caption } : {}) }, s.out(p));
-  push(B0, { label: s.end[0], caption: s.end[1], holdMs: holdMs(s.ms.hold) }, s.out(1));
+  push(B0, { ...(s.hold === true ? {} : { label: s.end[0], caption: s.end[1] }), holdMs: holdMs(s.ms.hold) }, s.out(1));
   for (const p of backP) {
     const t = r4(A1 + (1 - A1) * minimumJerkInverse(p));
     const extra = s.backMid !== undefined && p === captionP ? { ...(s.backMid.label === undefined ? {} : { label: s.backMid.label }), caption: s.backMid.caption } : {};
@@ -292,7 +375,8 @@ export function buildGuide(s: GuideSpec): Record<string, unknown> {
     else push(t, { pass: true, ...extra }, s.back === undefined ? s.out(1 - p) : s.back(p));
   }
   keys.push({ t: 1, sameAs: 0 });
-  const work = s.work === 'out' ? { from: r4(A0), to: r4(B0) } : { from: r4(A1), to: 1 };
+  const staged = s.gait !== undefined ? { keys: gaitKeys(s.gait), durationMs: s.gait.ms, work: [...s.gait.work] } : s.stages === undefined ? null : stagedKeys(s, s.stages);
+  const work = staged?.work ?? [s.hold === true ? { from: 0, to: 1 } : s.work === 'out' ? { from: r4(A0), to: r4(B0) } : { from: r4(A1), to: 1 }];
   return {
     schemaVersion: 1,
     exerciseKey: s.key,
@@ -301,18 +385,20 @@ export function buildGuide(s: GuideSpec): Record<string, unknown> {
     view: s.view ?? 'side',
     facing: s.facing ?? 'right',
     units: 'bodyHeight',
-    durationMs,
+    durationMs: staged?.durationMs ?? durationMs,
     loop: 'cycle',
-    motion: 'phases',
+    ...(s.gait === undefined ? { motion: 'phases' } : {}),
+    ...(s.hold === undefined ? {} : { hold: s.hold }),
     ...(s.drive === undefined ? {} : { drive: s.drive }),
-    ground: { y: 0, scrollPerCycle: 0 },
+    ground: s.gait === undefined ? { y: 0, scrollPerCycle: 0 } : { y: 0, scrollPerCycle: s.gait.scroll, matchFloorSpeed: true },
     ...(s.projection === undefined ? {} : { projection: s.projection }),
     ...(s.seenFrom === undefined ? {} : { seenFrom: s.seenFrom }),
     ...(s.legGroove === undefined ? {} : { legGroove: s.legGroove }),
+    ...(s.foreshorten === undefined ? {} : { foreshorten: s.foreshorten }),
     props: s.props,
-    keyframes: keys,
+    keyframes: staged?.keys ?? keys,
     ...(s.trace === undefined ? {} : { overlays: [{ type: 'path', of: s.trace, showIn: ['static'] }] }),
-    focus: { workPhase: [work], ...(s.focus ?? {}) },
+    focus: { workPhase: work, ...(s.focus ?? {}) },
     checks: { ...s.checks, romProfile: s.checks.romProfile ?? 'adult-default' },
     a11y: { summary: s.summary },
     review: { status: 'draft', renderedWith: 'fizz-figure@0.2.0' },

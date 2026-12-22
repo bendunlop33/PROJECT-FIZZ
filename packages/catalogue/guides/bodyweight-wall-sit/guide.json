@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "bodyweight-wall-sit",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 4000,
+  "loop": "cycle",
+  "motion": "phases",
+  "hold": true,
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"wall","type":"block","x":-0.363,"y":0,"w":0.05,"h":0.98}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Hold","caption":"Thighs level, back flat, breathe steadily","root":{"x":-0.245,"y":0.285,"pelvisDeg":0},"joints":{"neck":0,"shoulderNear":4,"elbowNear":10,"shoulderFar":4,"elbowFar":10},"shoulderLift":0,"ik":{"footNear":{"x":0,"y":0,"planted":true},"footFar":{"x":-0.012,"y":0,"planted":true}},"ease":"smooth"},
+    {"t":0.1438,"pass":true,"joints":{"neck":-0.38},"shoulderLift":0.0013,"ease":"smooth"},
+    {"t":0.2,"pass":true,"joints":{"neck":-0.75},"shoulderLift":0.0025,"ease":"smooth"},
+    {"t":0.2562,"pass":true,"joints":{"neck":-1.13},"shoulderLift":0.0037,"ease":"smooth"},
+    {"t":0.4,"holdMs":200,"joints":{"neck":-1.5},"shoulderLift":0.005,"ease":"smooth"},
+    {"t":0.6477,"sameAs":3,"ease":"smooth"},
+    {"t":0.725,"sameAs":2,"ease":"smooth"},
+    {"t":0.8023,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "focus": {"workPhase":[{"from":0,"to":1}]},
+  "checks": {"planted":["footNear","footFar"],"besideProps":["armNear","armFar"],"rests":[{"part":"trunk","on":"wall"}],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, back flat against a wall on the left, thighs level with the floor, knees over the ankles and arms hanging by the sides. The hold is still, with steady breathing."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "cable-rear-delt-fly",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "front",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 3200,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "seenFrom": "back",
+  "legGroove": "wide",
+  "foreshorten": {"arms":"sweep"},
+  "props": [
+    {"id":"cableNear","type":"cable_stack","x":-0.66,"pulleyY":0.86,"hand":"near","handle":"stirrup","restLength":0.35,"cableFront":false},
+    {"id":"cableFar","type":"cable_stack","x":0.66,"pulleyY":0.86,"hand":"far","handle":"stirrup","restLength":0.35,"cableFront":false}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Crossed","caption":"Arms reach forward, cables crossed","root":{"x":0,"y":0.527,"pelvisDeg":0},"joints":{},"ik":{"footNear":{"x":0.1,"y":0,"planted":true},"footFar":{"x":-0.1,"y":0,"planted":true},"handNear":{"reach":0.3744,"sweepDeg":102,"raiseDeg":-1.72,"elbowOut":0.9439,"elbowUp":-0.3304,"elbowAhead":0},"handFar":{"reach":0.3744,"sweepDeg":102,"raiseDeg":-1.72,"elbowOut":0.9439,"elbowUp":-0.3304,"elbowAhead":0}},"ease":"smooth"},
+    {"t":0.0906,"pass":true,"ik":{"handNear":{"sweepDeg":91.42,"elbowOut":0.9195,"elbowUp":-0.3749,"elbowAhead":-0.118},"handFar":{"sweepDeg":91.42,"elbowOut":0.9195,"elbowUp":-0.3749,"elbowAhead":-0.118}},"ease":"smooth"},
+    {"t":0.1255,"pass":true,"ik":{"handNear":{"sweepDeg":79.47,"elbowOut":0.8619,"elbowUp":-0.4257,"elbowAhead":-0.2756},"handFar":{"sweepDeg":79.47,"elbowOut":0.8619,"elbowUp":-0.4257,"elbowAhead":-0.2756}},"ease":"smooth"},
+    {"t":0.1563,"pass":true,"ik":{"handNear":{"sweepDeg":66.3,"elbowOut":0.7484,"elbowUp":-0.4717,"elbowAhead":-0.4663},"handFar":{"sweepDeg":66.3,"elbowOut":0.7484,"elbowUp":-0.4717,"elbowAhead":-0.4663}},"ease":"smooth"},
+    {"t":0.187,"pass":true,"ik":{"handNear":{"sweepDeg":51.71,"elbowOut":0.5626,"elbowUp":-0.4949,"elbowAhead":-0.6623},"handFar":{"sweepDeg":51.71,"elbowOut":0.5626,"elbowUp":-0.4949,"elbowAhead":-0.6623}},"ease":"smooth"},
+    {"t":0.2219,"pass":true,"ik":{"handNear":{"sweepDeg":34.76,"elbowOut":0.3141,"elbowUp":-0.4788,"elbowAhead":-0.8198},"handFar":{"sweepDeg":34.76,"elbowOut":0.3141,"elbowUp":-0.4788,"elbowAhead":-0.8198}},"ease":"smooth"},
+    {"t":0.3125,"label":"Open","caption":"Arms out like a T, shoulders down","holdMs":400,"ik":{"handNear":{"sweepDeg":9,"elbowOut":0,"elbowUp":-0.4104,"elbowAhead":-0.9119},"handFar":{"sweepDeg":9,"elbowOut":0,"elbowUp":-0.4104,"elbowAhead":-0.9119}},"ease":"smooth"},
+    {"t":0.6006,"sameAs":5,"ease":"smooth"},
+    {"t":0.6633,"sameAs":4,"ease":"smooth"},
+    {"t":0.7188,"sameAs":3,"caption":"Return slowly, cables cross again","ease":"smooth"},
+    {"t":0.7742,"sameAs":2,"ease":"smooth"},
+    {"t":0.8369,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "focus": {"workPhase":[{"from":0,"to":0.3125}]},
+  "checks": {"planted":["footNear","footFar"],"romProfile":"adult-default"},
+  "a11y": {"summary":"Seen from behind, standing between two cable columns with each hand holding the opposite cable and the arms reaching forward. Sweep the arms out to the sides at shoulder height until they make a T, then return slowly. The elbow bend stays the same and the torso stays still."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

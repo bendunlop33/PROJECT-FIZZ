@@ -521,6 +521,16 @@ export function leverShapes(id: string, s: LeverSpec, end: Vec): PropGeometry {
   return { id, shapes, colliders: [], solidBottoms };
 }
 
+/** A pad, foot plate or handle carried by a limb, and the machine arm to its top. */
+export function limbPadShapes(id: string, s: { w: number; h: number; paint?: 'pad' | 'implement' | undefined; arm?: readonly [number, number] | undefined; layer?: Layer | undefined }, c: Vec): PropGeometry {
+  const layer = s.layer ?? 'front';
+  const r = Math.min(s.w, s.h) / 2;
+  const along = s.w >= s.h ? v(s.w / 2 - r, 0) : v(0, s.h / 2 - r);
+  const shapes: Shape[] = s.arm === undefined ? [] : [{ kind: 'line', layer, a: v(s.arm[0], s.arm[1]), b: v(c.x, c.y + (s.arm[1] >= c.y ? 1 : -1) * (s.h / 2 - r)), width: 0.014, paint: 'frame' }];
+  shapes.push({ kind: 'capsule', layer, a: sub(c, along), b: add(c, along), ra: r, rb: r, paint: s.paint === 'implement' ? 'implement' : 'frameFill', outline: s.paint === 'implement' ? 'background' : 'frame' });
+  return { id, shapes, colliders: [], solidBottoms: [] };
+}
+
 /** A resistance band: one flat strip, thinner as it stretches. */
 export function bandShapes(id: string, a: Vec, b: Vec, cable = false): PropGeometry {
   if (cable) return { id, shapes: [{ kind: 'line', layer: 'mid', a, b, width: STROKE.hair, paint: 'cable' }, { kind: 'circle', layer: 'front', c: b, r: 0.012, fill: 'implement', stroke: 'background', width: STROKE.hair }], colliders: [], solidBottoms: [] };

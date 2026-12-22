@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "machine-hip-abduction",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "front",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 3000,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "legGroove": "wide",
+  "foreshorten": {"arms":"raise","legs":true},
+  "props": [
+    {"id":"post","type":"frame","points":[[0,0.01],[0,0.435]],"width":0.03},
+    {"id":"foot","type":"frame","points":[[-0.17,0.008],[0.17,0.008]]},
+    {"id":"back","type":"block","x":-0.085,"y":0.485,"w":0.17,"h":0.35,"layer":"back","solid":false},
+    {"id":"seat","type":"block","x":-0.15,"y":0.33,"w":0.3,"h":0.05,"layer":"back","solid":false},
+    {"id":"restFar","type":"limb_pad","anchor":{"kind":"limb","segment":"shankFar","at":1,"front":0},"up":-0.048,"w":0.1,"h":0.018,"layer":"back"},
+    {"id":"padFar","type":"limb_pad","anchor":{"kind":"limb","segment":"shankFar","at":0.04,"front":0},"out":0.05,"w":0.036,"h":0.12},
+    {"id":"gripFar","type":"frame","points":[[-0.1,0.345],[-0.21,0.345],[-0.21,0.465]],"width":0.018},
+    {"id":"restNear","type":"limb_pad","anchor":{"kind":"limb","segment":"shankNear","at":1,"front":0},"up":-0.048,"w":0.1,"h":0.018,"layer":"back"},
+    {"id":"padNear","type":"limb_pad","anchor":{"kind":"limb","segment":"shankNear","at":0.04,"front":0},"out":0.05,"w":0.036,"h":0.12},
+    {"id":"gripNear","type":"frame","points":[[0.1,0.345],[0.21,0.345],[0.21,0.465]],"width":0.018}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Closed","caption":"Knees together, pads outside the knees","root":{"x":0,"y":0.435,"pelvisDeg":0},"joints":{"hipNear":19.43,"kneeNear":-19.43,"hipFar":19.43,"kneeFar":-19.43},"ik":{"handNear":{"reach":0.3655,"sweepDeg":26.84,"raiseDeg":-75.34,"elbowOut":0.3283,"elbowUp":-0.9379,"elbowAhead":-0.1125},"handFar":{"reach":0.3655,"sweepDeg":26.84,"raiseDeg":-75.34,"elbowOut":0.3283,"elbowUp":-0.9379,"elbowAhead":-0.1125}},"projection":{"legNear":0.3463,"legFar":0.3463,"shankNear":1,"shankFar":1},"ease":"smooth"},
+    {"t":0.1198,"pass":true,"joints":{"hipNear":36.39,"kneeNear":-36.39,"hipFar":36.39,"kneeFar":-36.39},"projection":{"legNear":0.4056,"legFar":0.4056},"ease":"smooth"},
+    {"t":0.1667,"pass":true,"joints":{"hipNear":47.93,"kneeNear":-47.93,"hipFar":47.93,"kneeFar":-47.93},"projection":{"legNear":0.4873,"legFar":0.4873},"ease":"smooth"},
+    {"t":0.2135,"pass":true,"joints":{"hipNear":55.56,"kneeNear":-55.56,"hipFar":55.56,"kneeFar":-55.56},"projection":{"legNear":0.5774,"legFar":0.5774},"ease":"smooth"},
+    {"t":0.3333,"label":"Open","caption":"Knees pushed wide, hips still","holdMs":400,"joints":{"hipNear":60.7,"kneeNear":-60.7,"hipFar":60.7,"kneeFar":-60.7},"projection":{"legNear":0.6673,"legFar":0.6673},"ease":"smooth"},
+    {"t":0.6584,"sameAs":3,"ease":"smooth"},
+    {"t":0.7333,"sameAs":2,"caption":"Come back together slowly","ease":"smooth"},
+    {"t":0.8083,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "focus": {"workPhase":[{"from":0,"to":0.3333}],"adjust":{"abductors":{"s":[-0.25,0.95],"d":0.6}}},
+  "checks": {"planted":[],"romProfile":"adult-default"},
+  "a11y": {"summary":"Front view, seated in a hip abduction machine with the back on the pad, hands on the handles and pads on the outside of the knees. Push both knees wide by the same amount, pause, then come back slowly. The hips and torso stay still."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

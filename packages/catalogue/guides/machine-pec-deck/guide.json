@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "machine-pec-deck",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "front",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 3100,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "legGroove": "wide",
+  "foreshorten": {"arms":"sweep","legs":true},
+  "props": [
+    {"id":"post","type":"frame","points":[[0,0.01],[0,0.365]],"width":0.03},
+    {"id":"foot","type":"frame","points":[[-0.17,0.008],[0.17,0.008]]},
+    {"id":"back","type":"block","x":-0.085,"y":0.415,"w":0.17,"h":0.28,"layer":"back","solid":false},
+    {"id":"seat","type":"block","x":-0.15,"y":0.26,"w":0.3,"h":0.05,"layer":"back","solid":false},
+    {"id":"yoke","type":"frame","points":[[-0.2,0.01],[-0.2,0.915],[0.2,0.915],[0.2,0.01]],"width":0.026},
+    {"id":"padFar","type":"limb_pad","anchor":{"kind":"limb","segment":"forearmFar","at":0.42,"front":0},"out":-0.036,"w":0.036,"h":0.15,"arm":[-0.14,0.915]},
+    {"id":"padNear","type":"limb_pad","anchor":{"kind":"limb","segment":"forearmNear","at":0.42,"front":0},"out":-0.036,"w":0.036,"h":0.15,"arm":[0.14,0.915]}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Open","caption":"Upper arms level, forearms on the pads","root":{"x":0,"y":0.365,"pelvisDeg":0},"joints":{"hipNear":38.59,"kneeNear":-38.59,"hipFar":38.59,"kneeFar":-38.59},"ik":{"handNear":{"reach":0.2666,"sweepDeg":3,"raiseDeg":45.76,"elbowOut":0.9986,"elbowUp":0,"elbowAhead":0.0523},"handFar":{"reach":0.2666,"sweepDeg":3,"raiseDeg":45.76,"elbowOut":0.9986,"elbowUp":0,"elbowAhead":0.0523}},"projection":{"legNear":0.4177,"legFar":0.4177,"shankNear":1,"shankFar":1},"ease":"smooth"},
+    {"t":0.0935,"pass":true,"ik":{"handNear":{"sweepDeg":31.75,"elbowOut":0.8503,"elbowAhead":0.5263},"handFar":{"sweepDeg":31.75,"elbowOut":0.8503,"elbowAhead":0.5263}},"ease":"smooth"},
+    {"t":0.1295,"pass":true,"ik":{"handNear":{"sweepDeg":49.44,"elbowOut":0.6503,"elbowAhead":0.7597},"handFar":{"sweepDeg":49.44,"elbowOut":0.6503,"elbowAhead":0.7597}},"ease":"smooth"},
+    {"t":0.1613,"pass":true,"ik":{"handNear":{"sweepDeg":64.49,"elbowOut":0.4307,"elbowAhead":0.9025},"handFar":{"sweepDeg":64.49,"elbowOut":0.4307,"elbowAhead":0.9025}},"ease":"smooth"},
+    {"t":0.1931,"pass":true,"ik":{"handNear":{"sweepDeg":78.01,"elbowOut":0.2077,"elbowAhead":0.9782},"handFar":{"sweepDeg":78.01,"elbowOut":0.2077,"elbowAhead":0.9782}},"ease":"smooth"},
+    {"t":0.2291,"pass":true,"ik":{"handNear":{"sweepDeg":90.23,"elbowOut":-0.004,"elbowAhead":1},"handFar":{"sweepDeg":90.23,"elbowOut":-0.004,"elbowAhead":1}},"ease":"smooth"},
+    {"t":0.3226,"label":"Together","caption":"Pads meet in front of the chest","holdMs":400,"ik":{"handNear":{"sweepDeg":101,"elbowOut":-0.1908,"elbowAhead":0.9816},"handFar":{"sweepDeg":101,"elbowOut":-0.1908,"elbowAhead":0.9816}},"ease":"smooth"},
+    {"t":0.6106,"sameAs":5,"ease":"smooth"},
+    {"t":0.6718,"sameAs":4,"ease":"smooth"},
+    {"t":0.7258,"sameAs":3,"caption":"Open slowly, back stays on the pad","ease":"smooth"},
+    {"t":0.7798,"sameAs":2,"ease":"smooth"},
+    {"t":0.841,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "focus": {"workPhase":[{"from":0,"to":0.3226}]},
+  "checks": {"planted":[],"romProfile":"adult-default"},
+  "a11y": {"summary":"Front view, seated in a pec deck with the back on the pad, upper arms level and forearms upright on the pads. Sweep the pads round until they meet in front of the chest, pause, then open slowly. The upper arms stay level and the back stays on the pad."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

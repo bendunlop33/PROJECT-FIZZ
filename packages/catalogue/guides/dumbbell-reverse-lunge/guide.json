@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "dumbbell-reverse-lunge",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 3600,
+  "loop": "cycle",
+  "motion": "phases",
+  "drive": {"joint":"legNear","solves":"root.xy"},
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"dbFar","type":"dumbbell","size":"medium","seen":"side","anchor":{"kind":"hand","hand":"far"}},
+    {"id":"dbNear","type":"dumbbell","size":"medium","seen":"side","anchor":{"kind":"hand","hand":"near"}}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Stand","caption":"Stand tall, dumbbells at your sides","holdMs":200,"root":{"x":-0.0042,"y":0.5291,"pelvisDeg":0},"joints":{"hipFar":2.51242,"kneeFar":6.83094,"ankleFar":4.31853,"shoulderNear":0,"elbowNear":4,"shoulderFar":0,"elbowFar":4,"neck":0},"ik":{"footNear":{"x":0,"y":0,"planted":true},"footFar":null},"ease":"smooth"},
+    {"t":0.1311,"pass":true,"root":{"x":-0.0535,"y":0.5212,"pelvisDeg":1.1},"joints":{"hipFar":2.10417,"kneeFar":29.16159,"ankleFar":14.85655,"shoulderNear":1.1,"shoulderFar":1.1,"neck":-0.44},"ease":"smooth"},
+    {"t":0.1786,"pass":true,"root":{"x":-0.1319,"y":0.4867,"pelvisDeg":3},"joints":{"hipFar":1.15161,"kneeFar":47.60073,"ankleFar":20.37924,"shoulderNear":3,"shoulderFar":3,"neck":-1.2},"ease":"smooth"},
+    {"t":0.2778,"pass":false,"label":"Step back","caption":"Far foot lands on its ball, near foot unmoved","root":{"x":-0.1974,"y":0.4258,"pelvisDeg":5},"joints":{"shoulderNear":5,"shoulderFar":5,"neck":-2,"hipFar":0.00045,"kneeFar":62.22302,"ankleFar":24.22257},"ik":{"footFar":{"x":-0.41,"y":0,"soleDeg":43,"pivot":"ball","planted":true}},"ease":"smooth"},
+    {"t":0.3676,"pass":true,"root":{"x":-0.1993,"y":0.3923,"pelvisDeg":5.75},"joints":{"shoulderNear":5.75,"shoulderFar":5.75,"neck":-2.3},"ease":"smooth"},
+    {"t":0.4028,"pass":true,"root":{"x":-0.2012,"y":0.3589,"pelvisDeg":6.5},"joints":{"shoulderNear":6.5,"shoulderFar":6.5,"neck":-2.6},"ik":{"footFar":{"soleDeg":45.63}},"ease":"smooth"},
+    {"t":0.4379,"pass":true,"root":{"x":-0.2031,"y":0.3254,"pelvisDeg":7.25},"joints":{"shoulderNear":7.25,"shoulderFar":7.25,"neck":-2.9},"ik":{"footFar":{"soleDeg":51.53}},"ease":"smooth"},
+    {"t":0.5278,"pass":false,"label":"Bottom","caption":"Near thigh level, back knee off the floor","holdMs":200,"root":{"x":-0.205,"y":0.292,"pelvisDeg":8},"joints":{"shoulderNear":8,"shoulderFar":8,"neck":-3.2},"ik":{"footFar":{"soleDeg":60}},"ease":"smooth"},
+    {"t":0.6582,"sameAs":6,"ease":"smooth"},
+    {"t":0.6875,"sameAs":5,"ease":"smooth"},
+    {"t":0.7168,"sameAs":4,"ease":"smooth"},
+    {"t":0.7917,"pass":false,"root":{"x":-0.1974,"y":0.4258,"pelvisDeg":5},"joints":{"hipFar":0.00045,"kneeFar":62.22302,"ankleFar":24.22257,"shoulderNear":5,"elbowNear":4,"shoulderFar":5,"elbowFar":4,"neck":-2},"ik":{"footNear":{"x":0,"y":0,"planted":true},"footFar":null},"ease":"smooth"},
+    {"t":0.8846,"sameAs":2,"ease":"smooth"},
+    {"t":0.9291,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "focus": {"workPhase":[{"from":0.5833,"to":0.7917},{"from":0.7917,"to":1}]},
+  "checks": {"planted":["footNear"],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, standing tall with a dumbbell in each hand. Step the far leg back onto the ball of the foot, then drop until the near thigh is level and the back knee is just above the floor. Push through the near foot to stand and bring the feet together. The near foot never moves."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

@@ -37,6 +37,7 @@ import {
   frontBarbellShapes,
   kettlebellShapes,
   legPressGeometry,
+  limbPadShapes,
   leverShapes,
   padShapes,
   pushSledGeometry,
@@ -49,6 +50,36 @@ import {
 import { ADULT_V1, type AngleName } from './rig';
 
 const R = ADULT_V1;
+
+/**
+ * A 3D arm (`foreshorten.arms`): the real two-bone solve from the shoulder to
+ * a grip `z` in front of it, with the elbow as far towards `pole` as the bones
+ * allow. x and y are the picture; each result carries its depth.
+ */
+export function solveArm3(shoulder: Vec, hand: Vec, z: number, pole: readonly [number, number, number]): { elbow: Vec; elbowZ: number; grip: Vec; gripZ: number; flexion: number; reached: boolean } {
+  const upper = R.upperArm;
+  const fore = R.forearm + R.grip;
+  const d = [hand.x - shoulder.x, hand.y - shoulder.y, z];
+  const want = Math.hypot(...d);
+  const L = Math.max(Math.abs(upper - fore) + 1e-6, Math.min(upper + fore, want));
+  const e = d.map((x) => x / Math.max(1e-9, want));
+  const a = (upper * upper - fore * fore + L * L) / (2 * L);
+  const h = Math.sqrt(Math.max(0, upper * upper - a * a));
+  const along = pole.reduce((s, x, i) => s + x * (e[i] ?? 0), 0);
+  const w = pole.map((x, i) => x - along * (e[i] ?? 0));
+  const wl = Math.hypot(...w) || 1;
+  const off = (i: number): number => a * (e[i] ?? 0) + (h * (w[i] ?? 0)) / wl;
+  const cos = (upper * upper + fore * fore - L * L) / (2 * upper * fore);
+  return {
+    elbow: v(shoulder.x + off(0), shoulder.y + off(1)),
+    elbowZ: off(2),
+    grip: v(shoulder.x + (e[0] ?? 0) * L, shoulder.y + (e[1] ?? 0) * L),
+    gripZ: (e[2] ?? 0) * L,
+    flexion: 180 - (Math.acos(Math.max(-1, Math.min(1, cos))) * 180) / Math.PI,
+    reached: Math.abs(L - want) < 1e-3,
+  };
+}
+const degOf = (cos: number): number => (Math.acos(Math.max(-1, Math.min(1, cos))) * 180) / Math.PI;
 
 /** Below this projection factor a segment's projected joint angles aren't range-of-motion checked. */
 export const UNCHECKED_PROJECTION = 0.5;
@@ -305,8 +336,9 @@ export function poseAt(prepared: PreparedGuide, t: number): Pose {
       case 'band':
       case 'kettlebell':
       case 'ball':
+      case 'limb_pad':
         later.push(p);
-        if (p.type !== 'band') {
+        if (p.type !== 'band' && p.type !== 'limb_pad') {
           // Known before the arms where it can be, so a hand can hold it by IK.
           const c = fixedAnchor(p.type === 'lever' ? p.end : p.anchor, p.id);
           if (c !== null) propPoints[p.id] = c;
@@ -391,6 +423,10 @@ export function poseAt(prepared: PreparedGuide, t: number): Pose {
     if (kt < UNCHECKED_PROJECTION) unchecked.push(`hip${side}`, `knee${side}`);
     else if (ks < UNCHECKED_PROJECTION) unchecked.push(`knee${side}`);
     angles[`ankle${side}`] = view === 'side' ? wrapDeg(angleFromDown(u) - aShank - 90) : 0;
+    if (guide.foreshorten?.lying === true) {
+      n = scale(sub(ankle, knee), -1 / Math.max(1e-9, dist(knee, ankle)));
+      u = scale(perpCcw(n), -1);
+    }
     const heel = view === 'side' ? inFoot(ankle, u, n, R.foot.heel, -R.foot.ankleHeight) : add(ankle, v(-0.03 * sign, -R.foot.ankleHeight));
     const ball = view === 'side' ? inFoot(ankle, u, n, R.foot.ball, -R.foot.ankleHeight) : ankle;
     let toe = view === 'side' ? inFoot(ankle, u, n, R.foot.toe, -R.foot.ankleHeight) : add(ankle, v(0.035 * sign, -R.foot.ankleHeight));
@@ -403,7 +439,21 @@ export function poseAt(prepared: PreparedGuide, t: number): Pose {
     points[`heel${side}`] = heel;
     points[`toe${side}`] = toe;
     const group = `leg${side}` as const;
-    segments.push(makeSegment(view, 'thigh', side, group, hipPt, knee, kt), makeSegment(view, 'shank', side, group, knee, ankle, ks));
+    const thigh = makeSegment(view, 'thigh', side, group, hipPt, knee, kt);
+    const shank = makeSegment(view, 'shank', side, group, knee, ankle, ks);
+    if (guide.foreshorten?.legs === true) {
+      // The thigh points forwards by what the picture doesn't show of it; the shank hangs from the knee.
+      const z = R.thigh * Math.sqrt(Math.max(0, 1 - kt * kt));
+      thigh.depth = { j0: 0, j1: z };
+      shank.depth = { j0: z, j1: z };
+      angles[`hip${side}`] = (Math.atan2(sign * (knee.x - hipPt.x), z) * 180) / Math.PI;
+      angles[`knee${side}`] = degOf(kt * ks * (thigh.u.x * shank.u.x + thigh.u.y * shank.u.y));
+      outOfPlane.splice(0, outOfPlane.length, ...outOfPlane.filter((x) => x !== `knee${side}`));
+      // The front view's knee limits are for a knee bending sideways, so a seated knee stays unchecked as before.
+      unchecked.splice(0, unchecked.length, ...unchecked.filter((x) => x !== `hip${side}`));
+      if (!unchecked.includes(`knee${side}`)) unchecked.push(`knee${side}`);
+    }
+    segments.push(thigh, shank);
     bodyFeet.push({ side, group, ankle, u, n, ball, toe, sign });
   }
 
@@ -423,7 +473,19 @@ export function poseAt(prepared: PreparedGuide, t: number): Pose {
     let wrist: Vec;
     let grip: Vec;
     let palm = false;
-    if (target !== null && target.contact === 'palm' && view === 'side') {
+    let solid: ReturnType<typeof solveArm3> | null = null;
+    if (target !== null && target.depth !== null && guide.foreshorten?.arms !== undefined) {
+      const d = target.depth;
+      // Out to the side is along the picture from the front, towards (or away from) the camera from the side.
+      const place = (out: number, up: number, ahead: number): readonly [number, number, number] => (view === 'front' ? [sign * out, up, ahead] : [ahead, up, out]);
+      const level = d.reach * Math.cos(rad(d.raiseDeg));
+      const [hx, hy, hz] = place(level * Math.cos(rad(d.sweepDeg)), d.reach * Math.sin(rad(d.raiseDeg)), level * Math.sin(rad(d.sweepDeg)));
+      const wanted = add(shoulder, v(hx, hy));
+      solid = solveArm3(shoulder, wanted, hz, place(d.elbowOut, d.elbowUp, d.elbowAhead));
+      ({ elbow, grip } = solid);
+      wrist = add(elbow, scale(sub(grip, elbow), R.forearm / (R.forearm + R.grip)));
+      hands.push({ limb, prop: target.prop, wanted, actual: grip, reached: solid.reached });
+    } else if (target !== null && target.contact === 'palm' && view === 'side') {
       // Flat hand: solve the arm to the wrist, then lay the hand forward along the surface.
       palm = true;
       const wanted = v(target.x, target.y);
@@ -464,10 +526,26 @@ export function poseAt(prepared: PreparedGuide, t: number): Pose {
     points[`wrist${side}`] = wrist;
     points[`grip${side}`] = grip;
     const group = `arm${side}` as const;
-    const upper = makeSegment(view, 'upperArm', side, group, shoulder, elbow, ku);
-    const fore = makeSegment(view, 'forearm', side, group, elbow, wrist, kf);
+    const upper = makeSegment(view, 'upperArm', side, group, shoulder, elbow, solid === null ? ku : Math.min(1, dist(shoulder, elbow) / R.upperArm));
+    const fore = makeSegment(view, 'forearm', side, group, elbow, wrist, solid === null ? kf : Math.min(1, dist(elbow, wrist) / R.forearm));
     segments.push(upper, fore);
     const gripDir = scale(sub(grip, wrist), 1 / Math.max(1e-9, dist(grip, wrist)));
+    if (solid !== null) {
+      const { elbowZ, gripZ } = solid;
+      // Real angles: the elbow's flexion, and the upper arm from straight ahead (`sweep`) or from hanging (`raise`).
+      const down = fromDown(-thoraxLean);
+      const cosDown = ((elbow.x - shoulder.x) * down.x + (elbow.y - shoulder.y) * down.y) / R.upperArm;
+      const [away, ahead] = view === 'front' ? [sign * (elbow.x - shoulder.x), elbowZ] : [elbowZ, elbow.x - shoulder.x];
+      angles[`shoulder${side}`] = guide.foreshorten?.arms === 'raise' ? degOf(cosDown) : (Math.atan2(away, ahead) * 180) / Math.PI;
+      angles[`elbow${side}`] = solid.flexion;
+      // Towards the camera: forwards from the front, backwards from behind; side view, outwards for the near arm.
+      const toCamera = view === 'front' ? (guide.seenFrom === 'back' ? -1 : 1) : side === 'Near' ? 1 : -1;
+      const wristZ = elbowZ + ((gripZ - elbowZ) * R.forearm) / (R.forearm + R.grip);
+      upper.depth = { j0: 0, j1: toCamera * elbowZ };
+      fore.depth = { j0: toCamera * elbowZ, j1: toCamera * wristZ };
+      bodyHands.push({ side, group, kind: 'fist', wrist, dir: gripDir, length: dist(wrist, grip) * (R.hand / R.grip), contact: grip, front: fore.n, depth: toCamera * gripZ });
+      continue;
+    }
     bodyHands.push(
       palm
         ? { side, group, kind: 'palm', wrist, dir: v(1, 0), length: R.hand, contact: grip, front: fore.n }
@@ -510,12 +588,23 @@ export function poseAt(prepared: PreparedGuide, t: number): Pose {
       if (end !== undefined) {
         propPoints[p.id] = end;
         const spec = { x: p.x, pulleyY: p.pulleyY, handle: p.attach === undefined ? p.handle : null, restLength: p.restLength ?? null, column: p.column ?? true, front: p.cableFront };
-        addGeometry(cableStackShapes(p.id, spec, end, groundY));
+        const g = cableStackShapes(p.id, spec, end, groundY);
+        // Seen from behind, a handle held in front of the body is behind it: under the trunk and the arms, like the cable.
+        const behind = guide.foreshorten?.arms !== undefined && guide.seenFrom === 'back';
+        addGeometry(behind ? { ...g, shapes: g.shapes.map((x) => (x.layer === 'front' ? { ...x, layer: 'mid' as const } : x)) } : g);
       }
     } else if (p.type === 'band') {
       const a = solvedAnchor(p.from, p.id);
       const b = solvedAnchor(p.to, p.id);
       if (a !== null && b !== null) addGeometry(bandShapes(p.id, a, b, p.cable));
+    } else if (p.type === 'limb_pad') {
+      const a = p.anchor;
+      const c = solvedAnchor(a, p.id);
+      if (c === null) continue;
+      const away = view === 'front' && ((a.kind === 'hand' && a.hand === 'far') || (a.kind === 'limb' && a.segment.endsWith('Far'))) ? -1 : 1;
+      const at = add(c, v(away * (p.out ?? 0), p.up ?? 0));
+      propPoints[p.id] = at;
+      addGeometry(limbPadShapes(p.id, p, at));
     } else if (p.type === 'lever' || p.type === 'kettlebell' || p.type === 'ball') {
       const c = solvedAnchor(p.type === 'lever' ? p.end : p.anchor, p.id);
       if (c === null) continue;

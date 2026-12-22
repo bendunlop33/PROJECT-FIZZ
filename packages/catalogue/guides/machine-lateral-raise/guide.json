@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "machine-lateral-raise",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "front",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 3200,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "legGroove": "wide",
+  "foreshorten": {"arms":"raise","legs":true},
+  "props": [
+    {"id":"post","type":"frame","points":[[0,0.01],[0,0.365]],"width":0.03},
+    {"id":"foot","type":"frame","points":[[-0.17,0.008],[0.17,0.008]]},
+    {"id":"back","type":"block","x":-0.085,"y":0.415,"w":0.17,"h":0.28,"layer":"back","solid":false},
+    {"id":"seat","type":"block","x":-0.15,"y":0.26,"w":0.3,"h":0.05,"layer":"back","solid":false},
+    {"id":"yoke","type":"frame","points":[[-0.115,0.6526],[-0.115,0.8926],[0.115,0.8926],[0.115,0.6526]],"width":0.02},
+    {"id":"armFar","type":"lever","pivotX":-0.115,"pivotY":0.6526,"end":{"kind":"limb","segment":"upperArmFar","at":0.8,"front":0.052},"tip":"roller","tipR":0.03},
+    {"id":"armNear","type":"lever","pivotX":0.115,"pivotY":0.6526,"end":{"kind":"limb","segment":"upperArmNear","at":0.8,"front":0.052},"tip":"roller","tipR":0.03}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Bottom","caption":"Elbows bent, pads outside the upper arms","root":{"x":0,"y":0.365,"pelvisDeg":0},"joints":{"hipNear":38.59,"kneeNear":-38.59,"hipFar":38.59,"kneeFar":-38.59},"ik":{"handNear":{"reach":0.2628,"sweepDeg":93.42,"raiseDeg":-45.94,"elbowOut":0.2419,"elbowUp":-0.9703,"elbowAhead":0},"handFar":{"reach":0.2628,"sweepDeg":93.42,"raiseDeg":-45.94,"elbowOut":0.2419,"elbowUp":-0.9703,"elbowAhead":0}},"projection":{"legNear":0.4177,"legFar":0.4177,"shankNear":1,"shankFar":1},"ease":"smooth"},
+    {"t":0.0906,"pass":true,"ik":{"handNear":{"reach":0.2603,"sweepDeg":81.6,"raiseDeg":-44.68,"elbowOut":0.4266,"elbowUp":-0.9045},"handFar":{"reach":0.2603,"sweepDeg":81.6,"raiseDeg":-44.68,"elbowOut":0.4266,"elbowUp":-0.9045}},"ease":"smooth"},
+    {"t":0.1255,"pass":true,"ik":{"handNear":{"reach":0.2586,"sweepDeg":69.55,"raiseDeg":-40.53,"elbowOut":0.6157,"elbowUp":-0.788},"handFar":{"reach":0.2586,"sweepDeg":69.55,"raiseDeg":-40.53,"elbowOut":0.6157,"elbowUp":-0.788}},"ease":"smooth"},
+    {"t":0.1563,"pass":true,"ik":{"handNear":{"reach":0.2585,"sweepDeg":59.53,"raiseDeg":-33.66,"elbowOut":0.7826,"elbowUp":-0.6225},"handFar":{"reach":0.2585,"sweepDeg":59.53,"raiseDeg":-33.66,"elbowOut":0.7826,"elbowUp":-0.6225}},"ease":"smooth"},
+    {"t":0.187,"pass":true,"ik":{"handNear":{"reach":0.2602,"sweepDeg":52.41,"raiseDeg":-25.17,"elbowOut":0.9063,"elbowUp":-0.4226},"handFar":{"reach":0.2602,"sweepDeg":52.41,"raiseDeg":-25.17,"elbowOut":0.9063,"elbowUp":-0.4226}},"ease":"smooth"},
+    {"t":0.2219,"pass":true,"ik":{"handNear":{"reach":0.2632,"sweepDeg":47.92,"raiseDeg":-16.37,"elbowOut":0.9772,"elbowUp":-0.2122},"handFar":{"reach":0.2632,"sweepDeg":47.92,"raiseDeg":-16.37,"elbowOut":0.9772,"elbowUp":-0.2122}},"ease":"smooth"},
+    {"t":0.3125,"label":"Top","caption":"Upper arms level with the shoulders","holdMs":400,"ik":{"handNear":{"reach":0.2663,"sweepDeg":45.42,"raiseDeg":-8.38,"elbowOut":0.9998,"elbowUp":-0.0175},"handFar":{"reach":0.2663,"sweepDeg":45.42,"raiseDeg":-8.38,"elbowOut":0.9998,"elbowUp":-0.0175}},"ease":"smooth"},
+    {"t":0.6006,"sameAs":5,"ease":"smooth"},
+    {"t":0.6633,"sameAs":4,"ease":"smooth"},
+    {"t":0.7188,"sameAs":3,"caption":"Lower slowly, shoulders down","ease":"smooth"},
+    {"t":0.7742,"sameAs":2,"ease":"smooth"},
+    {"t":0.8369,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "focus": {"workPhase":[{"from":0,"to":0.3125}]},
+  "checks": {"planted":[],"romProfile":"adult-default"},
+  "a11y": {"summary":"Front view, seated in a lateral raise machine with the elbows bent and the pads on the outside of the upper arms. Raise the elbows out to the sides until the upper arms are level with the shoulders, then lower slowly. The shoulders stay down and the torso stays still."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}
