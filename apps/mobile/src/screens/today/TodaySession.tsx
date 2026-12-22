@@ -11,7 +11,7 @@ import { AppText, BestLine, BottomCard, DeloadChip, Group, HighlightChip, Icon, 
 import type { PlanBlockLineParts } from '@fizz/domain';
 import { WorkoutList } from '../../ui/workout-list';
 import { AX_FONT_SCALE } from '../../workout/screen-rules';
-import { markStyle, TILE_LAYOUT, tileStyle } from '../../today/tile-style';
+import { activityRingStyle, markStyle, TILE_LAYOUT, tileMarks, tileStyle } from '../../today/tile-style';
 import { todayCardMeta, todayPreview, TODAY_SCREEN_COPY, type BehindChoiceRow, type LabelValueRow } from '../../today/today-view';
 import { PAST_LOG_COPY } from '../../workout/past-log-view';
 import type { PrPillData } from '../../history/PrPill';
@@ -175,21 +175,22 @@ export function WeekTiles({ tiles, onDay }: { tiles: readonly WeekTile[]; onDay:
             }}
             style={({ pressed }) => ({ flex: 1, flexBasis: 0, minWidth: 0, height: L.height, borderRadius: L.radius, backgroundColor: st.backgroundColor, borderWidth: st.borderWidth, borderColor: st.borderColor, alignItems: 'center', justifyContent: 'center', gap: 2, opacity: pressed ? 0.7 : 1 })}
           >
-            <AppText variant="callout" color="text.tertiary" maxFontSizeMultiplier={1} style={{ fontSize: L.letterSize, lineHeight: 20 }}>
+            <AppText variant="callout" color="text.secondary" maxFontSizeMultiplier={1} style={{ fontSize: L.letterSize, lineHeight: 20 }}>
               {t.letter}
             </AppText>
-            <AppText variant="label" numeric color={st.dateColor} maxFontSizeMultiplier={1} style={{ fontSize: L.dateSize, lineHeight: 20, fontWeight: '600' }}>
+            <AppText variant="label" numeric color={st.dateColor} maxFontSizeMultiplier={1} style={{ fontSize: L.dateSize, lineHeight: 20, fontWeight: st.dateWeight }}>
               {String(t.dayOfMonth)}
             </AppText>
             <View style={{ flexDirection: 'row', gap: L.markGap, height: L.missedIcon + 1, alignItems: 'center' }}>
-              {t.marks.slice(0, 3).map((m, i) =>
-                m.shape === 'missed' ? (
-                  // (Ben, 7 Dec) A missed day's tile carries a warning triangle (the dashed ring stays on the day sheet and Recent rows).
-                  <SymbolView key={`${m.shape}:${String(i)}`} name="exclamationmark.triangle.fill" tintColor={theme.colors['status.warning']} size={L.missedIcon} style={{ width: L.missedIcon, height: L.missedIcon }} accessible={false} importantForAccessibility="no" />
-                ) : (
-                  <View key={`${m.shape}:${String(i)}`} style={{ width: L.mark, height: L.mark, borderRadius: L.mark / 2, ...markStyle(m, theme) }} />
-                ),
-              )}
+              {tileMarks(t.marks)
+                .slice(0, 3)
+                .map((m, i) =>
+                  m.kind === 'activity' ? (
+                    <View key={`${m.kind}:${String(i)}`} style={{ width: L.mark, height: L.mark, borderRadius: L.mark / 2, ...activityRingStyle(m.planned, theme) }} />
+                  ) : (
+                    <SymbolView key={`${m.kind}:${String(i)}`} name={m.kind === 'missed' ? 'exclamationmark.triangle.fill' : 'checkmark'} tintColor={theme.colors[m.kind === 'missed' ? 'status.warning' : 'status.done']} size={m.kind === 'missed' ? L.missedIcon : L.checkIcon} style={{ width: L.missedIcon, height: L.missedIcon }} accessible={false} importantForAccessibility="no" />
+                  ),
+                )}
             </View>
           </Pressable>
         );
@@ -663,7 +664,7 @@ export function OfferSheet({ visible, offer, onClose }: { visible: boolean; offe
 // ---------------------------------------------------------------------------
 // Recent, reusing History's feed: scrollable, bests under their workout, reviews their own softer row.
 
-/** (Ben, 27 Oct) The week tiles' marker at the start of a row (Recent, a day's sheet), so rows align. */
+/** (Ben, 27 Oct) The session's marker at the start of a row (Recent, a day's sheet), so rows align. */
 function RowMark({ mark }: { mark: WeekTileMark }) {
   const theme = useTheme();
   return <View accessible={false} style={{ width: 9, height: 9, borderRadius: 4.5, ...markStyle(mark, theme) }} />;
@@ -686,6 +687,8 @@ export type RecentFeedEntry =
       leading?: ReactNode;
       /** PRs from this workout; empty or absent: none. Each is its own pill, independently tappable. */
       prs?: readonly RecentFeedPr[];
+      /** (22 Dec) The coach's after-workout review; absent: not reviewed. */
+      review?: { headline: string; lead: string | null };
     }
   | {
       /** A weekly or block review: its own row between date groups, never nested under a workout, softer weight. */
@@ -731,16 +734,34 @@ function RecentWorkoutRow({ e, when }: { e: Extract<RecentFeedEntry, { kind: 'ro
   const prs = e.prs ?? [];
   return (
     <View>
-      <Pressable accessibilityRole="button" accessibilityLabel={e.accessibilityLabel} onPress={e.onPress} style={({ pressed }) => ({ ...ROW_STYLE, ...(prs.length > 0 ? { paddingBottom: 0 } : {}), opacity: pressed ? 0.7 : 1 })}>
+      <Pressable accessibilityRole="button" accessibilityLabel={e.review === undefined ? e.accessibilityLabel : [e.accessibilityLabel, e.review.headline, e.review.lead].filter((x) => x !== null).join('. ')} onPress={e.onPress} style={({ pressed }) => ({ ...ROW_STYLE, ...(prs.length > 0 ? { paddingBottom: 0 } : {}), opacity: pressed ? 0.7 : 1 })}>
         <View style={{ width: FIGURE_COLUMN, alignItems: 'center' }}>{e.leading ?? <RowMark mark={e.mark} />}</View>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <AppText variant="body" style={{ fontWeight: '600' }}>
-            {e.title}
-            {e.health ? <AppText variant="callout" color="text.secondary" style={CARD_TEXT.small}>{' ♥'}</AppText> : null}
-          </AppText>
-          <AppText variant="callout" color="text.secondary" numeric style={CARD_TEXT.small}>
-            {e.line === '' ? when : `${when} · ${e.line}`}
-          </AppText>
+          {e.review === undefined ? (
+            <>
+              <AppText variant="body" style={{ fontWeight: '600' }}>
+                {e.title}
+                {e.health ? <AppText variant="callout" color="text.secondary" style={CARD_TEXT.small}>{' ♥'}</AppText> : null}
+              </AppText>
+              <AppText variant="callout" color="text.secondary" numeric style={CARD_TEXT.small}>
+                {e.line === '' ? when : `${when} · ${e.line}`}
+              </AppText>
+            </>
+          ) : (
+            <>
+              <AppText variant="callout" color="text.secondary" numeric style={CARD_TEXT.small}>
+                {[e.title, when, e.line].filter((x) => x !== '').join(' · ')}
+              </AppText>
+              <AppText variant="body" style={{ fontWeight: '600' }}>
+                {e.review.headline}
+              </AppText>
+              {e.review.lead === null ? null : (
+                <AppText variant="callout" color="text.secondary" numeric style={CARD_TEXT.small}>
+                  {e.review.lead}
+                </AppText>
+              )}
+            </>
+          )}
         </View>
       </Pressable>
       {/* Each best of this workout on its own gold line, never a count; a sibling of the row's Pressable so tapping one

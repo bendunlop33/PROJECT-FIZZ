@@ -12,6 +12,7 @@ import { coachConnectionPorts } from '../../ai/coach-connection-ports';
 import { summaryCoachView } from '../../ai/coach-connection-view';
 import { arrowParts, foldNextTime, NEXT_LINE_COPY, nextTimeView, unchangedText, type NextTimeRowView, type NextTimeTap } from '../../coach/next-time-view';
 import { FeelRow } from '../../reviews/FeelRow';
+import { useAx } from '../../progress/components';
 import { WorkoutReviewDetail, WorkoutReviewHero } from '../../reviews/ui/WorkoutReviewCard';
 import { nowMs as clockNow } from '../../clock';
 import { haptic } from '../../device/haptics';
@@ -23,7 +24,7 @@ import type { WorkoutPresence } from '../../services/history-services';
 import { useKeptSkips } from '../../device/use-kept-skip';
 import { firstTime, useDataChanged, useScreenData, useServices } from '../../shell/context';
 import { finishMotion, listEnterMotion, shouldPlayFinish, TIMING, useTheme } from '../../theme';
-import { AppText, BottomBar, DelayedFade, FadeIn, RevealOnce, ChecklistRow, HeroHeader, Icon, LinkLine, PrimaryButton, SecondaryButton, SectionHeader, StatusLine, TextButton, TEXT_PRESSED_OPACITY, Toast, Trophy } from '../../ui';
+import { AppText, BottomBar, DelayedFade, FadeIn, RevealOnce, ChecklistRow, HeroHeader, Icon, LinkLine, PrimaryButton, SecondaryButton, StatusLine, TextButton, TEXT_PRESSED_OPACITY, Toast, Trophy } from '../../ui';
 import { summaryDoneRows, summaryMenu, summarySavedLine, summaryShownRows, type SummaryMenuId } from '../../workout/summary-view';
 import { createAfterDismiss } from '../../workout/after-dismiss';
 import { PlanChangeCard } from '../coach/PlanChangeCard';
@@ -110,7 +111,8 @@ export function SummaryScreen() {
     const lighterWeek = await s.lighterWeek.offer(sessionId).catch(() => null);
     // (22 Dec, build-22dec S3) The after-workout review, or code's facts with an honest line. Never waited for.
     const review = { view: await s.workoutReview.view(sessionId).catch(() => null), gender: await s.trainingReview.gender().catch(() => undefined) };
-    return { review, lighterWeek, summary, backup, painFlags, savedAs, coachNote: turnNote ?? coach.note, nextTime, presence, planVsDone, planChange, keep, mainLift, newBests, extras, aggregate };
+    return { review, lighterWeek, summary, backup, painFlags, savedAs, // The review above already says when the coach isn't there.
+      coachNote: turnNote ?? (review.view === null ? coach.note : null), nextTime, presence, planVsDone, planChange, keep, mainLift, newBests, extras, aggregate };
   });
   // The one coach review after Finish (D21). It runs in the service, so leaving the Summary doesn't stop it;
   // its small changes are saved when it answers, until a workout starts from this one (CA10).
@@ -470,7 +472,7 @@ export function SummaryScreen() {
         {showDone && doneRows.shown.length > 0 ? (
           // (Ben, 30 Oct; redesign §E2) What he just did, before Next time: one line per exercise.
           <View>
-            <SectionHeader title="Exercises · done" />
+            <Heading title="Exercises · done" />
             {doneRows.shown.map((e, i) => (
               <View key={e.key} style={{ flexDirection: 'row', alignItems: 'center', borderTopWidth: i === 0 ? 0 : theme.dividerWidth, borderColor: theme.colors['border.divider'], marginTop: i === 0 ? theme.space['1'] : 0 }}>
                 {/* The exercise's history (progress.md §2.7, slice B): its series, with this workout's point selected. */}
@@ -561,12 +563,12 @@ export function SummaryScreen() {
               </AppText>
             ) : null}
             {nextRows.length > 0 || unchanged !== null ? (
-              <SummaryCard>
+              <View>
                 {nextRows.map((r, i) => (
                   <NextRow key={r.key} first={i === 0} row={r} onTap={(tap) => void tapNext(r, tap)} />
                 ))}
                 {unchanged !== null ? <MoreLink label={unchanged} onPress={() => { setShowUnchanged(true); }} /> : null}
-              </SummaryCard>
+              </View>
             ) : null}
             {mainLift !== null ? (
               <MainLiftRow
@@ -591,7 +593,7 @@ export function SummaryScreen() {
 
         {data.value.lighterWeek !== null && !keptSkips.isSkipped(data.value.lighterWeek.actionId) ? (
           <View testID="lighter-week" style={{ gap: theme.space['2'] }}>
-            <SectionHeader title="Lighter week?" />
+            <Heading title="Lighter week?" />
             <PlanChangeCard
               record={data.value.lighterWeek}
               onChanged={changed}
@@ -663,7 +665,7 @@ export function SummaryScreen() {
           // (Ben, 22 Nov) New bests (gold trophy, Progress's definition) and anything cut short (amber dashed ring).
           <FadeIn motion={follow(1)}>
             <View style={{ gap: theme.space['1'] }}>
-              <SectionHeader title="Highlights" />
+              <Heading title="Highlights" />
               <SummaryCard>
                 {shownHighlights.map((h, i) => {
                   // The highlight's key carries its exercise or session-exercise id (`best:<exerciseId>`,
@@ -699,7 +701,7 @@ export function SummaryScreen() {
         {vsShown.length > 0 ? (
           // (Ben, 22 Nov) Each exercise's best set today against the last time; a plain change, no single verdict.
           <View style={{ gap: theme.space['1'] }}>
-            <SectionHeader title="Vs last time" />
+            <Heading title="Vs last time" />
             <SummaryCard>
               {vsShown.map((r, i) => (
                 <TwoLineRow
@@ -810,10 +812,9 @@ export function SummaryScreen() {
         {/* (Ben, 28 Oct) An imported or past-logged workout the plan couldn't place for sure: `Count as Pull?` once. */}
         <PlanDayAskRow sessionId={sessionId} onToast={setToast} />
 
-
         <View style={{ gap: theme.space['1'] }}>
           {/* No orphan label (design pass 3.5): the heading only over a note. */}
-          {coachNote !== null ? <SectionHeader title="Coach note" /> : null}
+          {coachNote !== null ? <Heading title="Coach note" /> : null}
           {coachNote !== null ? (
             <AppText variant="callout" color="text.secondary">
               {coachNote}
@@ -1034,6 +1035,15 @@ function OneLineRow({ name, text, spoken, info = [], actions, trailing = null, l
 const SMALL = { fontSize: 14, lineHeight: 18 } as const;
 
 /** (Ben, 22 Nov; Summary v2) A card of ruled rows (Highlights, Vs last time, Next time). */
+/** (22 Dec) A section's name in plain sentence case, as the review above it. */
+function Heading({ title }: { title: string }) {
+  return (
+    <AppText variant="callout" accessibilityRole="header" style={{ fontWeight: '600' }}>
+      {title}
+    </AppText>
+  );
+}
+
 function SummaryCard({ children }: { children: ReactNode }) {
   const theme = useTheme();
   return <View style={{ backgroundColor: theme.colors['bg.surface'], borderRadius: theme.radius.md, paddingHorizontal: theme.space['3'] }}>{children}</View>;
@@ -1075,10 +1085,11 @@ function HighlightRing({ kind }: { kind: SummaryHighlight['ring'] }) {
 function TwoLineRow({ first, name, meta, value, spoken, lead = null, onPress, hint }: { first: boolean; name: string; meta: string; value: ReactNode; spoken: string; lead?: ReactNode; onPress?: () => void; hint?: string }) {
   const theme = useTheme();
   const rule = useRule(first);
+  const ax = useAx();
   const body = (
     <>
       {lead}
-      <View style={{ flex: 1, flexShrink: 1, gap: 2 }}>
+      <View style={ax ? { flexBasis: '80%', flexGrow: 1, gap: 2 } : { flex: 1, flexShrink: 1, gap: 2 }}>
         <AppText variant="body" numberOfLines={1} ellipsizeMode="tail">
           {name}
         </AppText>
@@ -1086,10 +1097,10 @@ function TwoLineRow({ first, name, meta, value, spoken, lead = null, onPress, hi
           {meta}
         </AppText>
       </View>
-      <View style={{ flexShrink: 0, maxWidth: '55%' }}>{value}</View>
+      <View style={ax ? null : { flexShrink: 0, maxWidth: '55%' }}>{value}</View>
     </>
   );
-  const style = { ...rule, minHeight: theme.target.min.height, paddingVertical: theme.space['2'], flexDirection: 'row', alignItems: 'center', gap: theme.space['3'] } as const;
+  const style = { ...rule, minHeight: theme.target.min.height, paddingVertical: theme.space['2'], flexDirection: 'row', flexWrap: ax ? 'wrap' : 'nowrap', alignItems: 'center', gap: theme.space['3'] } as const;
   if (onPress === undefined) {
     return (
       <View accessible accessibilityLabel={spoken} style={style}>
@@ -1112,6 +1123,8 @@ function TwoLineRow({ first, name, meta, value, spoken, lead = null, onPress, hi
 function NextRow({ row, first, onTap }: { row: NextTimeRowView; first: boolean; onTap: (tap: NextTimeTap) => void }) {
   const theme = useTheme();
   const rule = useRule(first);
+  // At accessibility sizes the change goes under the name, whole, and may wrap.
+  const ax = useAx();
   const [why, setWhy] = useState(false);
   const parts = arrowParts(row.line.text);
   const hasWhy = row.info.length > 0;
@@ -1126,12 +1139,12 @@ function NextRow({ row, first, onTap }: { row: NextTimeRowView; first: boolean; 
           onPress={() => {
             setWhy((w) => !w);
           }}
-          style={({ pressed }) => ({ flex: 1, minHeight: theme.target.min.height, flexDirection: 'row', alignItems: 'center', gap: theme.space['2'], opacity: pressed ? TEXT_PRESSED_OPACITY : 1 })}
+          style={({ pressed }) => ({ flex: 1, minHeight: theme.target.min.height, flexDirection: ax ? 'column' : 'row', alignItems: ax ? 'flex-start' : 'center', gap: ax ? 0 : theme.space['2'], opacity: pressed ? TEXT_PRESSED_OPACITY : 1 })}
         >
-          <AppText variant="body" numberOfLines={1} ellipsizeMode="tail" style={{ flex: 1, flexShrink: 1 }}>
+          <AppText variant="body" numberOfLines={ax ? 2 : 1} ellipsizeMode="tail" style={ax ? null : { flex: 1, flexShrink: 1 }}>
             {row.exerciseName}
           </AppText>
-          <AppText variant="callout" numeric numberOfLines={1} style={{ flexShrink: 0 }}>
+          <AppText variant="callout" numeric {...(ax ? {} : { numberOfLines: 1 })} style={{ flexShrink: ax ? 1 : 0 }}>
             {parts === null ? row.line.text : parts.before}
             {parts === null ? null : <AppText variant="callout" numeric style={{ fontWeight: '700' }}>{parts.after}</AppText>}
           </AppText>

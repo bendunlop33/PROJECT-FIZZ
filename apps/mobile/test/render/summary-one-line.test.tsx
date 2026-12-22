@@ -71,11 +71,12 @@ describe('Summary: one line per Next time change (Ben, 30 Oct; v2 22 Nov)', () =
     expectHealthy(r);
     const text = r.text();
 
-    // 1. (Ben, 22 Nov; Summary v2) Order: the title, the three numbers, Next time, Ask about this workout.
+    // 1. (Ben, 22 Dec, build-22dec S3) Order: the title, Next time, the three numbers, Ask about this workout.
     const at = (needle: string) => text.indexOf(needle);
     expect(at(' done|')).toBeGreaterThanOrEqual(0);
-    expect(at('sets')).toBeLessThan(at('Next time'));
-    expect(at('Next time')).toBeLessThan(at('Ask about this workout'));
+    expect(at(' done|')).toBeLessThan(at('Next time'));
+    expect(at('Next time')).toBeLessThan(at('|volume'));
+    expect(at('|volume')).toBeLessThan(at('Ask about this workout'));
 
     // 3. Exercises done sit behind a tap on the title: one line each, the sets said once.
     expect(text).not.toContain('Exercises · done');

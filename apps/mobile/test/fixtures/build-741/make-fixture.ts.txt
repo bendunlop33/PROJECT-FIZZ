@@ -1,0 +1,209 @@
+import { copyFileSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { expect, it } from 'vitest';
+
+import { slotsOf } from '@fizz/domain';
+import { openStore } from '@fizz/persistence';
+import { openNodeDriver } from '@fizz/persistence/node';
+import type { CheckIn, SessionAggregate } from '@fizz/schemas';
+
+import type { AppServices } from '../src/services/app-services';
+import type { ImportDraft } from '../src/import/import-service';
+import { CONNECTED, contextWorkout, replyWith, StepModel, toolCall } from './coach-model';
+import { finishWorkout } from './finish-workout';
+import { createHarness, logWorkout, setUpGym } from './harness';
+
+/**
+ * Makes `build-741.*`: a phone's data as build 741 (commit 9ad2a0a8) left it. Synthetic only. Runs on that commit's own
+ * code, never on today's: see README.md beside the fixture.
+ */
+const OUT = process.env.FIXTURE_OUT ?? '';
+const DAY = 86_400_000;
+const CSV = [
+  'Date,Exercise,Category,Weight (kgs),Reps,Distance,Distance Unit,Time',
+  '2026-06-01,Bench Press (Barbell),Chest,60.0,10,,,',
+  '2026-06-01,Bench Press (Barbell),Chest,75.0,6,,,',
+  '2026-06-03,Lat Pulldown,Back,45.0,10,,,',
+  '2026-06-03,Hammer Strength Row,Back,40.0,10,,,',
+  '2026-06-03,Treadmill,Cardio,,,5.0,km,0:25:00',
+  '2026-06-05,Lat Pulldown,Back,47.5,8,,,',
+].join('\n');
+
+it('makes the fixture', async () => {
+  let model = new StepModel([], { weekly: true });
+  const h = createHarness('2026-09-08T07:00:00.000Z', { coach: { model: () => model, connection: () => Promise.resolve(CONNECTED) } });
+  let s: AppServices = (await h.launch()).services;
+  const gymId = await setUpGym(h, s);
+
+  // A second gym with odd plate counts (a stray 1.25, five 5s), a few dumbbells, made second and not in use.
+  const home = s.coachingKnowledge.buildGymDraft('home_dumbbells', 'kg');
+  const typical = s.coachingKnowledge.buildGymDraft('commercial', 'kg');
+  const bar = typical.items.find((i) => i.key === 'barbell');
+  if (bar === undefined || !('plates' in bar.equipment)) throw new Error('no barbell');
+  const plates = bar.equipment.plates.map((p, i) => ({ ...p, count: [2, 5, 3, 4, 7, 1][i] ?? 1 }));
+  const homeId = h.ids();
+  const g = await s.setup.saveGym({ gymId: homeId, name: 'Garage', draft: { ...home, items: [...home.items, { ...bar, ticked: true, equipment: { ...bar.equipment, plates } }] } });
+  if (!g.ok) throw new Error('garage');
+
+  // FitNotes import, committed; then a second preview left open.
+  const r = await s.imports.open({ name: 'FitNotes_Export_synthetic.csv', text: CSV });
+  if (r.kind !== 'preview') throw new Error(r.kind);
+  let d: ImportDraft = r.draft;
+  const step = async (change: Parameters<AppServices['imports']['answer']>[2]) => {
+    const a = await s.imports.answer(d.draftId, d.mappingVersion, change);
+    if (!a.ok) throw new Error(a.reason);
+    d = a.draft;
+  };
+  for (const n of d.analysis.names.filter((x) => x.needsAnswer)) {
+    if (n.match.exerciseId) await step({ kind: 'name', key: n.key, answer: { kind: 'exercise', exerciseId: n.match.exerciseId } });
+    else await step({ kind: 'name', key: n.key, answer: { kind: 'new', equipment: 'plate_loaded_machine' } });
+  }
+  for (const x of d.analysis.total?.exercises ?? []) await step({ kind: 'total_override', key: x.key, answer: 'total' }).catch(() => undefined);
+  const committed = await s.imports.commit(d.draftId, d.mappingVersion, 'import-1');
+  if (!committed.ok) throw new Error(`import ${committed.reason}`);
+  await h.settle(s);
+
+  const checkIn = async (score: 1 | 2 | 3 | 4 | 5, patch: Parameters<AppServices['checkIns']['update']>[1] | null): Promise<CheckIn> => {
+    const c = await s.checkIns.record({ checkInId: h.ids(), opId: h.ids(), score });
+    if (!c.ok) throw new Error('check-in');
+    if (patch === null) return c.checkIn;
+    const u = await s.checkIns.update(c.checkIn.id, patch, c.checkIn.version, h.ids());
+    if (!u.ok) throw new Error('check-in patch');
+    return u.checkIn;
+  };
+
+  const past = await logWorkout(h, s, gymId, [
+    { exercise: 'Bench press', sets: [{ load: 80, reps: 8, rpe: 8 }, { load: 80, reps: 7, rpe: 9 }] },
+    { exercise: 'Back squat', sets: [{ load: 100, reps: 5, rpe: 8 }, { load: 100, reps: 5, rpe: 9 }] },
+    { exercise: 'Lat pulldown', sets: [{ load: 59, reps: 10, rpe: 8 }] },
+    { exercise: 'Push-up', sets: [{ load: null, reps: 15 }] },
+  ]);
+  h.clockMs += 6 * DAY; // Mon 14 Sep
+
+  // A six-week plan, done with and without check-ins; each week's review; then its block recap.
+  const session = await s.planBuilder.open();
+  if (session === null) throw new Error('no builder');
+  const built = await s.planBuilder.save(session, { ...session.answers, split: 'ppl' as const, sessions: 3, days: [0, 2, 4] }, null, h.ids());
+  if (!built.ok) throw new Error('not built');
+  const applied = await s.planBuilder.apply({ planId: built.planId, versionN: built.versionN, expectedVersion: built.version, opId: h.ids() });
+  if (!applied.ok) throw new Error('not applied');
+  const startNext = async (link: CheckIn | null): Promise<SessionAggregate> => {
+    const data = await s.todaySession.load();
+    const key = data?.nextKey ?? '';
+    const controls = data?.initial[key];
+    if (data == null || controls === undefined) throw new Error('no day');
+    const c = await s.todaySession.commit(data, { dayKey: key, controls }, h.ids());
+    if (!c.ok) throw new Error(c.message);
+    const st = await s.todaySession.start({ draftId: c.draftId, expectedVersion: c.version, gymId, opId: h.ids(), checkIn: link === null ? null : { kind: 'answered', checkInId: link.id } });
+    if (!st.ok) throw new Error(st.error.message);
+    return st.aggregate;
+  };
+  const doneIds: string[] = [];
+  const patches = [null, { reasons: ['poor_sleep'], note: 'Late night' }, { reasons: ['ill'], note: null }, { reasons: ['work_stress'], note: null }] as unknown as (Parameters<AppServices['checkIns']['update']>[1] | null)[];
+  for (let week = 0; week < 6; week += 1) {
+    for (let day = 0; day < 3; day += 1) {
+      const n = week * 3 + day;
+      const link = n % 3 === 2 ? null : await checkIn(([4, 2, 1, 3, 5, 2] as const)[n % 6] ?? 3, patches[n % patches.length] ?? null);
+      const a = await startNext(link);
+      await finishWorkout(h, s, a.session.id);
+      doneIds.push(a.session.id);
+      const v = (await s.reviews.feelOf(a.session.id))?.version ?? 0;
+      await s.workout.dispatch(a.session.id, { type: 'set_feel', at: h.now(), opId: h.ids(), feel: (['easy', 'good', 'hard'] as const)[n % 3] ?? 'good', expectedVersion: v });
+      h.clockMs += 2 * DAY;
+    }
+    h.clockMs += DAY;
+    model = new StepModel([() => toolCall('weekly_review', { verdict: `Week ${String(week + 1)} on track.`, lines: ['3 sessions done.'], tweaks: [] })], { weekly: true });
+    const run = await s.reviews.runOnOpen();
+    expect(run.kind).toBe('reviewed');
+  }
+  const recap = await s.blockReview.recap({ current: true });
+  if (recap === null) throw new Error('no recap');
+  const feel = await s.blockReview.setFeel({ blockKey: recap.blockKey }, 'right', h.ids());
+  if (!feel.ok) throw new Error('feel');
+  const next = await s.blockReview.applyNext({ blockKey: recap.blockKey }, h.ids());
+  if (!next.ok) throw new Error('next block');
+
+  // Pain: one flag from a check-in's pain step, one Ben cleared.
+  const squatId = (await s.workout.load(past))?.aggregate.exercises.find((e) => e.exerciseName === 'Back squat')?.exerciseId ?? '';
+  const exs = await s.coachingKnowledge.exercises();
+  const ex = (id: string) => exs.filter((e) => e.id === id).map((e) => ({ id: e.id, name: e.name }));
+  const painCi = await checkIn(2, { reasons: ['pain'], note: null } as never);
+  const flagged = await s.pain.flagFromCheckIn({ checkIn: painCi, exercises: ex(squatId), area: 'knee', opId: h.ids() });
+  if (!flagged.ok) throw new Error('flag');
+
+  // Coach chats: a plain answer, a memory, a plan proposal and a swap proposal never answered.
+  const say = async (text: string, steps: ConstructorParameters<typeof StepModel>[0]) => {
+    model = new StepModel(steps, { weekly: true });
+    h.clockMs += 60_000;
+    return s.coach.send({ entry: { kind: 'today' }, threadId: null, input: { kind: 'words', text, spoken: false }, turnId: h.ids() });
+  };
+  await say('How long should I rest?', [() => replyWith('Two to three minutes on the big lifts.')]);
+  await say('remember my shoulder prefers a neutral grip', [() => toolCall('save_memory', { text: 'Prefers a neutral grip', quote: 'remember my shoulder prefers a neutral grip' }), () => replyWith('Noted.')]);
+  const plan = await say('make next week a lighter week', [() => toolCall('propose_plan_change', { change: { kind: 'lighter_week', week: 'next' }, reason: 'Ben asked for a lighter week.' }), () => replyWith('Here is next week lighter.')]);
+  expect(plan.cards.map((c) => c.record.status)).toEqual(['proposed']);
+
+  // Your workout, edited and left (a draft of its own).
+  const opened = await s.builder.openTarget({ kind: 'session', sourceSessionId: past }, h.ids());
+  if (opened.status !== 'written' && opened.status !== 'replayed') throw new Error('draft');
+  expect(slotsOf(opened.snapshot.workout.blocks).length).toBeGreaterThan(2);
+
+  // The pre-session offer a low check-in gave (shown, not answered).
+  h.clockMs += DAY;
+  const low = await checkIn(1, { reasons: ['poor_sleep'], note: 'Rough night' } as never);
+  model = new StepModel([() => toolCall('pre_session_nudge', { speak: true, line: 'Low check-in today, so a little less volume.' })], { weekly: true });
+  const data = await s.todaySession.load();
+  const key = data?.nextKey ?? '';
+  const controls = data?.initial[key];
+  if (data == null || controls === undefined) throw new Error('no day');
+  const nudge = await s.todaySession.review(data, { dayKey: key, controls }, h.ids());
+  expect(nudge?.kind).toBe('line');
+
+  // The open workout: started from that check-in, lighter by the coach, a set logged, its rest running.
+  const open = await startNext(low);
+  const id = open.session.id;
+  model = new StepModel([
+    (req) => {
+      const w = contextWorkout(req);
+      const pending = w.exercises[0]?.sets.filter((x) => x.status === 'pending' && x.target.load !== null) ?? [];
+      return toolCall('edit_today', { baseVersion: w.version, ops: pending.slice(-1).map((x) => ({ op: 'set', setId: x.setId, target: { load: { ...x.target.load, value: (x.target.load?.value ?? 60) - 2.5 }, reps: null } })), reason: 'Low check-in.' });
+    },
+    () => replyWith('Lighter today.'),
+  ], { weekly: true });
+  h.clockMs += 60_000;
+  const lighter = await s.coach.send({ entry: { kind: 'workout', sessionId: id }, threadId: null, input: { kind: 'chip', chip: 'lighter_session' }, turnId: h.ids() });
+  expect(lighter.cards.map((c) => c.record.detail.kind)).toEqual(['edit_today']);
+  const a = (await s.workout.load(id))?.aggregate;
+  const set = a?.sets.filter((x) => x.status === 'pending').sort((x, y) => x.index - y.index).find((x) => x.sessionExerciseId === a.exercises[0]?.id);
+  if (a === undefined || set === undefined) throw new Error('no set');
+  h.clockMs += 60_000;
+  const logged = await s.workout.dispatch(id, { type: 'log_set', at: h.now(), opId: h.ids(), setId: set.id, values: { load: set.planned.load, reps: set.planned.reps?.min ?? 5, durationS: null, rpe: null, rir: null }, restTimerId: h.ids() });
+  if (!logged.ok || logged.aggregate.restTimer === null) throw new Error('no rest');
+  h.clockMs += 5_000;
+
+  await h.settle(s);
+  await h.forceClose();
+
+  // 741's schema allows an after-workout review but no code of its wrote one: recorded through its own store.
+  const db = join(h.dir, readdirSync(h.dir).find((n) => /^training-741-\d+\.db$/.test(n)) ?? '');
+  const store = await openStore(openNodeDriver(db));
+  const owner = (await store.repos.sessions.get(id))?.session.ownerId ?? '';
+  const at = h.now();
+  const w = await store.repos.reviews.record(owner, { id: h.ids(), ownerId: owner, version: 1, createdAtUtc: at.utc, updatedAtUtc: at.utc, subject: { kind: 'post_session', sessionId: doneIds.at(-1) ?? '' }, inputsHash: 'post-1', facts: [], coach: { status: 'reviewed', verdict: 'Solid day.', lines: ['Every set done.'], actionIds: [], numbersChecked: true }, status: 'current', supersededById: null, opIds: [h.ids()], createdAt: at });
+  expect(w.status).not.toBe('invalid');
+  await store.close();
+
+  // Opened and backed up by 741 once more, as the phone would be.
+  s = (await h.launch()).services;
+  const b = await s.backups.backUpOnPhone('manual');
+  if (!b.ok) throw new Error('backup');
+  await h.settle(s);
+  await h.forceClose();
+
+  mkdirSync(join(OUT, 'sqlite'), { recursive: true });
+  for (const n of readdirSync(h.dir)) copyFileSync(join(h.dir, n), join(OUT, 'sqlite', n));
+  const files = [...h.containerFiles()].filter(([n]) => !n.startsWith('SQLite/'));
+  writeFileSync(join(OUT, 'files.json'), JSON.stringify(Object.fromEntries(files)));
+  writeFileSync(join(OUT, 'meta.json'), JSON.stringify({ clockMs: h.clockMs, openSessionId: id, loggedSetId: set.id, pastSessionId: past, squatId, gymId, garageId: homeId, blockKey: recap.blockKey, planCardId: plan.cards[0]?.record.actionId, lowCheckInId: low.id, lighterActionId: lighter.cards[0]?.record.actionId }, null, 1));
+  await h.cleanup();
+}, 600_000);

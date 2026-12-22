@@ -57,6 +57,12 @@ export interface ReviewSuggestionView {
   canUndo: boolean;
 }
 
+/** One line of a list: the headline without its full stop, and the lead. */
+export interface WorkoutReviewLine {
+  headline: string;
+  lead: string | null;
+}
+
 export interface WorkoutReviewView {
   sessionId: string;
   title: string;
@@ -326,11 +332,11 @@ export function createWorkoutReviewService(deps: WorkoutReviewServiceDeps) {
     },
 
     /** Recent: each reviewed workout's headline, no full stop. */
-    async headlines(limit = 200): Promise<Map<string, string>> {
+    async headlines(limit = 200): Promise<Map<string, WorkoutReviewLine>> {
       const owner = await deps.profile();
-      const out = new Map<string, string>();
+      const out = new Map<string, WorkoutReviewLine>();
       if (owner === null) return out;
-      for (const r of await repos().reviews.listCurrent(owner.id, 'post_session', limit).catch(() => [] as TrainingReview[])) if (r.subject.kind === 'post_session' && r.workout !== undefined && r.coach.status === 'reviewed') out.set(r.subject.sessionId, r.workout.headline.replace(/\.$/, ''));
+      for (const r of await repos().reviews.listCurrent(owner.id, 'post_session', limit).catch(() => [] as TrainingReview[])) if (r.subject.kind === 'post_session' && r.workout !== undefined && r.coach.status === 'reviewed') out.set(r.subject.sessionId, { headline: r.workout.headline.replace(/\.$/, ''), lead: r.workout.lead });
       return out;
     },
 

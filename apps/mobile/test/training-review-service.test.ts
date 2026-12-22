@@ -71,7 +71,7 @@ describe('the Training review', () => {
     const { s } = await noPlan(null, 2);
     const v = await s.trainingReview.view();
     expect(v).toMatchObject({ headline: 'Too few sessions to judge yet.', meta: 'Last 2 weeks' });
-    expect(v?.lifts[0]).toMatchObject({ line: '2 in 2 weeks, no direction yet', status: { word: 'Too few sessions' }, chart: { likely: null } });
+    expect(v?.lifts[0]).toMatchObject({ line: '2 sessions in 2 weeks', status: { word: 'Too few sessions' }, chart: { likely: null } });
     const empty = createHarness('2026-09-07T07:00:00.000Z');
     open.push(empty);
     const { services: bare } = await empty.launch();
@@ -186,5 +186,28 @@ describe('the Training review', () => {
     expect(v?.lifts[0]?.chart.likely).toBeNull();
     expect(await s.trainingReview.runOnOpen()).toEqual({ kind: 'nothing_new' });
     expect(model.asked).toHaveLength(1);
+  });
+
+  it('one coach review a week: opening the app asks for the Training review and never the old weekly one', async () => {
+    const asked: string[] = [];
+    const model: CoachModelPort = {
+      async *stream(r: ModelRequest): AsyncIterable<ModelEvent> {
+        await Promise.resolve();
+        const tool = typeof r.toolChoice === 'object' ? r.toolChoice.name : 'none';
+        asked.push(tool);
+        if (tool === 'training_review') yield* review()();
+        else yield { type: 'error', error: 'unavailable' };
+      },
+    };
+    const { h, s } = await noPlan(model, 4);
+    asked.length = 0;
+    await s.reviews.runOnOpen();
+    await s.reviews.runOnOpen();
+    expect(asked.filter((t) => t !== 'workout_review')).toEqual(['training_review']);
+    // The week's facts are still kept, with no coach's words; the feed has one review for the week.
+    expect((await s.reviews.pastWeeks()).length + ((await s.reviews.changesNow()) === null ? 0 : 1)).toBeGreaterThan(0);
+    const reviews = (await s.history.feed()).items.filter((x) => x.kind === 'review');
+    expect(reviews.map((x) => (x.kind === 'review' ? [x.reviewKind, x.value] : null))).toEqual([['training', 'You are getting stronger.']]);
+    expect(h.backupFiles.size).toBeGreaterThan(0);
   });
 });

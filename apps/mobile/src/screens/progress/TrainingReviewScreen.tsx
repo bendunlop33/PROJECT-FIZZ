@@ -1,5 +1,4 @@
-import { useNavigation } from '@react-navigation/native';
-import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { useRef, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
@@ -19,7 +18,8 @@ import { AppText, Icon, StatusLine, TextButton } from '../../ui';
  */
 const TONE: Readonly<Record<TrainingLiftView['status']['tone'], ColorToken>> = { good: 'status.done', warn: 'status.warning', neutral: 'text.secondary' };
 
-export function TrainingReviewScreen({ route }: NativeStackScreenProps<ProgressStackParams, 'ProgressTrainingReview'>) {
+export function TrainingReviewScreen() {
+  const route = useRoute<RouteProp<ProgressStackParams, 'ProgressTrainingReview'>>();
   const theme = useTheme();
   const navigation = useNavigation();
   const services = useServices();
@@ -184,7 +184,7 @@ function LiftChart({ lift: l }: { lift: TrainingLiftView }) {
   const theme = useTheme();
   const [width, setWidth] = useState(0);
   if (l.now === null) return null;
-  const c = reviewChartLayout(l.chart, Math.max(1, width));
+  const c = reviewChartLayout({ ...l.chart, path: l.status.word === 'Too few sessions' ? null : l.chart.path }, Math.max(1, width));
   const nowX = c.nowX ?? 0;
   const label = (key: string, text: string, style: object) => (
     <AppText key={key} variant="callout" color="text.secondary" numeric numberOfLines={1} maxFontSizeMultiplier={1.3} style={{ position: 'absolute', fontSize: 14, lineHeight: 20, ...style }}>
@@ -204,6 +204,8 @@ function LiftChart({ lift: l }: { lift: TrainingLiftView }) {
     >
       <View style={{ height: c.height }}>
         {width > 0 ? <ShapesView shapes={c} color={TONE[l.status.tone]} /> : null}
+        {/* The plan's own path, for a lift with no goal of Ben's. */}
+        {c.planY !== null && c.goalY === null ? label('plan', 'Plan', { right: 0, top: Math.max(0, c.planY - 24) }) : null}
         {c.goalY !== null && l.chart.goal !== null ? label('goal', `Goal ${String(l.chart.goal)}`, { left: 0, top: Math.max(0, c.goalY - 24) }) : null}
       </View>
       <View style={{ height: 30, marginTop: 6 }}>

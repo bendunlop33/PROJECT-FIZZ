@@ -22,6 +22,7 @@ import { DeleteToastView } from '../history/DeleteToastView';
 import { useDeleteToast } from '../history/useDeleteToast';
 import { TODAY_FIGURE_WIDTH, WorkoutFigure } from '../history/WorkoutThumbnail';
 import { TODAY_SESSION_COPY, type TodaySelection, type TodaySessionData } from '../services/today-session';
+import type { WorkoutReviewLine } from '../reviews/workout-review-service';
 import { firstTime, useDataChanged, useDataVersion, useLaunchInfo, useScreenData, useServices } from '../shell/context';
 import { loadBanners } from '../shell/system-banners';
 import { useInstallStatus } from '../shell/useInstallStatus';
@@ -97,6 +98,9 @@ export function TodayScreen() {
   const alertsAsk = useStartAlertsAsk();
   const startSheet = useStartSheet();
   const [startAfter] = useState(() => createAfterDismiss());
+  // (22 Dec, build-22dec S3) What the coach said after each workout, for Recent.
+  const [reviewLines] = useScreenData((s) => s.workoutReview.headlines().catch(() => null));
+  const workoutReviews = reviewLines.state === 'ready' ? reviewLines.value : null;
   const [data, reloadScreen] = useScreenData(async (s) => {
     const [gym, view, banners, active] = await Promise.all([s.yourData.currentGym(), s.today.view(), loadBanners(s, install), s.sessions.active()]);
     return { gym, view, banners, active };
@@ -1507,6 +1511,7 @@ export function TodayScreen() {
                     title: e.title,
                     line: e.line,
                     accessibilityLabel: e.accessibilityLabel,
+                    ...(it.kind === 'workout' && workoutReviews?.has(it.sessionId) === true ? { review: workoutReviews.get(it.sessionId) as WorkoutReviewLine } : {}),
                     ...(session !== null && it.kind === 'workout' && recentThumbnails[it.sessionId] !== undefined
                       ? { leading: <WorkoutFigure view={recentThumbnails[it.sessionId] as WorkoutMapView} gender={session.gender} width={TODAY_FIGURE_WIDTH.recent} /> }
                       : {}),

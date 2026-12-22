@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 
 import { buildWeekTiles, NBSP, workoutListTargetLines, type FeedItem, type WorkoutListRow } from '@fizz/domain';
 
-import { progressPalette } from '../src/reviews/palette';
+import { contrastRatio } from '@fizz/catalogue/figure';
 import { PREMIUM_DIRECTION, resolveTheme } from '../src/theme/tokens';
-import { ACTIVITY_COLOUR, markStyle, PLAN_DAY_COLOURS, TILE_LAYOUT, tileStyle } from '../src/today/tile-style';
+import { ACTIVITY_COLOUR, activityRingStyle, markStyle, PLAN_DAY_COLOURS, TILE_LAYOUT, tileMarks, tileStyle } from '../src/today/tile-style';
 import { daySheetRows, daySheetTitle, doneCardRows, plannedDayDetail, todayCardLabel, todayCardMeta, todayDateLine, todayRecentDays, todayRecentRows } from '../src/today/today-view';
 
 /**
@@ -116,13 +116,22 @@ describe('a tapped day and Recent (Ben, 27 Oct)', () => {
 describe('tile style (option B)', () => {
   for (const scheme of ['dark', 'light'] as const) {
     const theme = resolveTheme(PREMIUM_DIRECTION, scheme);
-    it(`${scheme}: done green, planned outlined, today outlined 1.5 pt in the primary text colour`, () => {
-      const pal = progressPalette(theme);
-      expect(tileStyle({ state: 'done', today: false, past: true }, theme)).toMatchObject({ backgroundColor: pal.doneFill, borderWidth: 0 });
-      expect(tileStyle({ state: 'planned', today: false, past: false }, theme)).toMatchObject({ backgroundColor: 'transparent', borderWidth: 1 });
-      expect(tileStyle({ state: 'planned', today: true, past: false }, theme)).toMatchObject({ borderWidth: TILE_LAYOUT.todayBorder, borderColor: theme.colors['text.primary'] });
+    it(`${scheme}: a trained day filled green, today outlined, the rest plain; marks say what the fill can't`, () => {
+      const at = (state: 'done' | 'planned' | 'plain', today = false) => tileStyle({ state, today, past: false }, theme);
+      expect(at('done')).toMatchObject({ backgroundColor: theme.colors['status.done.subtle'], borderWidth: 0, dateColor: 'text.primary' });
+      expect(at('done', true)).toMatchObject({ backgroundColor: theme.colors['status.done.subtle'], borderWidth: TILE_LAYOUT.todayBorder });
+      expect(at('planned', true)).toMatchObject({ borderWidth: TILE_LAYOUT.todayBorder, borderColor: theme.colors['text.primary'] });
+      // Planned and rest: the same plain tile, told apart by weight, not colour alone.
+      expect([at('planned').borderWidth, at('planned').dateWeight, at('plain').dateWeight]).toEqual([0, '600', '400']);
+      expect(tileMarks([{ shape: 'dot', colour: 'push', planned: false }, { shape: 'ring', colour: 'push', planned: true }, { shape: 'missed', colour: 'pull', planned: false }, { shape: 'ring', colour: 'activity', planned: true }])).toEqual([{ kind: 'check' }, { kind: 'missed' }, { kind: 'activity', planned: true }]);
+      expect(activityRingStyle(false, theme)).toMatchObject({ borderColor: ACTIVITY_COLOUR[scheme], borderStyle: 'solid' });
+      expect(activityRingStyle(true, theme).borderStyle).toBe('dashed');
+      // A row's marker (a day's sheet) keeps the session's colour.
       expect(markStyle({ shape: 'dot', colour: 'push', planned: false }, theme)).toMatchObject({ backgroundColor: PLAN_DAY_COLOURS.push[scheme], borderWidth: 0 });
       expect(markStyle({ shape: 'ring', colour: 'activity', planned: false }, theme)).toMatchObject({ backgroundColor: 'transparent', borderColor: ACTIVITY_COLOUR[scheme] });
+      for (const c of ['text.primary', 'text.secondary'] as const) expect(contrastRatio(theme.colors[c], theme.colors['status.done.subtle'])).toBeGreaterThanOrEqual(4.5);
+      // The ✓ is an icon: 3:1.
+      expect(contrastRatio(theme.colors['status.done'], theme.colors['status.done.subtle'])).toBeGreaterThanOrEqual(3);
     });
   }
   it('(7 Dec) 72 pt tiles, 7 pt gaps, letter and date at the 16 pt floor', () => {

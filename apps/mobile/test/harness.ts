@@ -70,6 +70,8 @@ export function createHarness(
     credentials?: StartupDeps['credentials'];
     personalFiles?: StartupDeps['personalFiles'];
     signOutTimeoutMs?: number;
+    /** The backup record already on the phone (an update over an older build). */
+    backupState?: string;
     /** The data ledger can be damaged or failing in a test. */
     ledger?: TextFile;
     /** A fake Live Activity system; each launch gets a fresh controller over it, as a relaunch does. */
@@ -84,7 +86,7 @@ export function createHarness(
 ): Harness {
   const dir = mkdtempSync(join(tmpdir(), 'fizz-harness-'));
   let dbNames = 0;
-  let manifestText: string | null = null;
+  let manifestText: string | null = opts.backupState ?? null;
   // The Delete my data marker survives a force-close like any file in the container.
   let ledgerText: string | null = null;
   const open: AppServices[] = [];

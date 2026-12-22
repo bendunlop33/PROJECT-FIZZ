@@ -59,7 +59,7 @@ describe('Today', () => {
     await r.unmount();
   });
 
-  it('(Ben, 28 Oct) the plan days left this week show as planned rings on the coming tiles, never on a past day', async () => {
+  it('(Ben, 28 Oct) the plan days left this week show as planned on the coming tiles, never on a past day', async () => {
     const ben = await benWithHistory(h);
     // An Any days 4-day plan applied Monday: Up next today, the other three one a day from Tuesday in plan order.
     // (Ben, 31 Oct) Up next is Lower A: the history's full-body workouts were mostly upper, so lower was trained longest ago.
@@ -73,12 +73,10 @@ describe('Today', () => {
     expect(tiles[0]).toMatch(/^Today, Monday 19: .+, today's workout$/);
     expect(tiles.slice(1, 4)).toEqual(['Tuesday 20: Upper A, Planned', 'Wednesday 21: Upper B, Planned', 'Thursday 22: Lower B, Planned']);
     for (const t of tiles.slice(4)) expect(t).not.toContain('Planned');
-    // Drawn as 7 pt empty rings (transparent, 1.5 pt outline): today's and the three coming days'.
-    const rings = r.all((n) => {
-      const st = n.props.style as { width?: number; borderWidth?: number; backgroundColor?: string } | undefined;
-      return st?.width === 7 && st.borderWidth === 1.5 && st.backgroundColor === 'transparent';
-    });
-    expect(rings).toHaveLength(4);
+    // (22 Dec) Planned days are plain, their date heavier than a rest day's; only today is outlined, nothing filled yet.
+    const weightOf = (day: string) => r.all((n) => (n.type as unknown) === 'Text' && n.children.length === 1 && n.children[0] === day).map((n) => ([n.props.style].flat(4) as ({ fontWeight?: string } | null | undefined)[]).findLast((x) => x?.fontWeight !== undefined)?.fontWeight);
+    for (const day of ['19', '20', '21', '22']) expect(weightOf(day), day).toContain('600');
+    for (const day of ['23', '24', '25']) expect(weightOf(day), day).toEqual(['400']);
     expectHealthy(r);
     await r.unmount();
   });

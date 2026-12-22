@@ -652,7 +652,9 @@ export function RuledSection({ title, children, gap = '3' }: { title?: string | 
     <View style={{ borderTopWidth: theme.dividerWidth, borderTopColor: theme.colors['border.divider'], paddingTop: theme.space['4'], gap: theme.space[gap] }}>
       {title ? (
         <View accessibilityRole="header">
-          <Eyebrow>{title}</Eyebrow>
+          <AppText variant="callout" style={{ fontWeight: '600' }}>
+            {title}
+          </AppText>
         </View>
       ) : null}
       {children}

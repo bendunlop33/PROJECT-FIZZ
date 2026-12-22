@@ -82,8 +82,10 @@ export function BodyweightCard({ active, window = null, compare = null }: { acti
   };
 
   const v = card.view;
+  // `81.4 kg · 26 Oct`: the figure large, then `kg bodyweight · 26 Oct`.
+  const latest = v.latest === null ? null : /^([\d.,]+)\s*(\S+)(.*)$/.exec(v.latest);
   return (
-    <RuledSection title={COPY.title}>
+    <RuledSection title={v.empty ? COPY.title : null}>
       {message !== null ? <Toast icon="exclamationmark.triangle" text={message} onDismiss={() => { setMessage(null); }} /> : null}
       {undo !== null && message === null ? (
         <Toast
@@ -103,10 +105,17 @@ export function BodyweightCard({ active, window = null, compare = null }: { acti
       ) : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.space['2'] }}>
         <View style={{ flexShrink: 1 }} accessible accessibilityLabel={v.accessibilityLabel}>
-          <AppText variant="headline" numeric>
-            {v.latest ?? '—'}
-          </AppText>
-          {v.change !== null ? (
+          {latest === null ? (
+            <AppText variant="headline">—</AppText>
+          ) : (
+            <AppText variant="callout" color="text.secondary" numeric>
+              <AppText variant="title2" numeric style={{ fontWeight: '500' }}>
+                {latest[1]}
+              </AppText>
+              {` ${latest[2] ?? ''} bodyweight${latest[3] ?? ''}`}
+            </AppText>
+          )}
+          {v.change !== null && !(compare?.on === true && before?.change != null) ? (
             <AppText variant="callout" color="text.secondary" numeric>
               {v.change}
             </AppText>

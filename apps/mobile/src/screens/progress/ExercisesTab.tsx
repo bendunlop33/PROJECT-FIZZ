@@ -17,7 +17,7 @@ import { unreadableText } from '../../progress/copy';
 import type { ExerciseTab, PeriodChoice } from '../../services/progress-service';
 import { useScreenData, useServices } from '../../shell/context';
 import { useTheme, type ColorToken } from '../../theme';
-import { AppText, Icon, InfoLine, StatStrip, StatusLine, TextButton, TextField } from '../../ui';
+import { AppText, Icon, InfoLine, StatStrip, StatusLine, TextButton, TextField, Trophy } from '../../ui';
 
 /**
  * Progress › Lifts (Ben, 13–14 Oct 2026; ideas-2026-10-12 D3; layout Ben
@@ -556,8 +556,8 @@ function SessionsTable({ view, targets, selected, onSelect }: { view: ExerciseTa
   );
   return (
     <View style={{ gap: theme.space['2'] }}>
-      <AppText variant="sectionLabel" color="text.tertiary" accessibilityRole="header">
-        {`SESSIONS · ${view.table.unit.toUpperCase()}`}
+      <AppText variant="callout" accessibilityRole="header" style={{ fontWeight: '600' }}>
+        {`Sessions · ${view.table.unit}`}
       </AppText>
       {/* Only when there's something to say (20 Oct): `Converted from lb`, an assumed dumbbell count behind a `≈` total. Below the header so it wraps (review N1). */}
       {view.info !== null ? <InfoLine info={view.info} infoLabel="Details" /> : null}
@@ -685,8 +685,8 @@ function BestReps({ extras, showAll, onShowAll, onBy, onOpen }: { extras: Exerci
   if (extras.distanceTable !== null) {
     return (
       <View style={{ gap: theme.space['2'] }}>
-        <AppText variant="sectionLabel" color="text.tertiary" accessibilityRole="header">
-          BEST DISTANCE
+        <AppText variant="callout" accessibilityRole="header" style={{ fontWeight: '600' }}>
+          Best distance
         </AppText>
         {extras.distanceTable.rows.length === 0 ? (
           <AppText variant="callout" color="text.secondary">
@@ -702,8 +702,8 @@ function BestReps({ extras, showAll, onShowAll, onBy, onOpen }: { extras: Exerci
   if (table === null) return null;
   return (
     <View style={{ gap: theme.space['2'] }}>
-      <AppText variant="sectionLabel" color="text.tertiary" accessibilityRole="header">
-        BEST REPS
+      <AppText variant="callout" accessibilityRole="header" style={{ fontWeight: '600' }}>
+        Best reps
       </AppText>
       <Segmented
         options={[
@@ -733,8 +733,8 @@ function Records({ extras, showAll, onShowAll, onOpen }: { extras: ExerciseExtra
   const rows = showAll ? records.items : records.items.slice(0, 5);
   return (
     <View style={{ gap: theme.space['2'] }}>
-      <AppText variant="sectionLabel" color="text.tertiary" accessibilityRole="header">
-        RECORDS
+      <AppText variant="callout" accessibilityRole="header" style={{ fontWeight: '600' }}>
+        Records
       </AppText>
       {records.empty !== null ? (
         <AppText variant="callout" color="text.secondary">
@@ -752,6 +752,7 @@ function Records({ extras, showAll, onShowAll, onOpen }: { extras: ExerciseExtra
             }}
             style={({ pressed }) => ({ minHeight: theme.target.min.height, paddingVertical: theme.space['2'], flexDirection: 'row', alignItems: 'center', gap: theme.space['3'], backgroundColor: pressed ? theme.colors['bg.raised'] : 'transparent' })}
           >
+            <Trophy />
             <AppText variant="body" numeric style={{ flex: 1 }}>{`${r.label}  ${r.value} · ${r.date}`}</AppText>
             <Icon name="chevron.right" color="text.tertiary" size={14} />
           </Pressable>

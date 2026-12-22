@@ -18,7 +18,7 @@ import { useReloadOn } from '../../progress/use-reload-on';
 import type { PeriodChoice, ProgressTraining } from '../../services/progress-service';
 import { useDataChanged, useScreenData, useServices } from '../../shell/context';
 import { useTheme } from '../../theme';
-import { AppText, Card, Group, Icon, Row, StatusLine, TextButton } from '../../ui';
+import { AppText, Card, Group, Icon, Row, StatusLine, TextButton, Trophy } from '../../ui';
 import { ActivitySheet, type ActivitySaved } from '../activity/ActivitySheet';
 
 /**
@@ -74,6 +74,8 @@ export function TrainingTab({
   if (data.state !== 'ready' || data.value === null) return null;
   const t: ProgressTraining = data.value;
   const view = t.view;
+  const setsTotal = view?.totals.find((it) => it.key === 'sets');
+  const setsLine = setsTotal === undefined ? null : `${setsTotal.value} sets${setsTotal.delta !== null ? `, ${setsTotal.delta}` : ''}`;
   const home = t.home.view;
   const recap = recapData.state === 'ready' ? (recapData.value?.view ?? null) : null;
 
@@ -116,12 +118,6 @@ export function TrainingTab({
       ) : (
         <>
           {view.headlines !== null ? <TrainingHeadlines headlines={view.headlines} lines={lines} full={t.bar.full} compare={compare} /> : null}
-          {(() => {
-            const setsTotal = view.totals.find((it) => it.key === 'sets');
-            return setsTotal !== undefined ? (
-              <AppText variant="callout" color="text.secondary" numeric>{`${setsTotal.value} sets${setsTotal.delta !== null ? `, ${setsTotal.delta}` : ''}`}</AppText>
-            ) : null;
-          })()}
           {view.month !== null ? (
             <View style={{ gap: theme.space['3'] }}>
               <View style={{ flexDirection: 'row', gap: 7 }}>
@@ -194,6 +190,11 @@ export function TrainingTab({
           {view.month !== null && consistencyData.state === 'ready' && consistencyData.value !== null ? <ConsistencyCard ax={ax} view={consistencyCardView(consistencyData.value, t.home.today)} /> : null}
           {muscles !== null ? (
             <ReviewSection title="Sets a week, by muscle">
+              {setsLine === null ? null : (
+                <AppText variant="callout" color="text.secondary" numeric>
+                  {setsLine}
+                </AppText>
+              )}
               <MuscleSets muscles={muscles.muscles} gender={muscles.gender} />
             </ReviewSection>
           ) : null}
@@ -404,8 +405,8 @@ function ConsistencyCard({ view, ax }: { view: ConsistencyCardView; ax: boolean 
   return (
     <Card>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: theme.space['2'] }}>
-        <AppText variant="sectionLabel" color="text.tertiary" accessibilityRole="header">
-          {view.title.toUpperCase()}
+        <AppText variant="callout" accessibilityRole="header" style={{ fontWeight: '600' }}>
+          {view.title}
         </AppText>
         <AppText variant="callout" numeric>
           {view.thisWeek}
@@ -462,8 +463,8 @@ function Muscles({ view, grouping, onGrouping, onHow, onMuscles }: { view: Extra
   return (
     <View style={{ gap: theme.space['3'] }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space['1'] }}>
-        <AppText variant="sectionLabel" color="text.tertiary" accessibilityRole="header">
-          MUSCLES · SETS
+        <AppText variant="callout" accessibilityRole="header" style={{ fontWeight: '600' }}>
+          Muscles · sets
         </AppText>
         <Pressable accessibilityRole="button" accessibilityLabel="How muscles are counted" onPress={onHow} style={{ minWidth: theme.target.min.width, minHeight: theme.target.min.height, alignItems: 'center', justifyContent: 'center' }}>
           <Icon name="info.circle" color="text.secondary" size={16} />
@@ -527,8 +528,8 @@ function Records({ view, onOpen }: { view: Extract<ProgressHomeView, { dataState
   const rows = all ? records.items : records.items.slice(0, records.initial);
   return (
     <View style={{ gap: theme.space['2'] }}>
-      <AppText variant="sectionLabel" color="text.tertiary" accessibilityRole="header">
-        RECORDS
+      <AppText variant="callout" accessibilityRole="header" style={{ fontWeight: '600' }}>
+        Records
       </AppText>
       {records.empty !== null ? (
         <AppText variant="callout" color="text.secondary">
@@ -546,6 +547,7 @@ function Records({ view, onOpen }: { view: Extract<ProgressHomeView, { dataState
             }}
             style={({ pressed }) => ({ minHeight: theme.target.min.height, paddingVertical: theme.space['2'], flexDirection: 'row', alignItems: 'center', gap: theme.space['3'], backgroundColor: pressed ? theme.colors['bg.raised'] : 'transparent' })}
           >
+            <Trophy />
             <View style={{ flex: 1, gap: 2 }}>
               <AppText variant="body">{r.title}</AppText>
               <AppText variant="callout" color="text.secondary" numeric>{`${r.label}  ${r.value} · ${r.date}`}</AppText>

@@ -35,7 +35,7 @@ export interface Rendered {
   /** Turn the event loop until `until` holds for the text on screen (throws, with the screen's text, if it never does). */
   waitFor: (until: (text: string) => boolean, what: string) => Promise<void>;
   /** Call every `onLayout` on screen with a phone-width frame (done once after loading). */
-  layout: () => Promise<void>;
+  layout: (widthOf?: (type: string) => number) => Promise<void>;
   /** Tap the innermost pressable element whose text is exactly `label`, then let what it starts settle. */
   press: (label: string) => Promise<void>;
   /** Host elements matching `match`. */
@@ -157,11 +157,11 @@ export async function renderScreen(
    * A layout pass: the renderer has no layout engine, so every `onLayout` on screen is called with a phone-width
    * frame (393 pt), as iOS would after the first draw. Code that waits for a measured width (charts) then renders.
    */
-  const layout = async () => {
+  const layout = async (widthOf: (type: string) => number = (type) => (type === 'Text' ? 36 : 393)) => {
     for (let pass = 0; pass < 2; pass += 1) {
-      const handlers = all((n) => typeof n.props.onLayout === 'function').map((n) => n.props.onLayout as (e: unknown) => void);
+      const handlers = all((n) => typeof n.props.onLayout === 'function').map((n) => [n.props.onLayout as (e: unknown) => void, widthOf(n.type)] as const);
       await act(async () => {
-        for (const onLayout of handlers) onLayout({ nativeEvent: { layout: { x: 0, y: 0, width: 393, height: 200 } } });
+        for (const [onLayout, width] of handlers) onLayout({ nativeEvent: { layout: { x: 0, y: 0, width, height: 200 } } });
         await Promise.resolve();
       });
       await tick();

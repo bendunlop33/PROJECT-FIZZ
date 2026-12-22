@@ -148,7 +148,7 @@ describe('Summary v2 on Pull B (Ben, 22 Nov)', () => {
     expect(r.all((n) => n.props.testID === 'ring-short')).toHaveLength(1);
 
     // 5. Vs last time: best set today against the last time, a plain change.
-    const vs = text.slice(at('Vs last time'), at('Next time'));
+    const vs = text.slice(at('Vs last time'));
     expect(vs).toContain('Pull-up|Last: BW × 9 · Mon 9 Nov|BW × 8|↓ 1 rep');
     expect(vs).toContain('Barbell row|Last: 95 kg × 10 · Mon 9 Nov|97.5 kg × 8|↑ 2.5 kg · 2 fewer reps');
     expect(vs).toContain('Lateral raise|Last: 10 kg ea × 12 · Mon 9 Nov|10 kg ea × 13|↑ 1 rep');

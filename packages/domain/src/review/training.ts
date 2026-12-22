@@ -206,7 +206,7 @@ export function trainingVerdict(lifts: readonly TrainingLift[], muscles: Trainin
   else if (off.length > 0) headline = `Behind on ${short(off)}.`;
   else headline = 'Holding steady.';
   const below = muscles.filter((m) => m.status === 'below').map((m) => low(m.group));
-  return { headline: headline.slice(0, 80), lead: below.length === 0 ? null : `Below the weekly range: ${below.join(', ')}.` };
+  return { headline: headline.slice(0, 80), lead: below.length === 0 ? null : `Below the weekly range: ${below.length > 4 ? `${below.slice(0, 3).join(', ')} and ${String(below.length - 3)} more` : listText(below)}.` };
 }
 
 /** Everything of the review code works out. The coach's words and changes are added by the service. */
@@ -236,7 +236,7 @@ export const TRAINING_STATUS_TONE: Readonly<Record<TrainingLiftStatus, 'good' | 
 
 const weeksText = (n: number): string => `${String(n)} ${n === 1 ? 'week' : 'weeks'}`;
 
-/** The line under a lift's name: `Goal 105, likely 103 to 107`, `Up 11 kg in 8 weeks`, `3 in 8 weeks, no direction yet`. */
+/** The line under a lift's name: `Goal 105, likely 103 to 107`, `Up 11 kg in 8 weeks`, `3 sessions in 8 weeks`. */
 export function trainingLiftLine(l: TrainingLift, weeks: number): string {
   const known = l.series.flatMap((v, i) => (v === null ? [] : [{ v, i }]));
   const first = known[0];
@@ -250,7 +250,7 @@ export function trainingLiftLine(l: TrainingLift, weeks: number): string {
     if (l.status !== 'on_course' && l.status !== 'too_few' && sinceBest >= 1) return `${head}, no gain for ${weeksText(sinceBest)}`;
     return l.status === 'too_few' ? `${head}, ${String(l.sessions)} in ${weeksText(weeks)} so far` : head;
   }
-  if (l.status === 'too_few' || first === undefined || last === undefined) return l.sessions === 0 ? `Not done in ${weeksText(weeks)}` : `${String(l.sessions)} in ${weeksText(weeks)}, no direction yet`;
+  if (l.status === 'too_few' || first === undefined || last === undefined) return l.sessions === 0 ? `Not done in ${weeksText(weeks)}` : `${String(l.sessions)} ${l.sessions === 1 ? 'session' : 'sessions'} in ${weeksText(weeks)}`;
   const d = Math.round((last.v - first.v) * 10) / 10;
   const span = weeksText(last.i - first.i + 1);
   if (l.status === 'flat' || d === 0) return `No change in ${span}`;

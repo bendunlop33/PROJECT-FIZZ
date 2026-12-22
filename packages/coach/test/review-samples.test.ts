@@ -1,6 +1,6 @@
 import { writeFileSync } from 'node:fs';
 import { addDays, trainingReviewFacts, type ReviewSession } from '@fizz/domain';
-import type { BuilderMuscleInfo, MuscleSlug } from '@fizz/schemas';
+import type { BuilderMuscleInfo } from '@fizz/schemas';
 import { describe, expect, it } from 'vitest';
 
 import { buildTrainingReviewRequest, buildWorkoutReviewRequest, type ReviewLogExercise, type ReviewLogSession } from '../src/builder';
@@ -38,7 +38,7 @@ const LOG = WEEKS.flatMap((w, i) =>
 const SESSIONS = LOG.map((s): ReviewSession => ({ sessionId: s.sessionId, name: s.name, date: s.date, startedMs: Date.parse(`${s.date}T18:00:00Z`), startedAtUtc: `${s.date}T18:00:00.000Z`, routineId: null, template: null, feel: 'good', plannedReps: null, doneReps: 0, ...(s.chose === undefined ? {} : { effort: 'easier' as const }), exercises: s.exercises.map((e) => ({ exerciseId: e.exerciseId, name: e.name, equipmentKind: 'barbell' as const, plannedWorking: 3, sets: e.done.map((d) => ({ setType: 'working' as const, load: { value: d.load ?? 0, unit: 'kg' as const, convention: e.convention }, reps: d.reps, rpe: d.rpe, targetRpe: 8, counts: true })) })) }));
 const infoOf = (x: string): BuilderMuscleInfo | null => {
   const e = Object.values(E).find((v) => v.id === x);
-  return e === undefined ? null : { primaryMuscles: [...e.p] as MuscleSlug[], secondaryMuscles: [...e.s] as MuscleSlug[] };
+  return e === undefined ? null : { primaryMuscles: [...e.p] as BuilderMuscleInfo['primaryMuscles'], secondaryMuscles: [...e.s] as BuilderMuscleInfo['primaryMuscles'] };
 };
 const facts = trainingReviewFacts({ weeks: WEEKS, ahead: 2, block: { n: 3, week: 4, of: 6 }, today: '2026-12-21', sessions: SESSIONS, lifts: (['bench', 'press', 'row'] as const).map((k) => ({ exerciseId: E[k].id, name: E[k].name })), goals: [{ id: 'g', exerciseId: E.bench.id, exerciseName: 'Bench press', kind: 'one_rm', load: { value: 105, unit: 'kg', convention: 'total' }, reps: 1, setAtUtc: '2026-11-01T00:00:00.000Z', setOnDate: '2026-11-01', was: null, setBy: 'ben' }], info: infoOf, goal: 'muscle', priorities: new Set(), unit: 'kg' });
 const last = LOG.findIndex((s) => s.date === '2026-12-14');

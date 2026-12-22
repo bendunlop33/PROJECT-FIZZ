@@ -288,7 +288,7 @@ describe('source checks (§2.0.8, CLAUDE.md rules 1–3, accessibility)', () => 
   it('(option B) the week is seven tiles from tile-style; no pills or legend on Today', () => {
     const tiles = parts.slice(parts.indexOf('export function WeekTiles('), parts.indexOf('/** A tapped day'));
     expect(tiles).toContain('tileStyle(t, theme)');
-    expect(tiles).toContain('markStyle(m, theme)');
+    expect(tiles).toContain('tileMarks(t.marks)');
     expect(parts).not.toContain('StripPill');
     expect(parts).not.toContain('STRIP_LEGEND');
   });

@@ -337,6 +337,8 @@ export interface ThisBlockRow {
   top: string | null;
   /** The list's change cell: the delta, `0%` for a stalled lift; null: nothing to compare. */
   change: string | null;
+  /** (22 Dec) The best set of the last three weeks trained: `82.5 × 6` over `Wk 2`. */
+  sets: { week: string; text: string }[];
   accessibilityLabel: string;
 }
 
@@ -368,8 +370,9 @@ function rowOf(l: LiftInBlock): ThisBlockRow {
   const stalled = p.status === 'stalled';
   const delta = stalled || p.delta === null ? null : blockDeltaText(p.delta);
   const bars = p.weeks.filter((w) => w.week > 0).map((w): BlockWeekBar => ({ week: w.week, state: BAR_OF[w.state], level: w.level }));
+  const sets = p.weeks.filter((w) => w.week > 0 && w.best !== null).slice(-3).map((w) => ({ week: `Wk ${String(w.week)}`, text: bestSetText(w.best as NonNullable<typeof w.best>).replace('×', ' × ').replace(/ {2,}/g, ' ') }));
   const said = [l.name, ...(line === null ? [] : [line.replace('→', 'to')]), ...(stalled ? [BLOCK_LIFT_COPY.stalled] : delta === null ? [] : [delta])].join(', ');
-  return { exerciseId: l.exerciseId, name: l.name, line, bars, delta, gain: p.delta !== null && blockDeltaIsGain(p.delta), down: !stalled && p.delta !== null && p.delta.value !== 0 && !blockDeltaIsGain(p.delta), stalled, top: p.best === null ? null : topLoadText(p.best), change: stalled ? '0%' : delta, accessibilityLabel: said };
+  return { exerciseId: l.exerciseId, name: l.name, line, bars, delta, gain: p.delta !== null && blockDeltaIsGain(p.delta), down: !stalled && p.delta !== null && p.delta.value !== 0 && !blockDeltaIsGain(p.delta), stalled, top: p.best === null ? null : topLoadText(p.best), change: stalled ? '0%' : delta, sets, accessibilityLabel: [said, ...sets.map((x) => `${x.week.replace('Wk', 'week')} ${x.text}`)].join(', ') };
 }
 
 /** Past blocks: `21 Sep – 1 Nov`; the current block: its planned end. */

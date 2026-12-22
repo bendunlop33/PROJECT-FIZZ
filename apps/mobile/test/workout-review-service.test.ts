@@ -64,7 +64,7 @@ describe('the after-workout review', () => {
     await s.workoutReview.ensure(id);
     await s.workoutReview.resume();
     expect(model.asked).toHaveLength(1);
-    expect((await s.workoutReview.headlines()).get(id)).toBe('These are your starting numbers');
+    expect((await s.workoutReview.headlines()).get(id)?.headline).toBe('These are your starting numbers');
     // Feel isn't what it was made from; a corrected set is.
     const feel = await s.reviews.feelOf(id);
     await s.workout.dispatch(id, { type: 'set_feel', at: h.now(), opId: 'f1', feel: 'hard', expectedVersion: feel?.version ?? 0 });

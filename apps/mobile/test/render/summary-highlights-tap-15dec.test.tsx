@@ -34,7 +34,7 @@ describe('Summary Highlights tap (15 Dec)', () => {
     const r = await renderScreen(h, launched, SummaryScreen, { name: 'Summary', params: { sessionId } }, (t) => t.includes('Highlights'));
     expectHealthy(r);
 
-    const row = r.all((n) => typeof n.props.onPress === 'function' && typeof n.props.accessibilityLabel === 'string' && n.props.accessibilityLabel.startsWith('Barbell row'))[0];
+    const row = r.all((n) => typeof n.props.onPress === 'function' && typeof n.props.accessibilityLabel === 'string' && n.props.accessibilityLabel.startsWith('Barbell row') && n.props.accessibilityHint !== 'Why?')[0];
     expect(row).toBeDefined();
     (row?.props.onPress as () => void)();
 

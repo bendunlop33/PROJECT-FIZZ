@@ -40,7 +40,7 @@ describe('the 16 pt floor and the estimate', () => {
       const tile = (390 - 2 * margin - 6 * TILE_LAYOUT.gap) / 7;
       expect(tile).toBeGreaterThanOrEqual(43);
       // Two digits at 16 pt semibold are ≈20 pt wide; a missed triangle is 12 pt.
-      expect(tile).toBeGreaterThan(2 * 0.62 * TILE_LAYOUT.dateSize + 2 * TILE_LAYOUT.plannedBorder);
+      expect(tile).toBeGreaterThan(2 * 0.62 * TILE_LAYOUT.dateSize + 2 * TILE_LAYOUT.todayBorder);
     }
     // Content stack: letter 20 + date 20 + marks 13 + 2 gaps of 2 fits the tile height.
     expect(20 + 20 + (TILE_LAYOUT.missedIcon + 1) + 4).toBeLessThanOrEqual(TILE_LAYOUT.height);
@@ -82,7 +82,7 @@ describe('the behind row', () => {
   it('the row and the missed tile carry a triangle', () => {
     const card = read('screens/today/TodaySession.tsx');
     expect(card.slice(card.indexOf('export function BehindRow('))).toContain('name="exclamationmark.triangle.fill"');
-    expect(card).toContain('name="exclamationmark.triangle.fill" tintColor');
+    expect(card).toContain("m.kind === 'missed' ? 'exclamationmark.triangle.fill' : 'checkmark'");
   });
 });
 

@@ -53,6 +53,7 @@ export function HistoryScreen() {
   // (Redesign v3 C3) Training's `October workouts ›`: that month only.
   const route = useRoute<RouteProp<ProgressStackParams, 'ProgressHistory'>>();
   const month = route.params?.month ?? null;
+  const [reviewLines] = useScreenData((s) => s.workoutReview.headlines(500).catch(() => null));
   const [data, reload] = useScreenData(async (s) => {
     const start = historyFeedFrom(month, from);
     return { feed: await s.history.feed(start === undefined ? {} : { from: start }), deleted: await s.history.recentlyDeletedCount() };
@@ -157,8 +158,9 @@ export function HistoryScreen() {
       <Row
         key={item.key}
         title={historyRowTitle(item, c, tz)}
-        subtitle={c.exerciseNames.join(', ')}
-        subtitleLines={1}
+        // (22 Dec) The coach's headline after that workout, over the exercises.
+        subtitle={[reviewLines.state === 'ready' ? reviewLines.value?.get(item.sessionId)?.headline : undefined, c.exerciseNames.join(', ')].filter((x) => x !== undefined).join('\n')}
+        subtitleLines={reviewLines.state === 'ready' && reviewLines.value?.has(item.sessionId) === true ? 2 : 1}
         secondLine={historyWorkoutLine(item, c)}
         {...(feed.thumbnails[item.sessionId] !== undefined ? { leading: <WorkoutThumbnail view={feed.thumbnails[item.sessionId] as WorkoutMapView} gender={feed.gender} /> } : {})}
         // (ADR 0035) A linked watch workout: one row, with a small mark naming its source.

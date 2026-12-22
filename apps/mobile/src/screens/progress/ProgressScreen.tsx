@@ -182,7 +182,7 @@ export function ProgressScreen() {
 
   const header = (
     <View style={{ gap: theme.space['4'] }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: theme.target.min.height }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', columnGap: theme.space['4'], minHeight: theme.target.min.height }}>
         <AppText variant="title1" accessibilityRole="header">
           Progress
         </AppText>

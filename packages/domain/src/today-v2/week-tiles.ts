@@ -49,7 +49,7 @@ export interface WeekTile {
   dayOfMonth: number;
   today: boolean;
   past: boolean;
-  /** `done`: light green; `planned`: outlined, transparent; `plain`: the shaded surface. */
+  /** `done`: green; `planned`: plain, its date in semibold; `plain`: nothing on it. */
   state: 'done' | 'planned' | 'plain';
   marks: WeekTileMark[];
   /** Everything on the day, for its sheet (done workouts, today's pick, planned days, activities). */

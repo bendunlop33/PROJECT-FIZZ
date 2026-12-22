@@ -31,7 +31,7 @@ const BOTTOM = 132;
 /** With fewer than this many weeks done there's no line, only what was lifted. */
 const LINE_FROM = 2;
 
-export function reviewChartLayout(c: LiftChartInput, width: number): Shapes & { goalY: number | null; nowX: number | null } {
+export function reviewChartLayout(c: LiftChartInput, width: number): Shapes & { goalY: number | null; planY: number | null; nowX: number | null } {
   const path = (c.path ?? []).filter((v): v is number => v !== null);
   const known = c.series.flatMap((v, i) => (v === null ? [] : [{ v, i }]));
   const all = [...known.map((k) => k.v), ...path, ...(c.goal === null ? [] : [c.goal]), ...(c.likely === null ? [] : [c.likely.low, c.likely.high])];
@@ -56,6 +56,7 @@ export function reviewChartLayout(c: LiftChartInput, width: number): Shapes & { 
     wedge: c.likely === null || end === undefined ? null : [end, { x: x(c.slots - 1), y: y(c.likely.high) }, { x: x(c.slots - 1), y: y(c.likely.low) }],
     dots: line && end !== undefined ? [{ ...end, r: 4.5, tone: 'main' }] : pts.map((p) => ({ ...p, r: 4, tone: 'quiet' as const })),
     goalY: c.goal === null || all.length === 0 ? null : y(c.goal),
+    planY: pathPts.length < 2 ? null : (pathPts.at(-1)?.y ?? null),
     nowX: last === null ? null : x(last.i),
   };
 }

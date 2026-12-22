@@ -49,54 +49,52 @@ export function Pill({ text, tone }: { text: string; tone: 'stalled' | 'up' | 'n
   );
 }
 
-/** (Ben, 7 Dec; progress-visuals §1) Fixed grid: name (flexible, wraps) | bars 40 | top set 60 | change 44 | status 10. */
-const COL = { bars: 40, top: 60, change: 44, status: 10, gap: 6 } as const;
 /** (Ben, 7 Dec) Decreases are red, the same `#E8857E` as `low` everywhere. */
 const LOW_RED = '#E8857E';
-const NUM = { fontSize: 15, lineHeight: 20 } as const;
 
-function ListHeader() {
-  const theme = useTheme();
-  const h = (text: string, w: number | null, right: boolean) => (
-    <AppText variant="callout" color="text.tertiary" accessible={false} numberOfLines={1} style={{ ...NUM, ...(w === null ? { flex: 1 } : { width: w }), textAlign: right ? 'right' : 'left' }}>
-      {text}
-    </AppText>
-  );
-  return (
-    <View accessible={false} importantForAccessibility="no-hide-descendants" style={{ flexDirection: 'row', alignItems: 'center', gap: COL.gap, paddingHorizontal: theme.space['4'], paddingTop: theme.space['2'] }}>
-      {h('Lift', null, false)}
-      {h('Block', COL.bars, false)}
-      {h('Top set', COL.top, true)}
-      {h('Change', COL.change, true)}
-      <View style={{ width: COL.status }} />
-    </View>
-  );
-}
-
-function Row({ row, first, onPress }: { row: ThisBlockRow; first: boolean; onPress: () => void }) {
+/** (22 Dec, build-22dec S4) A lift: its week bars and change beside the name, then its best set in each of the last three weeks. */
+function Row({ row, onPress }: { row: ThisBlockRow; onPress: () => void }) {
   const theme = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={row.accessibilityLabel}
       onPress={onPress}
-      style={({ pressed }) => ({ minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: COL.gap, paddingHorizontal: theme.space['4'], paddingVertical: theme.space['2'], borderTopWidth: first ? 0 : theme.dividerWidth, borderTopColor: theme.colors['border.divider'], opacity: pressed ? 0.7 : 1 })}
+      style={({ pressed }) => ({ minHeight: 52, justifyContent: 'center', gap: theme.space['3'], paddingVertical: theme.space['4'], borderTopWidth: theme.dividerWidth, borderTopColor: theme.colors['border.divider'], opacity: pressed ? 0.7 : 1 })}
     >
-      <AppText variant="body" accessible={false} style={{ flex: 1, minWidth: 0, fontWeight: '600' }}>
-        {row.name}
-      </AppText>
-      <View style={{ width: COL.bars }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space['3'] }}>
+        <AppText variant="callout" accessible={false} style={{ flex: 1, minWidth: 0, fontWeight: '600' }}>
+          {row.name}
+        </AppText>
         <WeekBars bars={row.bars} />
-      </View>
-      <AppText variant="callout" numeric accessible={false} style={{ ...NUM, width: COL.top, textAlign: 'right' }}>
-        {row.top ?? ''}
-      </AppText>
-      <AppText variant="callout" color={row.gain ? 'status.done' : 'text.secondary'} numeric accessible={false} style={{ ...NUM, width: COL.change, textAlign: 'right', fontWeight: '600', ...(row.down ? { color: LOW_RED } : {}) }}>
-        {row.change ?? ''}
-      </AppText>
-      <View style={{ width: COL.status, alignItems: 'flex-end' }}>
+        {row.change === null ? null : (
+          <AppText variant="callout" color={row.gain ? 'status.done' : 'text.secondary'} numeric accessible={false} style={row.down ? { color: LOW_RED } : null}>
+            {row.change}
+          </AppText>
+        )}
         <Icon name="chevron.right" color="text.tertiary" size={10} />
       </View>
+      {row.sets.length === 0 ? null : (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space['3'] }}>
+          {[0, 1, 2].map((i) => {
+            const x = row.sets[i];
+            return (
+              <View key={String(i)} style={{ flexGrow: 1, flexBasis: 88 }}>
+                {x === undefined ? null : (
+                  <>
+                    <AppText variant="body" numeric accessible={false} style={{ fontWeight: '500' }}>
+                      {x.text}
+                    </AppText>
+                    <AppText variant="callout" color="text.secondary" numeric accessible={false}>
+                      {x.week}
+                    </AppText>
+                  </>
+                )}
+              </View>
+            );
+          })}
+        </View>
+      )}
     </Pressable>
   );
 }
@@ -108,7 +106,7 @@ export function ThisBlockList({ view, blocksLink, onOpen, onBlocks, onPlan = nul
     <View style={{ gap: theme.space['3'] }}>
       <View style={{ minHeight: 36, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.space['2'] }}>
         {heading ? (
-          <AppText variant="sectionLabel" color="text.tertiary" accessibilityRole="header">
+          <AppText variant="callout" accessibilityRole="header" style={{ fontWeight: '600' }}>
             {view.title}
           </AppText>
         ) : null}
@@ -124,13 +122,11 @@ export function ThisBlockList({ view, blocksLink, onOpen, onBlocks, onPlan = nul
         </View>
       </View>
       {view.rows.length > 0 ? (
-        <View style={{ backgroundColor: theme.colors['bg.surface'], borderRadius: theme.radius.lg, overflow: 'hidden' }}>
-          <ListHeader />
-          {view.rows.map((r, i) => (
+        <View>
+          {view.rows.map((r) => (
             <Row
               key={r.exerciseId}
               row={r}
-              first={i === 0}
               onPress={() => {
                 onOpen(r);
               }}

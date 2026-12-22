@@ -14,7 +14,7 @@ import { openingPick, startSheetView } from '../../src/start/start-model';
 import { finishWorkout } from '../finish-workout';
 import type { Harness } from '../harness';
 import { expectHealthy, renderScreen, type Rendered } from './render-screen';
-import { benWithHistory, DAY, harness, startPlanDay, todayData, withPlan, type Ben } from './seed';
+import { benWithHistory, DAY, doPlanDay, harness, startPlanDay, todayData, withPlan, type Ben } from './seed';
 import { dumpHtml } from './support/dump-html';
 
 /** (Ben, 22 Dec; build-22dec S2) `Pain or illness`, `Rest` for the sets left, `Lighter week?`, on real SQLite. */
@@ -180,6 +180,23 @@ describe('Summary', () => {
     const card = await renderScreen(h, ben.launched, () => <PlanChangeCard record={record} />, { name: 'Card' }, (t) => t.includes('Skipped'), { prefs: { ...prefs, ...skip } });
     expect(card.text()).not.toContain('Apply');
     await card.unmount();
+  });
+});
+
+describe('Today’s week', () => {
+  it('a trained day is filled with a ✓; VoiceOver says done and Planned', async () => {
+    const ben = await benWithHistory(h);
+    await withPlan(h, ben);
+    await doPlanDay(h, ben);
+    h.clockMs += DAY;
+    const r = await renderScreen(h, ben.launched, TodayScreen, { name: 'Today' }, (t) => t.includes('Plan week'), { prefs });
+    dumpHtml(r, 'today-week');
+    const tiles = r.all((n) => typeof n.props.accessibilityLabel === 'string' && /^(Today, )?(Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day \d+/.test(n.props.accessibilityLabel) && typeof n.props.onPress === 'function');
+    expect(tiles[0]?.props.accessibilityLabel).toMatch(/^Monday 19: .+, done$/);
+    expect(tiles.some((t) => /, Planned$/.test(String(t.props.accessibilityLabel)))).toBe(true);
+    expect(JSON.stringify(tiles[0]?.props.style)).toContain('#15301F');
+    expectHealthy(r);
+    await r.unmount();
   });
 });
 

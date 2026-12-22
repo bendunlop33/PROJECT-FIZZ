@@ -56,7 +56,7 @@ const planStub = (req: ModelRequest): ModelEvent[] => {
 
 /** A 3-day plan applied; Push is 5 exercises × 3 sets. */
 async function withPlan(): Promise<{ s: AppServices; gymId: string; push: string }> {
-  const { services: s } = await h.launch();
+  const { services: s } = await h.launch({ weeklyCoach: true });
   const gymId = await setUpGym(h, s);
   model = new StepModel([planStub, () => replyWith('Here is your week.')]);
   const sent = await s.coach.send({ entry: { kind: 'today' }, threadId: null, input: { kind: 'words', text: 'Build me a 3-day plan', spoken: false }, turnId: h.ids() });
@@ -211,7 +211,7 @@ describe('review v5offers B1: two short days are never a plan change, nor an off
       await s.reviews.runOnOpen();
     }
     await h.forceClose();
-    ({ services: s } = await h.launch());
+    ({ services: s } = await h.launch({ weeklyCoach: true }));
     await h.settle(s);
     await s.reviews.runOnOpen();
     expect(await workingOf(s, push, gymId)).toEqual([3, 3, 3, 3, 3]);

@@ -5,6 +5,7 @@ import type { TestNode } from 'test-renderer';
 
 import { directionById } from '../../../src/theme/tokens';
 import type { Rendered } from '../render-screen';
+import { skiaSvg } from './skia-svg';
 
 /**
  * Dev only: a rendered screen as an HTML file, to look at in a browser. Off unless `FIZZ_DUMP_DIR` is set:
@@ -29,6 +30,12 @@ function flat(style: unknown): Style {
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 const px = (v: unknown): string | null => (typeof v === 'number' ? `${String(v)}px` : typeof v === 'string' ? v : null);
 
+/** An animated value (the stub's `Animated.Value`) as the number it holds: animations don't run here, so a finished one's end value stands. */
+function settled(v: unknown): unknown {
+  if (v === null || typeof v !== 'object' || !('__getValue' in v)) return v;
+  return (v as { __getValue: () => number }).__getValue();
+}
+
 function css(style: Style, fontScale: number): string {
   const out: string[] = [];
   const add = (k: string, v: string | null) => {
@@ -38,10 +45,11 @@ function css(style: Style, fontScale: number): string {
     add(a, px(v));
     add(b, px(v));
   };
-  for (const [k, v] of Object.entries(style)) {
+  for (const [k, raw] of Object.entries(style)) {
+    const v = settled(raw);
     if (v === undefined || v === null) continue;
     if (k === 'transform' && Array.isArray(v)) {
-      const t = (v as Record<string, unknown>[]).flatMap((x) => Object.entries(x)).flatMap(([n, a]) => (typeof a === 'number' ? [`${n}(${String(a)}${n.startsWith('translate') ? 'px' : ''})`] : typeof a === 'string' ? [`${n}(${a})`] : []));
+      const t = (v as Record<string, unknown>[]).flatMap((x) => Object.entries(x)).flatMap(([n, x]) => [[n, settled(x)] as const]).flatMap(([n, a]) => (typeof a === 'number' ? [`${n}(${String(a)}${n.startsWith('translate') ? 'px' : ''})`] : typeof a === 'string' ? [`${n}(${a})`] : []));
       if (t.length > 0) add('transform', t.join(' '));
     } else if (k === 'paddingHorizontal') addBoth('padding-left', 'padding-right', v);
     else if (k === 'paddingVertical') addBoth('padding-top', 'padding-bottom', v);
@@ -49,7 +57,7 @@ function css(style: Style, fontScale: number): string {
     else if (k === 'marginVertical') addBoth('margin-top', 'margin-bottom', v);
     else if (k === 'fontSize' || k === 'lineHeight') add(k === 'fontSize' ? 'font-size' : 'line-height', px(Number(v) * fontScale));
     else if (k === 'fontVariant') add('font-variant-numeric', 'tabular-nums');
-    else if (k === 'flex') add('flex', `${String(Number(v))} ${String(Number(v))} 0px`);
+    else if (k === 'flex') add('flex', `${String(Number(v))} ${String(Number(v))} 0%`);
     else if (typeof v === 'number' || typeof v === 'string') {
       const name = k.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
       if (/^border.*[Ww]idth$/.test(k)) add(name.replace('width', 'style'), 'solid');
@@ -70,6 +78,9 @@ function html(node: TestNode, inText: boolean): string {
     const clip = props.numberOfLines === 1 ? ';overflow:hidden;text-overflow:ellipsis;white-space:nowrap' : '';
     return inText ? `<span style="${css(style, scale)}">${kids(true)}</span>` : `<div class="t"${label} style="${css(style, scale)}${clip}">${kids(true)}</div>`;
   }
+  // Drawn by Skia on the phone (the body figure, charts): a shaded box where it goes, so the space doesn't read as a gap.
+  if (type === 'skCanvas') return skiaSvg(node as unknown as Parameters<typeof skiaSvg>[0]);
+  if (type === 'Canvas') return `<div class="v" style="${css(style, 1)};background:currentColor;opacity:.12;border-radius:8px"></div>`;
   if (type === 'Modal') return `<div class="v modal">${kids(false)}</div>`;
   if (type === 'SymbolView') return `<div class="v" style="align-items:center;justify-content:center;color:${typeof props.tintColor === 'string' ? props.tintColor : 'inherit'};${css({ width: props.size, height: props.size, ...style }, 1)}"><span style="font-size:${String(typeof props.size === 'number' ? props.size : 16)}px;line-height:1">${GLYPH[String(props.name)] ?? '▢'}</span></div>`;
   if (type === 'TextInput') return `<div class="t" style="${css(style, SCALE)}">${esc(typeof props.value === 'string' && props.value !== '' ? props.value : typeof props.placeholder === 'string' ? props.placeholder : '')}</div>`;

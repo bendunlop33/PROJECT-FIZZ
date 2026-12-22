@@ -38,7 +38,7 @@ describe('lifts', () => {
     expect(lift({ sessions: weekly([90, 88, 87, 85, 84, 82, 81, 80]) }).status).toBe('down');
     const few = lift({ sessions: weekly([80, null, 82, null, null, null, 84, null]) });
     expect(few).toMatchObject({ status: 'too_few', likely: null, sessions: 3 });
-    expect(trainingLiftLine(few, 8)).toBe('3 in 8 weeks, no direction yet');
+    expect(trainingLiftLine(few, 8)).toBe('3 sessions in 8 weeks');
     expect(trainingLiftLine(lift({ sessions: [] }), 8)).toBe('Not done in 8 weeks');
     // Four sessions in one week are not a direction.
     expect(lift({ sessions: [0, 1, 2, 3].map((d) => session(addDays(M(7), d), 'bench', 80 + d, 5)) }).status).toBe('too_few');
