@@ -98,14 +98,11 @@ describe('Export workouts as CSV', () => {
   it('400 workouts of ~26 sets: every set once', async () => {
     const big = await bigDataset({ sessions: 400, plan: false });
     try {
-      const t = performance.now();
       const f = await big.s.data.buildExport('workouts_csv');
-      const ms = performance.now() - t;
       const rows = read(f.text);
       expect([f.records, f.unreadable]).toEqual([big.sets, 0]);
       expect(rows).toHaveLength(big.sets);
       expect(new Set(rows.map((r) => r['Set ID'])).size).toBe(big.sets);
-      process.stdout.write(`CSV of ${String(big.sets)} sets, ${String(Math.round(f.text.length / 1024))} KB, ${String(Math.round(ms))} ms in Node\n`);
     } finally {
       await big.h.cleanup();
     }
