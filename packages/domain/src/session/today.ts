@@ -1,6 +1,5 @@
 import type { HistoryLike } from '../history-summary';
-import type { CheckIn, SessionAggregate } from '@fizz/schemas';
-import { reusableCheckIn, type RecentCheckIn } from '../checkin';
+import type { SessionAggregate } from '@fizz/schemas';
 import { formatMinutes } from '../display';
 import { toIso, toMs } from '../time';
 import { buildActiveSetView } from './active-view';
@@ -101,7 +100,6 @@ export interface TodayInput {
   /** Local `YYYY-MM-DD` of today and of each finished session, in the phone's zone. */
   todayLocalDate: string;
   localDateOf: (utc: string) => string;
-  recentCheckIns: readonly (RecentCheckIn & Pick<CheckIn, 'score' | 'reasons'>)[];
   /** Local `YYYY-MM-DD` of Monday…Sunday this week, for the dot strip (D-Today). */
   weekDates?: readonly string[];
   /** Derived names (`Push`) by session ID, for workouts without a stored name (audit F5). */
@@ -159,7 +157,6 @@ export function weekStripLabel(days: readonly WeekDay[]): string {
 export interface TodayView {
   main: TodayMain;
   week: { count: number; text: string; days: WeekDay[] };
-  unlinkedCheckIn: (RecentCheckIn & Pick<CheckIn, 'score' | 'reasons'>) | null;
 }
 
 function lastSetUtc(a: HistoryLike): string | null {
@@ -241,5 +238,5 @@ export function buildTodayView(input: TodayInput): TodayView {
     inProgress: d === activeLocalDate,
     today: d === input.todayLocalDate,
   }));
-  return { main, week: { count, text, days }, unlinkedCheckIn: reusableCheckIn(input.recentCheckIns, nowMs) };
+  return { main, week: { count, text, days } };
 }

@@ -5,8 +5,8 @@ import type { ReactNode } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { builderApplyOpId, type BuilderCoachReach, type BuilderProposal } from '@fizz/coach';
-import { dropBuilderSlot, gymLearnToast, MAIN_LIFT_COPY, sessionCheckInForSkip, slotsOf, type BuilderEditOp, type GymLearn } from '@fizz/domain';
-import type { BuilderGroup, CheckInScore, Routine, SessionCheckIn } from '@fizz/schemas';
+import { dropBuilderSlot, gymLearnToast, MAIN_LIFT_COPY, slotsOf, type BuilderEditOp, type GymLearn } from '@fizz/domain';
+import type { BuilderGroup, Routine } from '@fizz/schemas';
 
 import type { BuilderSnapshot, BuilderToast, BuilderWriteResult, TodayOptionChange, TodayOptions } from '../../builder/builder-service';
 import { TodayOptionRows } from '../today/TodaySession';
@@ -22,9 +22,9 @@ import { useSaveToWorkouts } from '../routines/SaveWorkoutSheet';
 import { NameSheet } from '../routines/NameSheet';
 import { useDataChanged, useServices } from '../../shell/context';
 import { useTheme } from '../../theme';
-import { AppText, BottomCard, CheckInScale, DeloadChip, Icon, PrimaryButton, SecondaryButton, StatusLine, TextButton, Toast, ToastHost } from '../../ui';
+import { AppText, DeloadChip, Icon, PrimaryButton, SecondaryButton, StatusLine, TextButton, Toast, ToastHost } from '../../ui';
 import { useStartAlertsAsk } from '../../alerts/AlertsAskSheet';
-import { saveScore, scoreStepOf } from '../../workout/check-in-score';
+import { useStartSheet } from '../../start/StartSheet';
 import { CoachAskBar } from '../../ui/coach-ask-bar';
 import { useAddOwn } from '../../ui/use-add-own';
 import { useExercisePicker, usePickerView } from '../../ui/use-exercise-picker';
@@ -106,10 +106,11 @@ export function BuilderWorkoutScreen() {
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [earlier, setEarlier] = useState<{ draftId: string; localDate: string; name: string }[]>([]);
   const [screenReader, setScreenReader] = useState(false);
-  const startOp = useRef(newUuid());
+  const startRefused = useRef<(() => void) | null>(null);
   const toastLater = useRef<BuilderToast | null>(null);
   const showToastRef = useRef<(t: BuilderToast | null) => void>(() => undefined);
   const alertsAsk = useStartAlertsAsk();
+  const startSheet = useStartSheet();
   const save = useSaveToWorkouts(
     (r: Routine) => {
       changed();
@@ -119,10 +120,6 @@ export function BuilderWorkoutScreen() {
       showToastRef.current({ text: WORKOUT_COPY.nothingToSave, undoOpId: null, why: null });
     },
   );
-  const [checkInSheet, setCheckInSheet] = useState(false);
-  const [scoring, setScoring] = useState(false);
-  const [checkInId] = useState(newUuid);
-  const [checkInOp] = useState(newUuid);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const shownKey = useRef<string | null>(null);
 
@@ -481,82 +478,54 @@ export function BuilderWorkoutScreen() {
   }
 
   /**
-   * The check-in before the first set (§2.1, Q1: it moved onto this page;
-   * review S10): reused when there is one, asked when it's due, else not
-   * asked. Null: ask Ben first (the sheet opens).
+   * `Start` (Ben, 23 Oct, D1; the Start sheet, 22 Dec): always starts, today only; a structural change is offered for
+   * the plan on the Summary. The sheet works from this draft as it is now, so it is read once the edits in line have landed.
    */
-  async function checkInFor(): Promise<SessionCheckIn | null | 'ask'> {
-    const gate = await services.checkIns.gate().catch(() => null);
-    if (gate === null) return null;
-    switch (gate.kind) {
-      case 'reuse':
-        return { kind: 'answered', checkInId: gate.checkInId };
-      case 'ask':
-        return 'ask';
-      case 'skip':
-        // (Ben, 23 Oct) Not asked by default: nothing is recorded about how he feels; the workout offers the check-in.
-        return sessionCheckInForSkip(gate.reason);
-    }
-  }
-
-  /** `Start` (Ben, 23 Oct, D1): always starts, today only; a structural change is offered for the plan on the Summary. */
-  async function start(given?: SessionCheckIn | null) {
+  async function start() {
     if (snap === null || startBusy) return;
-    const checkIn = given === undefined ? await checkInFor() : given;
-    if (checkIn === 'ask') {
-      setCheckInSheet(true);
-      return;
-    }
-    // First Start ever: the one-time Rest alerts question; either answer continues this Start.
-    await alertsAsk.ensureAsked();
     setStartBusy(true);
-    const r = await services.builder.start(snap.draftId, { opId: startOp.current, expectedVersion: snap.version, checkIn });
-    setStartBusy(false);
-    if (r.ok) {
-      setCheckInSheet(false);
-      changed();
-      navigation.dispatch(openStartedWorkout());
-      return;
+    try {
+      // First Start ever: the one-time Rest alerts question; either answer continues this Start.
+      await alertsAsk.ensureAsked();
+      const { draftId: id, version } = (await inTurn(() => services.builder.read(snap.draftId).catch(() => null))) ?? snap;
+      const model = await services.builder.startModel(id).catch(() => null);
+      startSheet.open(
+        model,
+        async (chosen, opId) => {
+          const r = await services.builder.start(id, { opId, expectedVersion: version, checkIn: await services.checkIns.forStart(), ...(chosen === undefined ? {} : { chosen }) });
+          if (r.ok) {
+            return {
+              ok: true,
+              go: () => {
+                changed();
+                navigation.dispatch(openStartedWorkout());
+              },
+            };
+          }
+          // Another workout is in progress: Today, where it resumes.
+          if (r.reason === 'active') startRefused.current = () => { navigation.dispatch(popToToday(r.message)); };
+          return { ok: false, message: r.message, close: true };
+        },
+        (message) => {
+          const go = startRefused.current;
+          startRefused.current = null;
+          if (go !== null) {
+            go();
+            return;
+          }
+          void reload();
+          showToast({ text: message, undoOpId: null, why: null });
+        },
+      );
+    } finally {
+      setStartBusy(false);
     }
-    // Nothing was created: a new tap is a new op ID.
-    startOp.current = newUuid();
-    // Another workout is in progress: Today, where it resumes.
-    if (r.reason === 'active') {
-      setCheckInSheet(false);
-      navigation.dispatch(popToToday(r.message));
-      return;
-    }
-    if (r.reason === 'stale') {
-      await reload();
-      showToast({ text: r.message, undoOpId: null, why: null });
-      return;
-    }
-    showToast({ text: r.message, undoOpId: null, why: null });
   }
 
   async function openReview() {
     if (snap === null) return;
     // The bar's reach is the sheet's status too (one source on the page; wiring S2).
     await runReview(snap, reach, builderReviewProvider(), setReview);
-  }
-
-  async function pickScore(n: CheckInScore) {
-    if (!checkInSheet || scoring) return;
-    setScoring(true);
-    const r = await saveScore({ record: (q) => services.checkIns.record(q), update: (id, patch, version, opId) => services.checkIns.update(id, patch, version, opId), newOpId: newUuid }, { current: null, score: n, checkInId, opId: checkInOp });
-    setScoring(false);
-    if (r.kind !== 'saved') {
-      showToast({ text: r.kind === 'failed' ? r.message : WORKOUT_COPY.outOfDate, undoOpId: null, why: null });
-      return;
-    }
-    changed();
-    setCheckInSheet(false);
-    // At or below the What's up? setting: the reasons step first; its exits come back here, and Start reuses this check-in.
-    if (scoreStepOf(r, n) === 'reasons') {
-      navigation.navigate('CheckIn', { mode: 'overview', checkInId: r.checkIn.id });
-      return;
-    }
-    await start({ kind: 'answered', checkInId: r.checkIn.id });
   }
 
   const kgStep = async (slotKey: string, value: number | null, dir: 1 | -1): Promise<number | null> => {
@@ -932,6 +901,7 @@ export function BuilderWorkoutScreen() {
         onCarry={(c) => void carryOver(c)}
       />
       {alertsAsk.sheet}
+      {startSheet.sheet}
       {save.sheet}
       <NameSheet
         visible={variationName !== null}
@@ -944,22 +914,6 @@ export function BuilderWorkoutScreen() {
           setVariationName(null);
         }}
       />
-      <BottomCard visible={checkInSheet} onClose={() => { setCheckInSheet(false); }}>
-        <AppText variant="title2" accessibilityRole="header">
-          {WORKOUT_COPY.checkIn}
-        </AppText>
-        <CheckInScale selected={null} disabled={scoring || startBusy} onPick={(n) => void pickScore(n)} />
-        <TextButton
-          label={WORKOUT_COPY.skip}
-          tone="secondary"
-          disabled={scoring || startBusy}
-          onPress={() => {
-            const pending = checkInSheet;
-            setCheckInSheet(false);
-            if (pending) void start({ kind: 'skipped', atUtc: services.now().utc });
-          }}
-        />
-      </BottomCard>
       <ProposalSheet
         card={proposal === null ? (reply === null ? null : replyCardView(reply)) : proposalCardView(proposal.proposal, proposal.state)}
         busy={applying}

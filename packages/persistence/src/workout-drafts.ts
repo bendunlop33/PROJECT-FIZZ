@@ -215,6 +215,20 @@ export async function startWorkoutDraftIn(tx: SqlExecutor, draftId: string, owne
 }
 
 /**
+ * (S2) Inside a session's create transaction: the start sheet's draft, written straight as `started` with its chosen
+ * version (`next`). `expectedVersion` null: a draft this start makes (it must not exist; never open, so an open one for
+ * the same workout doesn't clash). `stale`: the open draft moved, closed or expired since the sheet read it.
+ */
+export async function startChosenDraftIn(tx: SqlExecutor, next: WorkoutDraft, expectedVersion: number | null, ownerId: string, sessionId: string, atUtc: string): Promise<DraftStartResult> {
+  if (next.ownerId !== ownerId || next.builderKey === undefined) return { ok: false, reason: 'gone' };
+  if ((next.versions.find((v) => v.n === next.currentVersion)?.plan.slots.length ?? 0) === 0) return { ok: false, reason: 'empty' };
+  const stored = await getWorkoutDraftIn(tx, next.id);
+  if (expectedVersion === null ? stored !== null : stored === null || stored.ownerId !== ownerId || stored.status !== 'open' || stored.expiresAtUtc <= atUtc || stored.version !== expectedVersion) return { ok: false, reason: 'stale' };
+  const r = await saveDocumentIn(tx, WORKOUT_DRAFT_SPEC, { ...next, status: 'started', sessionId, startedAtUtc: atUtc, undo: null, version: (expectedVersion ?? 0) + 1, updatedAtUtc: atUtc }, expectedVersion);
+  return r.ok ? { ok: true } : { ok: false, reason: 'stale' };
+}
+
+/**
  * (Review B2, retire-workout-overview) Whether a builder draft opened on a coach chat draft was opened on an older
  * version of it than the chat draft's current one (`setup.sourceVersion`): its Start is refused as stale (rule 5),
  * so a revised chat draft is never marked Started with the version before it. False for every other draft, and for

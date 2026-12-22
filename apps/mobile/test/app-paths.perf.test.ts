@@ -58,7 +58,7 @@ function launchGate(): { wait: () => Promise<void>; open: () => void } {
 
 /** What Today's screen awaits on open, then the card it renders (the plan's next day, else the first). */
 async function todayOpen(s: AppServices): Promise<{ data: TodaySessionData; sel: TodaySelection | null }> {
-  await Promise.all([s.yourData.currentGym(), s.today.view(), s.sessions.active(), s.checkIns.unlinked()]);
+  await Promise.all([s.yourData.currentGym(), s.today.view(), s.sessions.active()]);
   const data = await s.todaySession.load();
   if (data === null) throw new Error('no Today');
   const key = data.nextKey ?? data.days[0]?.key ?? null;
@@ -224,7 +224,7 @@ describe('the everyday paths on ~800 workouts', () => {
     // Start from Today (one tap) to the workout screen's first render.
     const today2 = (await todayOpen(s)).data;
     const sessionId = await timed('Start (Today, one tap)', 1000, async () => {
-      await s.checkIns.gate();
+      await s.checkIns.forStart();
       const c = await s.todaySession.commit(today2, sel, h.ids());
       if (!c.ok) throw new Error(c.message);
       const r = await s.todaySession.start({ draftId: c.draftId, expectedVersion: c.version, gymId, opId: h.ids(), checkIn: null });

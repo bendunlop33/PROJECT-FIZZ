@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { toMs } from '@fizz/domain';
-import { stringifyPretty, timeSlicer, type AppInfo, type DataDomain, type DatabaseManager, type DomainCounts, type DomainSwitchOutcome, type KeptCopyLoss } from '@fizz/persistence';
+import { buildWorkoutCsv, stringifyPretty, timeSlicer, type AppInfo, type DataDomain, type DatabaseManager, type DomainCounts, type DomainSwitchOutcome, type KeptCopyLoss } from '@fizz/persistence';
 import type { Exercise, SessionAggregate, ZonedTimestamp } from '@fizz/schemas';
 
 import { restAlertIdentifier, type RestAlertController } from '../alerts/rest-alerts';
@@ -202,16 +202,23 @@ export type ResetOutcome =
   | { ok: false; reason: 'backup_failed'; message: string }
   | { ok: false; reason: 'failed'; message: string };
 
-export type ExportKind = DataDomain;
+/** A data domain as JSON, or every logged set as CSV (build-22dec S5). */
+export type ExportKind = DataDomain | 'workouts_csv';
 
 export interface ExportFile {
   fileName: string;
   text: string;
   /** Rows in the file; 0: `Nothing to export` (§3.5). */
   records: number;
+  /** CSV: workouts whose records couldn't be read, so they aren't in the file. */
+  unreadable: number;
 }
 
-export type ExportSaveResult = { ok: true; fileName: string; destinationLabel: string } | { ok: false; reason: 'inside_app' | 'empty' | 'failed'; message: string };
+export type ExportSaveResult = { ok: true; fileName: string; destinationLabel: string; unreadable: number } | { ok: false; reason: 'inside_app' | 'empty' | 'failed'; message: string };
+
+/** Hands a file to the system share sheet; false when Ben closed it. Throws when it couldn't be written or shown. */
+export type ShareFile = (fileName: string, text: string) => Promise<boolean>;
+export type ExportShareResult = { ok: true; shared: boolean; unreadable: number } | { ok: false; message: string };
 
 export const EXPORT_FORMAT = 'fizz-export';
 
@@ -501,6 +508,10 @@ export function createDataDomainService(deps: DataDomainDeps) {
 
   async function buildExport(kind: ExportKind): Promise<ExportFile> {
     const at = deps.now();
+    if (kind === 'workouts_csv') {
+      const csv = await buildWorkoutCsv(deps.manager.store, timeSlicer());
+      return { fileName: `gymsmarter-workouts-${localStamp(toMs(at.utc), at.tz)}.csv`, text: csv.text, records: csv.sets, unreadable: csv.unreadable };
+    }
     // Paged and sliced (your-data-merge S1): only the read holds the store queue.
     const body = await deps.manager.exportDomain(kind);
     const file = {
@@ -514,7 +525,7 @@ export function createDataDomainService(deps: DataDomainDeps) {
     };
     const stem = kind === 'your_data' ? 'fizz-my-data' : 'fizz-coaching-knowledge';
     const records = Object.values(body.tables).reduce((n, rows) => n + rows.length, 0);
-    return { fileName: `${stem}-${localStamp(toMs(at.utc), at.tz)}.json`, text: await stringifyPretty(file, 1, timeSlicer()), records };
+    return { fileName: `${stem}-${localStamp(toMs(at.utc), at.tz)}.json`, text: await stringifyPretty(file, 1, timeSlicer()), records, unreadable: 0 };
   }
 
   return {
@@ -699,7 +710,7 @@ export function createDataDomainService(deps: DataDomainDeps) {
       });
     },
 
-    /** `Export`: one domain as a JSON file (not restorable; backups are). */
+    /** `Export`: one domain as a JSON file, or the logged sets as CSV (not restorable; backups are). */
     buildExport,
 
     /** Write an export to the folder Ben picked, then read it back to prove it landed. */
@@ -712,9 +723,20 @@ export function createDataDomainService(deps: DataDomainDeps) {
         const back = await dest.read(file.fileName);
         // Byte for byte, as backups compare it (fix-backup B1): no second hash.
         if (back !== file.text) throw new Error('the file read back differently from what was written');
-        return { ok: true, fileName: file.fileName, destinationLabel: dest.label };
+        return { ok: true, fileName: file.fileName, destinationLabel: dest.label, unreadable: file.unreadable };
       } catch (e) {
         return { ok: false, reason: 'failed', message: `Couldn’t create the file: ${describeWriteError(e)}` };
+      }
+    },
+
+    /** The same file through the system share sheet (`share` hands it over and says what Ben did). */
+    async shareExport(share: ShareFile, kind: ExportKind): Promise<ExportShareResult> {
+      try {
+        const file = await buildExport(kind);
+        if (file.records === 0) return { ok: false, message: 'Nothing to export' };
+        return { ok: true, shared: await share(file.fileName, file.text), unreadable: file.unreadable };
+      } catch (e) {
+        return { ok: false, message: `Couldn’t create the file: ${describeWriteError(e)}` };
       }
     },
   };

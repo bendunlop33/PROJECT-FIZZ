@@ -31,3 +31,4 @@ export * from './plan-actions';
 export * from './review-insight';
 export * from './weekly-insight';
 export * from './workout-map';
+export * from './compare';

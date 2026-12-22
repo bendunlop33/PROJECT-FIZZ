@@ -22,7 +22,7 @@ describe('6.7 Row', () => {
   it('with onPress and trailing, the trailing control sits beside the tap target with no chevron', () => {
     expect(layout).toContain('const split = onPress !== undefined && (trailing !== undefined && trailing !== null);');
     expect(layout).toContain('{split ? null : trailing}');
-    expect(layout).toContain('{onPress && !disabled && !split ? <Icon name="chevron.right"');
+    expect(layout).toContain('{chevron && onPress && !disabled && !split ? <Icon name="chevron.right"');
   });
   it('trailingAction is also a VoiceOver action; below, flush and subtitleLines exist', () => {
     expect(layout).toContain('if (trailingAction && name === trailingAction.label) trailingAction.onPress();');
@@ -55,7 +55,7 @@ describe('6.9 Voice', () => {
     const v = read('screens', 'profile', 'VoiceSettingsScreen.tsx');
     expect(v).toContain("accessibilityLabel={r === 1 ? 'Normal speed'");
     expect(v.indexOf('<SectionHeader title="Speed" />')).toBeLessThan(v.indexOf('<SectionHeader title="Voice" />'));
-    expect(v).toContain('<Screen footer={');
+    expect(v).toContain('<Screen quiet footer={');
   });
 });
 

@@ -12,10 +12,12 @@ export class StepModel implements CoachModelPort {
   readonly background: ModelRequest[] = [];
   constructor(
     private readonly steps: ((req: ModelRequest) => ModelEvent[])[],
-    private readonly opts: { weekly?: boolean } = {},
+    /** `reviews`: the 22 Dec reviews that run by themselves (after a workout, Training review), likewise. */
+    private readonly opts: { weekly?: boolean; reviews?: boolean } = {},
   ) {}
   async *stream(request: ModelRequest): AsyncIterable<ModelEvent> {
-    if (this.opts.weekly !== true && typeof request.toolChoice === 'object' && request.toolChoice.name === 'weekly_review') {
+    const tool = typeof request.toolChoice === 'object' ? request.toolChoice.name : null;
+    if ((this.opts.weekly !== true && tool === 'weekly_review') || (this.opts.reviews !== true && (tool === 'workout_review' || tool === 'training_review'))) {
       this.background.push(request);
       await Promise.resolve();
       yield { type: 'error', error: 'unavailable' };

@@ -7,8 +7,6 @@ import {
   evaluateCoachTrigger,
   exerciseHistoryView,
   exerciseTargetHistory,
-  evaluateCheckInOffer,
-  DEFAULT_CHECK_IN_SETTINGS,
   effortFor,
   effortReadOf,
   lastSessionTop,
@@ -17,7 +15,6 @@ import {
   nextTargetsFor,
   plannedVsDone,
   recentSessionsView,
-  shouldAskCheckIn,
   startChoiceText,
   toHistorySessions,
   toIso,
@@ -266,12 +263,5 @@ describe('ET11 one `Lighter week?` offer', () => {
   it('then nothing for 28 days', () => {
     expect(lighterWeekOffer({ ...base, lastOfferedDate: '2026-11-23' })).toBe(false);
     expect(lighterWeekOffer({ ...base, lastOfferedDate: '2026-11-22' })).toBe(true);
-  });
-});
-
-describe('the check-in is retired', () => {
-  it('Start never asks and a low one offers nothing, whatever was saved', () => {
-    expect(shouldAskCheckIn({ settings: { ...DEFAULT_CHECK_IN_SETTINGS, schedule: { kind: 'every_workout' } }, nowMs: T0_MS, weekday: 'mon', entry: 'start', recent: [] })).toEqual({ kind: 'skip', reason: 'off' });
-    expect(evaluateCheckInOffer({ checkIn: { id: id(1), score: 1, reasons: ['tired'] }, settings: DEFAULT_CHECK_IN_SETTINGS, coach: 'available', anyWorkingSetLogged: false, hasPendingWorkingSet: true })).toBeNull();
   });
 });

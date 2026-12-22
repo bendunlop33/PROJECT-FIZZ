@@ -692,17 +692,9 @@ export function SummaryScreen() {
 
         {sum.checkIn ? (
           <View style={{ gap: theme.space['1'] }}>
-            <LinkLine
-              accessibilityLabel={`How you said you felt before this workout: ${sum.checkIn.scoreText}. ${sum.checkIn.reasons ?? ''}${sum.checkIn.note ? ` Note: ${sum.checkIn.note}` : ''}`}
-              onPress={() => {
-                if (sum.checkIn) navigation.navigate('CheckIn', { mode: 'edit', checkInId: sum.checkIn.checkInId });
-              }}
-            >
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space['2'] }}>
-                <AppText variant="body" numeric style={{ flex: 1 }}>{`How you said you felt: ${sum.checkIn.scoreText}`}</AppText>
-                <Icon name="chevron.right" size={14} color="text.tertiary" />
-              </View>
-            </LinkLine>
+            <AppText variant="body" numeric>
+              {sum.checkIn.said}
+            </AppText>
             {sum.checkIn.reasons ? (
               <AppText variant="callout" color="text.secondary">
                 {sum.checkIn.reasons}
@@ -1213,7 +1205,7 @@ function PainChooseSheet({ summary, visible, onClose, onSaved }: { summary: Work
     const id = summary.checkIn?.checkInId;
     const checkIn = id ? await services.checkIns.get(id) : null;
     if (!checkIn) {
-      setError('That check-in wasn’t found.');
+      setError('That wasn’t found.');
       return;
     }
     const exercises = summary.exercises.filter((e) => picked.includes(e.exerciseId)).map((e) => ({ id: e.exerciseId, name: e.name }));

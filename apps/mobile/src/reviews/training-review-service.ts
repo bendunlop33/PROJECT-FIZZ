@@ -1,0 +1,502 @@
+/**
+ * The Training review (Ben, 21–22 Dec; build-22dec S4). In-process; the only network call is the model port, on the
+ * ChatGPT-plan route only (rule 7).
+ *
+ * - **What:** one review for the week, the end of a block and `Review now`. With a plan of a set length it covers that
+ *   block; else the last 8 weeks, or since the first log. The figures are code's (`trainingReviewFacts`); the coach
+ *   writes the verdict and up to 3 changes, each a saved proposal of a kind that exists (`review-changes`).
+ * - **When:** on open, after the weekly review, once for the week that review is for (`weeklyReviewWeek`), and once when
+ *   a block is over. A run that was cut off, offline or failed is asked again on a later open (failed: after 6 hours).
+ *   `reviewNow` asks at once, and only when something changed since.
+ * - **Stored** as a `training` review (migration 47): in backups, export and Delete my data. The weekly and block
+ *   reviews, their facts and their proposals are untouched; stored ones stay readable through their own services.
+ * - With no coach the same figures show with code's own verdict, marked as code's (`by: 'code'`), never as the coach's.
+ *
+ * Not proven on the device: the request has to run on Ben's iPhone, on his plan, before it counts as working.
+ */
+import { builderModelFor, buildTrainingReviewRequest, checkTrainingReview, requestBuilderTool, type CoachModelPort, type TrainingReviewCoachInput } from '@fizz/coach';
+import {
+  addDays,
+  defaultLiftPicks,
+  deriveId,
+  estimateOneRepMax,
+  feedWorkoutTitle,
+  leadMuscleGroup,
+  liftTargetsInUse,
+  localDateOf,
+  localDateText,
+  localHourUtcMs,
+  localWeekBounds,
+  pbAtWeek,
+  pbExerciseOfSlot,
+  pbIsDeload,
+  recentReviewWeeks,
+  reviewSessionOf,
+  stableStringify,
+  toIso,
+  toMs,
+  toProgressSession,
+  trackedLiftPicks,
+  trainingChartEnds,
+  trainingLiftLine,
+  trainingReviewFacts,
+  trainingReviewMeta,
+  TRAINING_REVIEW,
+  TRAINING_STATUS_TONE,
+  TRAINING_STATUS_WORD,
+  weekdayIndexOfDate,
+  weeklyReviewWeek,
+  type HistoryWorkout,
+  type ReviewSession,
+  type TrainingBlock,
+  type VolumeGoal,
+} from '@fizz/domain';
+import { BUILDER_COACH_TOOL, reviewCoachSettled, type LiftTarget, type MuscleGroup, type ReviewAnswer, type ReviewCoach, type ReviewSubject, type TrainingReview, type TrainingReviewContent, type UserProfile } from '@fizz/schemas';
+
+import type { CoachAvailability } from '../coach/coach-service';
+import type { BlockProgressService } from '../services/block-progress-service';
+import { slotKits } from '../services/plan-edit-read';
+import { harderOn, REVIEW_CHANGE_COPY, type ReviewChangeOutcome, type ReviewChanges } from './review-changes';
+import { createReviewReader, errorState, type ReviewReaderDeps } from './review-inputs';
+import { FAILED_RETRY_MS } from './weekly-review-service';
+
+export interface TrainingReviewServiceDeps extends ReviewReaderDeps {
+  newId: () => string;
+  availability: () => Promise<CoachAvailability>;
+  model?: () => CoachModelPort;
+  blocks: Pick<BlockProgressService, 'raw'>;
+  /** The plan's main lifts; null: no plan. */
+  planMainLifts: () => Promise<string[] | null>;
+  muscleGoal: () => Promise<{ goal: VolumeGoal | null; priorities: ReadonlySet<MuscleGroup> } | null>;
+  changes: ReviewChanges;
+}
+
+/** `none`: not reviewed yet (live figures). `offline`, `not_connected`, `failed`: code's verdict and an honest line. */
+export type TrainingReviewState = 'none' | 'writing' | 'done' | 'offline' | 'not_connected' | 'failed';
+
+export interface TrainingLiftView {
+  exerciseId: string;
+  name: string;
+  /** `Goal 105, likely 103 to 107`, `Up 11 kg in 8 weeks`. */
+  line: string;
+  status: { word: string; tone: 'good' | 'warn' | 'neutral' };
+  now: number | null;
+  unit: 'kg' | 'lb' | 'reps';
+  /** The figures are est. 1RMs: say `est.` with them (rule 6). */
+  estimate: boolean;
+  chart: {
+    /** Points along the whole axis: weeks reviewed, then the weeks ahead. */
+    slots: number;
+    /** One per slot reviewed; null: nothing that week (a gap, never zero). */
+    series: (number | null)[];
+    /** The plan's own path, one per block week; null: none. */
+    path: (number | null)[] | null;
+    /** At the last slot. */
+    likely: { low: number; high: number } | null;
+    goal: number | null;
+    start: string;
+    end: string;
+  };
+}
+
+export interface TrainingChangeView {
+  id: string;
+  title: string;
+  why: string;
+  evidence: string[];
+  status: ReviewAnswer;
+  canApply: boolean;
+  canUndo: boolean;
+  /** `plan_builder`: no Apply; its button opens the plan builder (`See draft`). */
+  opens: 'plan_builder' | null;
+}
+
+export interface TrainingReviewView {
+  /** Null: not stored yet (live figures). */
+  reviewId: string | null;
+  /** `Block 3 · Week 4 of 6`, `Last 8 weeks`. */
+  meta: string;
+  /** Local Monday and Sunday of the last week in it. */
+  weekMonday: string;
+  toDate: string;
+  end: boolean;
+  /** At the end of a block: its key, for `blockReview.recap`. */
+  blockKey: string | null;
+  state: TrainingReviewState;
+  statusText: string | null;
+  headline: string;
+  lead: string | null;
+  /** Who wrote the headline and lead. */
+  by: 'coach' | 'code';
+  lifts: TrainingLiftView[];
+  /** Lowest against its range first. */
+  muscles: { group: MuscleGroup; perWeek: number; range: { min: number; max: number } | null; status: 'below' | 'in' | 'above' | null; text: string }[];
+  changes: TrainingChangeView[];
+}
+
+export type TrainingReviewNow = { kind: 'reviewed'; newChanges: number } | { kind: 'nothing_new' } | { kind: 'no_data' } | { kind: 'not_reviewed'; status: 'offline' | 'not_connected' | 'failed' };
+
+export const TRAINING_REVIEW_COPY = { writing: 'Reviewing…', offline: 'Not reviewed. You’re offline.', not_connected: 'Not reviewed. Coach not connected.', failed: 'Not reviewed.' } as const;
+
+type TrainingSubject = Extract<ReviewSubject, { kind: 'training' }>;
+
+interface Gathered {
+  owner: UserProfile;
+  subject: TrainingSubject;
+  facts: TrainingReviewContent;
+  coach: TrainingReviewCoachInput;
+  hash: string;
+  /** Workouts in the week the review is for. */
+  inWeek: number;
+}
+
+const DAY_MS = 86_400_000;
+const mondayOf = (date: string): string => addDays(date, -weekdayIndexOfDate(date));
+const answered = (s: ReviewAnswer): boolean => s === 'applied' || s === 'undone' || s === 'skipped';
+
+export function createTrainingReviewService(deps: TrainingReviewServiceDeps) {
+  const repos = () => deps.store().repos;
+  const { infoOf, logOf, planDays, change } = createReviewReader(deps);
+  let running: Promise<TrainingReviewNow> | null = null;
+  let asking: string | null = null;
+  const listeners = new Set<() => void>();
+  const emit = () => {
+    for (const l of listeners) {
+      try {
+        l();
+      } catch {
+        // A listener's failure never stops the run.
+      }
+    }
+  };
+
+  /** The weeks a review on this open covers: the block's, up to the week reviewed; else the last 8 or since the first log. */
+  async function periodOf(owner: UserProfile, now: boolean): Promise<{ subject: TrainingSubject; weeks: string[]; ahead: number; block: TrainingBlock | null } | null> {
+    const nowMs = toMs(deps.now().utc);
+    const first = await repos().sessions.earliestFinishedStartUtc(owner.id).catch(() => null);
+    if (first === null) return null;
+    const firstDate = localDateOf(toMs(first), owner.timezone);
+    let monday = weeklyReviewWeek(nowMs, owner.timezone);
+    // Asked for in Ben's very first week: that week, as far as it goes.
+    if (firstDate > addDays(monday, 6)) {
+      if (!now) return null;
+      monday = localWeekBounds(nowMs, owner.timezone).mondayLocalDate;
+    }
+    const raw = await deps.blocks.raw().catch(() => null);
+    const block = raw?.blocks.find((b) => b.current && b.answers !== null) ?? null;
+    if (block?.answers != null) {
+      const end = block.week.done;
+      const weeks = block.week.mondays.filter((m) => end || m <= monday);
+      const last = weeks.at(-1);
+      if (last !== undefined) return { block, weeks, ahead: end ? 0 : Math.max(0, block.answers.weeks - weeks.length), subject: { kind: 'training', weekMonday: last, scope: 'block', planId: block.key, end } };
+    }
+    return { block: null, weeks: recentReviewWeeks(monday, firstDate), ahead: TRAINING_REVIEW.aheadWeeks, subject: { kind: 'training', weekMonday: monday, scope: 'recent', planId: null, end: false } };
+  }
+
+  /** Each main lift's planned top set a week, in the terms its line is drawn in (est. 1RM where allowed); deload weeks none. */
+  async function plannedPaths(owner: UserProfile, block: TrainingBlock, goals: readonly LiftTarget[]): Promise<Map<string, (number | null)[]>> {
+    const out = new Map<string, (number | null)[]>();
+    const plans = await Promise.all(block.planIds.map((id) => repos().planDrafts.get(id).catch(() => null)));
+    const plan = [...plans].reverse().find((p) => p !== null) ?? null;
+    const version = plan?.versions.find((v) => v.n === plan.currentVersion) ?? plan?.versions.find((v) => v.n === plan.applied?.versionN);
+    if (version?.builder === undefined) return out;
+    const a = version.builder.answers;
+    const kitOf = await slotKits(deps.store(), owner.id);
+    for (const d of version.days) {
+      const slot = d.plan.slots.find((s) => s.main);
+      const kit = slot === undefined ? null : kitOf(slot);
+      if (slot === undefined || kit === null || out.has(slot.exerciseId) || kit.unit !== owner.preferredUnit) continue;
+      // A weight × reps goal is drawn as best sets, not est. 1RMs: the path would be another measure.
+      if (goals.some((g) => g.exerciseId === slot.exerciseId && (g.kind !== 'one_rm' || g.load.unit !== kit.unit))) continue;
+      const e = pbExerciseOfSlot(slot, kit, version.builder.startReps?.[slot.slotKey]);
+      const convention = slot.setTemplates.find((t) => t.load?.load != null)?.load?.load?.convention;
+      if (convention === undefined) continue;
+      const path = Array.from({ length: a.weeks }, (_, i): number | null => {
+        if (pbIsDeload(a, i + 1)) return null;
+        const t = pbAtWeek(a, e, kit, i + 1);
+        if (t.load === null) return null;
+        const r = estimateOneRepMax({ value: t.load, unit: kit.unit, convention }, t.reps);
+        return r.eligible ? r.value : t.load;
+      });
+      if (path.some((v) => v !== null)) out.set(slot.exerciseId, path);
+    }
+    return out;
+  }
+
+  /** Everything the review is made from. Local reads only. */
+  async function gather(now: boolean): Promise<Gathered | null> {
+    const owner = await deps.profile();
+    if (owner === null) return null;
+    const period = await periodOf(owner, now);
+    if (period === null) return null;
+    const { subject, weeks, ahead, block } = period;
+    const from = weeks[0] ?? subject.weekMonday;
+    const to = addDays(subject.weekMonday, 6);
+    const nowMs = toMs(deps.now().utc);
+    const today = localDateOf(nowMs, owner.timezone);
+    const read = await repos().sessions.listFinishedBetweenReadable(owner.id, toIso(localHourUtcMs(from, 0, owner.timezone) - DAY_MS), toIso(Math.min(nowMs + 1, localHourUtcMs(to, 0, owner.timezone) + 2 * DAY_MS)));
+    const rows = read.sessions.flatMap((a): { a: HistoryWorkout; s: ReviewSession }[] => {
+      const s = reviewSessionOf(a, owner.timezone, nowMs);
+      return s === null || s.date < from || s.date > to ? [] : [{ a, s }];
+    });
+    const [info, training, muscleGoal, painHeld, flags] = await Promise.all([
+      infoOf(),
+      repos().trainingProfiles.get(owner.id).catch(() => null),
+      deps.muscleGoal().catch(() => null),
+      repos().painFlags.heldSessions(owner.id).catch(() => new Map<string, Set<string>>()),
+      repos().painFlags.listActive(owner.id).catch(() => []),
+    ]);
+    const goals = liftTargetsInUse(training);
+    const names = new Map<string, string>();
+    for (const { s } of rows) for (const e of s.exercises) names.set(e.exerciseId, e.name);
+    for (const g of goals) if (!names.has(g.exerciseId)) names.set(g.exerciseId, g.exerciseName);
+    const picks = trackedLiftPicks({
+      picked: training?.progressLifts ?? [],
+      defaults: defaultLiftPicks({ planMains: await deps.planMainLifts().catch(() => null), sessions: rows.flatMap(({ a }) => toProgressSession(a, owner.timezone, nowMs) ?? []), info: (id) => info(id), today }),
+      logged: (id) => names.has(id),
+    }).ids;
+    const lifts = [...new Set([...(block?.mainLiftIds ?? []), ...goals.map((g) => g.exerciseId), ...picks])].slice(0, 6).map((exerciseId) => ({ exerciseId, name: info(exerciseId)?.name ?? names.get(exerciseId) ?? 'Exercise' }));
+    const facts = trainingReviewFacts({
+      weeks,
+      ahead,
+      block: block?.answers == null ? null : { n: block.n, week: Math.min(weeks.length, block.answers.weeks), of: block.answers.weeks },
+      today,
+      sessions: rows.map((r) => r.s),
+      lifts,
+      goals,
+      ...(block === null ? {} : { paths: await plannedPaths(owner, block, goals).catch(() => new Map<string, (number | null)[]>()) }),
+      painHeld,
+      info: (id) => info(id),
+      goal: muscleGoal?.goal ?? null,
+      priorities: muscleGoal?.priorities ?? new Set(),
+      unit: owner.preferredUnit,
+    });
+    const painFlagged = new Set(flags.map((f) => f.exerciseId));
+    const sessions = rows.flatMap(({ a }) => logOf(a, feedWorkoutTitle(a, info)) ?? []);
+    const plan = await planDays(info);
+    const weekly = await repos().reviews.current(owner.id, { kind: 'weekly', weekMonday: subject.weekMonday }).catch(() => null);
+    const dates = new Map(sessions.map((s) => [s.sessionId, s.date]));
+    const answers = (await repos().reviews.listCurrent(owner.id, 'post_session', 60).catch(() => [] as TrainingReview[])).flatMap((r) => {
+      const q = r.workout?.question;
+      const date = r.subject.kind === 'post_session' ? dates.get(r.subject.sessionId) : undefined;
+      return q?.answer == null || date === undefined ? [] : [{ date, question: q.text, answer: q.answer }];
+    });
+    const attendance = weeks.map((monday, i) => ({ monday, done: block === null ? rows.filter((r) => mondayOf(r.s.date) === monday).length : (block.week.daysDone[i]?.length ?? 0), planned: block?.answers?.sessions ?? null }));
+    return {
+      owner,
+      subject,
+      facts,
+      coach: { facts, end: subject.end, sessions, plan, attendance, painFlagged, muscleOf: (id) => leadMuscleGroup(info(id)), already: (weekly?.proposals ?? []).filter((p) => p.status !== 'stale').map((p) => ({ exerciseId: p.change.exerciseId, name: p.change.exerciseName })), answers: answers.slice(0, 6) },
+      hash: deriveId(`training-review:${stableStringify({ facts, sessions, plan, pain: [...painFlagged].sort() })}`),
+      inWeek: rows.filter((r) => mondayOf(r.s.date) === subject.weekMonday).length,
+    };
+  }
+
+  async function ask(g: Gathered, reviewId: string): Promise<{ coach: ReviewCoach; content?: TrainingReviewContent }> {
+    const failed = (): { coach: ReviewCoach } => ({ coach: { status: 'failed', atUtc: deps.now().utc } });
+    if (deps.model === undefined) return { coach: { status: 'not_connected' } };
+    const a = await deps.availability().catch((): CoachAvailability => ({ status: 'not_connected', model: null }));
+    if (a.status !== 'ok' || a.model === null) return { coach: { status: a.status === 'offline' ? 'offline' : 'not_connected' } };
+    const model = builderModelFor('review', { main: a.model, light: a.workoutModelGone === true ? null : (a.workoutModel ?? null) });
+    const answer = await requestBuilderTool(deps.model(), buildTrainingReviewRequest(g.coach, model), BUILDER_COACH_TOOL.trainingReview);
+    if (!answer.ok) {
+      const status = errorState(answer.error);
+      return status === 'failed' ? failed() : { coach: { status } };
+    }
+    const checked = checkTrainingReview(answer.args, g.coach);
+    const changes: TrainingReviewContent['changes'] = [];
+    for (const c of checked.changes) {
+      const id = deriveId(`training-review-change:${reviewId}:${deps.newId()}`);
+      const actionId = c.change.type === 'draft_plan' ? null : await deps.changes.propose({ change: c.change, plan: g.coach.plan, reason: c.why, opId: `training-review-change:${id}` });
+      if (actionId === null && c.change.type !== 'draft_plan') continue;
+      changes.push({ id, change: c.change, title: c.title, why: c.why, evidence: c.evidence, actionId, status: 'open' });
+    }
+    // Nothing it wrote could be used: that is no review.
+    if (checked.headline === null && checked.lead === null && changes.length === 0) return failed();
+    return {
+      coach: { status: 'reviewed', verdict: checked.headline, lines: checked.lead === null ? [] : [checked.lead], actionIds: changes.flatMap((c) => c.actionId ?? []), numbersChecked: true },
+      content: { ...g.facts, headline: checked.headline, lead: checked.lead, changes },
+    };
+  }
+
+  const stored = async (ownerId: string, limit = 60): Promise<TrainingReview[]> =>
+    (await repos().reviews.listCurrent(ownerId, 'training', limit).catch(() => [] as TrainingReview[])).filter((r) => r.training !== undefined).sort((a, b) => toMs(b.createdAtUtc) - toMs(a.createdAtUtc));
+
+  async function run(now: boolean): Promise<TrainingReviewNow> {
+    const g = await gather(now);
+    if (g === null || g.facts.sessions === 0) return { kind: 'no_data' };
+    const previous = await repos().reviews.current(g.owner.id, g.subject).catch(() => null);
+    const at = deps.now();
+    if (!now) {
+      // By itself: once for the week (or the block's end), and only when he trained in it.
+      if (!g.subject.end && g.inWeek === 0) return { kind: 'no_data' };
+      const week = (await stored(g.owner.id, 6)).filter((r) => r.subject.kind === 'training' && r.subject.weekMonday === g.subject.weekMonday && (!g.subject.end || r.subject.end));
+      if (week.some((r) => reviewCoachSettled(r.coach))) return { kind: 'nothing_new' };
+      if (previous?.coach.status === 'failed' && previous.coach.atUtc !== undefined && toMs(at.utc) - toMs(previous.coach.atUtc) < FAILED_RETRY_MS) return { kind: 'not_reviewed', status: 'failed' };
+    }
+    const opId = `training-review:${deps.newId()}`;
+    // Changes Ben answered in the review this replaces stay, with their Undo.
+    const kept = (previous?.training?.changes ?? []).filter((c) => answered(c.status)).slice(0, 3);
+    const review: TrainingReview = { id: deriveId(opId), ownerId: g.owner.id, version: 1, createdAtUtc: at.utc, updatedAtUtc: at.utc, subject: g.subject, inputsHash: g.hash, facts: [], coach: { status: 'pending' }, status: 'current', supersededById: null, opIds: [opId], createdAt: at, training: { ...g.facts, changes: kept } };
+    const w = await repos().reviews.record(g.owner.id, review).catch(() => null);
+    if (w === null || w.status === 'invalid' || w.status === 'stale') return { kind: 'not_reviewed', status: 'failed' };
+    if (w.status === 'unchanged' || w.status === 'replayed') return { kind: 'nothing_new' };
+    const id = w.review.id;
+    asking = id;
+    emit();
+    const asked = await ask(g, id).catch((): { coach: ReviewCoach; content?: TrainingReviewContent } => ({ coach: { status: 'failed', atUtc: deps.now().utc } }));
+    const saved = await change(id, `${opId}:coach`, (r) => {
+      const mine = r.training?.changes ?? kept;
+      return { ...r, coach: asked.coach, ...(asked.content === undefined ? {} : { training: { ...asked.content, changes: [...mine, ...asked.content.changes].slice(0, 6) } }) };
+    });
+    if (saved === null) return { kind: 'not_reviewed', status: 'failed' };
+    const s = asked.coach.status;
+    return s === 'reviewed' ? { kind: 'reviewed', newChanges: asked.content?.changes.length ?? 0 } : { kind: 'not_reviewed', status: s === 'offline' || s === 'not_connected' ? s : 'failed' };
+  }
+
+  function start(now: boolean): Promise<TrainingReviewNow> {
+    running ??= run(now)
+      .catch((): TrainingReviewNow => ({ kind: 'not_reviewed', status: 'failed' }))
+      .finally(() => {
+        running = null;
+        asking = null;
+        emit();
+      });
+    return running;
+  }
+
+  async function changeView(c: TrainingReviewContent['changes'][number], newest: boolean): Promise<TrainingChangeView> {
+    let status = c.status;
+    // A force-close between the plan's write and its mark: the plan says what happened.
+    if (c.actionId !== null && (status === 'open' || status === 'applied')) {
+      const s = await deps.changes.state(c.actionId).catch(() => 'gone' as const);
+      if (s === 'applied' || s === 'undone') status = s;
+      else if (s === 'gone') status = 'stale';
+    }
+    return { id: c.id, title: c.title, why: c.why, evidence: c.evidence, status, canApply: status === 'open' && newest && c.actionId !== null, canUndo: status === 'applied' && c.actionId !== null, opens: c.change.type === 'draft_plan' && status === 'open' && newest ? 'plan_builder' : null };
+  }
+
+  async function viewOf(c: TrainingReviewContent, subject: TrainingSubject, review: TrainingReview | null, newest: boolean): Promise<TrainingReviewView> {
+    const coach = review?.coach.status;
+    const state: TrainingReviewState = review === null ? (running === null ? 'none' : 'writing') : asking === review.id ? 'writing' : coach === 'reviewed' ? 'done' : coach === 'not_connected' ? 'not_connected' : coach === 'failed' ? 'failed' : 'offline';
+    const ends = trainingChartEnds(c);
+    const byCoach = c.headline !== null || c.lead !== null;
+    return {
+      reviewId: review?.id ?? null,
+      meta: trainingReviewMeta(c, subject.end),
+      weekMonday: subject.weekMonday,
+      toDate: addDays(subject.weekMonday, 6),
+      end: subject.end,
+      blockKey: subject.end ? subject.planId : null,
+      state,
+      statusText: state === 'none' || state === 'done' ? null : TRAINING_REVIEW_COPY[state],
+      headline: c.headline ?? c.codeHeadline,
+      // Never the coach's words under code's headline, or the other way round.
+      lead: byCoach ? (c.headline === null ? null : c.lead) : c.codeLead,
+      by: c.headline === null ? 'code' : 'coach',
+      lifts: c.lifts.map((l) => ({
+        exerciseId: l.exerciseId,
+        name: l.name,
+        line: trainingLiftLine(l, c.weeks.length),
+        status: { word: TRAINING_STATUS_WORD[l.status], tone: TRAINING_STATUS_TONE[l.status] },
+        now: l.now,
+        unit: l.unit ?? 'reps',
+        estimate: l.metric === 'e1rm',
+        chart: { slots: c.weeks.length + c.ahead, series: l.series, path: l.path, likely: l.likely, goal: l.goal?.value ?? null, ...ends },
+      })),
+      muscles: c.muscles.map((m) => ({ group: m.group, perWeek: m.perWeek, range: m.range, status: m.status, text: m.range === null ? `${m.group} ${String(m.perWeek)}` : `${m.group} ${String(m.perWeek)} of ${String(m.range.min)}` })),
+      changes: await Promise.all(c.changes.map((x) => changeView(x, newest))),
+    };
+  }
+
+  /** A change in a stored review of Ben's, and whether that review is his newest. */
+  async function find(reviewId: string, changeId: string) {
+    const owner = await deps.profile();
+    const r = owner === null ? null : await repos().reviews.get(reviewId).catch(() => null);
+    const c = r?.training?.changes.find((x) => x.id === changeId);
+    if (owner === null || r === null || r.ownerId !== owner.id || c === undefined) return null;
+    return { review: r, change: c, newest: (await stored(owner.id, 6))[0]?.id === r.id };
+  }
+
+  const mark = (reviewId: string, changeId: string, status: ReviewAnswer): Promise<TrainingReview | null> =>
+    change(reviewId, `training-review-mark:${deriveId(`${reviewId}|${changeId}|${status}`)}`, (r) => (r.training === undefined ? null : { ...r, training: { ...r.training, changes: r.training.changes.map((c) => (c.id === changeId ? { ...c, status } : c)) } }));
+
+  const stale: ReviewChangeOutcome = { ok: false, reason: 'stale', message: REVIEW_CHANGE_COPY.stale };
+
+  return {
+    /** Called whenever a review moves (stored, answered, a tap). */
+    subscribe(listener: () => void): () => void {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+
+    /** On app open, after the weekly review. Never throws. */
+    runOnOpen(): Promise<TrainingReviewNow> {
+      return start(false);
+    },
+
+    /** `Review now` and `Try again`: joins a run already out; the same data settled before asks nothing. */
+    async reviewNow(): Promise<TrainingReviewNow> {
+      // A run on open may have had nothing due; what Ben asked for still runs.
+      if (running !== null) {
+        const r = await running;
+        if (r.kind === 'reviewed' || r.kind === 'not_reviewed') return r;
+      }
+      return start(true);
+    },
+
+    /** The review to show: the one asked for, else the newest, else live figures with code's verdict. Null: nothing logged. Local only. */
+    async view(reviewId?: string): Promise<TrainingReviewView | null> {
+      const owner = await deps.profile();
+      if (owner === null) return null;
+      const all = await stored(owner.id);
+      const r = reviewId === undefined ? all[0] : (all.find((x) => x.id === reviewId) ?? (await repos().reviews.get(reviewId).catch(() => null)));
+      if (r?.training !== undefined && r.ownerId === owner.id && r.subject.kind === 'training') return viewOf(r.training, r.subject, r, r.id === all[0]?.id);
+      if (reviewId !== undefined) return null;
+      const g = await gather(true).catch(() => null);
+      return g === null || g.facts.sessions === 0 ? null : viewOf(g.facts, g.subject, null, true);
+    },
+
+    /** Earlier reviews, newest first (`Past reviews`); weekly and block ones made before are still in their own lists. */
+    async past(): Promise<{ reviewId: string; meta: string; headline: string; dateText: string }[]> {
+      const owner = await deps.profile();
+      if (owner === null) return [];
+      return (await stored(owner.id)).flatMap((r) => (r.training === undefined || r.subject.kind !== 'training' ? [] : [{ reviewId: r.id, meta: trainingReviewMeta(r.training, r.subject.end), headline: r.training.headline ?? r.training.codeHeadline, dateText: localDateText(addDays(r.subject.weekMonday, 6)) }]));
+    },
+
+    /** Ben's Apply. A second tap, or one after a restart, changes nothing more. */
+    async apply(reviewId: string, changeId: string): Promise<ReviewChangeOutcome> {
+      const f = await find(reviewId, changeId);
+      if (f === null || f.change.actionId === null) return stale;
+      if (f.change.status === 'applied') return { ok: true };
+      if (f.change.status !== 'open' || !f.newest) return stale;
+      const o = await deps.changes.apply(f.change.actionId, harderOn(f.change.change, await planDays(await infoOf())));
+      if (o.ok) await mark(reviewId, changeId, 'applied');
+      else if (o.reason === 'stale') await mark(reviewId, changeId, 'stale');
+      emit();
+      return o;
+    },
+
+    async skip(reviewId: string, changeId: string): Promise<boolean> {
+      const f = await find(reviewId, changeId);
+      if (f?.change.status !== 'open') return f?.change.status === 'skipped';
+      const r = await mark(reviewId, changeId, 'skipped');
+      emit();
+      return r !== null;
+    },
+
+    async undo(reviewId: string, changeId: string): Promise<boolean> {
+      const f = await find(reviewId, changeId);
+      if (f === null || f.change.actionId === null) return false;
+      if (f.change.status === 'undone') return true;
+      const ok = await deps.changes.undo(f.change.actionId);
+      if (ok) await mark(reviewId, changeId, 'undone');
+      emit();
+      return ok;
+    },
+  };
+}
+
+export type TrainingReviewService = ReturnType<typeof createTrainingReviewService>;

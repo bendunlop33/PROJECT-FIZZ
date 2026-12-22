@@ -2,13 +2,10 @@ import { describe, expect, it } from 'vitest';
 
 import {
   applyCheckInPatch,
-  asksReasons,
   calculateNextTargets,
-  checkInFact,
+  checkInSaid,
   clearPainFlag,
   restorePainFlag,
-  DEFAULT_CHECK_IN_SETTINGS,
-  evaluateCheckInOffer,
   localDateOf,
   localMidnightUtcMs,
   localWeekBounds,
@@ -17,111 +14,11 @@ import {
   painMentionedNotFlagged,
   painStatusFor,
   reasonsText,
-  sessionCheckInForSkip,
-  shouldAskCheckIn,
   toIso,
   toMs,
   weekdayOf,
-  type CheckInGateInput,
-  type RecentCheckIn,
 } from '../src/index';
 import { at, barbell, doubleProgression, id, kg, ms, OWNER, T0_MS } from './fixtures';
-
-/** The old "asks on Start" schedule, still a setting (the default is `when_i_choose` since 23 Oct). */
-/** The retired check-in's own rules, as if still on (Ben, 22 Dec: `DEFAULT_CHECK_IN_SETTINGS` is off). */
-const ON: typeof DEFAULT_CHECK_IN_SETTINGS = { ...DEFAULT_CHECK_IN_SETTINGS, enabled: true };
-const EVERY: typeof DEFAULT_CHECK_IN_SETTINGS = { ...ON, schedule: { kind: 'every_workout' } };
-const base: CheckInGateInput = { settings: EVERY, nowMs: T0_MS, weekday: 'thu', entry: 'start', recent: [] };
-const recent = (minutesAgo: number, over: Partial<RecentCheckIn> = {}): RecentCheckIn => ({
-  id: id(900 + minutesAgo),
-  recordedAtUtc: toIso(T0_MS - minutesAgo * 60_000),
-  outcome: 'not_started',
-  deleted: false,
-  linked: false,
-  ...over,
-});
-
-describe('shouldAskCheckIn (check-in.md §2.1)', () => {
-  it('(Ben, 23 Oct) by default never asks on Start or Resume: only when Ben chooses', () => {
-    expect(DEFAULT_CHECK_IN_SETTINGS.schedule).toEqual({ kind: 'when_i_choose' });
-    expect(shouldAskCheckIn({ ...base, settings: ON })).toEqual({ kind: 'skip', reason: 'when_i_choose' });
-    expect(shouldAskCheckIn({ ...base, settings: ON, entry: 'resume', session: { checkIn: { kind: 'pending' }, anySetEverCommitted: false } })).toEqual({ kind: 'skip', reason: 'when_i_choose' });
-    // A check-in Ben already gave (in the last 2 h) still links: it's what he said, not an invented one.
-    expect(shouldAskCheckIn({ ...base, settings: ON, recent: [recent(10)] })).toEqual({ kind: 'reuse', checkInId: id(910) });
-    // Start records "not asked", never a score.
-    expect(sessionCheckInForSkip('when_i_choose')).toEqual({ kind: 'not_asked', reason: 'when_i_choose' });
-    expect(sessionCheckInForSkip('off')).toEqual({ kind: 'not_asked', reason: 'off' });
-    expect(sessionCheckInForSkip('set_logged')).toBeNull();
-  });
-
-  it('asks on Start with `Every workout` and nothing reusable', () => {
-    expect(shouldAskCheckIn(base)).toEqual({ kind: 'ask' });
-  });
-
-  it('skips when off, or when today is not a check-in day', () => {
-    expect(shouldAskCheckIn({ ...base, settings: { ...EVERY, enabled: false } })).toEqual({ kind: 'skip', reason: 'off' });
-    const days = { ...EVERY, schedule: { kind: 'days' as const, weekdays: ['mon' as const, 'wed' as const] } };
-    expect(shouldAskCheckIn({ ...base, settings: days })).toEqual({ kind: 'skip', reason: 'not_a_check_in_day' });
-    expect(shouldAskCheckIn({ ...base, settings: days, weekday: 'wed' })).toEqual({ kind: 'ask' });
-  });
-
-  it('reuses the newest unlinked check-in under 2 h old, never a linked, deleted, acted-on or older one', () => {
-    expect(shouldAskCheckIn({ ...base, recent: [recent(30), recent(10)] })).toEqual({ kind: 'reuse', checkInId: id(910) });
-    expect(shouldAskCheckIn({ ...base, recent: [recent(10, { linked: true })] })).toEqual({ kind: 'ask' });
-    expect(shouldAskCheckIn({ ...base, recent: [recent(10, { deleted: true })] })).toEqual({ kind: 'ask' });
-    expect(shouldAskCheckIn({ ...base, recent: [recent(10, { outcome: 'skipped_workout' })] })).toEqual({ kind: 'ask' });
-    expect(shouldAskCheckIn({ ...base, recent: [recent(120)] })).toEqual({ kind: 'ask' });
-    expect(shouldAskCheckIn({ ...base, recent: [recent(119)] })).toEqual({ kind: 'reuse', checkInId: id(1019) });
-  });
-
-  it('never asks on resume once any set was committed, or when already decided (check 4, check 22)', () => {
-    const resume = { ...base, entry: 'resume' as const };
-    expect(shouldAskCheckIn({ ...resume, session: { checkIn: { kind: 'pending' }, anySetEverCommitted: true } })).toEqual({ kind: 'skip', reason: 'set_logged' });
-    expect(shouldAskCheckIn({ ...resume, session: { checkIn: { kind: 'skipped', atUtc: at(0).utc }, anySetEverCommitted: false } })).toEqual({
-      kind: 'skip',
-      reason: 'already_decided',
-    });
-    expect(shouldAskCheckIn({ ...resume, session: { checkIn: null, anySetEverCommitted: false } })).toEqual({ kind: 'skip', reason: 'already_decided' });
-    expect(shouldAskCheckIn({ ...resume, session: { checkIn: { kind: 'pending' }, anySetEverCommitted: false } })).toEqual({ kind: 'ask' });
-    // A pending session never reuses an old check-in silently.
-    expect(shouldAskCheckIn({ ...resume, recent: [recent(5)], session: { checkIn: { kind: 'pending' }, anySetEverCommitted: false } })).toEqual({ kind: 'ask' });
-  });
-});
-
-describe('What\'s up? threshold (check 7)', () => {
-  it('opens at 3 or lower by default; never with `Never`', () => {
-    expect([1, 2, 3, 4, 5].map((s) => asksReasons(s as 1 | 2 | 3 | 4 | 5, DEFAULT_CHECK_IN_SETTINGS))).toEqual([true, true, true, false, false]);
-    expect(asksReasons(3, { ...DEFAULT_CHECK_IN_SETTINGS, askReasonsAtOrBelow: 2 })).toBe(false);
-    expect(asksReasons(1, { ...DEFAULT_CHECK_IN_SETTINGS, askReasonsAtOrBelow: null })).toBe(false);
-  });
-});
-
-describe('evaluateCheckInOffer (check-in.md §4.4, check 16; revised 23 Oct)', () => {
-  const ci = (score: 1 | 2 | 3 | 4 | 5, reasons: ('tired' | 'stressed' | 'poor_sleep')[] = []) => ({ id: id(5), score, reasons });
-  const run = (checkIn: ReturnType<typeof ci>, coach: 'not_connected' | 'offline' | 'available' = 'available', over = {}) =>
-    evaluateCheckInOffer({ checkIn, settings: ON, coach, anyWorkingSetLogged: false, hasPendingWorkingSet: true, ...over });
-
-  it('offers at 2 or lower, or 3 + Tired; not 3 + Stressed or 4', () => {
-    expect(run(ci(2))).toEqual({ kind: 'offer', by: 'coach', triggerId: `check_in_low:${id(5)}`, fact: 'You said 2 of 5' });
-    expect(run(ci(3, ['tired']))).toMatchObject({ kind: 'offer', fact: 'You said 3 of 5 · Tired' });
-    expect(run(ci(3, ['poor_sleep']))).toMatchObject({ kind: 'offer', fact: 'You said 3 of 5 · Poor sleep' });
-    expect(run(ci(3, ['stressed']))).toBeNull();
-    expect(run(ci(4))).toBeNull();
-    expect(evaluateCheckInOffer({ checkIn: ci(1), settings: { ...ON, offerAtOrBelow: null, offerOnTiredOrPoorSleep: false }, coach: 'available', anyWorkingSetLogged: false, hasPendingWorkingSet: true })).toBeNull();
-  });
-
-  it('(Ben, 23 Oct) with no coach to answer (not connected or offline) the built-in lighter session is offered', () => {
-    expect(run(ci(1), 'not_connected')).toEqual({ kind: 'offer', by: 'rule', triggerId: `check_in_low:${id(5)}`, fact: 'You said 1 of 5' });
-    expect(run(ci(3, ['tired']), 'offline')).toMatchObject({ kind: 'offer', by: 'rule' });
-    expect(run(ci(4), 'not_connected')).toBeNull();
-  });
-
-  it('never appears after a working set is logged or with no pending working set', () => {
-    expect(run(ci(1), 'available', { anyWorkingSetLogged: true })).toBeNull();
-    expect(run(ci(1), 'not_connected', { anyWorkingSetLogged: true })).toBeNull();
-    expect(run(ci(1), 'available', { hasPendingWorkingSet: false })).toBeNull();
-  });
-});
 
 describe('check-in records', () => {
   const made = newCheckIn({ id: id(7), ownerId: OWNER, opId: 'op-1', score: 3, reasons: ['poor_sleep', 'tired'], note: '  Baby was up at 3 ', at: at(0), localDate: '2026-10-08' });
@@ -129,7 +26,14 @@ describe('check-in records', () => {
   it('stores what Ben said, in chip order, with the scale it was given against', () => {
     expect(made).toMatchObject({ score: 3, reasons: ['tired', 'poor_sleep'], note: 'Baby was up at 3', scale: { version: 1, low: 'rough', high: 'great' }, version: 1, outcome: 'not_started' });
     expect(reasonsText(made.reasons)).toBe('Tired · Poor sleep');
-    expect(checkInFact(made)).toBe('You said 3 of 5 · Tired, Poor sleep');
+  });
+
+  it('(Ben, 22 Dec) a report has no score, and Summary says a past score or the report in its own words', () => {
+    const report = newCheckIn({ id: id(8), ownerId: OWNER, opId: 'op-r', score: null, reasons: ['pain', 'ill'], at: at(0), localDate: '2026-12-22' });
+    expect(report.score).toBeNull();
+    expect(checkInSaid(report)).toBe('Ill today · Pain');
+    expect(checkInSaid({ ...report, reasons: [] })).toBeNull();
+    expect(checkInSaid(made)).toBe('How you said you felt: 3 of 5');
   });
 
   it('versions every change with history; a retried opId is a duplicate', () => {

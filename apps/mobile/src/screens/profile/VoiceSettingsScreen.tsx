@@ -44,7 +44,7 @@ export function VoiceSettingsScreen() {
 
   if (!capability.speech) {
     return (
-      <Screen>
+      <Screen quiet>
         <Group>
           <Row title="Voice" icon="speaker.slash" subtitle="Not in this build" />
         </Group>
@@ -70,7 +70,7 @@ export function VoiceSettingsScreen() {
   }
 
   return (
-    <Screen
+    <Screen quiet
       footer={
         <View style={{ gap: theme.space['2'] }}>
           <SecondaryButton label={testing ? 'Playing…' : 'Test'} disabled={testing} onPress={() => void test()} />

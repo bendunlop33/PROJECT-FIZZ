@@ -1,7 +1,7 @@
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { useFocusEffect } from '@react-navigation/native';
 import { useCallback, useState } from 'react';
-import { AppState, Linking, Pressable, Switch, View } from 'react-native';
+import { AppState, Linking, Pressable, View } from 'react-native';
 
 import { ALL_WEEKDAYS, clockText, localDateOf, localTimeUtcMs, reminderOn, reminderTimeText, toggleReminderDay, toMs, weekdayLong, weekdayShort, type MorningReminderSettings } from '@fizz/domain';
 
@@ -12,7 +12,7 @@ import { morningReminderOf } from '../../device/prefs';
 import { NOTIFICATIONS_OFF_LINE, onAppActive, showNotificationsOff, toggleMorningReminder, watchPermission, type ReminderPort } from '../../reminders/morning';
 import { useServices } from '../../shell/context';
 import { useTheme } from '../../theme';
-import { AppText, Chip, Group, Icon, Row, Screen, StatusLine, TEXT_PRESSED_OPACITY, TextButton } from '../../ui';
+import { AppSwitch, AppText, Chip, Group, Icon, Row, Screen, StatusLine, TEXT_PRESSED_OPACITY, TextButton } from '../../ui';
 
 /**
  * Profile › Morning reminder (Ben, 20 Oct 2026): "Today: Pull" at a time he
@@ -50,13 +50,13 @@ export function MorningReminderScreen({ port = expoReminderPort }: { port?: Remi
   const wheelMs = localTimeUtcMs(localDateOf(toMs(now.utc), tz), settings.hour, settings.minute, tz);
 
   return (
-    <Screen>
+    <Screen quiet>
       <View style={{ gap: theme.space['2'] }}>
         <Group>
           <Row
             title="Morning reminder"
             trailing={
-              <Switch
+              <AppSwitch
                 accessibilityLabel="Morning reminder"
                 value={on}
                 onValueChange={(v) => void toggle(v)}

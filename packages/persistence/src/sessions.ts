@@ -35,7 +35,7 @@ import type { Database } from './database';
 import type { SqlExecutor, SqlRow, SqlValue } from './driver';
 import { CorruptDataError, HistoryRewriteError } from './errors';
 import { bool, checkRead, checkWrite, inHistorySql, insert, int, mismatch, parseJson, parseJsonOrNull, rowId, upsert } from './sql';
-import { chatSourceStaleIn, startChatSourceIn, startWorkoutDraftIn } from './workout-drafts';
+import { chatSourceStaleIn, startChatSourceIn, startChosenDraftIn, startWorkoutDraftIn } from './workout-drafts';
 import { deleteHistorySummaryIn, FRESH_SUMMARY_SQL, hasSummaryTables, parseStoredLifts, parseStoredWorkout, writeHistorySummaryIn } from './history-summaries';
 
 const T = 'sessions';
@@ -651,7 +651,7 @@ export async function fenceHolds(tx: SqlExecutor, fence: WriteFence): Promise<bo
  * (nothing written): the draft it names is no longer open, or its midnight
  * has passed by the session's start (TE5): the caller reports it stale.
  */
-async function closeDraftsOnStart(tx: SqlExecutor, a: SessionAggregate): Promise<boolean> {
+async function closeDraftsOnStart(tx: SqlExecutor, a: SessionAggregate, chosen?: StartAlongside['draft']): Promise<boolean> {
   // Only a workout being started closes drafts (an imported, finished workout doesn't).
   if (a.session.status !== 'active') return true;
   const owner = a.session.ownerId;
@@ -661,7 +661,9 @@ async function closeDraftsOnStart(tx: SqlExecutor, a: SessionAggregate): Promise
   const coach = a.session.coachDraft;
   // A builder draft opened on an older version of a chat draft than its current one: stale, nothing written (review B2).
   if (coach !== undefined && (await chatSourceStaleIn(tx, coach.draftId))) return false;
-  if (coach !== undefined && !(await startWorkoutDraftIn(tx, coach.draftId, owner, a.session.id, startedAt)).ok) return false;
+  // (S2) The start sheet's own version is written with it; a refusal here writes nothing (the first write).
+  if (chosen !== undefined && chosen.next.id !== coach?.draftId) return false;
+  if (coach !== undefined && !(chosen === undefined ? await startWorkoutDraftIn(tx, coach.draftId, owner, a.session.id, startedAt) : await startChosenDraftIn(tx, chosen.next, chosen.expectedVersion, owner, a.session.id, startedAt)).ok) return false;
   // (22 Oct) A coach chat draft opened on Your workout is started with it: its card reads `Started`, as before.
   if (coach !== undefined) await startChatSourceIn(tx, coach.draftId, owner, a.session.id, startedAt);
   // (Ben, 25 Oct) A past log is about another day: today's pre-start drafts stay open.
@@ -839,6 +841,8 @@ async function purgeOne(tx: SqlExecutor, sessionId: string, opId: string, atUtc:
   for (const table of PURGED_CHILD_TABLES) await tx.run(`DELETE FROM ${table} WHERE session_id = ?`, [sessionId]);
   // A deleted workout has no history summary; any left (a write that bypassed the repository) goes with it.
   if (await hasSummaryTables(tx)) await deleteHistorySummaryIn(tx, sessionId);
+  // (22 Dec) Its after-workout reviews are about nothing else: they go with it.
+  await tx.run("DELETE FROM reviews WHERE kind = 'post_session' AND subject_key = ?", [sessionId]);
   await tx.run('DELETE FROM sessions WHERE id = ?', [sessionId]);
   if (s.check_in_id !== null) await tx.run('DELETE FROM check_ins WHERE id = ?', [s.check_in_id]);
 }
@@ -983,7 +987,11 @@ export class SqliteSessions implements SessionRepository {
       const current = await tx.getFirst<{ revision: number }>('SELECT revision FROM sessions WHERE id = ?', [valid.session.id]);
       const currentRevision = current?.revision ?? null;
       if (currentRevision !== expectedRevision) return { ok: false, error: 'conflict', currentVersion: currentRevision };
-      if (expectedRevision === null && !(await closeDraftsOnStart(tx, valid))) return { ok: false, error: 'stale_inputs' };
+      if (expectedRevision === null && !(await closeDraftsOnStart(tx, valid, alongside?.draft))) {
+        // The start sheet's draft may be written already when a later check refuses: roll it back with the rest.
+        if (alongside?.draft !== undefined) throw new AlongsideRefused('draft_changed');
+        return { ok: false, error: 'stale_inputs' };
+      }
       // (Builder v3 §4.6) The template or variation write and the session are one transaction under one
       // op ID: a refusal rolls back everything above too (the draft stays open).
       if (alongside !== undefined && expectedRevision === null) {

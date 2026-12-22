@@ -119,6 +119,13 @@ export function clockText(ms: number, tz: string): string {
   return `${String(p.hour).padStart(2, '0')}:${String(p.minute).padStart(2, '0')}`;
 }
 
+/** `YYYY-MM-DD HH:mm:ss` in `tz` (the CSV export's local times). */
+export function localDateTimeText(ms: number, tz: string): string {
+  const p = parts(ms, tz);
+  const two = (n: number) => String(n).padStart(2, '0');
+  return `${String(p.year).padStart(4, '0')}-${two(p.month)}-${two(p.day)} ${two(p.hour)}:${two(p.minute)}:${two(p.second)}`;
+}
+
 /** Day of the week of a calendar date (`YYYY-MM-DD`), 0 = Monday … 6 = Sunday. Zone-free. */
 export function weekdayIndexOfDate(localDate: string): number {
   const [y, m, d] = localDate.split('-').map(Number);

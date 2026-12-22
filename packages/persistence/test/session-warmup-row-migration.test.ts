@@ -14,7 +14,7 @@ describe('migration 45 (session warm-up row)', () => {
     await at44.repos.profiles.save(profile(), null);
     await at44.repos.sessions.save(richFinishedSession(), null);
     const before = await at44.db.read((q) => exportTables(q));
-    expect(await migrate(db)).toEqual({ from: 44, to: 46, applied: [45, 46] });
+    expect(await migrate(db)).toEqual({ from: 44, to: 47, applied: [45, 46, 47] });
     const at45 = await openStore(db);
     const after = await at45.db.read((q) => exportTables(q));
     for (const [t, rows] of Object.entries(before)) {

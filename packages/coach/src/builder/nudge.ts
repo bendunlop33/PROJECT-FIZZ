@@ -9,9 +9,9 @@ import { NO_NUMBERS } from './claims';
 /**
  * The pre-session nudge (workout-builder-v3 §6.1; Ben, 20 Oct). Pure.
  * Readiness from REAL signals only (rule 6): logged RPEs, logged reps,
- * Ben's own check-in score, and a run he logged or told the coach about.
+ * and a run he logged or told the coach about.
  * Silent unless a clear signal: 3 sessions in a row at RPE 9–10, a big rep
- * miss, a hard run yesterday, a low check-in. Only then is the coach asked
+ * miss, a hard run yesterday. Only then is the coach asked
  * (the light model); it judges whether to speak and writes one line. The
  * offer is code's (one easing change, never heavier), applied only on
  * Ben's Apply (rule 3).
@@ -59,10 +59,6 @@ export interface PreSessionInput {
   today: string;
   /** Finished workouts, newest first. */
   recent: readonly NudgeSession[];
-  /** Today's check-in, if Ben did one. */
-  checkIn: { id: string; score: number; localDate: string } | null;
-  /** Check-in settings: offer a lighter session at or below this score; null: never. */
-  offerAtOrBelow: number | null;
   /** Only activities Ben logged or told the coach about. */
   activities: readonly NudgeActivity[];
 }
@@ -71,12 +67,11 @@ export type NudgeSignal =
   | { kind: 'rep_miss'; exerciseId: string; sessionId: string; localDate: string; targetReps: number; reps: number }
   /** `targetRpe`: the sessions' own target (the mean of the targets logged), null when none was set. */
   | { kind: 'rpe_high'; sessionIds: string[]; meanRpe: number; targetRpe: number | null }
-  | { kind: 'low_check_in'; checkInId: string; score: number }
   | { kind: 'hard_run'; activityId: string; localDate: string; effort: ActivityEffort };
 
 const round1 = (n: number): number => Math.round(n * 10) / 10;
 
-/** `preSessionSignals`: the clear signals, strongest first (rep miss, RPE, check-in, run). Empty: stay silent. */
+/** `preSessionSignals`: the clear signals, strongest first (rep miss, RPE, run). Empty: stay silent. */
 export function preSessionSignals(input: PreSessionInput, todayExerciseIds: ReadonlySet<string>, todayHasLegs: boolean): NudgeSignal[] {
   const out: NudgeSignal[] = [];
   const ago = (d: string): number => daysBetween(d, input.today);
@@ -106,9 +101,6 @@ export function preSessionSignals(input: PreSessionInput, todayExerciseIds: Read
     out.push({ kind: 'rpe_high', sessionIds: last.map((s) => s.sessionId), meanRpe: round1(all.reduce((m, r) => m + r, 0) / all.length), targetRpe: targets.length === 0 ? null : Math.round((targets.reduce((m, r) => m + r, 0) / targets.length) * 2) / 2 });
   }
 
-  const c = input.checkIn;
-  if (c !== null && c.localDate === input.today && input.offerAtOrBelow !== null && c.score <= input.offerAtOrBelow) out.push({ kind: 'low_check_in', checkInId: c.id, score: c.score });
-
   // A hard or long run (or ride) yesterday, only on a day with legs in it.
   if (todayHasLegs) {
     const run = input.activities.find((a) => a.status === 'done' && a.localDate === addDays(input.today, -1) && (a.kind === 'run' || a.kind === 'ride') && (a.effort === 'hard' || a.effort === 'long'));
@@ -125,8 +117,6 @@ export function nudgeReviewFacts(signals: readonly NudgeSignal[]): ReviewFact[] 
         return { kind: 'rep_miss', exerciseId: s.exerciseId, sessionId: s.sessionId, targetReps: s.targetReps, reps: s.reps };
       case 'rpe_high':
         return { kind: 'rpe_drift', exerciseId: null, sessions: s.sessionIds.length, meanRpe: Math.min(10, Math.max(1, s.meanRpe)), targetRpe: s.targetRpe === null ? null : Math.min(10, Math.max(1, s.targetRpe)) };
-      case 'low_check_in':
-        return { kind: 'check_in', checkInId: s.checkInId };
       case 'hard_run':
         return { kind: 'activity', activityId: s.activityId };
     }
@@ -140,8 +130,6 @@ export function signalLine(s: NudgeSignal, nameOf: (exerciseId: string) => strin
       return `${nameOf(s.exerciseId)} on ${s.localDate}: ${String(s.reps)} reps against a target of ${String(s.targetReps)}`;
     case 'rpe_high':
       return `Last ${String(s.sessionIds.length)} sessions averaged RIR ${formatNumber(rirOfRpe(s.meanRpe))}`;
-    case 'low_check_in':
-      return `Check-in today: ${String(s.score)} of 5`;
     case 'hard_run':
       return `${s.effort === 'long' ? 'Long' : 'Hard'} run yesterday (${s.localDate})`;
   }
@@ -157,7 +145,7 @@ export interface NudgeOffer {
 /**
  * Code's one offer for the strongest signal: a lift one step lighter (rep
  * miss on it; RPE high on the main lift), or one set fewer on accessories
- * (low check-in; legs after a hard run), never below 2. Null when it would
+ * (legs after a hard run), never below 2. Null when it would
  * change nothing.
  */
 export function nudgeOffer(signals: readonly NudgeSignal[], snapshot: BuilderCoachSnapshot, env: BuilderCoachEnv): NudgeOffer | null {
@@ -177,9 +165,6 @@ export function nudgeOffer(signals: readonly NudgeSignal[], snapshot: BuilderCoa
         ops = main !== undefined ? [{ op: 'load', slotKey: main.key, direction: 'lighter', value: null, unit: null }] : fewer(() => true);
         break;
       }
-      case 'low_check_in':
-        ops = fewer(() => true);
-        break;
       case 'hard_run':
         ops = fewer((id) => infoOrDefault(env.ctx.info, id).group === 'Legs');
         break;

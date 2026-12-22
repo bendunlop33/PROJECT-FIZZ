@@ -57,7 +57,6 @@ import { PainFlagsScreen } from '../screens/profile/PainFlagsScreen';
 import { ExercisePrefsScreen } from '../screens/profile/ExercisePrefsScreen';
 import { EXERCISE_PREF_COPY } from '../services/exercise-prefs-service';
 import { SplitScreen } from '../screens/profile/SplitScreen';
-import { CheckInSettingsScreen } from '../screens/profile/CheckInSettingsScreen';
 import { RestWhenShortScreen } from '../screens/profile/RestWhenShortScreen';
 import { RestTimesScreen } from '../screens/profile/RestTimesScreen';
 import { TrainingDetailsScreen } from '../screens/profile/TrainingDetailsScreen';
@@ -79,7 +78,6 @@ import { RepeatScreen } from '../screens/repeat/RepeatScreen';
 import { EditWorkoutScreen } from '../screens/builder/EditWorkoutScreen';
 import { SetupScreen } from '../screens/setup/SetupScreen';
 import { TodayScreen } from '../screens/TodayScreen';
-import { CheckInScreen } from '../screens/workout/CheckInScreen';
 import { EditSetScreen } from '../screens/workout/EditSetScreen';
 import type { HowToScreen } from '../screens/workout/HowToScreen';
 import { CoachSheetScreen } from '../screens/coach/CoachSheetScreen';
@@ -108,7 +106,6 @@ const load = {
   BlockReviewScreen: () => BlockReviewScreen,
   BuilderSetupScreen: () => BuilderSetupScreen,
   BuilderWorkoutScreen: () => BuilderWorkoutScreen,
-  CheckInScreen: () => CheckInScreen,
   CoachSheetScreen: () => CoachSheetScreen,
   EditSetScreen: () => EditSetScreen,
   EditWorkoutScreen: () => EditWorkoutScreen,
@@ -226,18 +223,17 @@ function ProfileNavigator() {
   return (
     <ProfileStack.Navigator screenOptions={options}>
       <ProfileStack.Screen name="ProfileHome" component={ProfileScreen} options={{ title: 'Profile', headerLargeTitle: true }} />
-      <ProfileStack.Screen name="DataBackup" component={DataBackupScreen} options={{ title: 'Data & backup' }} />
+      <ProfileStack.Screen name="DataBackup" component={DataBackupScreen} options={{ title: 'Backup' }} />
       <ProfileStack.Screen name="AppStatus" component={AppStatusScreen} options={{ title: 'App status' }} />
       <ProfileStack.Screen name="PainFlags" component={PainFlagsScreen} options={{ title: 'Pain flags' }} />
-      <ProfileStack.Screen name="TrainingDetails" component={TrainingDetailsScreen} options={{ title: 'Training details' }} />
+      <ProfileStack.Screen name="TrainingDetails" component={TrainingDetailsScreen} options={{ title: 'Your details' }} />
       <ProfileStack.Screen name="Split" component={SplitScreen} options={{ title: 'Split' }} />
-      <ProfileStack.Screen name="CheckInSettings" component={CheckInSettingsScreen} options={{ title: 'Check-in' }} />
       <ProfileStack.Screen name="RestWhenShort" component={RestWhenShortScreen} options={{ title: REST_WHEN_SHORT_COPY.title }} />
       <ProfileStack.Screen name="RestTimes" component={RestTimesScreen} options={{ title: REST_TIMES_COPY.title }} />
       <ProfileStack.Screen name="ExercisePrefs" component={ExercisePrefsScreen} options={{ title: EXERCISE_PREF_COPY.title }} />
       <ProfileStack.Screen name="Memory" component={MemoryScreen} options={{ title: 'Memory' }} />
       <ProfileStack.Screen name="Playbook" component={PlaybookScreen} options={{ title: 'Playbook' }} />
-      <ProfileStack.Screen name="CoachConnection" component={CoachConnectionScreen} options={{ title: 'Coach connection' }} />
+      <ProfileStack.Screen name="CoachConnection" component={CoachConnectionScreen} options={{ title: 'ChatGPT plan' }} />
       <ProfileStack.Screen name="GymDetail" component={GymDetailScreen} options={{ title: 'Gym' }} />
       <ProfileStack.Screen name="EquipmentEditor" component={EquipmentEditorScreen} options={{ title: 'Equipment' }} />
       <ProfileStack.Screen
@@ -386,12 +382,6 @@ export function AppNavigator({ setupStep, setupUnit, openWorkout }: AppNavigator
               <RootStack.Screen name="Tabs" component={TabsNavigator} />
               {/* Slides up; a fade under Reduce Motion (premium-feel §4.2). */}
               <RootStack.Screen name="Workout" component={GuardedWorkout} options={{ presentation: 'fullScreenModal', gestureEnabled: false, ...screenAnimation('Workout', theme.a11y.reduceMotion) }} />
-              {/* Swipe-down = "not now": back to where Ben was, nothing started (check-in.md CI3). */}
-              <RootStack.Screen
-                name="CheckIn"
-                getComponent={load.CheckInScreen}
-                options={{ presentation: 'modal', contentStyle: { backgroundColor: theme.colors['bg.surface'] } }}
-              />
               <RootStack.Screen name="HowTo" getComponent={loadHowToScreen} options={{ presentation: 'modal' }} />
               <RootStack.Screen
                 name="EditSet"

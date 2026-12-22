@@ -59,6 +59,9 @@ const DESCRIPTIONS: Readonly<Record<BuilderCoachToolName, string>> = {
   // (ai-plan-builder-7dec §6a) Built and sent by `buildPlanDraftRequest` in `plan-draft.ts`, not through `request()`
   // here; kept in this record only so `BuilderCoachToolName` stays total.
   plan_draft: 'Draft a new training plan by choosing answers to the existing plan questions (split, days, session length, main lifts, pairing, likes/never); see `plan-draft.ts`.',
+  // (22 Dec) Built in `workout-review.ts` and `training-review.ts`.
+  workout_review: 'Review the workout Ben just finished: headline, lead, the lift to show as a win, the lift to compare, at most one plan change, at most one question. Null where there is nothing worth saying.',
+  training_review: 'Review Ben’s training over the period: a one-line verdict, a short lead, and up to 3 changes to his plan or goals, each with its reason from the data. None is fine.',
 };
 
 export function builderToolDefinition(name: BuilderCoachToolName): FunctionToolDefinition {

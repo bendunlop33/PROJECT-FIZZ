@@ -131,8 +131,8 @@ describe('check-in before the session exists (check-in.md)', () => {
   it('a score links to exactly one workout in the start write; a retried record is a duplicate', async () => {
     const { services: s } = await launch();
     const gymId = await setUp(s);
-    // (Ben, 23 Oct) Start doesn't ask by default.
-    expect(await s.checkIns.gate()).toEqual({ kind: 'skip', reason: 'when_i_choose' });
+    // (Ben, 22 Dec) Start never asks.
+    expect(await s.checkIns.forStart()).toEqual({ kind: 'not_asked', reason: 'off' });
     const rec = await s.checkIns.record({ checkInId: ids(), opId: 'ci-op', score: 4 });
     if (!rec.ok) throw new Error(rec.message);
     expect(await s.checkIns.record({ checkInId: rec.checkIn.id, opId: 'ci-op', score: 4 })).toMatchObject({ ok: true, duplicate: true });
@@ -143,23 +143,22 @@ describe('check-in before the session exists (check-in.md)', () => {
     const again = await s.workout.start({ gymId, opId: 'start-1', checkIn: { kind: 'answered', checkInId: rec.checkIn.id } });
     expect(again.ok && again.duplicate && again.aggregate.session.id === started.aggregate.session.id).toBe(true);
     // The linked check-in is never reused.
-    expect(await s.checkIns.unlinked()).toBeNull();
+    expect(await s.checkIns.forStart()).toEqual({ kind: 'not_asked', reason: 'off' });
   });
 
-  it('swiped away after a score: reused by the next Start within 2 h (Today shows the line), not asked after (only when Ben chooses)', async () => {
+  it('said before starting: the next Start today carries it, not tomorrow’s', async () => {
     const { services: s } = await launch();
     await setUp(s);
-    const rec = await s.checkIns.record({ checkInId: ids(), opId: 'ci-1', score: 3 });
+    const rec = await s.checkIns.record({ checkInId: ids(), opId: 'ci-1', reasons: ['ill'] });
     if (!rec.ok) throw new Error(rec.message);
-    const upd = await s.checkIns.update(rec.checkIn.id, { reasons: ['tired'] }, 1, 'ci-1-reasons');
-    expect(upd).toMatchObject({ ok: true, checkIn: { version: 2, reasons: ['tired'] } });
+    const upd = await s.checkIns.update(rec.checkIn.id, { reasons: ['ill', 'pain'] }, 1, 'ci-1-reasons');
+    expect(upd).toMatchObject({ ok: true, checkIn: { version: 2, reasons: ['ill', 'pain'], score: null } });
     // A stale edit is refused.
     expect(await s.checkIns.update(rec.checkIn.id, { score: 2 }, 1, 'ci-1-stale')).toMatchObject({ ok: false, stale: true });
     clockMs += 30 * 60_000;
-    expect(await s.checkIns.gate()).toEqual({ kind: 'reuse', checkInId: rec.checkIn.id });
-    expect((await s.today.view())?.unlinkedCheckIn?.id).toBe(rec.checkIn.id);
-    clockMs += 2 * 3600_000;
-    expect(await s.checkIns.gate()).toEqual({ kind: 'skip', reason: 'when_i_choose' });
+    expect(await s.checkIns.forStart()).toEqual({ kind: 'answered', checkInId: rec.checkIn.id });
+    clockMs += 24 * 3600_000;
+    expect(await s.checkIns.forStart()).toEqual({ kind: 'not_asked', reason: 'off' });
   });
 
   it('pain with a movement flags it (progression stops); without one, the summary asks to choose', async () => {

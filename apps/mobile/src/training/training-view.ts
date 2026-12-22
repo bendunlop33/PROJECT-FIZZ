@@ -10,11 +10,11 @@ import { formatCalendarDate, localDateKey } from '../format/dates';
  */
 
 export const TRAINING_COPY = {
-  details: 'Training details',
+  details: 'Your details',
   split: 'Split',
-  aboutYou: 'ABOUT YOU',
-  weight: 'WEIGHT',
-  training: 'TRAINING',
+  aboutYou: 'About you',
+  weight: 'Weight',
+  training: 'Training',
   birthYear: 'Birth year',
   gender: 'Gender',
   height: 'Height',
@@ -150,7 +150,7 @@ export function trainingDetailsView(
       s.planInUse === true ? { key: 'days', title: TRAINING_COPY.days, value: planTime === null ? TRAINING_COPY.setByPlan : String(planTime.sessions), byPlan: true } : { key: 'days', title: TRAINING_COPY.days, value: p.daysPerWeek === undefined ? TRAINING_COPY.notSet : String(p.daysPerWeek) },
       s.planInUse === true ? { key: 'length', title: TRAINING_COPY.length, value: planTime === null ? TRAINING_COPY.setByPlan : `${String(planTime.minutes)} min`, byPlan: true } : { key: 'length', title: TRAINING_COPY.length, value: `${String(p.sessionMinutes)} min` },
     ],
-    summary: summaryParts.length === 0 ? TRAINING_COPY.notSet : summaryParts.join(' · '),
+    summary: summaryParts.length === 0 ? TRAINING_COPY.notSet : summaryParts.join(', '),
   };
 }
 

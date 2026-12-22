@@ -198,9 +198,9 @@ describe('§12 check 6: honesty kept', () => {
     const src = readFileSync(join(ROOT, 'apps/mobile/src/screens/data/DataBackupScreen.tsx'), 'utf8');
     const line = 'Lost if the app is deleted or signed with another Apple ID. Save a copy to Files.';
     expect(src.split(line).length - 1).toBe(1);
-    // Not behind the `none` state: it sits under `Backups on this phone`.
+    // Not behind the `none` state: it sits under `On this phone`.
     const at = src.indexOf(line);
-    expect(src.lastIndexOf('title="Backups on this phone"', at)).toBeGreaterThan(-1);
+    expect(src.lastIndexOf('title="On this phone"', at)).toBeGreaterThan(-1);
     expect(src.slice(src.lastIndexOf('</Group>', at), at)).not.toMatch(/offPhone\.state/);
   });
 });

@@ -77,8 +77,6 @@ export const WORKOUT_COPY = {
   /** (Redesign v3 §A9) Your workout's `⋯` item for earlier unused edits. */
   useEarlierEdits: 'Use earlier edits',
   notHere: 'Not at this gym',
-  checkIn: 'Check-in',
-  skip: 'Skip',
   outOfDate: 'Out of date',
   addAnyway: 'Add anyway',
   reload: 'Reload',

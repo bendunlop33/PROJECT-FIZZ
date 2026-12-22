@@ -29,10 +29,10 @@ export interface SavedGymSummary {
 }
 
 /**
- * Add a gym in one screen (Ben, 20 Oct; ADR 0029): a name, `Full gym` /
- * `Hotel / small` / `Home`, and the one or two questions that matter
- * (`Dumbbells go up in`, `Dumbbells up to`, a few extras). Full gym is
- * preselected, so `Save gym` works at once. Everything saved is assumed until
+ * Add a gym in one screen (Ben, 20 Oct; ADR 0029; build-22dec S5): a name is
+ * enough. Full equipment is assumed and it learns the loads Ben uses;
+ * `Limited` opens the detailed setup (Hotel / small or Home, dumbbells, a few
+ * extras). Everything saved is assumed until
  * Ben confirms or edits it on the gym screen, or the app learns it as he
  * trains. Used by onboarding Step 2 and `Add gym`. The gym ID is chosen once
  * per visit, so a double tap saves one gym.
@@ -85,7 +85,7 @@ export function GymSetupFlow({
   }
 
   return (
-    <StepFrame step={step} title={step === null ? 'Add gym' : 'Your gym'} onBack={onBack} footer={<PrimaryButton label="Save gym" disabled={nameEmpty} busy={saving} onPress={() => void save()} />}>
+    <StepFrame quiet={step === null} step={step} title={step === null ? 'Add gym' : 'Your gym'} onBack={onBack} footer={<PrimaryButton label="Save gym" disabled={nameEmpty} busy={saving} onPress={() => void save()} />}>
       <View style={{ gap: theme.space['2'] }}>
         <View nativeID="gym-name-label">
           <Eyebrow>Gym name</Eyebrow>
@@ -104,14 +104,30 @@ export function GymSetupFlow({
         />
         {nameEmpty && nameTouched ? <StatusLine icon="exclamationmark.triangle" tone="warning" text="Give the gym a name" /> : null}
       </View>
-      <Segmented
-        label="Gym type"
-        options={QUICK_GYM_TYPES.map((t) => ({ key: t.setup, label: t.title }))}
-        selected={setup}
-        onSelect={(k) => {
-          act({ kind: 'setup', setup: k });
-        }}
-      />
+      <View style={{ gap: theme.space['2'] }}>
+        <Eyebrow>Equipment</Eyebrow>
+        <Segmented
+          label="Equipment"
+          options={[
+            { key: 'full', label: 'Full' },
+            { key: 'limited', label: 'Limited' },
+          ]}
+          selected={setup === 'full' ? 'full' : 'limited'}
+          onSelect={(k) => {
+            act({ kind: 'setup', setup: k === 'full' ? 'full' : 'small' });
+          }}
+        />
+      </View>
+      {setup === 'full' ? null : (
+        <Segmented
+          label="Gym type"
+          options={QUICK_GYM_TYPES.filter((t) => t.setup !== 'full').map((t) => ({ key: t.setup, label: t.title }))}
+          selected={setup}
+          onSelect={(k) => {
+            act({ kind: 'setup', setup: k });
+          }}
+        />
+      )}
       {rows.max ? (
         <View style={{ gap: theme.space['2'] }}>
           <Eyebrow>Dumbbells up to</Eyebrow>

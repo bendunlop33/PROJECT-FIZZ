@@ -599,7 +599,7 @@ describe('(e) Discard needs a confirmation or Undo (LiftTrack: "no second step")
     const later = ms(7 * 3600);
     const today = (s: SessionAggregate) => {
       const local = (utc: string) => utc.slice(0, 10);
-      const v = buildTodayView({ nowMs: later, active: s, finishedThisWeek: [], todayLocalDate: local(at(7 * 3600).utc), localDateOf: local, recentCheckIns: [] });
+      const v = buildTodayView({ nowMs: later, active: s, finishedThisWeek: [], todayLocalDate: local(at(7 * 3600).utc), localDateOf: local });
       if (v.main.kind !== 'stale') throw new Error(`expected the stale card, got ${v.main.kind}`);
       return v.main;
     };

@@ -58,8 +58,20 @@ describe('ET2–ET4 Easier: the worked examples', () => {
   it('bench: 95 × 6 @ 7, 2 back-offs at 90 × 8 @ 7', () => {
     expect(rowsOf(p.workout, 'bench')).toEqual([[95, 6, 7], [90, 8, 7], [90, 8, 7]]);
   });
-  it('squat: 132.5 × 6 @ 7, 2 × 125 × 8 @ 7', () => {
-    expect(rowsOf(run(workout(squatSlot()), { effort: 'easier' }).workout, 'squat')).toEqual([[132.5, 6, 7], [125, 8, 7], [125, 8, 7]]);
+  it('squat: 132.5 × 6 @ 7, 2 × 122.5 × 8 @ 7 (125 needs plates put on after 132.5)', () => {
+    expect(rowsOf(run(workout(squatSlot()), { effort: 'easier' }).workout, 'squat')).toEqual([[132.5, 6, 7], [122.5, 8, 7], [122.5, 8, 7]]);
+  });
+  it('PC1: only plates off from the eased top; none within 10% of the plan: ET2’s number', () => {
+    // 25s and one 1.25 a side: from 122.5 (2 × 25 + 1.25) the next one down by taking plates off is 120.
+    const big = { ...bar, maxLoad: 300, plates: [{ mass: 25, count: 8 }, { mass: 5, count: 2 }, { mass: 1.25, count: 2 }] } as SlotLoadInput['equipment'];
+    const s = (top: number, back: number) => slot('squat', [W(top, 6, 8, { type: 'top' }), W(back, 8, 8, { type: 'backoff' }), W(back, 8, 8, { type: 'backoff' })], { main: true });
+    const at = (top: number, back: number) => rowsOf(run(workout(s(top, back)), { effort: 'easier' }, { squat: known(top, 6, { equipment: big }) }).workout, 'squat').map((r) => r[0]);
+    const eased = at(132.5, 130);
+    expect(eased[0]).toBeLessThan(132.5);
+    expect(eased[1]).toBeLessThanOrEqual(eased[0] ?? 0);
+    expect(eased[1]).toBeGreaterThanOrEqual(130 * 0.9);
+    // Dumbbells and stacks have no plates: unchanged.
+    expect(easierLoad(100, roundContextOf({ unit: 'kg', convention: 'stack', equipment: cable, coachTarget: null, planFirstLoad: null, ruleTarget: null, e1rm: null, startLightCeiling: null, painCap: null }))).toBe(95);
   });
   it('incline: 2 × 28 × 8 @ 7; a step over 10% keeps the load for a rep fewer', () => {
     expect(rowsOf(p.workout, 'incline_db')).toEqual([[28, 8, 7], [28, 8, 7]]);
@@ -322,5 +334,21 @@ describe('ET1, ET8: from the plan every time, with Time and rests', () => {
     expect(p.changes.some((c) => c.kind === 'dropped')).toBe(true);
     expect(p.line).toContain('no ');
     expect(Object.values(INFO).some((i) => p.line?.toLowerCase().includes(`no ${i.name.toLowerCase()}`))).toBe(true);
+  });
+  it('opens on the workout the page showed, and is measured from it', () => {
+    const page = settleWarmups(workout(benchSlot(), incline(), pulldown(), raise(), fly(), slot('pushdown', [W(30, 10), W(30, 10), W(30, 10)], { convention: 'stack', touched: true })), context(LOADS));
+    // Ben's additions run past the set-up's length: never cut to hold it, and nothing reads as changed.
+    const p = run(page, { planMinutes: 30, opened: { minutes: null, workout: page, timeFit: null } });
+    expect(p.workout).toBe(page);
+    expect(p.line).toBeNull();
+    expect(p.timeFit).toBeNull();
+    // The page's own shorter workout at its Time stands, with its Time record; Harder pushes that one.
+    const cut = run(base, { minutes: 40 });
+    const opened = { minutes: 40, workout: cut.workout, timeFit: cut.timeFit };
+    expect(run(base, { minutes: 40, opened }).workout).toBe(cut.workout);
+    expect(run(base, { minutes: 40, opened }).line).toBe(cut.line);
+    expect(rowsOf(run(base, { minutes: 40, opened, effort: 'harder' }).workout, 'bench')[0]).toEqual([100, 7, 9]);
+    // Any other Time is worked out from the plan as always.
+    expect(run(base, { minutes: 50, opened })).toEqual(run(base, { minutes: 50 }));
   });
 });

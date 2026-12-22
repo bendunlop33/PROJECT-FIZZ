@@ -62,7 +62,7 @@ describe('Training details view (values only)', () => {
       ['b', 'Sat 10 Oct 2026', '81.6 kg'],
       ['a', 'Tue 1 Sep 2026', '84 kg'],
     ]);
-    expect(v.summary).toBe('34 · 81.6 kg · Muscle');
+    expect(v.summary).toBe('34, 81.6 kg, Muscle');
   });
 
   it('pickers: birth year bounded to 1920…now−10, starting at the stored year; height shows ft/in', () => {

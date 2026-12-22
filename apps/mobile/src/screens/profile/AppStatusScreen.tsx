@@ -1,6 +1,6 @@
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { useCallback, useState } from 'react';
+import { Fragment, useCallback, useState } from 'react';
 import { Share, View } from 'react-native';
 
 import { latestVersion, MIGRATIONS } from '@fizz/persistence';
@@ -66,14 +66,14 @@ export function AppStatusScreen() {
     changed();
   }
 
-  if (data.state !== 'ready') return <Screen>{null}</Screen>;
+  if (data.state !== 'ready') return <Screen quiet>{null}</Screen>;
   const { backup, counts, integrity } = data.value;
   const toDataBackup = () => {
     navigation.navigate('DataBackup');
   };
 
   return (
-    <Screen>
+    <Screen quiet>
       <DomainLabel domain="yourData" />
       <View style={{ gap: theme.space['2'] }}>
         <StatusLine
@@ -171,12 +171,14 @@ export function AppStatusScreen() {
       </View>
 
       {capabilityGroups(probe.results, now.tz).map((group) => (
-        <View key={group.title} style={{ gap: theme.space['2'] }}>
+        <Fragment key={group.title}>
           <SectionHeader title={group.title} />
+          <View style={{ gap: theme.space['2'] }}>
           {group.rows.map((row) => (
             <StatusLine key={row.id} icon={CAPABILITY_STYLE[row.label].icon} tone={CAPABILITY_STYLE[row.label].tone} text={`${row.title}: ${row.label}`} detail={row.detail} />
           ))}
-        </View>
+          </View>
+        </Fragment>
       ))}
 
       <Group>

@@ -6,7 +6,7 @@
  * a target, a load or a label: those come from `buildWorkoutTableView` and
  * `buildActiveSetView` (domain).
  */
-import { shownPlanned, type LoadField, type PlannedSetEditView, type PlannedSetEdits, type StepTarget, type TableColumns, type TableRow } from '@fizz/domain';
+import { REPORT_COPY, shownPlanned, type LoadField, type PlannedSetEditView, type PlannedSetEdits, type StepTarget, type TableColumns, type TableRow } from '@fizz/domain';
 import type { DraftValues, SessionCommand, SessionExercise, SetValues, WorkoutSet, ZonedTimestamp } from '@fizz/schemas';
 
 /** The open row's number cells (`OpenSetRow`); the keypad bar follows the one that has focus. */
@@ -322,7 +322,7 @@ export function laterDraftCommand(
 
 export type WorkoutView = 'table' | 'focus';
 
-export type WorkoutMenuId = 'view' | 'add_exercise' | 'time_left' | 'pause' | 'rename' | 'gym' | 'cues' | 'coach' | 'undo_fit' | 'edit_times' | 'discard';
+export type WorkoutMenuId = 'view' | 'add_exercise' | 'time_left' | 'pause' | 'rename' | 'gym' | 'cues' | 'coach' | 'report' | 'undo_fit' | 'edit_times' | 'discard';
 
 /**
  * The top bar's `⋯` (§4.6), in order. (Ben, 27 Oct; redesign §E1) `Finish` is always in the top bar itself (and in
@@ -355,6 +355,8 @@ export function workoutMenu(o: {
     ...(o.gymName !== null ? [{ id: 'gym' as const, label: `Gym: ${o.gymName} ›` }] : []),
     ...(o.cuesOn === undefined || past ? [] : [{ id: 'cues' as const, label: o.cuesOn ? 'Turn off spoken cues' : 'Turn on spoken cues' }]),
     ...(o.undoFit === true ? [{ id: 'undo_fit' as const, label: 'Undo fit to time' }] : []),
+    // (Ben, 22 Dec) Always reachable, not only under Adjust: an exercise that hurts, `Not sure where`, `Ill today`.
+    { id: 'report' as const, label: REPORT_COPY.title },
     { id: 'coach' as const, label: 'Ask the coach' },
     // (Ben, 27 Oct; redesign §E1) Finish is always in the top bar, so not here too.
     { id: 'edit_times' as const, label: 'Edit workout times' },

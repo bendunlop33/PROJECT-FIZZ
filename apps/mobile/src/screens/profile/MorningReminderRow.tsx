@@ -16,5 +16,5 @@ export function MorningReminderRow({ onPress }: { onPress: () => void }) {
   const settings = morningReminderOf(prefs);
   const [permission, setPermission] = useState<AlertPermission | 'unknown'>('unknown');
   useFocusEffect(useCallback(() => watchPermission({ read: () => expoReminderPort.permission(), onActive: onAppActive(AppState), set: setPermission }), []));
-  return <Row title="Morning reminder" icon="bell" subtitle={settings.on === null && permission === 'unknown' ? null : reminderRowLine(settings, reminderOn(settings, permission))} onPress={onPress} />;
+  return <Row title="Morning reminder" value={settings.on === null && permission === 'unknown' ? null : reminderRowLine(settings, reminderOn(settings, permission))} onPress={onPress} />;
 }

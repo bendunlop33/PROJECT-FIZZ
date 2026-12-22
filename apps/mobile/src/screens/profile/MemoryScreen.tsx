@@ -24,10 +24,10 @@ export function MemoryScreen() {
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<{ text: string; undoActionId: string | null } | null>(null);
   const [data, reload] = useScreenData((s) => s.coach.memories());
-  if (data.state === 'loading') return <Screen>{null}</Screen>;
+  if (data.state === 'loading') return <Screen quiet>{null}</Screen>;
   if (data.state === 'error') {
     return (
-      <Screen>
+      <Screen quiet>
         <StatusLine icon="exclamationmark.triangle" tone="warning" text="Couldn’t read memory." detail={data.message} action={<TextButton label="Try again" onPress={reload} />} />
       </Screen>
     );
@@ -77,7 +77,7 @@ export function MemoryScreen() {
 
   const valid = text.trim().length > 0 && text.trim().length <= 200;
   return (
-    <Screen>
+    <Screen quiet>
       {toast ? <Toast text={toast.text} {...(toast.undoActionId !== null ? { action: 'Undo', onAction: () => void undo(toast.undoActionId ?? '') } : {})} /> : null}
       <DomainLabel domain="yourData" />
       {view.waiting.length > 0 ? (

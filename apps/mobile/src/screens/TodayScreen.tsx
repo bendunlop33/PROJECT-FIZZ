@@ -3,13 +3,15 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { Alert, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { BEHIND_COPY, BEHIND_LONGER_COPY, DEFAULT_TODAY_HEALTH_SHOWS, deriveId, discardCommand, discardConfirmation, formatDuration, groupFeedByDay, HISTORY_COPY, reasonsText, scoreText, sessionCheckInForSkip, TODAY_PICK_COPY, TODAY_V2_COPY, todayDayRows, todayRestDay, weekPickRows, toMs, type FeedItem, type ResumeRow, type TodayHealthLine, type TodayControls, type TodayMain, type WeekTile, type WorkoutMapView } from '@fizz/domain';
-import type { Activity, Exercise, SessionAggregate, SessionCheckIn } from '@fizz/schemas';
+import { BEHIND_COPY, BEHIND_LONGER_COPY, DEFAULT_TODAY_HEALTH_SHOWS, deriveId, discardCommand, discardConfirmation, formatDuration, groupFeedByDay, HISTORY_COPY, TODAY_PICK_COPY, TODAY_V2_COPY, todayDayRows, todayRestDay, weekPickRows, toMs, type FeedItem, type ResumeRow, type TodayHealthLine, type TodayControls, type TodayMain, type WeekTile, type WorkoutMapView } from '@fizz/domain';
+import type { Activity, Exercise, SessionAggregate } from '@fizz/schemas';
 import { markLaunch } from '../diagnostics/launch-timing';
 import { activitySavedToast } from '../activity/activity-toast';
 import { ActivitySheet, type ActivitySaved } from './activity/ActivitySheet';
 
 import { useStartAlertsAsk } from '../alerts/AlertsAskSheet';
+import { useReportSheet } from '../report/ReportSheet';
+import { useStartSheet } from '../start/StartSheet';
 import { nowMs as clockNow } from '../clock';
 import { newUuid } from '../device/runtime';
 import { formatShortDate, formatTime, formatWhen } from '../format/dates';
@@ -29,7 +31,7 @@ import { behindChoicesView, behindOfferView, behindRowView, daySheetRows, dayShe
 import { plannedFigure } from '../today/planned-figure';
 import { applyBehindLonger } from '../today/behind-apply';
 import { takePlanDayToast } from '../workout/plan-day-edit';
-import { AppText, FadeIn, HeroHeader, Icon, LinkLine, PrimaryButton, RowText, SecondaryButton, StatusLine, TextButton, Toast, type SymbolName } from '../ui';
+import { AppText, FadeIn, HeroHeader, Icon, PrimaryButton, RowText, SecondaryButton, StatusLine, TextButton, Toast, type SymbolName } from '../ui';
 import { BannerList } from './BannerList';
 import { createAfterDismiss } from '../workout/after-dismiss';
 import { FinishSheet } from './workout/FinishSheet';
@@ -63,8 +65,8 @@ import { createOnDeviceSpeech } from '../voice/on-device-speech';
  * days of workouts and activities, then `All history ›` (history.md §2).
  */
 
-/** An empty workout, or (No plan) the app's Up next: its routine or the last workout's next session (review today-fix-21oct B1). */
-type StartIntent = { kind: 'empty' } | { kind: 'routine'; routineId: string } | { kind: 'next'; sourceSessionId: string };
+/** (No plan) The app's Up next: its routine or the last workout's next session (review today-fix-21oct B1). */
+type UpNextIntent = { kind: 'routine'; routineId: string } | { kind: 'next'; sourceSessionId: string };
 type Nav = NavigationProp<ParamListBase>;
 
 export function TodayScreen() {
@@ -93,9 +95,11 @@ export function TodayScreen() {
   const [finishVisible, setFinishVisible] = useState(false);
   const [afterDismiss] = useState(() => createAfterDismiss());
   const alertsAsk = useStartAlertsAsk();
+  const startSheet = useStartSheet();
+  const [startAfter] = useState(() => createAfterDismiss());
   const [data, reloadScreen] = useScreenData(async (s) => {
-    const [gym, view, banners, active, unlinked] = await Promise.all([s.yourData.currentGym(), s.today.view(), loadBanners(s, install), s.sessions.active(), s.checkIns.unlinked()]);
-    return { gym, view, banners, active, unlinked };
+    const [gym, view, banners, active] = await Promise.all([s.yourData.currentGym(), s.today.view(), loadBanners(s, install), s.sessions.active()]);
+    return { gym, view, banners, active };
   });
   const drawn = data.state !== 'loading';
   useEffect(() => {
@@ -309,6 +313,37 @@ export function TodayScreen() {
       setNudgeBusy(false);
     }
   }
+  // (Ben, 22 Dec) `Pain or illness` before starting, from today's sheet and the behind offer (ill today takes the offer away).
+  const report = useReportSheet({
+    sessionId: null,
+    exercises: view === null ? [] : [...new Map(view.list.map((r) => [r.exerciseId, { exerciseId: r.exerciseId, name: r.fullName }])).values()],
+    onMovement: (e) => {
+      void services.pain.flagMovement({ exerciseId: e.exerciseId, exerciseName: e.name, opId: newUuid() }).then((r) => {
+        if (!r.ok) {
+          setToast({ text: r.message });
+          return;
+        }
+        changed();
+        reload();
+        const { flags } = r;
+        setToast({ text: `Pain noted · ${e.name}`, ...(flags.length === 0 ? {} : { action: TODAY_V2_COPY.undo, onAction: () => { setToast(null); void services.pain.retract(flags, newUuid()).then(() => { changed(); reload(); }); } }) });
+      });
+    },
+    onToast: (t) => {
+      setToast({ text: t.text, ...(t.onUndo === null ? {} : { action: TODAY_V2_COPY.undo, onAction: () => { setToast(null); t.onUndo?.(); } }) });
+    },
+    onChanged: () => {
+      changed();
+      reload();
+    },
+    onSkipped: () => {
+      setToast({ text: 'Workout skipped' });
+    },
+  });
+  /** One sheet at a time on iOS: opens once the one it came from has gone. */
+  const reportAfterSheet = () => {
+    startAfter.arm(report.open);
+  };
   const offerCard = nudge !== null && nudge.key === nudgeKey ? nudgeCardView(nudge.result) : null;
 
   // (Ben, 8 Nov: MS1–MS9) `2 days behind · Adjust today?`: the coach builds today from the top missed day (its proposal,
@@ -550,7 +585,7 @@ export function TodayScreen() {
     if (startEmpty === undefined || data.state !== 'ready' || startedEmpty.current === startEmpty) return;
     startedEmpty.current = startEmpty;
     navigation.setParams({ startEmpty: undefined });
-    void start({ kind: 'empty' });
+    void startEmptyWorkout();
   }, [startEmpty, data.state]);
 
   useEffect(() => {
@@ -576,26 +611,9 @@ export function TodayScreen() {
     return { gymId: made.gymId, created: true };
   }
 
-  /** The check-in gate's answer as the start records it. `empty` (Ben, 26 Oct): an Empty workout never asks. */
-  async function gateCheckIn(empty: boolean): Promise<{ ask: true } | { ask: false; checkIn: SessionCheckIn | null; reuseId: string | null }> {
-    const gate = await services.checkIns.gate({ empty });
-    if (gate.kind === 'ask') return { ask: true };
-    if (gate.kind === 'reuse') return { ask: false, checkIn: { kind: 'answered', checkInId: gate.checkInId }, reuseId: gate.checkInId };
-    // (Ben, 23 Oct) Not asked by default: Start goes straight in; nothing is recorded about how he feels.
-    return { ask: false, checkIn: sessionCheckInForSkip(gate.reason), reuseId: null };
-  }
-
-  /** After a start: the workout, with the reused check-in's toast (check-in.md §2.6) or the start's notice. */
-  async function openStarted(notice: string | null, reuseId: string | null) {
+  /** After a start: the workout, with the start's notice. */
+  function openStarted(notice: string | null) {
     changed();
-    if (reuseId !== null) {
-      const ci = await services.checkIns.get(reuseId);
-      if (ci) {
-        const text = `Check-in ${formatTime(toMs(ci.recordedAt.utc), ci.recordedAt.tz)} · ${scoreText(ci.score)}`;
-        navigation.navigate('Workout', { toast: { kind: 'check_in', text: notice === null ? text : `${text}. ${notice}`, checkInId: ci.id } });
-        return;
-      }
-    }
     navigation.navigate('Workout', notice === null ? undefined : { toast: { kind: 'info', text: notice } });
   }
 
@@ -609,42 +627,69 @@ export function TodayScreen() {
     return true;
   }
 
-  /** An empty workout (`Empty workout`, Library's start). Never leaves a dead button (audit F9). */
-  async function start(intent: StartIntent) {
+  /** What the sheet's refusal does here: the page reads again, and says why. */
+  function refusedStart(message: string) {
+    setError(message);
+    reload();
+  }
+
+  const refusal = (active: boolean, message: string) => ({ ok: false as const, message: active ? TODAY_SCREEN_COPY.started : message, close: true });
+
+  /** An empty workout (`Empty workout`, Library's start): nothing planned, so no Start sheet. Never leaves a dead button (audit F9). */
+  async function startEmptyWorkout() {
     if (!guard()) return;
     try {
       const g = await ensureGym();
       if (g === null) return;
       await alertsAsk.ensureAsked();
-      const gate = await gateCheckIn(intent.kind === 'empty');
-      const of = intent.kind === 'routine' ? { routineOf: intent.routineId } : intent.kind === 'next' ? { nextOf: intent.sourceSessionId } : {};
-      if (gate.ask) {
-        navigation.navigate('CheckIn', { mode: 'start', gymId: g.gymId, ...of });
-        return;
-      }
-      const key = intent.kind === 'routine' ? `routine:${intent.routineId}` : intent.kind === 'next' ? `next:${intent.sourceSessionId}` : intent.kind;
-      const opId = startOps.current.get(key) ?? newUuid();
-      startOps.current.set(key, opId);
-      const r = await services.workout.start({ gymId: g.gymId, opId, checkIn: gate.checkIn, ...of });
+      const opId = startOps.current.get('empty') ?? newUuid();
+      startOps.current.set('empty', opId);
+      const r = await services.workout.start({ gymId: g.gymId, opId, checkIn: await services.checkIns.forStart() });
       if (!r.ok) {
-        setError(r.error.code === 'session_already_active' ? TODAY_SCREEN_COPY.started : r.error.message);
-        reload();
+        refusedStart(r.error.code === 'session_already_active' ? TODAY_SCREEN_COPY.started : r.error.message);
         return;
       }
-      startOps.current.delete(key);
-      await openStarted(r.notice ?? null, gate.reuseId);
+      startOps.current.delete('empty');
+      openStarted(r.notice ?? null);
     } catch (e) {
-      setError(TODAY_SCREEN_COPY.notStarted(e instanceof Error ? e.message : String(e)));
-      reload();
+      refusedStart(TODAY_SCREEN_COPY.notStarted(e instanceof Error ? e.message : String(e)));
     }
   }
 
   /** (Ben, 26 Oct) Today's visible `Empty workout`: the same start as `⋯` and Library (idempotent per intent). */
-  const startEmptyNow = () => void start({ kind: 'empty' });
+  const startEmptyNow = () => void startEmptyWorkout();
+
+  /** Up next's start with no plan (its routine, or the last workout's next session): the Start sheet on Your workout's draft of it. */
+  async function startUpNext(intent: UpNextIntent) {
+    if (!guard()) return;
+    try {
+      const g = await ensureGym();
+      if (g === null) return;
+      await alertsAsk.ensureAsked();
+      const opened = await services.builder.openTarget(intent.kind === 'routine' ? { kind: 'routine', routineId: intent.routineId } : { kind: 'session', sourceSessionId: intent.sourceSessionId }, newUuid()).catch(() => null);
+      const snap = opened?.snapshot ?? null;
+      const model = snap === null ? null : await services.builder.startModel(snap.draftId).catch(() => null);
+      startSheet.open(
+        model,
+        async (chosen, opId) => {
+          const checkIn = await services.checkIns.forStart();
+          if (chosen !== undefined && snap !== null) {
+            const r = await services.builder.start(snap.draftId, { opId, expectedVersion: snap.version, gymId: g.gymId, checkIn, chosen });
+            return r.ok ? { ok: true, go: () => { openStarted(null); } } : refusal(r.reason === 'active', r.message);
+          }
+          const r = await services.workout.start({ gymId: g.gymId, opId, checkIn, ...(intent.kind === 'routine' ? { routineOf: intent.routineId } : { nextOf: intent.sourceSessionId }) });
+          return r.ok ? { ok: true, go: () => { openStarted(r.notice ?? null); } } : refusal(r.error.code === 'session_already_active', r.error.message);
+        },
+        refusedStart,
+      );
+    } catch (e) {
+      refusedStart(TODAY_SCREEN_COPY.notStarted(e instanceof Error ? e.message : String(e)));
+    }
+  }
 
   /**
    * (Ben, 23 Oct, D8) Up next's Your workout draft, changed there (by Ben, or a coach change he applied in chat):
-   * Start starts that one, today only, in one tap (the check-in sheet when due).
+   * Start starts that one, today only.
    */
   async function startUpNextDraft(e: { draftId: string; version: number }) {
     if (!guard()) return;
@@ -652,26 +697,16 @@ export function TodayScreen() {
       const g = await ensureGym();
       if (g === null) return;
       await alertsAsk.ensureAsked();
-      const gate = await gateCheckIn(false);
-      if (gate.ask) {
-        navigation.navigate('CheckIn', { mode: 'start', gymId: g.gymId, coachDraftOf: e.draftId, coachDraftVersion: e.version });
-        return;
-      }
-      const key = `draft:${e.draftId}:${String(e.version)}`;
-      const opId = startOps.current.get(key) ?? newUuid();
-      startOps.current.set(key, opId);
-      const r = await services.builder.start(e.draftId, { opId, expectedVersion: e.version, gymId: g.gymId, checkIn: gate.checkIn });
-      if (!r.ok) {
-        startOps.current.delete(key);
-        setError(r.reason === 'active' ? TODAY_SCREEN_COPY.started : r.message);
-        reload();
-        return;
-      }
-      startOps.current.delete(key);
-      await openStarted(null, gate.reuseId);
+      startSheet.open(
+        await services.builder.startModel(e.draftId).catch(() => null),
+        async (chosen, opId) => {
+          const r = await services.builder.start(e.draftId, { opId, expectedVersion: e.version, gymId: g.gymId, checkIn: await services.checkIns.forStart(), ...(chosen === undefined ? {} : { chosen }) });
+          return r.ok ? { ok: true, go: () => { openStarted(null); } } : refusal(r.reason === 'active', r.message);
+        },
+        refusedStart,
+      );
     } catch (err) {
-      setError(TODAY_SCREEN_COPY.notStarted(err instanceof Error ? err.message : String(err)));
-      reload();
+      refusedStart(TODAY_SCREEN_COPY.notStarted(err instanceof Error ? err.message : String(err)));
     }
   }
 
@@ -682,44 +717,47 @@ export function TodayScreen() {
     return services.todaySession.commit(data2, sel, opId);
   }
 
-  /** `Start`: one tap (the check-in sheet when due). No builder, no overview (§2.0.5). */
+  /**
+   * `Start` (Ben, 22 Dec): the Start sheet on the card's workout, from what Today has loaded; nothing is written until
+   * the sheet's Start, which saves the card as today's draft and starts it with what he chose.
+   */
   async function startCard(override?: TodaySelection) {
-    const chosen = override ?? (selection === null ? null : { dayKey: selection.dayKey, controls: selection.controls });
-    if (session === null || chosen === null || !guard()) return;
+    const sel = override ?? (selection === null ? null : { dayKey: selection.dayKey, controls: selection.controls });
+    if (session === null || sel === null || !guard()) return;
     try {
-      const g = await ensureGym();
-      if (g === null) return;
-      // A gym just made: plan on it (its items), not the typical preview.
-      const fresh = g.created ? await services.todaySession.load() : session;
-      if (fresh === null) return;
-      const sel: TodaySelection = chosen;
-      const commitKey = `commit:${sel.dayKey}:${JSON.stringify(sel.controls)}:${fresh.gymId ?? '-'}:${fresh.equipmentVersion}`;
-      const c = await commitCard(sel, fresh, commitKey);
-      if (!c.ok) {
-        setError(c.message);
-        return;
-      }
+      // The one-time Rest alerts question comes first, so no sheet ever opens over another.
       await alertsAsk.ensureAsked();
-      const gate = await gateCheckIn(false);
-      if (gate.ask) {
-        navigation.navigate('CheckIn', { mode: 'start', gymId: g.gymId, coachDraftOf: c.draftId, coachDraftVersion: c.version });
-        return;
-      }
-      const startKey = `start:${c.draftId}:${String(c.version)}`;
-      const opId = startOps.current.get(startKey) ?? newUuid();
-      startOps.current.set(startKey, opId);
-      const r = await services.todaySession.start({ draftId: c.draftId, expectedVersion: c.version, gymId: g.gymId, opId, checkIn: gate.checkIn });
-      if (!r.ok) {
-        setError(r.error.code === 'session_already_active' ? TODAY_SCREEN_COPY.started : r.error.message);
-        reload();
-        return;
-      }
-      startOps.current.delete(commitKey);
-      startOps.current.delete(startKey);
-      await openStarted(r.notice ?? null, gate.reuseId);
+      const shown = services.todaySession.card(session, sel);
+      // Changed on Your workout (or by the coach's offer): that draft. Today's own card: straight from what is loaded.
+      const changedDraft = shown?.edited ?? shown?.nudged ?? null;
+      const model = changedDraft === null ? services.todaySession.startModel(session, sel) : await services.builder.startModel(changedDraft.draftId).catch(() => null);
+      startSheet.open(
+        model,
+        async (chosen, opId) => {
+          const g = await ensureGym();
+          if (g === null) return { ok: false, message: TODAY_SCREEN_COPY.noGym };
+          // A gym just made: the card is saved on it (its items); Start fits the loads to it (rule 4).
+          const fresh = g.created ? await services.todaySession.load() : session;
+          if (fresh === null) return { ok: false, message: TODAY_SCREEN_COPY.noGym };
+          const commitKey = `commit:${sel.dayKey}:${JSON.stringify(sel.controls)}:${fresh.gymId ?? '-'}:${fresh.equipmentVersion}`;
+          const c = await commitCard(sel, fresh, commitKey);
+          if (!c.ok) return { ok: false, message: c.message };
+          const checkIn = await services.checkIns.forStart();
+          if (chosen !== undefined) {
+            const r = await services.builder.start(c.draftId, { opId, expectedVersion: c.version, gymId: g.gymId, checkIn, chosen, ownDay: true });
+            if (!r.ok) return refusal(r.reason === 'active', r.message);
+            startOps.current.delete(commitKey);
+            return { ok: true, go: () => { openStarted(null); } };
+          }
+          const r = await services.todaySession.start({ draftId: c.draftId, expectedVersion: c.version, gymId: g.gymId, opId, checkIn });
+          if (!r.ok) return refusal(r.error.code === 'session_already_active', r.error.message);
+          startOps.current.delete(commitKey);
+          return { ok: true, go: () => { openStarted(r.notice ?? null); } };
+        },
+        refusedStart,
+      );
     } catch (e) {
-      setError(TODAY_SCREEN_COPY.notStarted(e instanceof Error ? e.message : String(e)));
-      reload();
+      refusedStart(TODAY_SCREEN_COPY.notStarted(e instanceof Error ? e.message : String(e)));
     }
   }
 
@@ -1077,9 +1115,8 @@ export function TodayScreen() {
       </View>
     );
   }
-  const { gym, view: todayView, banners, active, unlinked } = data.value;
+  const { gym, view: todayView, banners, active } = data.value;
   const zoned = services.now();
-  const checkInLine = (c: NonNullable<typeof unlinked>) => `Check-in ${formatTime(toMs(c.recordedAt.utc), zoned.tz)} · ${scoreText(c.score)}${c.reasons.length ? ` · ${reasonsText(c.reasons)}` : ''}`;
   const main = todayView?.main ?? { kind: 'no_plan' as const };
   const openWorkout = main.kind === 'resume' || main.kind === 'stale';
 
@@ -1227,8 +1264,8 @@ export function TodayScreen() {
             disabled={starting}
             onPress={() => {
               if (upNext.edited != null) void startUpNextDraft(upNext.edited);
-              else if (upNext.routineId !== null) void start({ kind: 'routine', routineId: upNext.routineId });
-              else if (upNext.sourceSessionId !== null) void start({ kind: 'next', sourceSessionId: upNext.sourceSessionId });
+              else if (upNext.routineId !== null) void startUpNext({ kind: 'routine', routineId: upNext.routineId });
+              else if (upNext.sourceSessionId !== null) void startUpNext({ kind: 'next', sourceSessionId: upNext.sourceSessionId });
             }}
             style={({ pressed }) => ({ minHeight: theme.target.workout.height, flexDirection: 'row', alignItems: 'center', gap: theme.space['3'], paddingLeft: theme.space['4'], paddingRight: theme.space['2'], borderRadius: theme.radius.lg, backgroundColor: theme.colors['bg.surface'], opacity: pressed ? 0.7 : 1 })}
           >
@@ -1403,19 +1440,6 @@ export function TodayScreen() {
 
         {openHero}
 
-        {unlinked && !openWorkout ? (
-          <LinkLine
-            accessibilityLabel={`${checkInLine(unlinked)}. Edits your saved check-in.`}
-            onPress={() => {
-              navigation.navigate('CheckIn', { mode: 'edit', checkInId: unlinked.id });
-            }}
-          >
-            <AppText variant="callout" color="text.secondary" numeric>
-              {`${checkInLine(unlinked)} ›`}
-            </AppText>
-          </LinkLine>
-        ) : null}
-
         {error ? <StatusLine icon="exclamationmark.triangle" tone="warning" text={error} /> : null}
 
         {blockDoneRow !== null && !openWorkout ? (
@@ -1529,7 +1553,15 @@ export function TodayScreen() {
           setDaySheet(null);
           const initial = session?.initial[key];
           if (initial === undefined) return;
-          void startCard({ dayKey: key, controls: selection?.dayKey === key ? selection.controls : initial });
+          // Once this sheet has gone: the Start sheet can't open over it.
+          startAfter.arm(() => {
+            void startCard({ dayKey: key, controls: selection?.dayKey === key ? selection.controls : initial });
+          });
+        }}
+        onDismissed={startAfter.dismissed}
+        onReport={() => {
+          setDaySheet(null);
+          reportAfterSheet();
         }}
         onEditDay={(e) => {
           setDaySheet(null);
@@ -1598,6 +1630,11 @@ export function TodayScreen() {
         }}
         onApply={() => void applyBehind()}
         onSkip={dismissBehind}
+        onReport={() => {
+          setBehindSheet(false);
+          reportAfterSheet();
+        }}
+        onDismissed={startAfter.dismissed}
         onClose={() => {
           setBehindSheet(false);
         }}
@@ -1607,6 +1644,11 @@ export function TodayScreen() {
         busy={behindBusy}
         onApply={() => void applyBehind()}
         onSkip={dismissBehind}
+        onReport={() => {
+          setBehindSheet(false);
+          reportAfterSheet();
+        }}
+        onDismissed={startAfter.dismissed}
         onClose={() => {
           setBehindSheet(false);
         }}
@@ -1661,6 +1703,8 @@ export function TodayScreen() {
         onCarry={(choice) => void carryOver(choice)}
       />
       {alertsAsk.sheet}
+      {startSheet.sheet}
+      {report.sheet}
       {deleted.toast ? (
         <DeleteToastView state={deleted} />
       ) : toast ? (

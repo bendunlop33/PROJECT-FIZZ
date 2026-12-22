@@ -60,7 +60,7 @@ export function resetListView(summary: DataSummary): { changed: string[]; unchan
 
 export const RESET_ALERT = {
   title: 'Reset coaching knowledge?',
-  message: 'The exercise list returns to the built-in one. Your data isn’t changed. You can undo this from Data & backup.',
+  message: 'The exercise list returns to the built-in one. Your data isn’t changed. You can undo this from Backup.',
   confirm: 'Reset',
 } as const;
 

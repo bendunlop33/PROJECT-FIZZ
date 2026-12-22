@@ -1,7 +1,7 @@
 import { earlierWorkOf, type MusclesOf } from '../in-session-fatigue';
 import type { CheckIn, EquipmentInstance, Load, PainFlag, ProgressionRule, RepRange, SessionAggregate, SessionExercise, WorkoutSet } from '@fizz/schemas';
 import { isSetCountable, notComparedText, withExclusionWords } from '../exclusions';
-import { painMentionedNotFlagged, reasonsText, scoreText } from '../checkin';
+import { painMentionedNotFlagged, checkInSaid, reasonsText } from '../checkin';
 import type { RuleExerciseInfo } from '../default-rule';
 import { unspecifiedPain } from '../next-target';
 import { formatMinutes, loadText, NBSP, repRangeText, valuesText } from '../display';
@@ -169,7 +169,7 @@ export interface WorkoutSummary {
   timingEdited: { start: boolean; end: boolean };
   /** `activeMs`/`activeText` are null for a date-only workout (no times to measure). */
   facts: { activeMs: number | null; activeText: string | null; exercisesDone: number; exercisesTotal: number; workingSets: number; skippedSets: number; warmupSets: number };
-  checkIn: { checkInId: string; scoreText: string; reasons: string | null; note: string | null; painNotFlagged: boolean } | null;
+  checkIn: { checkInId: string; /** What he said, in his own words. */ said: string; reasons: string | null; note: string | null; painNotFlagged: boolean } | null;
   comparison:
     | { kind: 'compared'; exerciseName: string; todayText: string; lastText: string; lastAtUtc: string; why: string }
     | { kind: 'first_time'; text: string }
@@ -524,11 +524,11 @@ export function buildWorkoutSummary(input: SummaryInput): WorkoutSummary {
       end: state.timingAudit.some((e) => e.field === 'endedAt'),
     },
     facts: { activeMs, activeText: activeMs === null ? null : formatMinutes(activeMs), exercisesDone, exercisesTotal: roots(exercisesWithSets), workingSets, skippedSets, warmupSets },
-    checkIn: ci
+    checkIn: ci !== null && checkInSaid(ci) !== null
       ? {
           checkInId: ci.id,
-          scoreText: scoreText(ci.score),
-          reasons: ci.reasons.length === 0 ? null : reasonsText(ci.reasons),
+          said: checkInSaid(ci) ?? '',
+          reasons: ci.score === null || ci.reasons.length === 0 ? null : reasonsText(ci.reasons),
           note: ci.note ?? null,
           painNotFlagged: painMentionedNotFlagged(ci),
         }

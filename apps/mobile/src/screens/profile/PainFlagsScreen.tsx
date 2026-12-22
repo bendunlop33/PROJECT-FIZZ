@@ -24,10 +24,10 @@ export function PainFlagsScreen() {
   const navigation = useNavigation();
   const [toast, setToast] = useState<PainToast | null>(null);
   const [data, reload] = useScreenData((s) => s.pain.active());
-  if (data.state === 'loading') return <Screen>{null}</Screen>;
+  if (data.state === 'loading') return <Screen quiet>{null}</Screen>;
   if (data.state === 'error') {
     return (
-      <Screen>
+      <Screen quiet>
         <StatusLine icon="exclamationmark.triangle" tone="warning" text="Couldn’t read pain flags." detail={data.message} action={<TextButton label="Try again" onPress={reload} />} />
       </Screen>
     );
@@ -39,7 +39,7 @@ export function PainFlagsScreen() {
     reload();
   };
   return (
-    <Screen>
+    <Screen quiet>
       {toast ? <Toast icon={toast.icon} text={toast.text} {...(toast.action && toast.onAction ? { action: toast.action, onAction: toast.onAction } : {})} /> : null}
       {flags.length === 0 ? (
         <StatusLine icon="checkmark.circle.fill" tone="done" text="No pain flags" />

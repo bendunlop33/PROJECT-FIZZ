@@ -5,12 +5,13 @@ import { deloadSetCount } from '../plan-builder/weeks';
 import { expectedLoad, referenceE1rm } from '../session/builder-loads';
 import { withCarriedBack, withoutCarried, type CarriedHold } from './carried';
 import { estimateBuilderMinutes, estimateBuilderSeconds } from './estimate';
-import { clampMinutes, FIT_RULES, fitToMinutes, type BuilderFitStep } from './fit';
+import { clampMinutes, FIT_RULES, fitToMinutes, TIME_STEP_RULES, type BuilderFitStep } from './fit';
 import { fitHere, formulaApplies, inFrame, loadFrameOf, roundContextOf, type RoundContext } from './loads';
 import { slotLoadOf } from './reps';
+import { planPlateChain, plateKitOf } from '../plate-path';
 import { clampBuilderRest, restAfterRows, restRoleOf, roundRestOf } from './rest';
 import { isTimedSlot, workingCount } from './set-rows';
-import { keepEffort, todayTimeFit, type BuilderTimeFit } from './time-fit';
+import { keepEffort, liveTime, todayTimeFit, type BuilderTimeFit } from './time-fit';
 import type { BuilderContext, BuilderGroupName, BuilderSetRow, BuilderSlot, BuilderWorkout, RestKind, SlotLoadInput } from './types';
 import { settleWarmups } from './warmups';
 
@@ -75,6 +76,11 @@ export interface StartPlanInput {
   supersets: boolean;
   /** Exercises a longer Time may add, best first (as for `fitToMinutes`). */
   addCandidates?: { arm: readonly string[]; mainGroup: readonly string[] };
+  /**
+   * The workout the page already shows at a Time (Today's card, Your workout), with its Time record. As planned at that
+   * Time with no rests of his own is exactly this, so the sheet opens on what the page showed; Harder is worked out from it.
+   */
+  opened?: { minutes: number | null; workout: BuilderWorkout; timeFit: BuilderTimeFit | null };
   /** Pain reported with no movement chosen: it holds every exercise (rule 9). */
   painUnspecified?: boolean;
   /** (Rule 12) The endurance switch is on and a key session is within 48 h: no extra leg set. */
@@ -157,6 +163,24 @@ export function easierLoad(load: number, round: RoundContext): number | null {
   return nearest === undefined || nearest < load * (1 - EFFORT_RULES.easierMaxDrop) - EPS ? null : nearest;
 }
 
+/**
+ * (PC1; Ben's gym) An eased back-off on a bar or plate-loaded machine: the heaviest load at or below ET2's number
+ * (`value`) reached from the eased top set by only taking plates off. None within ET4's 10% of the planned back-off
+ * (`planned`): ET2's number.
+ */
+function strippedBackoff(value: number, top: number, planned: number, round: RoundContext): number {
+  const eq = round.equipment;
+  const kit = eq === null || eq.loadConvention !== round.convention ? null : plateKitOf(eq);
+  if (eq === null || kit === null || kit.plates.length === 0 || value >= top - EPS) return value;
+  const floor = planned * (1 - EFFORT_RULES.easierMaxDrop) - EPS;
+  for (const l of [...getAchievableLoads(eq).loads].reverse()) {
+    if (l > value + EPS) continue;
+    if (l < floor || l <= 0) break;
+    if (planPlateChain([top, l], kit).hassle === 0) return l;
+  }
+  return value;
+}
+
 const easierRpe = (rpe: number | null): number | null => (rpe === null || rpe <= EFFORT_RULES.minRpe ? rpe : Math.max(EFFORT_RULES.minRpe, rpe - 1));
 
 const oneRepFewer = (r: BuilderSetRow): BuilderSetRow => {
@@ -224,7 +248,7 @@ function easierSlot(slot: BuilderSlot, ctx: BuilderContext, cutSets = true): Bui
     if (ratio === 1) return newTop !== null && top !== null && newTop.reps < top.reps ? fewerReps(r) : r;
     const fit = fitHere(r.load * ratio, round);
     const v = fit.ok ? Math.min(fit.load.value, newTop?.load ?? fit.load.value) : null;
-    return v === null || v <= 0 || v >= r.load || v < r.load * (1 - EFFORT_RULES.easierMaxDrop) - EPS ? fewerReps(r) : { ...r, load: v };
+    return v === null || v <= 0 || v >= r.load || v < r.load * (1 - EFFORT_RULES.easierMaxDrop) - EPS ? fewerReps(r) : { ...r, load: newTop?.load == null ? v : strippedBackoff(v, newTop.load, r.load, round) };
   };
   const first = s.rows.find((r) => isWork(r) && r.type !== 'top' && r.type !== 'backoff' && r.typed !== true);
   const rows = s.rows.map((r): BuilderSetRow => {
@@ -543,9 +567,15 @@ export function planStart(i: StartPlanInput): StartPlan {
   const planMinutes = clampMinutes(i.planMinutes);
   const minutes = i.minutes === null ? planMinutes : clampMinutes(i.minutes);
   const rests = ownRests(i.restsS);
-  const plan = run(i, 'as_planned', planMinutes, {});
-  const usual = minutes === planMinutes && Object.keys(rests).length === 0;
-  const asPlanned = usual ? plan : run(i, 'as_planned', minutes, rests);
+  const own = run(i, 'as_planned', planMinutes, {});
+  // The page's own workout at the plan's length is the plan (Ben's additions are never cut to hold a length).
+  const plan: Run = i.opened?.minutes === null ? { ...own, fitted: withoutCarried(i.opened.workout, ctx).workout, workout: i.opened.workout, over: false } : own;
+  const noRests = Object.keys(rests).length === 0;
+  const usual = minutes === planMinutes && noRests;
+  const o = i.opened;
+  const asOpened = o !== undefined && noRests && (o.minutes === null ? planMinutes : clampMinutes(o.minutes)) === minutes ? o : null;
+  const fitted = usual ? plan : run(i, 'as_planned', minutes, rests);
+  const asPlanned: Run = asOpened === null ? fitted : { ...fitted, fitted: withoutCarried(asOpened.workout, ctx).workout, workout: asOpened.workout, over: estimateBuilderSeconds(asOpened.workout, ctx) > (minutes + TIME_STEP_RULES.nearMin) * 60 };
   const harder = harderRun(i, asPlanned);
   const now = i.effort === 'harder' ? harder : i.effort === 'easier' ? run(i, 'easier', minutes, rests) : asPlanned;
   const available = harder.levers.size > 0;
@@ -570,7 +600,82 @@ export function planStart(i: StartPlanInput): StartPlan {
     line: startLineOf(changes, (id) => ctx.info(id)?.name ?? ctx.extra?.(id)?.name ?? ''),
     harder: { available, reason, blocked: harder.blocked },
     beforeFit: now.beforeFit,
-    timeFit: todayTimeFit(now.beforeFit, now.steps, planMinutes, ctx, minutes),
+    timeFit: asOpened === null || i.effort === 'easier' ? todayTimeFit(now.beforeFit, now.steps, planMinutes, ctx, minutes) : asOpened.timeFit === null ? null : i.effort === 'harder' ? { ...asOpened.timeFit, base: now.beforeFit } : asOpened.timeFit,
     choice: { effort: i.effort, minutes: i.minutes === null || minutes === planMinutes ? null : minutes, restsS: rests, ...(planned.size === 0 ? {} : { planned: [...planned.values()] }) },
   };
+}
+
+// ---------------------------------------------------------------------------
+// The sheet's Rest rows and Time steps
+
+export type StartRestKey = 'top' | 'backoff' | 'workingCompound' | 'workingIsolation' | 'round';
+
+export interface StartRestRow {
+  key: StartRestKey;
+  label: string;
+  seconds: number;
+}
+
+const REST_ROW_LABELS: readonly { key: StartRestKey; label: string }[] = [
+  { key: 'top', label: 'Top set' },
+  { key: 'backoff', label: 'Back-off' },
+  { key: 'workingCompound', label: 'Compound' },
+  { key: 'workingIsolation', label: 'Isolation' },
+  { key: 'round', label: 'Superset round' },
+];
+
+/**
+ * The sheet's rests, one row per set type the workout has: Ben's own for today (`rests`), else what the workout uses now
+ * (Time's shorter ones included). A main lift of straight sets rests on the `Top set` row (`withRests`).
+ */
+export function startRestRows(w: BuilderWorkout, rests: StartPlanInput['restsS'], ctx: Pick<BuilderContext, 'info' | 'restDefaultsS'>): StartRestRow[] {
+  const now = new Map<StartRestKey, number>();
+  const put = (key: StartRestKey, s: number | undefined) => {
+    if (s !== undefined && !now.has(key)) now.set(key, s);
+  };
+  for (const b of w.blocks) {
+    if (b.slots.length > 1) {
+      put('round', roundRestOf(b, w.restLevel, ctx.restDefaultsS));
+      continue;
+    }
+    for (const s of b.slots) {
+      const at = restAfterRows(s, ctx.info, w.restLevel, ctx.restDefaultsS);
+      const role = restRoleOf(s, ctx.info);
+      s.rows.forEach((r, k) => {
+        // The rest before a drop is its own, never one of these.
+        if (s.rows[k + 1]?.type === 'drop') return;
+        if (r.type === 'top') put('top', at[k]);
+        else if (r.type === 'backoff') put('backoff', at[k]);
+        else if (r.type === 'working') put(role === 'main' ? 'top' : role === 'compound' ? 'workingCompound' : 'workingIsolation', at[k]);
+      });
+    }
+  }
+  return REST_ROW_LABELS.flatMap(({ key, label }) => {
+    const seconds = now.get(key);
+    return seconds === undefined ? [] : [{ key, label, seconds: rests?.[key] ?? seconds }];
+  });
+}
+
+/**
+ * One tap of the sheet's Time `−` / `+`: the length to fit to next, 5 minutes on from the estimate, stopping at the plan's
+ * own length on the way back to it, and going on while a step changes nothing. Null: nothing shorter or longer.
+ */
+export function stepStartTime(i: StartPlanInput, dir: -1 | 1): number | null {
+  const plan = clampMinutes(i.planMinutes);
+  let length = i.minutes === null ? plan : clampMinutes(i.minutes);
+  const from = planStart(i);
+  const was = estimateBuilderSeconds(from.workout, i.ctx);
+  let estimate = from.minutes;
+  for (let n = 0; n < 8; n += 1) {
+    const live = liveTime({ estimate, length });
+    let to = dir < 0 ? live.less : live.more;
+    if (to === null) return null;
+    if ((length < plan && to > plan) || (length > plan && to < plan)) to = plan;
+    const next = planStart({ ...i, minutes: to });
+    const s = estimateBuilderSeconds(next.workout, i.ctx);
+    if (dir < 0 ? s < was : s > was) return to;
+    length = to;
+    estimate = dir < 0 ? Math.min(estimate, to) : Math.max(estimate, to);
+  }
+  return null;
 }

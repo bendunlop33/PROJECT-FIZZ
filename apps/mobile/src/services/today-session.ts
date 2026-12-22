@@ -173,6 +173,8 @@ import {
   warmupPrefsOf,
   hasRestSettings,
 } from '@fizz/domain';
+import { readPainHeldToday } from '../start/pain-held';
+import type { StartModel } from '../start/start-model';
 import type { Store } from '@fizz/persistence';
 import { learnedPace, paceOpt } from './pace';
 import { readPlanLinks } from './plan-day-links';
@@ -266,8 +268,6 @@ export interface TodaySessionDeps {
   port: TodaySessionPort;
   /** (§6.1) The builder coach's pre-session nudge on the card's draft; absent: not in this build's wiring. */
   nudge?: (req: { draftId: string; splitDayId: string | null; input: PreSessionInput; opId: string }) => Promise<NudgeResult>;
-  /** Check-in settings' `offerAtOrBelow` (the nudge's low check-in signal); null: never. */
-  offerAtOrBelow?: () => number | null;
 }
 
 /** What the coach said about Today's card (null: nothing yet, or not asked). */
@@ -383,6 +383,8 @@ export interface TodaySessionData {
   carryAnswers: Readonly<Record<string, TodayCarryAnswer>>;
   /** The long or hard run near today (the clash line). */
   near: LegRunNear | null;
+  /** (S2) Pain with no movement chosen, today or in the last workout: it holds every exercise (rule 9). */
+  painHeld?: boolean;
   strip: { workouts: { sessionId: string; localDate: string; title: string }[]; activities: Activity[]; firstUse: boolean };
   /**
    * (Redesign v3, Ben 27 Oct) This calendar week (Mon–Sun) for Today's tiles, the `Push ⌄` sheet and the rest-day card:
@@ -921,7 +923,7 @@ export function createTodaySessionService(deps: TodaySessionDeps) {
   async function load(): Promise<TodaySessionData | null> {
     const store = deps.store();
     const coach = await deps.coachStatus().catch((): CoachStatus => 'not_connected');
-    const key = `${String(store.db.writeCount)}|${String(Math.floor(toMs(deps.now().utc) / 60_000))}|${coach}|${String(deps.offerAtOrBelow?.() ?? null)}`;
+    const key = `${String(store.db.writeCount)}|${String(Math.floor(toMs(deps.now().utc) / 60_000))}|${coach}`;
     if (memo !== null && memo.store === store && memo.key === key) return memo.value;
     const value = loadFresh();
     memo = { key, store, value };
@@ -1324,8 +1326,6 @@ export function createTodaySessionService(deps: TodaySessionDeps) {
     const nudgeInput: PreSessionInput = {
       today,
       recent: recentForNudge,
-      checkIn: checkIn === undefined ? null : { id: checkIn.id, score: checkIn.score, localDate: today },
-      offerAtOrBelow: deps.offerAtOrBelow?.() ?? null,
       activities: nudgeActs.map((a) => ({ id: a.id, localDate: a.fields.date, kind: a.fields.kind, effort: a.fields.effort, status: a.fields.status })),
     };
     // (Ben, 21 Nov) Each plan day's type last trained, as Up next reads it: MS4 puts a day still recovering (its type
@@ -1407,6 +1407,7 @@ export function createTodaySessionService(deps: TodaySessionDeps) {
       nudged,
       carryAnswers,
       near,
+      painHeld: await readPainHeldToday(repos(), p.id, today, now.utc),
       strip: { workouts: stripWorkouts, activities: acts, firstUse: newest.length === 0 && refs.length === 0 && acts.length === 0 },
       week,
       behind,
@@ -2034,6 +2035,37 @@ export function createTodaySessionService(deps: TodaySessionDeps) {
     return { minutes: t.minutes, timer };
   }
 
+  /**
+   * (S2) What the start sheet works from for Today's own card: the day before Time, and the card as shown. Worked out from
+   * what Today has read, so the sheet opens at once. Null: nothing to start, or a card that is one of Ben's drafts
+   * (`builder.startModel` has those).
+   */
+  function startModel(data: TodaySessionData, sel: TodaySelection): StartModel | null {
+    const view = card(data, sel);
+    const day = dayOf(data, sel.dayKey);
+    const d = view?.draft ?? null;
+    if (day === null || d === null || d.exerciseCount === 0) return null;
+    const { ctx, pained } = data.internal;
+    const planMinutes = clampInt(d.template.minutes);
+    const minutes = clampInt(sel.controls.minutes);
+    return {
+      name: day.name,
+      unit: data.unit,
+      pained,
+      plan: {
+        base: d.unfitted,
+        planMinutes,
+        ctx,
+        mainGroup: d.mainGroup,
+        supersets: sel.controls.supersets,
+        addCandidates: d.addCandidates,
+        opened: { minutes: minutes === planMinutes ? null : minutes, workout: d.workout, timeFit: todayTimeFit(d.unfitted, d.fit.steps, planMinutes, ctx, minutes) },
+        painUnspecified: data.painHeld === true,
+        holdLegs: data.near !== null,
+      },
+    };
+  }
+
   /** `start`: the draft as committed (version-checked, rule 5), through the one Start path. */
   async function start(req: { draftId: string; expectedVersion: number; gymId: string; opId: string; checkIn: SessionCheckIn | null }): Promise<TodayStartResult> {
     const p = await deps.profile();
@@ -2117,6 +2149,7 @@ export function createTodaySessionService(deps: TodaySessionDeps) {
   return {
     load,
     card,
+    startModel,
     behindLonger: behindLongerOf,
     withBehindExtras,
     movedLine,

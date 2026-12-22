@@ -1,16 +1,17 @@
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { View } from 'react-native';
 
-import { notCopiedText, scoreText, sessionCheckInForSkip, toMs } from '@fizz/domain';
+import { notCopiedText, toMs } from '@fizz/domain';
 
 import { useStartAlertsAsk } from '../../alerts/AlertsAskSheet';
 import { newUuid } from '../../device/runtime';
-import { formatDayMonth, formatShortDate, formatTime } from '../../format/dates';
+import { formatDayMonth, formatShortDate } from '../../format/dates';
 import { DELETE_COPY } from '../../history/delete-view';
 import { openStartedWorkout } from '../../navigation/actions';
 import type { RootStackParams } from '../../navigation/types';
 import { useDataChanged, useScreenData, useServices } from '../../shell/context';
+import { useStartSheet } from '../../start/StartSheet';
 import { TIMING, useTheme } from '../../theme';
 import { AppText, PrimaryButton, Screen, StatusLine, TextButton } from '../../ui';
 import { GymChip, GymSwitcherSheet } from '../workout/GymSwitch';
@@ -20,7 +21,7 @@ import { LIBRARY_COPY_UI } from '../../workout/library-view';
 /**
  * Repeat a workout (routines.md §2.4): the targets the new workout will have
  * at today's gym, the notes for anything rounded or missing, and `Start
- * workout` (through the same check-in gate as Today). Saves nothing until
+ * workout` (through the same Start sheet as Today). Saves nothing until
  * Start; the start is idempotent by one opId per screen.
  *
  * `Checked for [gym ▾]` (gym-switch GS10): choosing another gym re-checks
@@ -32,13 +33,13 @@ export function RepeatScreen() {
   const changed = useDataChanged();
   const navigation = useNavigation();
   const { sessionId } = useRoute<RouteProp<RootStackParams, 'Repeat'>>().params;
-  const startOp = useRef(newUuid());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   /** The gym chosen on the chip; null = today's gym. */
   const [chosenGymId, setChosenGymId] = useState<string | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const alertsAsk = useStartAlertsAsk();
+  const startSheet = useStartSheet();
   // `Save to Workouts` (routines.md §4.6, §A2.6, WL6): the Repeat preview at this gym, its loads as Fixed. One opId per sheet opening.
   const [saved, setSaved] = useState<{ id: string; name: string; version: number } | null>(null);
   const saveSheet = useSaveToWorkouts(
@@ -103,28 +104,29 @@ export function RepeatScreen() {
     }
   }
 
+  /** The Start sheet (Ben, 22 Dec) on this gym's preview. As it is: that day's sets as before; changed: its own draft, started in one write. */
   async function startNow() {
     // First Start ever: the one-time Rest alerts question, then the same Start (premium-feel §3.5).
     await alertsAsk.ensureAsked();
-    const gate = await services.checkIns.gate();
-    if (gate.kind === 'ask') {
-      navigation.navigate('CheckIn', { mode: 'start', gymId: gym.id, repeatOf: sessionId });
-      return;
-    }
-    // (Ben, 23 Oct) Not asked by default: nothing is recorded about how he feels; the workout offers the check-in.
-    const checkIn = gate.kind === 'reuse' ? ({ kind: 'answered', checkInId: gate.checkInId } as const) : sessionCheckInForSkip(gate.reason);
-    const r = await services.workout.start({ gymId: gym.id, opId: startOp.current, checkIn, repeatOf: sessionId });
-    if (!r.ok) {
-      setError(r.error.code === 'session_already_active' ? 'A workout is already in progress. Resume it from Today.' : r.error.message);
-      return;
-    }
-    changed();
-    if (gate.kind === 'reuse') {
-      const ci = await services.checkIns.get(gate.checkInId);
-      navigation.dispatch(openStartedWorkout(ci ? { toast: { kind: 'check_in', text: `Check-in ${formatTime(toMs(ci.recordedAt.utc), ci.recordedAt.tz)} · ${scoreText(ci.score)}`, checkInId: ci.id } } : undefined));
-      return;
-    }
-    navigation.dispatch(openStartedWorkout());
+    const rs = await services.builder.repeatModel(sessionId, gym.id, preview.title).catch(() => null);
+    startSheet.open(
+      rs?.model ?? null,
+      async (chosen, opId) => {
+        const checkIn = await services.checkIns.forStart();
+        const go = () => {
+          changed();
+          navigation.dispatch(openStartedWorkout());
+        };
+        const inProgress = 'A workout is already in progress. Resume it from Today.';
+        if (chosen !== undefined && chosen.workout !== null && rs !== null) {
+          const r = await services.builder.startRepeat(rs, { opId, checkIn, chosen });
+          return r.ok ? { ok: true, go } : { ok: false, message: r.reason === 'active' ? inProgress : r.message, close: true };
+        }
+        const r = await services.workout.start({ gymId: gym.id, opId, checkIn, repeatOf: sessionId, ...(chosen?.choice == null ? {} : { startChoice: chosen.choice }) });
+        return r.ok ? { ok: true, go } : { ok: false, message: r.error.code === 'session_already_active' ? inProgress : r.error.message, close: true };
+      },
+      setError,
+    );
   }
 
   return (
@@ -211,9 +213,6 @@ export function RepeatScreen() {
           if (g.id === gym.id) return;
           // Re-check only: nothing is started or saved (GS10).
           setChosenGymId(g.id);
-          // A start at another gym is another operation: a retry of a failed start at the
-          // old gym must not return that gym's workout (review N4).
-          startOp.current = newUuid();
           reload();
         }}
         onClose={() => {
@@ -221,6 +220,7 @@ export function RepeatScreen() {
         }}
       />
       {alertsAsk.sheet}
+      {startSheet.sheet}
       {saveSheet.sheet}
     </Screen>
   );

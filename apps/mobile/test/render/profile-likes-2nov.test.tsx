@@ -59,8 +59,8 @@ describe('Profile › Likes & dislikes', () => {
   it('no plan in use: the row says `No plan` and doesn’t open', async () => {
     const launched = await h.launch();
     await setUp(launched.services);
-    const r = await renderScreen(h, launched, ProfileScreen, { name: 'ProfileHome' }, (t) => t.includes('Likes & dislikes|No plan'));
-    await tap(r, (l) => l.startsWith('Likes & dislikes'));
+    const r = await renderScreen(h, launched, ProfileScreen, { name: 'ProfileHome' }, (t) => t.includes('Exercise likes|No plan'));
+    await tap(r, (l) => l.startsWith('Exercise likes'));
     expect(JSON.stringify(r.nav)).not.toContain('ExercisePrefs');
     expectHealthy(r);
     await r.unmount();
@@ -70,8 +70,8 @@ describe('Profile › Likes & dislikes', () => {
     const launched = await h.launch();
     await setUp(launched.services);
     await bensPlan(launched.services);
-    const r = await renderScreen(h, launched, ProfileScreen, { name: 'ProfileHome' }, (t) => t.includes('Likes & dislikes|None'));
-    await tap(r, (l) => l.startsWith('Likes & dislikes'));
+    const r = await renderScreen(h, launched, ProfileScreen, { name: 'ProfileHome' }, (t) => t.includes('Exercise likes|None'));
+    await tap(r, (l) => l.startsWith('Exercise likes'));
     expect(JSON.stringify(r.nav)).toContain('ExercisePrefs');
     expectHealthy(r);
     await r.unmount();

@@ -10,6 +10,7 @@ import {
   planMakeFullGym,
   planNotHere,
   planPutBack,
+  planRemoveItem,
   planRevertGymEdit,
   selectDefaultGym,
   stableStringify,
@@ -195,6 +196,18 @@ export function createGymServices(ctx: GymServicesContext) {
       if (plan.kind === 'none_needed') return { ok: false, reason: 'nothing', message: `${exercise.name} needs no equipment.` };
       if (plan.kind === 'already') return { ok: false, reason: 'nothing', message: `${exercise.name}: already not here.` };
       return applyEdit(plan.edit);
+    },
+
+    /** `Remove from this gym` (build-22dec S5): the item as opened, else refused (rule 5). Undo: `undoEdit`. */
+    async removeItem(req: { gymId: string; equipmentId: string; expectedVersion: number }): Promise<GymEditOutcome> {
+      const gym = await ownGym(req.gymId);
+      const all = gym ? await repos().equipment.listByGym(req.gymId) : [];
+      const item = all.find((e) => e.id === req.equipmentId);
+      if (!gym || item === undefined) return { ok: false, reason: 'failed', message: 'This item wasn’t found.' };
+      if (item.availability === 'retired') return { ok: false, reason: 'nothing', message: 'Already removed.' };
+      if (item.version !== req.expectedVersion) return { ok: false, reason: 'stale', message: 'This item changed since you opened it.' };
+      const edit = planRemoveItem({ gym, item, equipment: all, atUtc: ctx.now().utc });
+      return edit === null ? { ok: false, reason: 'nothing', message: 'Already removed.' } : applyEdit(edit);
     },
 
     /** `Put back` on the gym screen. */

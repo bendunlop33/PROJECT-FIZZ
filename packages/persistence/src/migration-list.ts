@@ -50,6 +50,7 @@ import { MIGRATION_0043 } from './schema/0043-coach-workout-fix';
 import { MIGRATION_0044 } from './schema/0044-coach-plan-change';
 import { MIGRATION_0045 } from './schema/0045-session-warmup-row';
 import { MIGRATION_0046 } from './schema/0046-session-start-choice';
+import { MIGRATION_0047 } from './schema/0047-training-review';
 
 /**
  * A forward-only schema step. `up` runs inside the same exclusive transaction
@@ -125,6 +126,8 @@ export const MIGRATIONS: readonly Migration[] = [
   sqlMigration(45, 'session-warmup-row', MIGRATION_0045),
   // (Ben, 22 Dec) Effort, time and rests chosen on the Start sheet (`sessions.start_choice`).
   sqlMigration(46, 'session-start-choice', MIGRATION_0046),
+  // (Ben, 21–22 Dec) The Training review's own kind (`reviews.kind` = `training`).
+  sqlMigration(47, 'training-review', MIGRATION_0047),
 ];
 
 /** A placeholder migration: reserved for another branch, so it must never reach a device or a backup. */

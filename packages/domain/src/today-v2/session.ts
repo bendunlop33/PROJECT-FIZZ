@@ -181,6 +181,8 @@ export interface TodayDraft {
   mixFromExerciseId: string | null;
   advice: BuilderAdvice[];
   mainGroup: BuilderGroupName | null;
+  /** What a longer Time may add, best first (the start sheet fits with the same). */
+  addCandidates: { arm: string[]; mainGroup: string[] };
   /** (Ben, 23 Oct) The carried-over sets that landed on this draft (`carry`); empty: none. */
   carried: CarryItem[];
 }
@@ -410,6 +412,11 @@ export function assembleTodayDraft(input: TodayAssembleInput): TodayDraft | null
   const planBufferMin = Math.max(0, clampMinutes(t.minutes) - estimateBuilderMinutes(planBuilt.workout, input.ctx));
 
   const built = build(input, t, c, absOn);
+  // The accessory Mix it up swapped out stays out for today (the fill never brings it back).
+  const addCandidates = {
+    arm: armCandidates(built.workout, input.pool, input.ctx).filter((id) => id !== built.mix?.fromExerciseId),
+    mainGroup: mainGroup === null ? [] : input.pool(mainGroup).filter((id) => id !== built.mix?.fromExerciseId),
+  };
   const fit = fitToMinutes(built.workout, input.ctx, {
     minutes: c.minutes,
     mainGroup,
@@ -417,11 +424,7 @@ export function assembleTodayDraft(input: TodayAssembleInput): TodayDraft | null
     grow: c.minutes > clampMinutes(t.minutes),
     supersets: c.supersets,
     settle: (x) => settleWarmups(x, input.ctx),
-    // The accessory Mix it up swapped out stays out for today (the fill never brings it back).
-    addCandidates: {
-      arm: armCandidates(built.workout, input.pool, input.ctx).filter((id) => id !== built.mix?.fromExerciseId),
-      mainGroup: mainGroup === null ? [] : input.pool(mainGroup).filter((id) => id !== built.mix?.fromExerciseId),
-    },
+    addCandidates,
   });
   const marked = withTemplateMarks(fit.workout, t.exerciseIds, fit.steps);
   // (Ben, 23 Oct) Sets carried over to this day land after its own fit (never cut again), and on the draft before it.
@@ -446,6 +449,7 @@ export function assembleTodayDraft(input: TodayAssembleInput): TodayDraft | null
     mixFromExerciseId: built.mixFromExerciseId,
     advice: adviseBuilder(workout.blocks, input.ctx.info),
     mainGroup,
+    addCandidates,
     carried: landed.changed.length === 0 ? [] : [...carry],
   };
 }

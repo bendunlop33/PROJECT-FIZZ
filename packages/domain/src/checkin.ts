@@ -3,98 +3,21 @@ import type {
   CheckInHistoryEntry,
   CheckInOutcome,
   CheckInReason,
-  CheckInSchedule,
   CheckInScore,
-  CheckInSettings,
   PainArea,
   PainFlag,
-  SessionAggregate,
-  SessionCheckIn,
-  Weekday,
   ZonedTimestamp,
 } from '@fizz/schemas';
 import { CHECK_IN_NOTE_MAX } from '@fizz/schemas';
 import type { PainStatus } from './progression';
-import { weekdayShort } from './morning-reminder';
 import { toMs } from './time';
 
 /**
- * Pre-workout check-in rules (check-in.md). Pure and deterministic. The
- * check-in is what Ben said: nothing here turns it into a score, and the
- * built-in progression rules never read it (check 19).
+ * What Ben says about how he is (Your data, as given). The pre-workout check-in and its lighter-session offer are
+ * retired (Ben, 22 Dec: `Kill the check in`; Easier at Start replaces them). What is left: `Ill today` and `Not sure
+ * where` from the workout's `Pain or illness`, reading past check-ins, and pain flags (rule 9). Pure: nothing here
+ * turns any of it into a score, and the progression rules read only its pain mention.
  */
-
-/**
- * check-in.md §2.8 defaults (open-decisions "Defaults", approved bulk defaults). (Ben, 23 Oct) The
- * schedule's default is `when_i_choose`: Start never asks; the check-in is one quiet tap away in the
- * workout until the first working set is logged.
- *
- * (Ben, 22 Dec: `Kill the check in`) Off, and nothing turns it on: Start never asks, the workout doesn't offer it
- * and a low one offers no lighter session. Effort at Start replaces it (`builder/effort.ts`). Past check-ins stay
- * readable: history, backups, the coach's log and a pain mention's hold (rule 9).
- */
-export const DEFAULT_CHECK_IN_SETTINGS: CheckInSettings = {
-  enabled: false,
-  schedule: { kind: 'when_i_choose' },
-  askReasonsAtOrBelow: 3,
-  offerAtOrBelow: 2,
-  offerOnTiredOrPoorSleep: true,
-};
-
-/** Monday first, as the settings' day chips. */
-export const CHECK_IN_WEEKDAYS: readonly Weekday[] = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
-
-/**
- * Retired (Ben, 22 Dec). The check-in is retired: always off, whatever schedule was saved. Goes with its screens.
- * The saved schedule is still shown by today's settings screen until that is removed.
- */
-export function checkInSettingsFor(profile: { checkInSchedule?: CheckInSchedule | undefined } | null): CheckInSettings {
-  const schedule = profile?.checkInSchedule;
-  return schedule === undefined ? DEFAULT_CHECK_IN_SETTINGS : { ...DEFAULT_CHECK_IN_SETTINGS, schedule };
-}
-
-/**
- * (Ben, 26 Oct) An Empty workout never asks on Start, whatever the schedule: there is nothing planned for the
- * answer to change. A check-in he already gave still links (reuse), and the workout's own `How are you
- * feeling?` is still offered until the first working set (recorded as `when_i_choose`).
- */
-export function emptyWorkoutGate(gate: CheckInGate): CheckInGate {
-  return gate.kind === 'ask' ? { kind: 'skip', reason: 'when_i_choose' } : gate;
-}
-
-/** Profile › Training › Check-in (Ben, 26 Oct): the words, values only. */
-export const CHECK_IN_SETTINGS_COPY = {
-  title: 'Check-in',
-  whenChoose: 'Only when I choose',
-  every: 'Every workout',
-  days: 'On these days',
-} as const;
-
-/** The Profile row's value: `Only when I choose`, `Every workout`, `Mon, Wed, Fri`. */
-export function checkInScheduleLine(schedule: CheckInSchedule): string {
-  if (schedule.kind === 'when_i_choose') return CHECK_IN_SETTINGS_COPY.whenChoose;
-  if (schedule.kind === 'every_workout') return CHECK_IN_SETTINGS_COPY.every;
-  return CHECK_IN_WEEKDAYS.filter((d) => schedule.weekdays.includes(d))
-    .map(weekdayShort)
-    .join(', ');
-}
-
-/** `On these days`: picking it starts from the days chosen before, else today's weekday (never an empty list). */
-export function checkInDaysPick(current: CheckInSchedule, today: Weekday, lastDays: readonly Weekday[] | null): CheckInSchedule {
-  if (current.kind === 'days') return current;
-  return { kind: 'days', weekdays: lastDays !== null && lastDays.length > 0 ? CHECK_IN_WEEKDAYS.filter((d) => lastDays.includes(d)) : [today] };
-}
-
-/** A day chip toggles that day; the last day can't be turned off (null: nothing to write). */
-export function checkInDayToggle(current: CheckInSchedule, day: Weekday): CheckInSchedule | null {
-  if (current.kind !== 'days') return { kind: 'days', weekdays: [day] };
-  const on = current.weekdays.includes(day);
-  const next = CHECK_IN_WEEKDAYS.filter((d) => (d === day ? !on : current.weekdays.includes(d)));
-  return next.length === 0 ? null : { kind: 'days', weekdays: next };
-}
-
-/** `timing.checkInReuse`: an unlinked check-in is reused by the next Start within this window. */
-export const CHECK_IN_REUSE_MS = 2 * 60 * 60 * 1000;
 
 export const CHECK_IN_REASONS: readonly CheckInReason[] = ['tired', 'poor_sleep', 'sore_training', 'stressed', 'ill', 'pain', 'other'];
 
@@ -122,107 +45,6 @@ export const PAIN_AREA_LABEL: Record<PainArea, string> = {
   other: 'Other',
 };
 
-export type CheckInGate =
-  | { kind: 'ask' }
-  | { kind: 'reuse'; checkInId: string }
-  | { kind: 'skip'; reason: 'off' | 'not_a_check_in_day' | 'when_i_choose' | 'already_decided' | 'set_logged' };
-
-/** A recent check-in as the gate sees it. */
-export interface RecentCheckIn {
-  id: string;
-  recordedAtUtc: string;
-  outcome: CheckInOutcome;
-  deleted: boolean;
-  /** A workout already links to it. */
-  linked: boolean;
-}
-
-export interface CheckInGateInput {
-  settings: CheckInSettings;
-  nowMs: number;
-  /** Local weekday now (in the phone's zone). */
-  weekday: Weekday;
-  entry: 'start' | 'resume' | 'auto_open';
-  /** Resume / auto-open only: the unfinished session. */
-  session?: { checkIn: SessionCheckIn | null; anySetEverCommitted: boolean } | null;
-  recent: readonly RecentCheckIn[];
-}
-
-/**
- * One gate for every way of starting (check-in.md §2.1, `shouldAskCheckIn`).
- * Never asks once a set has been committed in the session (never mid-workout),
- * and never twice for the same start.
- */
-export function shouldAskCheckIn(input: CheckInGateInput): CheckInGate {
-  if (input.entry !== 'start') {
-    const s = input.session;
-    if (!s) return { kind: 'skip', reason: 'already_decided' };
-    if (s.anySetEverCommitted) return { kind: 'skip', reason: 'set_logged' };
-    if (s.checkIn?.kind !== 'pending') return { kind: 'skip', reason: 'already_decided' };
-  }
-  const { settings } = input;
-  if (!settings.enabled) return { kind: 'skip', reason: 'off' };
-  if (input.entry === 'start') {
-    const reusable = reusableCheckIn(input.recent, input.nowMs);
-    if (reusable) return { kind: 'reuse', checkInId: reusable.id };
-  }
-  // (Ben, 23 Oct) Only when Ben chooses: never asked on Start or Resume. A check-in he already gave (reuse) still links.
-  if (settings.schedule.kind === 'when_i_choose') return { kind: 'skip', reason: 'when_i_choose' };
-  if (settings.schedule.kind === 'days' && !settings.schedule.weekdays.includes(input.weekday)) {
-    return { kind: 'skip', reason: 'not_a_check_in_day' };
-  }
-  return { kind: 'ask' };
-}
-
-/** How a Start records the gate's `skip`: the reasons Start itself decided (nothing about Ben's state is invented). */
-export function sessionCheckInForSkip(reason: Extract<CheckInGate, { kind: 'skip' }>['reason']): SessionCheckIn | null {
-  return reason === 'off' || reason === 'not_a_check_in_day' || reason === 'when_i_choose' ? { kind: 'not_asked', reason } : null;
-}
-
-/** The newest unlinked, undeleted, not-acted-on check-in from the last 2 h, if any (Today's region 4 line). */
-export function reusableCheckIn<T extends RecentCheckIn>(recent: readonly T[], nowMs: number): T | null {
-  const candidates = recent.filter((c) => {
-    const age = nowMs - toMs(c.recordedAtUtc);
-    return !c.deleted && !c.linked && c.outcome === 'not_started' && age >= 0 && age < CHECK_IN_REUSE_MS;
-  });
-  candidates.sort((a, b) => toMs(b.recordedAtUtc) - toMs(a.recordedAtUtc));
-  return candidates[0] ?? null;
-}
-
-/** Step 2 (`What's up?`) opens at or below the setting (default 3). */
-export function asksReasons(score: CheckInScore, settings: CheckInSettings): boolean {
-  return settings.askReasonsAtOrBelow !== null && score <= settings.askReasonsAtOrBelow;
-}
-
-/** True when any set was ever committed in the session, even if later undone or deleted (check 4). */
-export function anySetEverCommitted(aggregate: SessionAggregate): boolean {
-  return aggregate.audit.some((e) => e.kind === 'logged');
-}
-
-/**
- * (Ben, 23 Oct) True once a working set (not a warm-up) was ever committed in the session, even if
- * later undone or deleted. A set no longer in the workout counts as a working set (the safe side).
- * Until then the check-in is still on offer in the workout.
- */
-export function anyWorkingSetEverLogged(aggregate: Pick<SessionAggregate, 'audit' | 'sets'>): boolean {
-  const type = new Map(aggregate.sets.map((s) => [s.id, s.setType]));
-  return aggregate.audit.some((e) => e.kind === 'logged' && type.get(e.setId) !== 'warmup');
-}
-
-/**
- * (Ben, 23 Oct) The quiet `How are you feeling?` in the workout: offered while check-ins are on, the
- * workout has no check-in answered or skipped, and no working set has been logged. Then it goes
- * (a check-in already given stays editable on the Summary).
- */
-export function offersCheckInInWorkout(input: { settings: CheckInSettings; session: Pick<SessionAggregate, 'audit' | 'sets'> & { session: { status: SessionAggregate['session']['status']; checkIn: SessionCheckIn | null } } }): boolean {
-  if (!input.settings.enabled) return false;
-  const { session } = input;
-  if (session.session.status !== 'active') return false;
-  const ci = session.session.checkIn;
-  if (ci?.kind === 'answered' || ci?.kind === 'skipped') return false;
-  return !anyWorkingSetEverLogged(session);
-}
-
 export function scoreText(score: number): string {
   return `${score} of 5`;
 }
@@ -234,51 +56,25 @@ export function reasonsText(reasons: readonly CheckInReason[], separator = ' · 
     .join(separator);
 }
 
-/** The offer's fact line, built from the check-in only (`You said 2 of 5 · Tired, Poor sleep`). */
-export function checkInFact(checkIn: Pick<CheckIn, 'score' | 'reasons'>): string {
-  const reasons = reasonsText(checkIn.reasons, ', ');
-  return `You said ${scoreText(checkIn.score)}${reasons === '' ? '' : ` · ${reasons}`}`;
-}
-
 /** Pain picked but no movement flagged (CI8): the summary asks Ben to choose movements. */
 export function painMentionedNotFlagged(checkIn: Pick<CheckIn, 'reasons' | 'painFlagIds'>): boolean {
   return checkIn.reasons.includes('pain') && checkIn.painFlagIds.length === 0;
 }
 
-export type CoachReachability = 'not_connected' | 'offline' | 'available';
+/** (Ben, 22 Dec) `Pain or illness`: the sheet's words. */
+export const REPORT_COPY = {
+  title: 'Pain or illness',
+  ill: 'Ill today',
+  notSure: 'Not sure where',
+  skipWorkout: 'Skip workout',
+  trainAnyway: 'Train anyway',
+} as const;
 
-/**
- * The lighter-session offer after a low check-in. `coach`: the coach can
- * answer, and `Adjust` asks it. `rule` (Ben, 23 Oct): it can't (not connected
- * or offline), so the built-in lighter session is offered instead, with
- * Apply / Skip and Undo; offline is no longer a dead `Coach offline` line.
- */
-export type CheckInOffer = { kind: 'offer'; by: 'coach' | 'rule'; triggerId: string; fact: string } | null;
-
-/**
- * Retired (Ben, 22 Dec). Never offers while check-ins are off (always). Goes with the coach service's offer code.
- * `evaluateCheckInOffer` (check-in.md §4.4, revised 23 Oct). Never calls a
- * model. Only before the first working set is logged and while a working
- * set is still pending.
- */
-export function evaluateCheckInOffer(input: {
-  checkIn: Pick<CheckIn, 'id' | 'score' | 'reasons'>;
-  settings: CheckInSettings;
-  coach: CoachReachability;
-  /** A working set (not a warm-up) was ever logged in this workout. */
-  anyWorkingSetLogged: boolean;
-  hasPendingWorkingSet: boolean;
-}): CheckInOffer {
-  const { checkIn, settings } = input;
-  if (!settings.enabled || !checkInAsksForLighter(checkIn, settings) || input.anyWorkingSetLogged || !input.hasPendingWorkingSet) return null;
-  return { kind: 'offer', by: input.coach === 'available' ? 'coach' : 'rule', triggerId: `check_in_low:${checkIn.id}`, fact: checkInFact(checkIn) };
-}
-
-/** Retired (Ben, 22 Dec). With the offer. A score at or below the offer setting, or `Tired` / `Poor sleep` when that setting is on. */
-export function checkInAsksForLighter(checkIn: Pick<CheckIn, 'score' | 'reasons'>, settings: CheckInSettings): boolean {
-  const lowScore = settings.offerAtOrBelow !== null && checkIn.score <= settings.offerAtOrBelow;
-  const tired = settings.offerOnTiredOrPoorSleep && (checkIn.reasons.includes('tired') || checkIn.reasons.includes('poor_sleep'));
-  return lowScore || tired;
+/** What Ben said, for Summary's line: a past score as given, else his report in its own words. Null: nothing to show. */
+export function checkInSaid(checkIn: Pick<CheckIn, 'score' | 'reasons' | 'note' | 'painFlagIds'>): string | null {
+  if (checkIn.score !== null) return `How you said you felt: ${scoreText(checkIn.score)}`;
+  const said = [checkIn.reasons.includes('ill') ? REPORT_COPY.ill : null, checkIn.reasons.includes('pain') ? 'Pain' : null].filter((x): x is string => x !== null);
+  return said.length === 0 ? null : said.join(' · ');
 }
 
 export function normaliseNote(note: string | null | undefined): string | undefined {
@@ -291,14 +87,15 @@ export interface NewCheckInInput {
   id: string;
   ownerId: string;
   opId: string;
-  score: CheckInScore;
+  /** Null: not asked (every report since 22 Dec). */
+  score: CheckInScore | null;
   reasons?: readonly CheckInReason[];
   note?: string | null;
   at: ZonedTimestamp;
   localDate: string;
 }
 
-/** `recordCheckIn`: written at the first score tap (CI4). */
+/** `recordCheckIn`: written at the tap. */
 export function newCheckIn(input: NewCheckInInput): CheckIn {
   const note = normaliseNote(input.note);
   return {

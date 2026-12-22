@@ -194,7 +194,7 @@ export function CoachConnectionScreen() {
 
   if (flow.kind === 'explainer') {
     return (
-      <Screen footer={<PrimaryButton label={EXPLAINER.primary} disabled={busy} onPress={() => void startSignIn()} />}>
+      <Screen quiet footer={<PrimaryButton label={EXPLAINER.primary} disabled={busy} onPress={() => void startSignIn()} />}>
         <AppText variant="title2">{EXPLAINER.title}</AppText>
         <View style={{ gap: theme.space['2'] }}>
           {EXPLAINER.bullets.map((b) => (
@@ -216,7 +216,7 @@ export function CoachConnectionScreen() {
 
   if (flow.kind === 'waiting') {
     return (
-      <Screen>
+      <Screen quiet>
         <StatusLine icon="ellipsis" tone="progress" text={WAITING.title} detail={WAITING.body} />
         <SecondaryButton label={WAITING.cancel} onPress={() => void loopback.cancel()} />
       </Screen>
@@ -226,7 +226,7 @@ export function CoachConnectionScreen() {
   if (flow.kind === 'checking') {
     const v = checkingView(flow.phase);
     return (
-      <Screen>
+      <Screen quiet>
         <AppText variant="title2">{v.title}</AppText>
         <View style={{ gap: theme.space['2'] }}>
           {v.lines.map((l) => (
@@ -246,7 +246,7 @@ export function CoachConnectionScreen() {
     const rows = workoutModelChoiceRows(models ?? [], state?.workoutModel?.slug ?? null);
     return (
       <View style={{ flex: 1 }}>
-        <Screen
+        <Screen quiet
           footer={
             <PrimaryButton
               label="Done"
@@ -280,7 +280,7 @@ export function CoachConnectionScreen() {
     const firstUse = flow.kind === 'first_use';
     return (
       <View style={{ flex: 1 }}>
-        <Screen
+        <Screen quiet
           footer={
             <PrimaryButton
               label={firstUse ? FIRST_USE.primary : 'Done'}
@@ -327,11 +327,11 @@ export function CoachConnectionScreen() {
     );
   }
 
-  if (state === null) return <Screen>{null}</Screen>;
+  if (state === null) return <Screen quiet>{null}</Screen>;
   const v = connectionStatusView(state, loopback.unavailableReason());
   return (
     <View style={{ flex: 1 }}>
-      <Screen footer={v.primary === null ? undefined : <PrimaryButton label={v.primary.label} busy={busy} disabled={busy} onPress={() => { if (v.primary) act(v.primary.action); }} />}>
+      <Screen quiet footer={v.primary === null ? undefined : <PrimaryButton label={v.primary.label} busy={busy} disabled={busy} onPress={() => { if (v.primary) act(v.primary.action); }} />}>
         <SectionHeader title="Text coach" />
         <Card>
           <View style={{ gap: theme.space['2'] }}>

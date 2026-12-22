@@ -24,6 +24,14 @@ export function unspecifiedPain(checkIn: Pick<CheckIn, 'reasons' | 'painFlagIds'
   return { active: true, reportedAtUtc: checkIn.recordedAt.utc };
 }
 
+/**
+ * (Ben, 22 Dec) Whether pain with no movement chosen holds every exercise of a workout started today: reported today, or in
+ * the last finished workout (rule 9: that session and the next).
+ */
+export function painHeldToday(reports: readonly Pick<CheckIn, 'reasons' | 'painFlagIds' | 'recordedAt' | 'deletedAtUtc' | 'localDate'>[], today: string, lastWorkout: Parameters<typeof unspecifiedPain>[0] = null): boolean {
+  return reports.some((c) => c.localDate === today && unspecifiedPain(c).active) || unspecifiedPain(lastWorkout).active;
+}
+
 export interface NextTargetRequest {
   ownerId: string;
   exerciseId: string;

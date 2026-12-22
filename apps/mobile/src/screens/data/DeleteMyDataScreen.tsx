@@ -25,7 +25,7 @@ export function DeleteMyDataScreen() {
   const [busy, setBusy] = useState(false);
   const [line, setLine] = useState<{ text: string; tone: 'done' | 'warning' } | null>(null);
   const [data, reload] = useScreenData((s) => s.data.summary());
-  if (data.state !== 'ready') return <Screen>{null}</Screen>;
+  if (data.state !== 'ready') return <Screen quiet>{null}</Screen>;
   const summary = data.value;
   const now = services.now();
   const off = offPhoneLine(summary, { tz: now.tz });
@@ -64,7 +64,7 @@ export function DeleteMyDataScreen() {
 
   const save = <SaveCopyToFiles variant="secondary" label="Save a copy to Files first" onSaved={reload} />;
   return (
-    <Screen>
+    <Screen quiet>
       <DomainLabel domain="yourData" />
       <View style={{ gap: theme.space['1'] }}>
         {list.removed.map((t) => (

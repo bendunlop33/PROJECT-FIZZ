@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { OperationIdSchema, RecordMetaSchema, UtcTimestampSchema, WeightUnitSchema } from './common';
 import type { MuscleGroup } from './muscle-groups';
 import { LIFT_TARGET_LIMITS, LiftTargetSchema, type LiftTarget } from './lift-targets';
-import { CheckInScheduleSchema, type CheckInSchedule } from './checkin';
+import { CheckInScheduleSchema } from './checkin';
 
 /**
  * Ben's training details and split (Ben 13 Oct: D5, D7, D8; backlog F19).
@@ -279,8 +279,6 @@ export type TrainingChange =
   /** (Ben, 21 Oct) The lifts Progress › Reviews shows (up to 6, in order); an empty list goes back to the plan's main lifts. */
   /** `reps`: the reps to track a lift at that isn't in the plan (asked once when adding it; Progress v3). */
   | { kind: 'progress_lifts'; exerciseIds: readonly string[]; reps?: Readonly<Record<string, number>> }
-  /** (Ben, 26 Oct) Profile › Training › Check-in. `days` needs at least one weekday. */
-  | { kind: 'check_in_schedule'; schedule: CheckInSchedule }
   /** (Ben, 27 Oct) Profile › Training › `Rest when short on time`. */
   | { kind: 'fit_rest_level'; level: FitRestLevel }
   | { kind: 'fit_shorten_main'; on: boolean }

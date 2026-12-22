@@ -2,7 +2,7 @@ import { type ComponentProps, type ReactNode } from 'react';
 import { SymbolView } from 'expo-symbols';
 import { Pressable, Switch, View, useWindowDimensions } from 'react-native';
 
-import { PLAN_ACTIONS_COPY, TODAY_PICK_COPY, type PlanActionRow as PlanActionRowView, type PlanActionSheet as PlanActionSheetView, TODAY_V2_COPY, WORKOUT_LIST_COPY, type TodayDayRow, type TodayHealthLine, type TodayHealthShows, type WeekTile, type WeekTileMark } from '@fizz/domain';
+import { PLAN_ACTIONS_COPY, REPORT_COPY, TODAY_PICK_COPY, type PlanActionRow as PlanActionRowView, type PlanActionSheet as PlanActionSheetView, TODAY_V2_COPY, WORKOUT_LIST_COPY, type TodayDayRow, type TodayHealthLine, type TodayHealthShows, type WeekTile, type WeekTileMark } from '@fizz/domain';
 
 import type { TodayOptionChange, TodayOptions } from '../../builder/builder-service';
 import type { TodayCardView } from '../../services/today-session';
@@ -529,17 +529,21 @@ export function BehindRow({ row, onAdjust, onDismiss }: { row: { text: string; m
 }
 
 /** (Ben, 8 Nov: MS6) The built-in offer: the top day whole (`Pull A`, `13 sets · ~52 min`, `Built-in`), Apply / Skip. */
-export function BehindSheet({ offer, busy, onApply, onSkip, onClose }: { offer: { title: string; line: string; label: string } | null; busy: boolean; onApply: () => void; onSkip: () => void; onClose: () => void }) {
+export function BehindSheet({ offer, busy, onApply, onSkip, onClose, onReport, onDismissed }: { /** (Ben, 22 Dec) `Pain or illness`: ill today takes the offer away. */ onReport: () => void; onDismissed: () => void; offer: { title: string; line: string; label: string } | null; busy: boolean; onApply: () => void; onSkip: () => void; onClose: () => void }) {
   const theme = useTheme();
   return (
     <BottomCard
       visible={offer !== null}
       onClose={onClose}
+      onDismissed={onDismissed}
       footer={
         offer === null ? null : (
           <View style={{ gap: theme.space['2'] }}>
             <PrimaryButton label={TODAY_V2_COPY.apply} disabled={busy} onPress={onApply} />
             <SecondaryButton label={TODAY_V2_COPY.skip} disabled={busy} onPress={onSkip} />
+            <View style={{ alignItems: 'center' }}>
+              <TextButton label={REPORT_COPY.title} tone="secondary" onPress={onReport} />
+            </View>
           </View>
         )
       }
@@ -565,17 +569,21 @@ export function BehindSheet({ offer, busy, onApply, onSkip, onClose }: { offer: 
  * (Ben, 21 Nov: MS3 amended) The offer's two choices: `Usual · ~60 min` and `Longer · ~78 min · + …`. With the coach a
  * row tap asks it (Skip only); with none the rows pick one and Apply / Skip write the built-in proposal (`Built-in`).
  */
-export function BehindChoiceSheet({ visible, choices, selected, coach, busy, onChoose, onApply, onSkip, onClose }: { visible: boolean; choices: { title: string; label: string | null; rows: readonly BehindChoiceRow[] } | null; selected: 'usual' | 'longer'; coach: boolean; busy: boolean; onChoose: (c: 'usual' | 'longer') => void; onApply: () => void; onSkip: () => void; onClose: () => void }) {
+export function BehindChoiceSheet({ visible, choices, selected, coach, busy, onChoose, onApply, onSkip, onClose, onReport, onDismissed }: { /** (Ben, 22 Dec) `Pain or illness`: ill today takes the offer away. */ onReport: () => void; onDismissed: () => void; visible: boolean; choices: { title: string; label: string | null; rows: readonly BehindChoiceRow[] } | null; selected: 'usual' | 'longer'; coach: boolean; busy: boolean; onChoose: (c: 'usual' | 'longer') => void; onApply: () => void; onSkip: () => void; onClose: () => void }) {
   const theme = useTheme();
   return (
     <BottomCard
       visible={visible && choices !== null}
       onClose={onClose}
+      onDismissed={onDismissed}
       footer={
         choices === null ? null : (
           <View style={{ gap: theme.space['2'] }}>
             {coach ? null : <PrimaryButton label={TODAY_V2_COPY.apply} disabled={busy} onPress={onApply} />}
             <SecondaryButton label={TODAY_V2_COPY.skip} disabled={busy} onPress={onSkip} />
+            <View style={{ alignItems: 'center' }}>
+              <TextButton label={REPORT_COPY.title} tone="secondary" onPress={onReport} />
+            </View>
           </View>
         )
       }

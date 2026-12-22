@@ -848,11 +848,11 @@ export function createProgressService(deps: ProgressServiceDeps) {
       return healthSessionsOf(profile, ctx.sessions);
     },
 
-    async projected(): Promise<{ sessions: readonly ProgressSession[]; nameOf: (exerciseId: string) => string | null } | null> {
+    async projected(): Promise<{ sessions: readonly ProgressSession[]; nameOf: (exerciseId: string) => string | null; implementsOf: (exerciseId: string) => ImplementCount | null } | null> {
       const profile = await deps.profile();
       if (!profile) return null;
       const ctx = await context(profile);
-      return { sessions: ctx.sessions, nameOf: (id) => ctx.exercises.get(id)?.name ?? null };
+      return { sessions: ctx.sessions, nameOf: (id) => ctx.exercises.get(id)?.name ?? null, implementsOf: ctx.implementsOf };
     },
 
     /** `buildCalendarMonth` (§6.2). `month` is `YYYY-MM`; default: this month. */

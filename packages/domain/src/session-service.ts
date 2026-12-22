@@ -447,6 +447,7 @@ export function createSessionService(repos: Repositories, newId: () => string, o
       histories: req.histories,
       substitute: req.substitute,
       today: req.today ?? NO_EDITS,
+      ...(req.alongside?.draft === undefined ? {} : { chosen: true }),
     });
     const today: TodayPlanInfo = { slotOf: out.slotOf, setTemplateIds: out.setTemplateIds, outcomes: out.outcomes, resolved: out.resolved, slots: out.slots, baseSlots: out.baseSlots, plannedShape: out.plannedShape, fit: out.fit, tiers: out.tiers };
     if (out.aggregate.exercises.length === 0) return { ok: false, error: { code: 'nothing_to_start', message: 'This workout has no exercises to start.' } };

@@ -3,25 +3,22 @@ import { DatabaseSync } from 'node:sqlite';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { DEFAULT_CHECK_IN_SETTINGS, formFromEquipment, loadCell, NBSP, type EquipmentForm, type OverviewRow } from '@fizz/domain';
+import { formFromEquipment, loadCell, NBSP, type EquipmentForm, type OverviewRow } from '@fizz/domain';
 import type { SessionAggregate } from '@fizz/schemas';
 
 import type { AppServices } from '../src/services/app-services';
 import type { OverviewData, OverviewTarget } from '../src/services/workout-services';
-import { saveScore, scoreStepOf, type ScoreStep } from '../src/workout/check-in-score';
-import { checkInAtStart, checkInRow, createGuard, samePage, startCheckIn, startEmptyFromOverview, startFromOverview, type OverviewStartPorts } from './overview-driver';
+import { createGuard, samePage, startFromOverview, type OverviewStartPorts } from './overview-driver';
 import { createHarness, logWorkout, setUpGym, type Harness } from './harness';
 
 /**
  * The overview screen's writes (review B1, S2, S6, S7) on real SQLite, through
- * the same functions the screen calls: a score then Start (the 4-tap flow), a
- * stale page then a retry with one opId, Empty workout's double tap, and the
- * no-gym Start.
+ * the same functions the screen calls: `Ill today` then Start, a stale page then a
+ * retry with one opId, Empty workout's double tap, and the no-gym Start.
  */
 let h: Harness;
 beforeEach(() => {
-  // The overview's check-in row is asked only with `Every workout` (the default is `Only when I choose` since Ben, 23 Oct).
-  h = createHarness('2026-10-10T07:00:00.000Z', { checkInSettings: () => ({ ...DEFAULT_CHECK_IN_SETTINGS, schedule: { kind: 'every_workout' } }) });
+  h = createHarness('2026-10-10T07:00:00.000Z');
 });
 afterEach(async () => {
   await h.cleanup();
@@ -64,12 +61,6 @@ function ports(s: AppServices, gymId: string | null, checkInId: () => string | n
   return p;
 }
 
-const scorePorts = (s: AppServices) => ({
-  record: (q: { checkInId: string; opId: string; score: 1 | 2 | 3 | 4 | 5 }) => s.checkIns.record(q),
-  update: (id: string, patch: { score: 1 | 2 | 3 | 4 | 5 }, v: number, op: string) => s.checkIns.update(id, patch, v, op),
-  newOpId: h.ids,
-});
-
 function matchesSession(row: OverviewRow, agg: SessionAggregate): void {
   const ex = agg.exercises.find((e) => e.exerciseId === row.exerciseId);
   if (!ex) throw new Error(`no ${row.name}`);
@@ -78,19 +69,18 @@ function matchesSession(row: OverviewRow, agg: SessionAggregate): void {
   expect(row.load.value).toBe(loadCell(working[0]?.planned.load ?? null, ex.loadConvention, null, false).value);
 }
 
-describe('B1: a score then Start (the 4-tap flow) starts at once, never a false Targets updated', () => {
-  it('a score saved after the page loaded, Start with the page as rendered: one session, linked, no stale', async () => {
+describe('B1: a report then Start starts at once, never a false Targets updated', () => {
+  it('`Ill today` said after the page loaded, Start with the page as rendered: one session, linked, no stale toast', async () => {
     const { services: s } = await h.launch();
     const { gymId } = await withRoutine(s);
     const page = await load(s, gymId);
-    expect(page.checkIn.kind).toBe('ask');
-    const CI = h.ids();
-    const saved = await saveScore(scorePorts(s), { current: null, score: 4, checkInId: CI, opId: 'ci-op' });
-    if (saved.kind !== 'saved') throw new Error(saved.kind);
-    const checkIn = startCheckIn(page.checkIn, checkInRow(page.checkIn, saved.checkIn), h.now().utc);
+    const said = await s.checkIns.say({ what: 'ill', sessionId: null, opId: 'ill-op' });
+    if (!said.ok) throw new Error(said.message);
+    const CI = said.checkIn.id;
+    const checkIn = await s.checkIns.forStart();
     expect(checkIn).toEqual({ kind: 'answered', checkInId: CI });
 
-    // The race the review reproduced: the page's key was read before the score.
+    // The race the review reproduced: the page's key was read before it.
     expect(await s.overview.start({ startOf: page.startOf, gymId, opId: 'probe', checkIn, expectedPreviewKey: page.view.previewKey })).toMatchObject({ ok: false, error: { code: 'stale_preview' } });
     expect(await s.sessions.active()).toBeNull();
 
@@ -102,19 +92,6 @@ describe('B1: a score then Start (the 4-tap flow) starts at once, never a false 
     expect(p.reloads).toBe(1);
     for (const row of page.view.rows) matchesSession(row, r.outcome.aggregate);
     expect((await s.yourData.counts()).unfinishedWorkouts).toBe(1);
-  });
-
-  it('Done in What’s up? (version bump, no pain) then Start: starts silently', async () => {
-    const { services: s } = await h.launch();
-    const { gymId } = await withRoutine(s);
-    const CI = h.ids();
-    const scored = await saveScore(scorePorts(s), { current: null, score: 2, checkInId: CI, opId: 'ci-op' });
-    if (scored.kind !== 'saved') throw new Error(scored.kind);
-    const page = await load(s, gymId, CI);
-    const done = await s.checkIns.update(CI, { reasons: ['tired'], note: null }, scored.checkIn.version, 'ci-op:reasons');
-    expect(done.ok).toBe(true);
-    const r = await startFromOverview(ports(s, gymId, () => CI), { page, opId: 'op-done', checkIn: { kind: 'answered', checkInId: CI } });
-    expect(r.kind).toBe('started');
   });
 
   it('a change Ben would see (a pain flag): nothing is created, the fresh page comes back; the retry reuses the opId', async () => {
@@ -135,7 +112,7 @@ describe('B1: a score then Start (the 4-tap flow) starts at once, never a false 
     expect(r.page.view.rows[0]?.marker.kind).toBe('held');
     expect(await s.sessions.active()).toBeNull();
     // Ben taps Start again on the fresh page: the same opId starts once; a third tap is its duplicate.
-    const again = await startFromOverview(p, { page: r.page, opId, checkIn: startCheckIn(r.page.checkIn, checkInRow(r.page.checkIn, null), h.now().utc) });
+    const again = await startFromOverview(p, { page: r.page, opId, checkIn: { kind: 'skipped', atUtc: h.now().utc } });
     expect(again.kind).toBe('started');
     const third = await startFromOverview(p, { page: r.page, opId, checkIn: null });
     expect(third).toMatchObject({ kind: 'started', outcome: { duplicate: true } });
@@ -181,56 +158,18 @@ describe('B1: a score then Start (the 4-tap flow) starts at once, never a false 
   });
 });
 
-describe('S7: the inline score', () => {
-  it('first tap records the page’s check-in; another score updates it at its version; a stale one asks for a re-read', async () => {
-    const { services: s } = await h.launch();
-    await withRoutine(s);
-    const CI = h.ids();
-    const first = await saveScore(scorePorts(s), { current: null, score: 4, checkInId: CI, opId: 'ci-op' });
-    if (first.kind !== 'saved') throw new Error(first.kind);
-    // A retry of the first write (same ID and opId) is the same record, never a second one.
-    expect(await saveScore(scorePorts(s), { current: null, score: 4, checkInId: CI, opId: 'ci-op' })).toMatchObject({ kind: 'saved', checkIn: { id: CI, version: first.checkIn.version } });
-    const corrected = await saveScore(scorePorts(s), { current: first.checkIn, score: 2, checkInId: CI, opId: 'ci-op' });
-    expect(corrected).toMatchObject({ kind: 'saved', checkIn: { id: CI, score: 2 } });
-    // The same score again writes nothing.
-    if (corrected.kind !== 'saved') return;
-    expect(await saveScore(scorePorts(s), { current: corrected.checkIn, score: 2, checkInId: CI, opId: 'ci-op' })).toEqual({ kind: 'saved', checkIn: corrected.checkIn });
-    // From an older read (version moved on): stale, nothing overwritten.
-    expect(await saveScore(scorePorts(s), { current: first.checkIn, score: 5, checkInId: CI, opId: 'ci-op' })).toEqual({ kind: 'stale' });
-    expect((await s.checkIns.get(CI))?.score).toBe(2);
-  });
-
-  it('a write that throws reads as failed with a message, never a silent no-op', async () => {
-    const r = await saveScore({ record: () => Promise.reject(new Error('disk full')), update: () => Promise.reject(new Error('no')), newOpId: () => 'x' }, { current: null, score: 3, checkInId: 'c', opId: 'o' });
-    expect(r).toEqual({ kind: 'failed', message: 'disk full' });
-  });
-});
-
-describe('S2: Empty workout from the overview', () => {
-  it('a double tap with the page’s one opId starts one workout; both taps read as started', async () => {
+describe('S2: Empty workout', () => {
+  it('a double tap with one opId starts one workout, with today’s report linked; another opId finds it active', async () => {
     const { services: s } = await h.launch();
     const gymId = await setUpGym(h, s);
-    // A check-in from a minute ago is reused (and linked); a due one would open the sheet.
-    const ci = await s.checkIns.record({ checkInId: h.ids(), opId: h.ids(), score: 4 });
-    if (!ci.ok) throw new Error(ci.message);
-    const port = { ensureGym: () => Promise.resolve(gymId), gate: () => s.checkIns.gate(), start: (q: Parameters<AppServices['workout']['start']>[0]) => s.workout.start(q) };
-    const [a, b] = await Promise.all([startEmptyFromOverview(port, 'empty-op'), startEmptyFromOverview(port, 'empty-op')]);
-    expect([a.kind, b.kind]).toEqual(['started', 'started']);
+    const said = await s.checkIns.say({ what: 'ill', sessionId: null, opId: 'ill-op' });
+    if (!said.ok) throw new Error(said.message);
+    const checkIn = await s.checkIns.forStart();
+    const [a, b] = await Promise.all([s.workout.start({ gymId, opId: 'empty-op', checkIn }), s.workout.start({ gymId, opId: 'empty-op', checkIn })]);
+    expect([a.ok, b.ok]).toEqual([true, true]);
     expect((await s.yourData.counts()).unfinishedWorkouts).toBe(1);
-    expect((await s.sessions.active())?.session.checkIn).toEqual({ kind: 'answered', checkInId: ci.checkIn.id });
-    // Another page's opId with this workout active: Today's Resume.
-    expect(await startEmptyFromOverview({ ...port, gate: () => Promise.resolve({ kind: 'skip', reason: 'off' }) }, 'other-op')).toEqual({ kind: 'active' });
-  });
-
-  it('a due check-in opens the sheet (nothing started); no gym and none can be made reads as failed', async () => {
-    const { services: s } = await h.launch();
-    const gymId = await setUpGym(h, s);
-    expect((await s.checkIns.gate()).kind).toBe('ask');
-    const port = { ensureGym: () => Promise.resolve(gymId), gate: () => s.checkIns.gate(), start: (q: Parameters<AppServices['workout']['start']>[0]) => s.workout.start(q) };
-    expect(await startEmptyFromOverview(port, 'e1')).toEqual({ kind: 'ask', gymId });
-    expect(await startEmptyFromOverview({ ...port, ensureGym: () => Promise.resolve(null) }, 'e2')).toEqual({ kind: 'failed' });
-    expect(await startEmptyFromOverview({ ...port, gate: () => Promise.reject(new Error('read failed')) }, 'e3')).toEqual({ kind: 'failed' });
-    expect(await s.sessions.active()).toBeNull();
+    expect((await s.sessions.active())?.session.checkIn).toEqual({ kind: 'answered', checkInId: said.checkIn.id });
+    expect(await s.workout.start({ gymId, opId: 'other-op', checkIn: null })).toMatchObject({ ok: false, error: { code: 'session_already_active' } });
   });
 });
 
@@ -321,178 +260,36 @@ describe('S6: the no-gym Start and OV4 inputs', () => {
   });
 });
 
-describe('r2 B1: a check-in saved in the `Check-in ›` sheet (AX sizes) before the page reloads', () => {
-  it('score 2 + Pain + Not now behind the page, Start with the old page: linked as answered, loads held, never skipped with progression', async () => {
+describe('r2 B1: `Not sure where` said before the page reloads', () => {
+  it('Start with the old page: linked as answered, loads held, never started with progression', async () => {
     const { services: s } = await h.launch();
     const { gymId } = await withRoutine(s);
     const page = await load(s, gymId);
-    expect(page.checkIn.kind).toBe('ask');
     const bench = page.view.rows[0];
     expect(bench?.name).toBe('Bench press');
     expect(bench?.marker.kind).toBe('up');
-    // The sheet's own check-in (its ID, not the page's): score 2, `Pain` ticked, `Done`, then `Not now` (no flag).
-    const Y = h.ids();
-    const scored = await s.checkIns.record({ checkInId: Y, opId: h.ids(), score: 2 });
-    if (!scored.ok) throw new Error(scored.message);
-    expect((await s.checkIns.update(Y, { reasons: ['pain'], note: null }, scored.checkIn.version, h.ids())).ok).toBe(true);
-    // Before the fix the page sent this, and the start went ahead at 62.5 kg (UP).
-    expect(startCheckIn(page.checkIn, checkInRow(page.checkIn, null), h.now().utc)).toMatchObject({ kind: 'skipped' });
+    const said = await s.checkIns.say({ what: 'pain', sessionId: null, opId: 'pain-op' });
+    if (!said.ok) throw new Error(said.message);
+    const checkIn = await s.checkIns.forStart();
 
-    let gateReads = 0;
-    const decided = await checkInAtStart(
-      {
-        gate: () => {
-          gateReads += 1;
-          return s.checkIns.gate();
-        },
-        tapped: () => null,
-      },
-      { rendered: page.checkIn, pending: null, nowUtc: () => h.now().utc },
-    );
-    expect(gateReads).toBe(1);
-    expect(decided).toEqual({ kind: 'send', checkIn: { kind: 'answered', checkInId: Y } });
-    if (decided.kind !== 'send') return;
-
-    const p = ports(s, gymId, () => Y);
+    const p = ports(s, gymId, () => said.checkIn.id);
     const opId = 'op-ax-sheet';
-    const r = await startFromOverview(p, { page, opId, checkIn: decided.checkIn });
-    // The rows Ben saw are no longer what Start makes: nothing created, the fresh page shows HELD.
+    const r = await startFromOverview(p, { page, opId, checkIn });
+    // The rows Ben saw are no longer what Start makes: nothing created, the fresh page shows the held load.
     expect(r.kind).toBe('stale');
     if (r.kind !== 'stale' || r.page === null) throw new Error('expected the fresh page');
-    // An unflagged pain mention holds the load at last time's 60 kg (only a pain flag shows the HELD word).
     expect(r.page.view.rows[0]?.load.value).toBe('60');
     // The load isn't raised; the reps are the saved workout's own range (WL7: loads Auto, structure Ben's).
     expect(['same', 'reps_up']).toContain(r.page.view.rows[0]?.marker.kind);
     expect(bench?.load.value).toBe('62.5');
     expect(await s.sessions.active()).toBeNull();
 
-    // Start on the fresh page: the check-in is linked and the loads are held.
-    const again = await checkInAtStart({ gate: () => s.checkIns.gate(), tapped: () => null }, { rendered: r.page.checkIn, pending: null, nowUtc: () => h.now().utc });
-    expect(again).toEqual({ kind: 'send', checkIn: { kind: 'answered', checkInId: Y } });
-    if (again.kind !== 'send') return;
-    const started = await startFromOverview(p, { page: r.page, opId, checkIn: again.checkIn });
+    const started = await startFromOverview(p, { page: r.page, opId, checkIn: await s.checkIns.forStart() });
     expect(started.kind).toBe('started');
     if (started.kind !== 'started') return;
-    expect(started.outcome.aggregate.session.checkIn).toEqual({ kind: 'answered', checkInId: Y });
+    expect(started.outcome.aggregate.session.checkIn).toEqual({ kind: 'answered', checkInId: said.checkIn.id });
     for (const row of r.page.view.rows) matchesSession(row, started.outcome.aggregate);
     // Linked now, so the next start doesn't reuse it.
-    expect(await s.checkIns.gate()).toEqual({ kind: 'ask' });
-  });
-
-  it('a sheet check-in that changes nothing Ben sees (score 4) starts at once, linked', async () => {
-    const { services: s } = await h.launch();
-    const { gymId } = await withRoutine(s);
-    const page = await load(s, gymId);
-    const Y = h.ids();
-    expect((await s.checkIns.record({ checkInId: Y, opId: h.ids(), score: 4 })).ok).toBe(true);
-    const decided = await checkInAtStart({ gate: () => s.checkIns.gate(), tapped: () => null }, { rendered: page.checkIn, pending: null, nowUtc: () => h.now().utc });
-    if (decided.kind !== 'send') throw new Error(decided.kind);
-    const r = await startFromOverview(ports(s, gymId, () => Y), { page, opId: 'op-4', checkIn: decided.checkIn });
-    expect(r).toMatchObject({ kind: 'started', outcome: { aggregate: { session: { checkIn: { kind: 'answered', checkInId: Y } } } } });
-  });
-
-  it('a score tapped on the page wins without a gate read; a failed gate read falls back to the page; no row means no read', async () => {
-    const { services: s } = await h.launch();
-    const { gymId } = await withRoutine(s);
-    const page = await load(s, gymId);
-    const tapped = await s.checkIns.record({ checkInId: h.ids(), opId: h.ids(), score: 5 });
-    if (!tapped.ok) throw new Error(tapped.message);
-    let reads = 0;
-    const gate = () => {
-      reads += 1;
-      return s.checkIns.gate();
-    };
-    expect(await checkInAtStart({ gate, tapped: () => tapped.checkIn }, { rendered: page.checkIn, pending: null, nowUtc: () => h.now().utc })).toEqual({
-      kind: 'send',
-      checkIn: { kind: 'answered', checkInId: tapped.checkIn.id },
-    });
-    expect(reads).toBe(0);
-    const now = h.now().utc;
-    expect(await checkInAtStart({ gate: () => Promise.reject(new Error('db')), tapped: () => null }, { rendered: { kind: 'ask' }, pending: null, nowUtc: () => now })).toEqual({
-      kind: 'send',
-      checkIn: { kind: 'skipped', atUtc: now },
-    });
-    expect(await checkInAtStart({ gate, tapped: () => null }, { rendered: { kind: 'skip', reason: 'off' }, pending: null, nowUtc: () => now })).toEqual({
-      kind: 'send',
-      checkIn: { kind: 'not_asked', reason: 'off' },
-    });
-    expect(reads).toBe(0);
-  });
-});
-
-describe('r2 S1: a low score then a quick Start', () => {
-  it('a saved score at or below the setting opens What’s up?; 4–5 and failures don’t', () => {
-    const saved = { kind: 'saved', checkIn: {} } as Parameters<typeof scoreStepOf>[0];
-    expect(scoreStepOf(saved, 2)).toBe('reasons');
-    expect(scoreStepOf(saved, 3)).toBe('reasons');
-    expect(scoreStepOf(saved, 4)).toBe('saved');
-    expect(scoreStepOf({ kind: 'stale' }, 1)).toBe('not_saved');
-    expect(scoreStepOf({ kind: 'failed', message: 'x' }, 1)).toBe('not_saved');
-  });
-
-  it('Start tapped while a score 2 is saving: waits, then stops (no gate read, nothing started); a Start after What’s up? starts linked', async () => {
-    const { services: s } = await h.launch();
-    const { gymId } = await withRoutine(s);
-    const page = await load(s, gymId);
-    // The screen's write, as pickScore runs it: save, keep the tapped record, map to a step.
-    let tapped: Awaited<ReturnType<typeof saveScore>> | null = null;
-    const CI = h.ids();
-    const guard = createGuard();
-    const write: Promise<ScoreStep | null> = guard.run(async () => {
-      const r = await saveScore(scorePorts(s), { current: null, score: 2, checkInId: CI, opId: 'ci-op' });
-      tapped = r;
-      return scoreStepOf(r, 2);
-    });
-    // Start's tap lands in the same frame: the write is still running.
-    expect(guard.running()).toBe(true);
-    let reads = 0;
-    const tappedNow = () => (tapped?.kind === 'saved' ? tapped.checkIn : null);
-    const decided = await checkInAtStart(
-      {
-        gate: () => {
-          reads += 1;
-          return s.checkIns.gate();
-        },
-        tapped: tappedNow,
-      },
-      { rendered: page.checkIn, pending: guard.running() ? write : null, nowUtc: () => h.now().utc },
-    );
-    expect(decided).toEqual({ kind: 'reasons_open' });
-    expect(reads).toBe(0);
-    expect(await s.sessions.active()).toBeNull();
-
-    // What's up?: Pain, Not now. Back on the page, Start again (no write pending): linked, loads held.
-    const current = await s.checkIns.get(CI);
-    if (!current) throw new Error('no check-in');
-    expect((await s.checkIns.update(CI, { reasons: ['pain'], note: null }, current.version, h.ids())).ok).toBe(true);
-    const next = await checkInAtStart({ gate: () => s.checkIns.gate(), tapped: tappedNow }, { rendered: page.checkIn, pending: null, nowUtc: () => h.now().utc });
-    expect(next).toEqual({ kind: 'send', checkIn: { kind: 'answered', checkInId: CI } });
-    if (next.kind !== 'send') return;
-    const p = ports(s, gymId, () => CI);
-    const r = await startFromOverview(p, { page, opId: 'op-s1', checkIn: next.checkIn });
-    expect(r.kind).toBe('stale');
-    if (r.kind !== 'stale' || r.page === null) throw new Error('expected the fresh page');
-    expect(r.page.view.rows[0]?.load.value).toBe('60');
-    expect(page.view.rows[0]?.load.value).toBe('62.5');
-  });
-
-  it('Start tapped while a score 4 is saving: waits and sends that score', async () => {
-    const { services: s } = await h.launch();
-    const { gymId } = await withRoutine(s);
-    const page = await load(s, gymId);
-    let saved: Awaited<ReturnType<typeof saveScore>> | null = null;
-    const CI = h.ids();
-    const guard = createGuard();
-    const write = guard.run(async () => {
-      saved = await saveScore(scorePorts(s), { current: null, score: 4, checkInId: CI, opId: 'ci-op' });
-      return scoreStepOf(saved, 4);
-    });
-    const decided = await checkInAtStart(
-      { gate: () => s.checkIns.gate(), tapped: () => (saved?.kind === 'saved' ? saved.checkIn : null) },
-      { rendered: page.checkIn, pending: guard.running() ? write : null, nowUtc: () => h.now().utc },
-    );
-    expect(decided).toEqual({ kind: 'send', checkIn: { kind: 'answered', checkInId: CI } });
-    if (decided.kind !== 'send') return;
-    expect((await startFromOverview(ports(s, gymId, () => CI), { page, opId: 'op-4', checkIn: decided.checkIn })).kind).toBe('started');
+    expect(await s.checkIns.forStart()).toEqual({ kind: 'not_asked', reason: 'off' });
   });
 });

@@ -193,7 +193,7 @@ function fullGymItems(unit: WeightUnit, dumbbellStep: number): Item[] {
     ITEMS.assisted(unit),
     ITEMS.pull_up_bar(unit),
     ITEMS.kettlebells(unit),
-    ITEMS.ez_bar(unit, 4),
+    ITEMS.ez_bar(unit, 8),
     ITEMS.trap_bar(unit, 8),
     ITEMS.smith_machine(unit, 8),
     ITEMS.bench(unit, 'Benches'),
@@ -318,8 +318,9 @@ export function reduceQuickGymForm(f: QuickGymForm, a: QuickGymFormAction): Quic
 
 /** What the screen shows: the `Dumbbells up to` row (with `None` on Home), the step row, the extras. */
 export function quickGymFormRows(f: QuickGymForm): { max: boolean; none: boolean; step: boolean; extras: boolean; bodyweightOnly: boolean } {
+  // (Build-22dec S5) A full gym asks nothing: dumbbells go up in the usual step, and a weight Ben types is learned.
   const small = f.setup !== 'full';
-  return { max: small, none: f.setup === 'home', step: f.setup === 'full' || f.dumbbellMax !== null, extras: small, bodyweightOnly: f.setup === 'home' && f.dumbbellMax === null && f.extras.home.length === 0 };
+  return { max: small, none: f.setup === 'home', step: small && f.dumbbellMax !== null, extras: small, bodyweightOnly: f.setup === 'home' && f.dumbbellMax === null && f.extras.home.length === 0 };
 }
 
 export function quickGymFormInput(f: QuickGymForm): QuickGymInput {
@@ -489,6 +490,24 @@ export function gymKindWord(kind: GymEquipmentKind): string {
 /** A full gym's items of one kind (two stacks: cables and machines). */
 function fullItemsOfKind(kind: GymEquipmentKind, unit: WeightUnit, dumbbellStep: number): Item[] {
   return fullGymItems(unit, dumbbellStep).filter((i) => i.equipment.kind === kind);
+}
+
+/**
+ * `Remove from this gym` (build-22dec S5): the item is retired, never erased, so done sets keep what they were logged
+ * on. The last of its kind also tells the gym it has none, so `Make full gym` doesn't bring it back. Undo: `undoEdit`.
+ */
+export function planRemoveItem(input: { gym: Gym; item: EquipmentInstance; equipment: readonly EquipmentInstance[]; atUtc: string }): GymEdit | null {
+  const { gym, item, atUtc } = input;
+  if (item.gymId !== gym.id || item.availability === 'retired') return null;
+  const kinds = gym.missingKinds ?? [];
+  const last = !input.equipment.some((e) => e.id !== item.id && e.kind === item.kind && e.availability !== 'retired');
+  const after = last && !kinds.includes(item.kind) ? validGym(bumped(withMissingKinds(gym, [...kinds, item.kind]), {}, atUtc)) : null;
+  return {
+    gymId: gym.id,
+    gym: after === null ? null : { before: gym, after },
+    equipment: [{ before: item, after: validItem(bumped(item, { availability: 'retired' }, atUtc)) }],
+    lines: [`Removed: ${item.name}`],
+  };
 }
 
 const available = (equipment: readonly EquipmentInstance[]) => equipment.filter((e) => e.availability === 'available');

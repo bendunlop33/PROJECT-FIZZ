@@ -1,9 +1,8 @@
-import { sessionCheckInForSkip, type CheckInGate, type OverviewCoach, type OverviewRow, type WorkoutOverview } from '@fizz/domain';
-import type { CheckIn, CheckInScore, NextSessionTargetRecord, SessionCheckIn } from '@fizz/schemas';
+import { type OverviewCoach, type OverviewRow, type WorkoutOverview } from '@fizz/domain';
+import type { NextSessionTargetRecord, SessionCheckIn } from '@fizz/schemas';
 
 import type { NextTimeTap } from '../src/coach/next-time-view';
 import type { OverviewData, OverviewStartOf, OverviewTarget, WorkoutStartOutcome } from '../src/services/workout-services';
-import type { ScoreStep } from '../src/workout/check-in-score';
 import type { RepsDraft } from '../src/workout/reps-draft';
 
 /**
@@ -18,51 +17,6 @@ import type { RepsDraft } from '../src/workout/reps-draft';
 export const editToast = {
   planChanged: (n: number) => `Plan changed · ${String(n)} ${n === 1 ? 'edit' : 'edits'} removed`,
 } as const;
-
-/** The inline check-in row (§3.9) as the page holds it: the score shown selected and the record behind it. */
-export interface CheckInRowState {
-  /** Null: no row (not due). */
-  shown: boolean;
-  selected: CheckInScore | null;
-  record: CheckIn | null;
-}
-
-/** From the loaded page: the reused check-in pre-selected, or nothing selected; a score tapped on this page wins. */
-export function checkInRow(gate: OverviewData['checkIn'], tapped: CheckIn | null): CheckInRowState {
-  if (tapped !== null) return { shown: true, selected: tapped.score, record: tapped };
-  if (gate.kind === 'reuse') return { shown: true, selected: gate.checkIn.score, record: gate.checkIn };
-  if (gate.kind === 'ask') return { shown: true, selected: null, record: null };
-  return { shown: false, selected: null, record: null };
-}
-
-/**
- * What Start sends as the check-in (§2.2): the score on the page (tapped or
- * reused) is linked; a due check-in left alone is `skipped`; a gate that
- * didn't ask records why.
- */
-export function startCheckIn(gate: OverviewData['checkIn'], row: CheckInRowState, nowUtc: string): SessionCheckIn | null {
-  if (row.record !== null) return { kind: 'answered', checkInId: row.record.id };
-  if (gate.kind === 'skip') return sessionCheckInForSkip(gate.reason);
-  return { kind: 'skipped', atUtc: nowUtc };
-}
-
-/**
- * The check-in Start sends, decided after any score write has landed
- * (§2.2; review r2 B1). `gateNow` is the check-in gate re-read at Start: a
- * check-in made in the `Check-in ›` sheet (AX sizes) is only on the page
- * after its reload, so a Start before that reload would send `skipped` and
- * plan without it. The gate finds it (unlinked, under 2 h) and it is linked.
- * - a score tapped on this page wins;
- * - else a reusable check-in now (the sheet's, or the one the page showed);
- * - else what the rendered page says. A reused check-in the page showed
- *   selected stands even if it aged past 2 h while the page was open (N1).
- * `gateNow` null: the re-read failed, so the rendered page decides.
- */
-export function checkInForStart(p: { rendered: OverviewData['checkIn']; tapped: CheckIn | null; gateNow: CheckInGate | null; nowUtc: string }): SessionCheckIn | null {
-  if (p.tapped !== null) return { kind: 'answered', checkInId: p.tapped.id };
-  if (p.gateNow?.kind === 'reuse' && p.rendered.kind !== 'skip') return { kind: 'answered', checkInId: p.gateNow.checkInId };
-  return startCheckIn(p.rendered, checkInRow(p.rendered, null), p.nowUtc);
-}
 
 export type StartFailure = { kind: 'stale' } | { kind: 'active' } | { kind: 'failed' };
 
@@ -308,64 +262,4 @@ export async function undoGymSwitch(select: (gymId: string) => Promise<{ ok: tru
   const r = await select(previousGymId).catch(() => null);
   if (r === null) return 'Couldn’t switch back.';
   return r.ok ? null : r.message;
-}
-
-export type StartCheckInDecision =
-  | { kind: 'send'; checkIn: SessionCheckIn | null }
-  /** A score write still running at the tap opened What's up?: Start stops, so the reasons step (and any pain) comes first. */
-  | { kind: 'reasons_open' };
-
-export interface StartCheckInPorts {
-  /** The check-in gate now (`services.checkIns.gate`). */
-  gate: () => Promise<CheckInGate>;
-  /** The score tapped on this page, read after the pending write has landed. */
-  tapped: () => CheckIn | null;
-}
-
-/**
- * The check-in step of `Start workout` (§2.2; review r2 B1, S1, S4). `pending`
- * is the score write that was still running when Start was tapped (null if
- * none): Start waits for it, and stops if it opened What's up?. Then the gate
- * is re-read, so a check-in saved in the `Check-in ›` sheet is linked even
- * if the page hasn't reloaded yet; the preview key check then catches any row
- * it changes (a pain mention holds loads).
- */
-export async function checkInAtStart(ports: StartCheckInPorts, req: { rendered: OverviewData['checkIn']; pending: Promise<ScoreStep | null> | null; nowUtc: () => string }): Promise<StartCheckInDecision> {
-  if (req.pending !== null) {
-    const step = await req.pending.catch(() => null);
-    if (step === 'reasons') return { kind: 'reasons_open' };
-  }
-  const tapped = ports.tapped();
-  const gateNow = tapped === null && req.rendered.kind !== 'skip' ? await ports.gate().catch(() => null) : null;
-  return { kind: 'send', checkIn: checkInForStart({ rendered: req.rendered, tapped, gateNow, nowUtc: req.nowUtc() }) };
-}
-
-export type EmptyStartResult = { kind: 'started' } | { kind: 'ask'; gymId: string } | { kind: 'active' } | { kind: 'failed' };
-
-export interface EmptyStartPorts {
-  /** The selected gym, or the typical gym saved now (no gym yet). Null: couldn't. */
-  ensureGym: () => Promise<string | null>;
-  gate: () => Promise<CheckInGate>;
-  start: (req: { gymId: string; opId: string; checkIn: SessionCheckIn | null }) => Promise<WorkoutStartOutcome>;
-}
-
-/**
- * `Empty workout` from the overview's menu or its load-failed state (S2):
- * one opId per page, so a double tap or a retry starts one workout. A due
- * check-in opens the check-in sheet (which starts it); a reused one is linked.
- */
-export async function startEmptyFromOverview(ports: EmptyStartPorts, opId: string): Promise<EmptyStartResult> {
-  try {
-    const gymId = await ports.ensureGym();
-    if (gymId === null) return { kind: 'failed' };
-    const gate = await ports.gate();
-    if (gate.kind === 'ask') return { kind: 'ask', gymId };
-    const checkIn: SessionCheckIn | null =
-      gate.kind === 'reuse' ? { kind: 'answered', checkInId: gate.checkInId } : sessionCheckInForSkip(gate.reason);
-    const r = await ports.start({ gymId, opId, checkIn });
-    if (r.ok) return { kind: 'started' };
-    return r.error.code === 'session_already_active' ? { kind: 'active' } : { kind: 'failed' };
-  } catch {
-    return { kind: 'failed' };
-  }
 }

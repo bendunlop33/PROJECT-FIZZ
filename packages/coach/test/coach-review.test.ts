@@ -51,7 +51,7 @@ describe('the coach review’s training log', () => {
   });
 
   it('the workout review keeps the shared rules on guesses and pain', () => {
-    expect(WORKOUT_REVIEW_INSTRUCTIONS).toContain('Separate what the log shows from what you think');
+    expect(WORKOUT_REVIEW_INSTRUCTIONS).toContain('is a guess: say so, or ask');
     expect(WORKOUT_REVIEW_INSTRUCTIONS).toContain('Never diagnose');
   });
 

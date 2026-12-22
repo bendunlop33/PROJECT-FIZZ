@@ -65,10 +65,10 @@ export const StyleSheet = { create: <T,>(s: T): T => s, flatten, compose: (a: un
 
 export const Platform = { OS: 'ios', Version: '26.0', isPad: false, isTV: false, constants: {}, select: (o: Record<string, unknown>) => o.ios ?? o.native ?? o.default };
 
-const WINDOW = { width: 393, height: 852, scale: 3, fontScale: 1 };
+const WINDOW = { width: 393, height: 852, scale: 3, fontScale: Number(process.env.FIZZ_DUMP_SCALE ?? 1) };
 export const Dimensions = { get: () => WINDOW, addEventListener: sub };
 export const useWindowDimensions = () => WINDOW;
-export const PixelRatio = { get: () => 3, getFontScale: () => 1, roundToNearestPixel: (x: number) => x, getPixelSizeForLayoutSize: (x: number) => x * 3 };
+export const PixelRatio = { get: () => 3, getFontScale: () => WINDOW.fontScale, roundToNearestPixel: (x: number) => x, getPixelSizeForLayoutSize: (x: number) => x * 3 };
 export const useColorScheme = () => 'light';
 
 export const AppState = { currentState: 'active', isAvailable: true, addEventListener: sub };

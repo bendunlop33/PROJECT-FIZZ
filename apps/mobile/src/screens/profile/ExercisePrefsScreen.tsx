@@ -71,15 +71,15 @@ export function ExercisePrefsScreen() {
 
   if (view === 'error') {
     return (
-      <Screen>
+      <Screen quiet>
         <StatusLine icon="exclamationmark.triangle" tone="warning" text={C.failed} action={<TextButton label="Try again" onPress={load} />} />
       </Screen>
     );
   }
-  if (view === null) return <Screen>{null}</Screen>;
+  if (view === null) return <Screen quiet>{null}</Screen>;
   if (view.kind === 'none') {
     return (
-      <Screen>
+      <Screen quiet>
         <StatusLine icon="info.circle" tone="info" text={view.why === 'no_plan' ? C.noPlan : C.notThisPlan} />
       </Screen>
     );
@@ -104,7 +104,7 @@ export function ExercisePrefsScreen() {
   );
 
   return (
-    <Screen>
+    <Screen quiet>
       {notice !== null ? <StatusLine icon="exclamationmark.triangle" tone="warning" text={notice} /> : null}
       <NotPreferredInPlanLines answers={view.parts} />
       {list('preferred', C.liked, view.liked)}

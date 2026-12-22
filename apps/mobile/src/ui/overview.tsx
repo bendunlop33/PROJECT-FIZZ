@@ -1,10 +1,9 @@
 import { useState } from 'react';
 import { Animated, Pressable, useWindowDimensions, View } from 'react-native';
 
-import type { CheckInScore } from '@fizz/schemas';
 
 import { useTheme } from '../theme';
-import { statStripStacked, tileLabel, type StripWrap } from '../workout/screen-rules';
+import { statStripStacked, type StripWrap } from '../workout/screen-rules';
 import { Icon } from './Icon';
 import { usePressScale } from './motion';
 import { AppText } from './Text';
@@ -144,51 +143,5 @@ export function OutlinePill({ label, onPress, accessibilityLabel }: { label: str
         <AppText variant="label">{label}</AppText>
       </Pressable>
     </Animated.View>
-  );
-}
-
-/**
- * The inline check-in (§3.9): five 50 × 52 outline tiles. Selected =
- * `accent.subtle` + 2 pt accent border + check, never an accent fill, so
- * Start stays the only filled pill (OV13).
- */
-export function CheckInScale({ selected, onPick, disabled }: { selected: CheckInScore | null; onPick: (n: CheckInScore) => void; disabled: boolean }) {
-  const theme = useTheme();
-  const scores: readonly CheckInScore[] = [1, 2, 3, 4, 5];
-  return (
-    <View style={{ flexDirection: 'row', gap: 6 }}>
-      {scores.map((n) => {
-        const on = selected === n;
-        return (
-          <Pressable
-            key={n}
-            accessibilityRole="button"
-            accessibilityLabel={tileLabel(n)}
-            accessibilityState={{ selected: on, disabled }}
-            disabled={disabled}
-            onPress={() => {
-              onPick(n);
-            }}
-            style={({ pressed }) => ({
-              width: 50,
-              height: 52,
-              borderRadius: theme.radius.pill,
-              borderWidth: on ? 2 : 1,
-              borderColor: on ? theme.colors.accent : theme.colors['border.control'],
-              backgroundColor: on ? theme.colors['accent.subtle'] : pressed ? theme.colors['bg.raised'] : 'transparent',
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 3,
-            })}
-          >
-            {on ? <Icon name="checkmark" color="accent" size={12} weight="bold" /> : null}
-            <AppText numeric style={{ fontSize: 18, lineHeight: 22, fontWeight: '500' }} maxFontSizeMultiplier={1.4}>
-              {String(n)}
-            </AppText>
-          </Pressable>
-        );
-      })}
-    </View>
   );
 }

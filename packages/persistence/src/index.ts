@@ -26,6 +26,7 @@ export * from './backup/backup';
 export * from './backup/replace';
 export * from './manager';
 export * from './data-domains';
+export * from './set-export';
 export * from './history-summaries';
 export * from './summary-repair';
 export { SESSIONS_V7_COLUMNS, UnexpectedSessionsColumnsError } from './schema/0008-deleted-workouts';

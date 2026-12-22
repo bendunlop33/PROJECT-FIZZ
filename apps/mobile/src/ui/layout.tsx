@@ -1,5 +1,5 @@
-import { Children, Fragment, isValidElement, useState, type ReactNode, type Ref } from 'react';
-import { Pressable, TextInput, View, type LayoutChangeEvent, type TextInputProps, type ViewStyle } from 'react-native';
+import { Children, createContext, Fragment, isValidElement, use, useState, type ReactNode, type Ref } from 'react';
+import { Pressable, TextInput, useWindowDimensions, View, type LayoutChangeEvent, type TextInputProps, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme, type ColorToken } from '../theme';
@@ -13,6 +13,12 @@ import { ToastHost } from './workout';
 export const FLOATING_PILL_ROOM = 44 + 16 + 16;
 
 /**
+ * The settings look (build-22dec S5): rows flush on the canvas with hairlines between, plain 16 pt headings, values on
+ * the right, no decorative icons. Set by `Screen quiet`, so every `Group`, `Row` and `SectionHeader` inside follows.
+ */
+const QuietContext = createContext(false);
+
+/**
  * A scrolling screen on `bg.canvas` with the look's side margin. `floating`:
  * something drawn over the bottom of the scroll area (the `Ask` pill); the
  * content gets room below it so nothing ends up hidden underneath. It hides
@@ -21,7 +27,7 @@ export const FLOATING_PILL_ROOM = 44 + 16 + 16;
  * footer (or clear of the home indicator; `tab`: on the tab bar) and pads the
  * scroll while it shows (0.6).
  */
-export function Screen({ children, footer, floating, toast, tab = false, testID }: { children: ReactNode; footer?: ReactNode; floating?: ReactNode; toast?: ReactNode; tab?: boolean; testID?: string }) {
+export function Screen({ children, footer, floating, toast, tab = false, testID, quiet = false }: { children: ReactNode; /** The settings look. */ quiet?: boolean; footer?: ReactNode; floating?: ReactNode; toast?: ReactNode; tab?: boolean; testID?: string }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardVisible();
@@ -49,7 +55,7 @@ export function Screen({ children, footer, floating, toast, tab = false, testID 
             gap: theme.space['5'],
           }}
         >
-          {children}
+          <QuietContext value={quiet}>{children}</QuietContext>
         </KeyboardScrollView>
         {showFloating ? floating : null}
         {footer ? (
@@ -101,6 +107,7 @@ export function BottomBar({ children, onHeight }: { children: ReactNode; onHeigh
 /** Card frame (design-system §9.48). */
 export function Card({ children, style }: { children: ReactNode; style?: ViewStyle }) {
   const theme = useTheme();
+  if (use(QuietContext)) return <View style={[{ gap: theme.space['3'] }, style]}>{children}</View>;
   return (
     <View
       style={[
@@ -123,6 +130,13 @@ export function Card({ children, style }: { children: ReactNode; style?: ViewSty
 /** Section header (§9.32); D uses tracked caps (`type.sectionLabel`). */
 export function SectionHeader({ title, icon }: { title: string; icon?: SymbolName }) {
   const theme = useTheme();
+  if (use(QuietContext)) {
+    return (
+      <View accessibilityRole="header" style={{ marginTop: theme.space['3'], marginBottom: -theme.space['3'] }}>
+        <AppText variant="headline">{title}</AppText>
+      </View>
+    );
+  }
   return (
     <View accessibilityRole="header" style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space['2'], marginTop: theme.space['2'] }}>
       {icon ? <Icon name={icon} size={18} /> : null}
@@ -141,12 +155,13 @@ export function DomainLabel({ domain }: { domain: 'yourData' | 'coachingKnowledg
 /** A grouped list on `bg.surface` with decorative dividers between rows. */
 export function Group({ children }: { children: ReactNode }) {
   const theme = useTheme();
+  const quiet = use(QuietContext);
   const items = Children.toArray(children).filter(isValidElement);
   return (
-    <View style={{ backgroundColor: theme.colors['bg.surface'], borderRadius: theme.components.cardBorderWidth === 0 ? theme.radius.lg : theme.radius.md, overflow: 'hidden' }}>
+    <View style={quiet ? undefined : { backgroundColor: theme.colors['bg.surface'], borderRadius: theme.components.cardBorderWidth === 0 ? theme.radius.lg : theme.radius.md, overflow: 'hidden' }}>
       {items.map((child, i) => (
         <Fragment key={child.key ?? i}>
-          {i > 0 ? <View style={{ height: theme.dividerWidth, backgroundColor: theme.colors['border.divider'], marginLeft: theme.space['4'] }} /> : null}
+          {i > 0 ? <View style={{ height: theme.dividerWidth, backgroundColor: theme.colors['border.divider'], marginLeft: quiet ? 0 : theme.space['4'] }} /> : null}
           {child}
         </Fragment>
       ))}
@@ -154,10 +169,17 @@ export function Group({ children }: { children: ReactNode }) {
   );
 }
 
+/** From this text size a row's value goes under its title, so neither is squeezed. */
+const VALUE_STACK_SCALE = 1.35;
+
 interface RowProps {
   title: string;
   subtitle?: string | null;
   secondLine?: string | null;
+  /** The setting's current value, on the right (`Rest … 2:30 main lifts ›`); under the title at the largest text sizes. */
+  value?: string | null;
+  /** No chevron: the row does something here (`Add gym`) or opens a menu. */
+  chevron?: boolean;
   icon?: SymbolName;
   iconColor?: ColorToken;
   /** A custom leading element (e.g. the feed's body-map thumbnail) in place of `icon`; decorative, part of the row's own tap target. */
@@ -190,8 +212,13 @@ interface RowProps {
  * target (not inside it), with no chevron, so VoiceOver can reach it; `trailingAction` is also offered
  * as a VoiceOver action on the row. `below` holds action buttons under the text.
  */
-export function Row({ title, subtitle, secondLine, icon, iconColor = 'text.secondary', leading, onPress, disabled = false, trailing, accessibilityHint, tag, actions, onAction, below, flush = false, subtitleLines, trailingAction }: RowProps) {
+export function Row({ title, subtitle, secondLine, value, chevron = true, icon: givenIcon, iconColor = 'text.secondary', leading, onPress, disabled = false, trailing, accessibilityHint, tag, actions, onAction, below, flush: givenFlush = false, subtitleLines, trailingAction }: RowProps) {
   const theme = useTheme();
+  const quiet = use(QuietContext);
+  const stacked = useWindowDimensions().fontScale >= VALUE_STACK_SCALE;
+  const flush = givenFlush || quiet;
+  // The settings look keeps an icon only when its colour says something (a warning).
+  const icon = quiet && iconColor === 'text.secondary' ? undefined : givenIcon;
   const padX = flush ? 0 : theme.space['4'];
   const split = onPress !== undefined && (trailing !== undefined && trailing !== null);
   const text = (
@@ -199,6 +226,11 @@ export function Row({ title, subtitle, secondLine, icon, iconColor = 'text.secon
       <AppText variant="body" color={disabled ? 'text.secondary' : 'text.primary'}>
         {title}
       </AppText>
+      {value && stacked ? (
+        <AppText variant="callout" color="text.secondary" numeric>
+          {value}
+        </AppText>
+      ) : null}
       {subtitle ? (
         <AppText variant="callout" color="text.secondary" numeric {...(subtitleLines !== undefined ? { numberOfLines: subtitleLines } : {})}>
           {subtitle}
@@ -223,8 +255,13 @@ export function Row({ title, subtitle, secondLine, icon, iconColor = 'text.secon
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space['3'], minHeight: 52, paddingVertical: theme.space['3'], paddingLeft: padX, paddingRight: split ? 0 : padX }}>
       {leading ?? (icon ? <Icon name={icon} color={iconColor} /> : null)}
       {text}
+      {value && !stacked ? (
+        <AppText variant="callout" color="text.secondary" numeric align="right" style={{ flexShrink: 1, maxWidth: '62%' }}>
+          {value}
+        </AppText>
+      ) : null}
       {split ? null : trailing}
-      {onPress && !disabled && !split ? <Icon name="chevron.right" color="text.tertiary" size={14} /> : null}
+      {chevron && onPress && !disabled && !split ? <Icon name="chevron.right" color="text.tertiary" size={14} /> : null}
     </View>
   );
   // Under the text's left edge (past the icon), so left edges line up.
@@ -241,7 +278,7 @@ export function Row({ title, subtitle, secondLine, icon, iconColor = 'text.secon
   const pressable = (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={[title, tag?.accessibilityLabel, subtitle, secondLine].filter(Boolean).join(', ')}
+      accessibilityLabel={[title, value, tag?.accessibilityLabel, subtitle, secondLine].filter(Boolean).join(', ')}
       accessibilityState={{ disabled }}
       {...(accessibilityHint ? { accessibilityHint } : {})}
       {...(allActions.length > 0
@@ -454,6 +491,7 @@ export function ChoiceCard({ title, subtitle, selected, onPress, disabled = fals
 /** `ChecklistRow` (§9.33): the whole row toggles; optional provenance tag under the title. */
 export function ChecklistRow({ title, checked, tag, onToggle }: { title: string; checked: boolean; tag?: string | null; onToggle: () => void }) {
   const theme = useTheme();
+  const quiet = use(QuietContext);
   return (
     <Pressable
       accessibilityRole="checkbox"
@@ -466,7 +504,7 @@ export function ChecklistRow({ title, checked, tag, onToggle }: { title: string;
         alignItems: 'center',
         gap: theme.space['3'],
         paddingVertical: theme.space['3'],
-        paddingHorizontal: theme.space['4'],
+        paddingHorizontal: quiet ? 0 : theme.space['4'],
         backgroundColor: pressed ? theme.colors['bg.raised'] : 'transparent',
       })}
     >

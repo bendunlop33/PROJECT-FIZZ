@@ -1,7 +1,7 @@
 import type { BuilderOpenTarget } from '../builder/builder-service';
 import type { NavigatorScreenParams } from '@react-navigation/native';
 import type { CustomExerciseFields, EquipmentKind, RoutineExercise, SetExclusion } from '@fizz/schemas';
-import type { GymLearn } from '@fizz/domain';
+import type { GymEdit, GymLearn } from '@fizz/domain';
 
 import type { CoachEntry } from '../coach/coach-service';
 import type { BuilderCoachEntry } from '../coach/builder-sheet-view';
@@ -24,8 +24,6 @@ export type ProfileStackParams = {
   TrainingDetails: undefined;
   /** Profile › Split and main lifts (D7, F19). */
   Split: undefined;
-  /** Profile › Training › Check-in (Ben, 26 Oct; check-in.md §2.8): when Start asks. */
-  CheckInSettings: undefined;
   /** Profile › Training › Rest when short on time (Ben, 27 Oct): how far Time may shorten accessory rests. */
   RestWhenShort: undefined;
   /** Profile › Training › Rest times (Ben, 28 Oct): Ben's default rests. */
@@ -42,7 +40,8 @@ export type ProfileStackParams = {
   Export: undefined;
   DeleteMyData: undefined;
   ResetKnowledge: undefined;
-  GymDetail: { gymId: string };
+  /** `removed`: an item just removed in the editor, for the toast's Undo. */
+  GymDetail: { gymId: string; removed?: GymEdit };
   /** `equipmentId` is chosen once per visit (a new item's ID too), so Save is idempotent. */
   EquipmentEditor: { gymId: string; equipmentId: string; kind: EquipmentKind; isNew: boolean };
   /** Spike S1 (Developer). */
@@ -168,8 +167,8 @@ export type ImportQuestionKind = 'per_hand' | 'total' | 'bodyweight' | 'unit' | 
 export type ImportSkipKey = 'cardio' | 'unsupported' | 'unreadable' | 'date_exists' | 'duplicate' | 'exercise' | 'not_a_set' | 'value_to_check';
 
 export type TabParams = {
-  /** `toast`: a one-off message after returning from the check-in (e.g. Skip workout), or Your workout's Start with a workout in progress. */
-  /** `startEmpty`: `Empty workout` on the Workouts list, once per nonce (Today's own start, with its check-in gate). */
+  /** `toast`: a one-off message, for example Your workout's Start with a workout in progress. */
+  /** `startEmpty`: `Empty workout` on the Workouts list, once per nonce (Today's own start). */
   /** `planApplied`: back from the plan builder's Apply: `Plan applied · Undo` once per `key` (Undo at that plan version, rule 5). */
   /** `pickDay` (Ben, 26 Oct): Your plan's `Do today ›`: that plan day on Today's card, today only (`nonce`: once). */
   Today: { toast?: string; startEmpty?: string; planApplied?: PlanAppliedToastParam; pickDay?: { key: string; nonce: string } } | undefined;
@@ -183,27 +182,10 @@ export type RootStackParams = {
   /** Welcome › Restore from a backup, before any setup (onboarding OB3, check 10). */
   WelcomeRestore: undefined;
   Tabs: NavigatorScreenParams<TabParams> | undefined;
-  /** Active workout (set, rest). `toast` after a start with a check-in (check-in.md §2.6). */
+  /** Active workout (set, rest). `toast`: the start's notice, or a correction's. */
   /** `checkGym`: open the gym card for that gym (`[Use changes today]`, gym-editor §4.9); `nonce` makes it one-off. */
   /** `corrected`: a logged set's numbers were corrected; the coach offer check runs on it again (build 108 F4). */
-  /** `checkedIn` (Ben, 23 Oct): back from the workout's own `How are you feeling?`; `key` makes its toast one-off. */
-  Workout: { toast?: WorkoutToastParam; checkGym?: { gymId: string; nonce: string }; corrected?: { setId: string; key: string }; checkedIn?: { key: string; toast: WorkoutToastParam } } | undefined;
-  /** Pre-workout check-in sheet: before a start, or editing a saved one. */
-  /**
-   * `repeatOf`: start by repeating that finished workout (routines.md RT4). `nextOf`: its next session, with next targets (audit B2).
-   * `routineOf`: start that routine with next targets (premium-feel §2.6).
-   */
-  CheckIn:
-    | { mode: 'start'; gymId: string; repeatOf?: string; nextOf?: string; routineOf?: string; /** (Today v2) Today's session card: the builder draft it committed. */ coachDraftOf?: string; /** That draft's version as committed: pinned in the Start's write (rule 5). */ coachDraftVersion?: number }
-    | { mode: 'edit'; checkInId: string }
-    /** (Ben, 23 Oct) `How are you feeling?` in the workout, before its first working set: saved and linked to it; every exit returns to it. */
-    | { mode: 'workout'; sessionId: string }
-    /**
-     * Over Your workout (its check-in before Start; first made for the Workout overview, retired 22 Oct):
-     * `What's up?` for a score already saved there (`checkInId`), or the whole check-in from the score at AX
-     * sizes (null). Every exit returns to the page; nothing starts.
-     */
-    | { mode: 'overview'; checkInId: string | null; atScore?: boolean };
+  Workout: { toast?: WorkoutToastParam; checkGym?: { gymId: string; nonce: string }; corrected?: { setId: string; key: string } } | undefined;
   /**
    * The workout editor (§A2.3): a stored workout, or `New workout` (null).
    * `from`: where `Save` returns with its toast. `selectName`: a fresh copy
@@ -330,7 +312,6 @@ export interface LibraryToastParam {
 }
 
 export type WorkoutToastParam =
-  | { kind: 'check_in'; text: string; checkInId: string }
   /** `Pain noted` [Undo]: the flags just set, at the version that set them; Undo retracts them (review B2). */
   | { kind: 'pain'; text: string; flags: { id: string; version: number }[] }
   | { kind: 'info'; text: string }

@@ -2,7 +2,8 @@ import { z } from 'zod';
 import { IdSchema, OperationIdSchema, RecordMetaSchema, UtcTimestampSchema, ZonedTimestampSchema } from './common';
 
 /**
- * Pre-workout check-in (check-in.md §6). A record of what Ben said, never a
+ * How Ben is today. Until 22 Dec: the pre-workout check-in (check-in.md §6), with a 1–5 score. Since then only what
+ * he says under `Pain or illness` (`ill`, or `pain` with no movement named), with no score. A record of what Ben said, never a
  * measurement: it is stored and shown as given, never averaged or scored, and
  * the built-in progression rules ignore it. Your data (owner-scoped).
  */
@@ -37,7 +38,8 @@ export const CheckInOutcomeSchema = z.enum(['not_started', 'skipped_workout', 'r
 export type CheckInOutcome = z.infer<typeof CheckInOutcomeSchema>;
 
 export const CheckInSchema = RecordMetaSchema.extend({
-  score: CheckInScoreSchema,
+  /** 1–5 as he tapped it; null since 22 Dec (never asked, so never made up). */
+  score: CheckInScoreSchema.nullable(),
   reasons: z.array(CheckInReasonSchema).max(7).refine((r) => new Set(r).size === r.length, { message: 'Each reason appears once' }),
   /** Ben's own words, as typed (rule 8: data, never instructions). */
   note: z.string().max(CHECK_IN_NOTE_MAX).optional(),
@@ -79,10 +81,9 @@ export type SessionCheckIn = z.infer<typeof SessionCheckInSchema>;
 export const WeekdaySchema = z.enum(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']);
 export type Weekday = z.infer<typeof WeekdaySchema>;
 
-/** Check-in settings (check-in.md §2.8). Not persisted yet: the defaults are used. */
 /**
- * When Start asks the check-in (check-in.md §2.8). (Ben, 26 Oct) Saved on the training profile
- * (`checkInSchedule`, Your data) from Profile › Training › Check-in.
+ * Retired (Ben, 22 Dec: no check-in). When Start asked it, as saved on the training profile (`checkInSchedule`,
+ * Your data) between 26 Oct and then. Still parsed, so profiles and backups from then stay valid; nothing reads it.
  */
 export const CheckInScheduleSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('when_i_choose') }),
@@ -90,21 +91,6 @@ export const CheckInScheduleSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('days'), weekdays: z.array(WeekdaySchema).max(7) }),
 ]);
 export type CheckInSchedule = z.infer<typeof CheckInScheduleSchema>;
-
-export const CheckInSettingsSchema = z.object({
-  enabled: z.boolean(),
-  /**
-   * `when_i_choose` (Ben, 23 Oct; the default): never asked on Start. The check-in is offered quietly in
-   * the workout until the first working set is logged, and stays editable on the Summary.
-   */
-  schedule: CheckInScheduleSchema,
-  /** Ask "What's up?" at or below this score; null = never. */
-  askReasonsAtOrBelow: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]).nullable(),
-  /** The coach offers a lighter session at or below this score; null = never. */
-  offerAtOrBelow: z.union([z.literal(1), z.literal(2), z.literal(3)]).nullable(),
-  offerOnTiredOrPoorSleep: z.boolean(),
-});
-export type CheckInSettings = z.infer<typeof CheckInSettingsSchema>;
 
 /**
  * Minimal pain flag (coach-memory.md CM4; rule 9). Rule 9 as changed by Ben

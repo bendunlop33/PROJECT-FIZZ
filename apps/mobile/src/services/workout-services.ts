@@ -129,9 +129,6 @@ import {
   retractPainFlag,
   createSessionService,
   deriveId,
-  checkInSettingsFor,
-  DEFAULT_CHECK_IN_SETTINGS,
-  emptyWorkoutGate,
   explainTarget,
   lastComparableSession,
   lastComparableSessions,
@@ -157,6 +154,7 @@ import {
   repeatPreviewLines,
   targetSummaryLines,
   unspecifiedPain,
+  painMentionedNotFlagged,
   painStatusFor,
   withCoachTargets,
   acceptedRuleResets,
@@ -169,13 +167,10 @@ import {
   shapeAddPlan,
   type AddShape,
   type SlotShapeInput,
-  offersCheckInInWorkout,
   discardCommand,
   discardConfirmation,
-  shouldAskCheckIn,
   toIso,
   toMs,
-  weekdayOf,
   findSetRecord,
   estimateRemainingDuration,
   checkRoutineName,
@@ -281,7 +276,6 @@ import {
   type SetEditView,
   type SetRecord,
   type SetRecordInput,
-  type CheckInGate,
   type CheckInPatch,
   type CommandOutcome,
   type DraftEdits,
@@ -290,7 +284,6 @@ import {
   type SubstituteContext,
   type PainFlagSheetView,
   type PreviousSession,
-  type RecentCheckIn,
   type StartOutcome,
   type LiftHighlight,
   type TargetExplanation,
@@ -382,8 +375,8 @@ import type {
   DraftBasis,
   PreStartDraft,
   CheckIn,
+  CheckInReason,
   CheckInScore,
-  CheckInSettings,
   EquipmentInstance,
   Gym,
   Exercise,
@@ -400,6 +393,7 @@ import type {
   SessionExercise,
   SessionCheckIn,
   SessionPlanDay,
+  SessionStartChoice,
   SessionCommand,
   CommandOf,
   SetExclusion,
@@ -436,12 +430,6 @@ export const EMPTY_WORKOUT_TITLE = 'Empty workout';
  * chosen by the screen once per intent, and versioned where it edits.
  */
 export interface WorkoutServicesContext {
-  /**
-   * Check-in settings (check-in.md §2.8). Absent (the app): the schedule Ben saved on Profile › Training ›
-   * Check-in (training profile `checkInSchedule`, Ben 26 Oct) on the default thresholds; nothing saved:
-   * `DEFAULT_CHECK_IN_SETTINGS` (`Only when I choose`, Ben 23 Oct). Tests pass others.
-   */
-  checkInSettings?: () => CheckInSettings;
   repos: () => SqliteRepositories;
   store: () => Store;
   now: () => ZonedTimestamp;
@@ -511,13 +499,21 @@ export interface CoachFitInfo {
   suggestions: { slotKey: string; toExerciseId: string; text: string }[];
 }
 
+/** What Undo of `Ill today` / `Not sure where` takes back. */
+export interface ReportRef {
+  checkInId: string;
+  version: number;
+  what: 'ill' | 'pain';
+}
+export type ReportWrite = { ok: true; checkIn: CheckIn; before: ReportRef | null } | { ok: false; message: string };
+const REPORT_WRITE_FAILED = 'Not saved. Try again.';
+
 export type CheckInWrite = { ok: true; checkIn: CheckIn; duplicate: boolean } | { ok: false; message: string; stale?: boolean };
 
 /** What the exercise picker offers: rep, timed (active-workout §2.7) and distance exercises (ADR 0011). */
 export const PICKER_MEASUREMENTS: ReadonlySet<Exercise['measurement']> = new Set(['reps', 'duration', 'distance', 'cardio']);
 
-const CHECK_IN_WRITE_FAILED = 'Check-in not saved';
-const RECENT_WINDOW_MS = 3 * 60 * 60 * 1000;
+const CHECK_IN_WRITE_FAILED = 'Not saved';
 /** Said on the workout when "Start next session" couldn't work out targets (review S2). */
 /** See `recordContext`. */
 export interface RecordContext {
@@ -992,12 +988,7 @@ export interface OverviewData {
   routine: RoutineRow | null;
   /** Gyms for the chip (not archived), the selected one first. */
   gyms: Pick<Gym, 'id' | 'name' | 'isDefault'>[];
-  /**
-   * The inline check-in row (§3.9): `ask` (no selection), `reuse` (an
-   * unlinked check-in under 2 h, pre-selected), or `skip` (no row).
-   */
-  checkIn: { kind: 'ask' } | { kind: 'reuse'; checkIn: CheckIn } | Extract<CheckInGate, { kind: 'skip' }>;
-  /** The answered check-in the targets were planned with (pain mentioned holds loads), when there is one. */
+  /** What Ben said today with no workout yet (pain mentioned holds loads), when there is something. */
   planCheckIn: CheckIn | null;
   /** Ben's unit, for the `Typical equipment` preview. */
   unit: UserProfile['preferredUnit'];
@@ -1114,7 +1105,9 @@ export interface WorkoutStartRequest {
    * version the page showed (a moved one creates nothing), the plan day it is started as, and the
    * template or variation write that lands in the same transaction.
    */
-  builder?: { expectedVersion: number; planDay?: SessionPlanDay; alongside?: StartAlongside };
+  builder?: { expectedVersion: number | null; planDay?: SessionPlanDay; alongside?: StartAlongside };
+  /** (S2) The start sheet's choice, stored with the workout (Easier / Harder, its Time and rests, the sets as planned). */
+  startChoice?: SessionStartChoice;
   /**
    * (Ben, 25 Oct) `Log a past workout`: the date and start time Ben picked. Only an empty workout or a
    * saved workout (`routineOf`, a plan day's too) can start this way; no check-in is asked or linked,
@@ -1158,37 +1151,17 @@ export function createWorkoutServices(ctx: WorkoutServicesContext) {
     return p;
   }
 
-  async function recentCheckIns(ownerId: string, nowMs: number): Promise<(RecentCheckIn & { checkIn: CheckIn })[]> {
-    const list = await repos().checkIns.listSince(ownerId, toIso(nowMs - RECENT_WINDOW_MS));
-    const linked = await repos().checkIns.linkedIds(list.map((c) => c.id));
-    return list.map((c) => ({
-      id: c.id,
-      recordedAtUtc: c.recordedAt.utc,
-      outcome: c.outcome,
-      deleted: c.deletedAtUtc !== undefined,
-      linked: linked.has(c.id),
-      checkIn: c,
-    }));
-  }
-
   async function saveCheckIn(next: CheckIn, expectedVersion: number | null): Promise<boolean> {
     const r = await repos().checkIns.save(next, expectedVersion);
     return r.ok;
   }
 
-  const checkInSettings = (): CheckInSettings => ctx.checkInSettings?.() ?? DEFAULT_CHECK_IN_SETTINGS;
-  /** (Ben, 26 Oct) What Start uses: a test's settings, else Ben's saved schedule (Profile › Training › Check-in). */
-  async function startCheckInSettings(ownerId: string): Promise<CheckInSettings> {
-    if (ctx.checkInSettings !== undefined) return ctx.checkInSettings();
-    return checkInSettingsFor(await repos().trainingProfiles.get(ownerId).catch(() => null));
-  }
-
   /** `recordCheckIn` (CI4): idempotent per opId. */
-  async function recordCheckIn(req: { checkInId: string; opId: string; score: CheckInScore }): Promise<CheckInWrite> {
+  async function recordCheckIn(req: { checkInId: string; opId: string; score?: CheckInScore | null; reasons?: readonly CheckInReason[] }): Promise<CheckInWrite> {
     try {
       const p = await owner();
       const at = ctx.now();
-      const made = newCheckIn({ id: req.checkInId, ownerId: p.id, opId: req.opId, score: req.score, at, localDate: localDateOf(toMs(at.utc), at.tz) });
+      const made = newCheckIn({ id: req.checkInId, ownerId: p.id, opId: req.opId, score: req.score ?? null, reasons: req.reasons ?? [], at, localDate: localDateOf(toMs(at.utc), at.tz) });
       if (await saveCheckIn(made, null)) return { ok: true, checkIn: made, duplicate: false };
       const existing = await repos().checkIns.get(req.checkInId);
       if (existing?.createdByOpId === req.opId) return { ok: true, checkIn: existing, duplicate: true };
@@ -1198,57 +1171,96 @@ export function createWorkoutServices(ctx: WorkoutServicesContext) {
     }
   }
 
-  const checkIns = {
-    /**
-     * `shouldAskCheckIn` for a Start (check-in.md §2.1) with Ben's saved schedule. `empty` (Ben, 26 Oct): an
-     * Empty workout never asks (`emptyWorkoutGate`); a check-in he already gave still links.
-     */
-    async gate(opts: { empty?: boolean } = {}): Promise<CheckInGate> {
-      const p = await owner();
-      const at = ctx.now();
-      const nowMs = toMs(at.utc);
-      const gate = shouldAskCheckIn({ settings: await startCheckInSettings(p.id), nowMs, weekday: weekdayOf(nowMs, at.tz), entry: 'start', recent: await recentCheckIns(p.id, nowMs) });
-      return opts.empty === true ? emptyWorkoutGate(gate) : gate;
-    },
+  /** Today's newest `Ill today` / `Not sure where` with no workout yet; one he skipped a workout with stays that workout's. */
+  async function todayReport(): Promise<CheckIn | null> {
+    const p = await ctx.profile();
+    if (p === null) return null;
+    const at = ctx.now();
+    const today = localDateOf(toMs(at.utc), at.tz);
+    const recent = await repos().checkIns.listSince(p.id, toIso(toMs(at.utc) - 24 * 3_600_000));
+    const linked = await repos().checkIns.linkedIds(recent.map((c) => c.id));
+    const mine = recent.filter((c) => c.localDate === today && c.deletedAtUtc === undefined && c.outcome === 'not_started' && !linked.has(c.id) && (c.reasons.includes('ill') || c.reasons.includes('pain')));
+    return mine.sort((a, b) => toMs(b.recordedAt.utc) - toMs(a.recordedAt.utc))[0] ?? null;
+  }
 
+  /** Links a report to the open workout (versioned; read again once when the workout moved on between). */
+  async function linkReport(sessionId: string, checkInId: string, opId: string): Promise<boolean> {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const agg = await repos().sessions.get(sessionId);
+      if (agg === null) return false;
+      if (agg.session.checkIn?.kind === 'answered') return agg.session.checkIn.checkInId === checkInId;
+      const r = ctx.afterCommand(await domain().dispatch(sessionId, { type: 'set_session_check_in', at: ctx.now(), opId, checkInId, expectedVersion: agg.session.version }));
+      if (r.ok) return true;
+      if (r.error.code !== 'stale_version') return false;
+    }
+    return false;
+  }
+
+  const checkIns = {
     get: (id: string): Promise<CheckIn | null> => repos().checkIns.get(id),
 
     /**
-     * (Ben, 23 Oct) The quiet `How are you feeling?` in the workout: until the first working set is
-     * logged, when the workout has no check-in answered or skipped.
+     * (Ben, 22 Dec) What a Start records: the `Ill today` or `Not sure where` he gave today and no workout has yet
+     * (its hold and its suppressed offers go with the workout), else that nothing was asked.
      */
-    offeredIn(aggregate: SessionAggregate): boolean {
-      return offersCheckInInWorkout({ settings: checkInSettings(), session: aggregate });
-    },
-
-    /**
-     * (Ben, 23 Oct) The score from the workout's `How are you feeling?`: saved at the tap (CI4), then
-     * linked to that workout (`set_session_check_in`, versioned and idempotent per opId). Refused once a
-     * working set is logged; the check-in is then kept as Ben gave it, unlinked.
-     */
-    async recordInWorkout(req: { checkInId: string; opId: string; score: CheckInScore; sessionId: string }): Promise<CheckInWrite> {
-      const saved = await recordCheckIn(req);
-      if (!saved.ok) return saved;
+    async forStart(): Promise<SessionCheckIn> {
+      const none: SessionCheckIn = { kind: 'not_asked', reason: 'off' };
       try {
-        for (let attempt = 0; attempt < 2; attempt++) {
-          const agg = await repos().sessions.get(req.sessionId);
-          if (agg === null) return { ok: false, message: 'That workout wasn’t found.' };
-          // Already linked (a retry after the write went through): nothing more to write.
-          if (agg.session.checkIn?.kind === 'answered' && agg.session.checkIn.checkInId === saved.checkIn.id) return saved;
-          const r = ctx.afterCommand(await domain().dispatch(req.sessionId, { type: 'set_session_check_in', at: ctx.now(), opId: `${req.opId}:link`, checkInId: saved.checkIn.id, expectedVersion: agg.session.version }));
-          if (r.ok) return saved;
-          // The workout moved on between the read and the write (a draft save): read it again once.
-          if (r.error.code === 'stale_version') continue;
-          return { ok: false, message: r.error.code === 'check_in_closed' ? 'Check-in closed: a working set is logged.' : CHECK_IN_WRITE_FAILED };
-        }
-        return { ok: false, message: CHECK_IN_WRITE_FAILED };
+        const c = await todayReport();
+        return c === null ? none : { kind: 'answered', checkInId: c.id };
       } catch {
-        return { ok: false, message: CHECK_IN_WRITE_FAILED };
+        return none;
       }
     },
 
-    /** Written at the first score tap (CI4). `checkInId` is chosen once per sheet, so a retry is a duplicate. */
-    record: (req: { checkInId: string; opId: string; score: CheckInScore }): Promise<CheckInWrite> => recordCheckIn(req),
+    /**
+     * (Ben, 22 Dec) `Ill today` / `Not sure where`: added to what he already said today (the workout's own report, or one
+     * from before starting), else a new record; in a workout it is linked to it (its hold runs through the next session,
+     * rule 9). Idempotent per opId. `before`: what `takeBack` puts back; null when it was already said.
+     */
+    async say(req: { what: 'ill' | 'pain'; sessionId: string | null; opId: string }): Promise<ReportWrite> {
+      const failed = { ok: false as const, message: REPORT_WRITE_FAILED };
+      try {
+        const agg = req.sessionId === null ? null : await repos().sessions.get(req.sessionId);
+        if (req.sessionId !== null && agg?.session.status !== 'active') return { ok: false, message: 'That workout wasn’t found.' };
+        const own = agg?.session.checkIn?.kind === 'answered' ? await repos().checkIns.get(agg.session.checkIn.checkInId) : null;
+        const cur = own ?? (await todayReport());
+        const id = cur?.id ?? deriveId(`report:${req.opId}`);
+        let saved = cur;
+        if (cur === null) {
+          const made = await recordCheckIn({ checkInId: id, opId: req.opId, reasons: [req.what] });
+          if (!made.ok) return failed;
+          saved = made.checkIn;
+        } else if (!cur.reasons.includes(req.what)) {
+          const w = await checkIns.update(cur.id, { reasons: [...cur.reasons, req.what] }, cur.version, req.opId);
+          if (!w.ok) return failed;
+          saved = w.checkIn;
+        }
+        if (saved === null) return failed;
+        if (agg !== null && !(await linkReport(agg.session.id, saved.id, `${req.opId}:link`))) return failed;
+        const said = cur?.reasons.includes(req.what) === true && cur.createdByOpId !== req.opId && !cur.appliedOps.includes(req.opId);
+        return { ok: true, checkIn: saved, before: said ? null : { checkInId: saved.id, version: saved.version, what: req.what } };
+      } catch {
+        return failed;
+      }
+    },
+
+    /** Undo of `say`: that word is taken off again (versioned; the record keeps its history). A report changed since stays. */
+    async takeBack(ref: ReportRef, opId: string): Promise<boolean> {
+      const c = await repos().checkIns.get(ref.checkInId).catch(() => null);
+      if (c === null) return false;
+      return (await checkIns.update(c.id, { reasons: c.reasons.filter((r) => r !== ref.what) }, ref.version, opId)).ok;
+    },
+
+    /** What Ben said today (this workout's report, or one no workout has yet), for the sheet's ticks. */
+    async said(sessionId: string | null): Promise<{ ill: boolean; pain: boolean; checkIn: CheckIn | null }> {
+      const agg = sessionId === null ? null : await repos().sessions.get(sessionId).catch(() => null);
+      const c = agg?.session.checkIn?.kind === 'answered' ? await repos().checkIns.get(agg.session.checkIn.checkInId).catch(() => null) : await todayReport().catch(() => null);
+      return { ill: c?.reasons.includes('ill') === true, pain: c !== null && painMentionedNotFlagged(c), checkIn: c };
+    },
+
+    /** One record, idempotent per `checkInId` and opId. `score` only for records from before 22 Dec (never asked now). */
+    record: (req: Parameters<typeof recordCheckIn>[0]): Promise<CheckInWrite> => recordCheckIn(req),
 
     /** (Ben, 23 Oct) `Skip workout` is offered on the workout's own check-in only while nothing is logged in it. */
     async canSkipWorkout(sessionId: string): Promise<boolean> {
@@ -1288,15 +1300,6 @@ export function createWorkoutServices(ctx: WorkoutServicesContext) {
       } catch {
         return { ok: false, message: CHECK_IN_WRITE_FAILED };
       }
-    },
-
-    /** Today's region 4 line: an unlinked check-in under 2 h old. */
-    async unlinked(): Promise<CheckIn | null> {
-      const p = await ctx.profile();
-      if (!p) return null;
-      const nowMs = toMs(ctx.now().utc);
-      const gate = shouldAskCheckIn({ settings: await startCheckInSettings(p.id), nowMs, weekday: weekdayOf(nowMs, ctx.now().tz), entry: 'start', recent: await recentCheckIns(p.id, nowMs) });
-      return gate.kind === 'reuse' ? repos().checkIns.get(gate.checkInId) : null;
     },
   };
 
@@ -1947,7 +1950,7 @@ export function createWorkoutServices(ctx: WorkoutServicesContext) {
   async function coachDraftStart(
     p: UserProfile,
     draft: WorkoutDraft,
-    req: { gymId: string; opId: string; preview: boolean; checkIn?: SessionCheckIn | null; today?: CheckIn | null; gymEquipment?: readonly EquipmentInstance[]; newId?: () => string; fence?: WriteFence; todayEdits?: TodayEditsInput; planDay?: SessionPlanDay; alongside?: StartAlongside },
+    req: { gymId: string; opId: string; preview: boolean; checkIn?: SessionCheckIn | null; today?: CheckIn | null; gymEquipment?: readonly EquipmentInstance[]; newId?: () => string; fence?: WriteFence; todayEdits?: TodayEditsInput; planDay?: SessionPlanDay; alongside?: StartAlongside; startChoice?: SessionStartChoice },
   ) {
     const v = currentDraftVersion(draft);
     const exercises = new Map<string, Exercise>();
@@ -1976,6 +1979,7 @@ export function createWorkoutServices(ctx: WorkoutServicesContext) {
       ...(req.todayEdits ? { today: req.todayEdits } : {}),
       ...(req.planDay ? { planDay: req.planDay } : {}),
       ...(req.alongside ? { alongside: req.alongside } : {}),
+      ...(req.startChoice ? { startChoice: req.startChoice } : {}),
     });
   }
 
@@ -2273,6 +2277,10 @@ export function createWorkoutServices(ctx: WorkoutServicesContext) {
     await drafts.expire(p.id, now.utc).catch(() => [] as WorkoutDraft[]);
     const d = await drafts.get(draftId).catch(() => null);
     if (d === null || d.ownerId !== p.id || !coachDraftIsOpen(d, now.utc)) return null;
+    return draftResolved(d);
+  }
+
+  function draftResolved(d: WorkoutDraft): Extract<ResolvedOverview, { kind: 'coach_draft' }> {
     const v = currentDraftVersion(d);
     return { kind: 'coach_draft', draft: d, routine: draftAsRoutine(d, v), basis: { kind: 'coach_draft', at: v.createdAt, versionN: v.n } };
   }
@@ -3156,7 +3164,10 @@ export function createWorkoutServices(ctx: WorkoutServicesContext) {
         const already = await repos().sessions.findByStartOperation(p.id, req.opId);
         if (already) return { ok: true, aggregate: already, warnings: [], duplicate: true };
         const today = checkIn?.kind === 'answered' ? await repos().checkIns.get(checkIn.checkInId) : null;
-        const resolvedD = await resolveCoachDraft(p, req.coachDraftOf);
+        const chosen = req.builder?.alongside?.draft;
+        const stored = await resolveCoachDraft(p, req.coachDraftOf);
+        // (S2) The start sheet's version is what starts (written with the workout); one made by this start isn't stored yet.
+        const resolvedD = chosen === undefined || (stored === null && chosen.expectedVersion !== null) ? stored : draftResolved(chosen.next);
         // Discarded, started or past its 14 days since the page loaded: nothing is created (§5.2).
         if (resolvedD === null || resolvedD.kind !== 'coach_draft') return { ok: false, error: { code: 'stale_preview', message: STALE_PREVIEW } };
         const t = await todayFor(p, resolvedD, req.gymId, undefined, today);
@@ -3175,7 +3186,7 @@ export function createWorkoutServices(ctx: WorkoutServicesContext) {
           const ref = r === null ? null : ((await finishedRefs(p.id)).find((f) => isFromRoutine(f, r)) ?? null);
           if (ref !== null) await noteStartFrom(p.id, ref.sessionId, req.opId);
         }
-        const r = await coachDraftStart(p, resolvedD.draft, { gymId: req.gymId, opId: req.opId, preview: false, checkIn, today, todayEdits: t.input, ...(fenced ? { fence: fenced } : {}), ...(b?.planDay === undefined ? {} : { planDay: b.planDay }), ...(b?.alongside === undefined ? {} : { alongside: b.alongside }) });
+        const r = await coachDraftStart(p, resolvedD.draft, { gymId: req.gymId, opId: req.opId, preview: false, checkIn, today, todayEdits: t.input, ...(fenced ? { fence: fenced } : {}), ...(b?.planDay === undefined ? {} : { planDay: b.planDay }), ...(b?.alongside === undefined ? {} : { alongside: b.alongside }), ...(req.startChoice === undefined ? {} : { startChoice: req.startChoice }) });
         if (!r.ok) {
           // Two taps raced and the other one's start landed (OV5): this tap is its duplicate.
           const landed = await repos().sessions.findByStartOperation(p.id, req.opId).catch(() => null);
@@ -5323,12 +5334,9 @@ export function createWorkoutServices(ctx: WorkoutServicesContext) {
     },
   };
 
-  /** The check-in an overview plans with: a score tapped on the page, else one reused from the last 2 h (the gate). */
-  async function overviewCheckIn(tappedId: string | null): Promise<{ gate: CheckInGate; reused: CheckIn | null; planCheckIn: CheckIn | null }> {
-    const gate = await checkIns.gate().catch((): CheckInGate => ({ kind: 'ask' }));
-    const reused = gate.kind === 'reuse' ? await repos().checkIns.get(gate.checkInId) : null;
-    const tapped = tappedId ? await repos().checkIns.get(tappedId) : null;
-    return { gate, reused, planCheckIn: tapped ?? reused };
+  /** What an overview plans with: today's `Ill today` / `Not sure where` (pain holds loads), or the named record. */
+  async function overviewCheckIn(namedId: string | null): Promise<{ planCheckIn: CheckIn | null }> {
+    return { planCheckIn: namedId !== null ? await repos().checkIns.get(namedId) : await todayReport().catch(() => null) };
   }
 
   /** What every draft write names: the page's target and gym (the plan the edit is checked against). */
@@ -5563,7 +5571,7 @@ export function createWorkoutServices(ctx: WorkoutServicesContext) {
         if (req.gymId === null && !req.typicalEquipment) return null;
         const resolved = await resolveOverview(p, req.target, { gymId: req.gymId ?? 'typical-gym-preview', gymEquipment: req.gymId === null ? req.typicalEquipment : undefined });
         if (resolved === null) return null;
-        const { gate, reused, planCheckIn } = await overviewCheckIn(req.checkInId ?? null);
+        const { planCheckIn } = await overviewCheckIn(req.checkInId ?? null);
         const gymId = req.gymId ?? 'typical-gym-preview';
         const typical = req.gymId === null ? req.typicalEquipment : undefined;
         // A draft past its local midnight is closed now (TE5); one for this workout with edits says so once.
@@ -5621,7 +5629,6 @@ export function createWorkoutServices(ctx: WorkoutServicesContext) {
           startOf: resolved.kind === 'routine' ? { routineOf: resolved.routine.id } : resolved.kind === 'coach_draft' ? { coachDraftOf: resolved.draft.id } : { nextOf: resolved.source.session.id },
           routine: resolved.kind === 'routine' ? (rows.find((r) => r.id === resolved.routine.id) ?? null) : null,
           gyms: [...allGyms].sort((a, b) => Number(b.id === req.gymId) - Number(a.id === req.gymId) || a.name.localeCompare(b.name)).map((g) => ({ id: g.id, name: g.name, isDefault: g.isDefault })),
-          checkIn: gate.kind === 'reuse' ? (reused ? { kind: 'reuse', checkIn: reused } : { kind: 'ask' }) : gate.kind === 'ask' ? { kind: 'ask' } : { kind: 'skip', reason: gate.reason },
           planCheckIn,
           unit: p.preferredUnit,
           coachTargets: Object.fromEntries(coachTargets.map((r) => [r.id, r])),
@@ -6068,11 +6075,10 @@ export function createWorkoutServices(ctx: WorkoutServicesContext) {
       const at = ctx.now();
       const nowMs = toMs(at.utc);
       const week = localWeekBounds(nowMs, at.tz);
-      const [active, finished, recent] = await Promise.all([
+      const [active, finished] = await Promise.all([
         repos().sessions.getActive(p.id),
         // An unreadable workout this week is left out rather than blocking Today (review S1).
         repos().sessions.listFinishedBetweenReadable(p.id, toIso(week.startMs), toIso(week.endMs)).then((r) => r.sessions),
-        recentCheckIns(p.id, nowMs),
       ]);
       // Names for workouts without one (`Push`), from their exercises (audit F5).
       const titles: Record<string, string> = {};
@@ -6086,7 +6092,6 @@ export function createWorkoutServices(ctx: WorkoutServicesContext) {
         finishedThisWeek: finished,
         todayLocalDate: localDateOf(nowMs, at.tz),
         localDateOf: (utc) => localDateOf(toMs(utc), at.tz),
-        recentCheckIns: recent.map((r) => ({ ...r, score: r.checkIn.score, reasons: r.checkIn.reasons })),
         weekDates: Array.from({ length: 7 }, (_, i) => addDays(week.mondayLocalDate, i)),
         ...(active ? { recentPace: await recentPace(p.id, active.session.id, nowMs) } : {}),
       });
@@ -6329,6 +6334,11 @@ export function createWorkoutServices(ctx: WorkoutServicesContext) {
    * never an AI call. Null: the workout is gone or has nothing to plan.
    */
   const builderSources = {
+    /** (S2) `Repeat` as its preview plans it (that day's sets at this gym). Saves nothing. */
+    async repeat(sessionId: string, gymId: string): Promise<SessionAggregate | null> {
+      const p = await ctx.profile();
+      return p === null ? null : ((await repeatPlan(p, sessionId, gymId))?.plan ?? null);
+    },
     async planned(req: { target: { kind: 'routine'; routineId: string } | { kind: 'session'; sourceSessionId: string }; gymId: string | null; typicalEquipment?: readonly EquipmentInstance[] }): Promise<SessionAggregate | null> {
       const p = await ctx.profile();
       if (!p) return null;

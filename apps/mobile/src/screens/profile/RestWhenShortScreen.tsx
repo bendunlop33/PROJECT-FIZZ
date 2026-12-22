@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Switch, View } from 'react-native';
+import { View } from 'react-native';
 
 import { FIT_REST_LEVEL_OPTIONS, fitRestLevelOf, mainLiftRestLine, REST_LEVEL_NAMES, restDefaultsOf, restLevelTimesLine, SHORTEN_MAIN_COPY } from '@fizz/domain';
 import type { FitRestLevel, TrainingChange, TrainingProfile } from '@fizz/schemas';
@@ -7,7 +7,7 @@ import type { FitRestLevel, TrainingChange, TrainingProfile } from '@fizz/schema
 import { newUuid } from '../../device/runtime';
 import { useDataChanged, useServices } from '../../shell/context';
 import { useTheme } from '../../theme';
-import { AppText, ChoiceCard, Group, Row, Screen, StatusLine, TextButton } from '../../ui';
+import { AppSwitch, AppText, ChoiceCard, Group, Row, Screen, StatusLine, TextButton } from '../../ui';
 
 /**
  * Profile › Training › Rest when short on time (Ben, 27 Oct; fit-to-time.md revision 27 Oct): how far Time may
@@ -41,12 +41,12 @@ export function RestWhenShortScreen() {
 
   if (profile === 'error') {
     return (
-      <Screen>
+      <Screen quiet>
         <StatusLine icon="exclamationmark.triangle" tone="warning" text="Couldn’t open your settings." action={<TextButton label="Try again" onPress={load} />} />
       </Screen>
     );
   }
-  if (profile === null) return <Screen>{null}</Screen>;
+  if (profile === null) return <Screen quiet>{null}</Screen>;
 
   const level = fitRestLevelOf(profile);
   const defaults = restDefaultsOf(profile);
@@ -71,7 +71,7 @@ export function RestWhenShortScreen() {
   }
 
   return (
-    <Screen>
+    <Screen quiet>
       <View style={{ gap: theme.space['2'] }} accessibilityRole="radiogroup">
         {FIT_REST_LEVEL_OPTIONS.map((l) => (
           <ChoiceCard key={l} title={REST_LEVEL_NAMES[l]} subtitle={restLevelTimesLine(l, defaults)} selected={level === l} onPress={() => void save(l)} />
@@ -80,7 +80,7 @@ export function RestWhenShortScreen() {
       <Group>
         <Row
           title={SHORTEN_MAIN_COPY.label}
-          trailing={<Switch testID="shorten-main" accessibilityLabel={SHORTEN_MAIN_COPY.label} value={profile.fitShortenMain === true} onValueChange={(on) => void write({ kind: 'fit_shorten_main', on })} />}
+          trailing={<AppSwitch testID="shorten-main" accessibilityLabel={SHORTEN_MAIN_COPY.label} value={profile.fitShortenMain === true} onValueChange={(on) => void write({ kind: 'fit_shorten_main', on })} />}
         />
       </Group>
       <AppText variant="callout" color="text.secondary">

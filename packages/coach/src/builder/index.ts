@@ -26,3 +26,7 @@ export * from './weekly';
 export * from './reads';
 export * from './behind-edit';
 export * from './plan-draft';
+export * from './coach-review';
+export * from './review-guard';
+export * from './workout-review';
+export * from './training-review';

@@ -1,26 +1,22 @@
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useEffect } from 'react';
-import { Switch } from 'react-native';
 
-import { checkInScheduleLine, checkInSettingsFor, fitRestLevelOf, hasOwnRestDefaults, REST_LEVEL_NAMES, REST_TIMES_COPY, REST_WHEN_SHORT_COPY, restDefaultsOf, toMs } from '@fizz/domain';
+import { REST_TIMES_COPY } from '@fizz/domain';
 import { readTextCoachState } from '@fizz/providers';
 
 import { coachConnectionPorts } from '../../ai/coach-connection-ports';
-import { profileCoachLine } from '../../ai/coach-connection-view';
 
 import { useScreenData, useServices } from '../../shell/context';
 import { loadBanners } from '../../shell/system-banners';
 import { useInstallStatus } from '../../shell/useInstallStatus';
 import type { ProfileStackParams } from '../../navigation/types';
-import { capabilityGroups, summariseCapabilities } from '../../status/capabilities';
-import { signingStatus } from '../../status/signing';
-import { Group, Row, Screen, SectionHeader } from '../../ui';
+import { profileBackupValue, profileCoachValue, profilePainValue, profileRestValue } from '../../profile/profile-view';
+import { AppSwitch, Group, Row, Screen, SectionHeader } from '../../ui';
 import { BannerList } from '../BannerList';
-import { profileSplitRow, trainingDetailsView } from '../../training/training-view';
+import { profileSplitRow, TRAINING_COPY, trainingDetailsView } from '../../training/training-view';
 import { openYourPlan } from '../../navigation/actions';
 import { newUuid } from '../../device/runtime';
-import { useProbeResults } from './useProbeResults';
 import { useDevicePrefs } from '../../device/DevicePrefsContext';
 import { voiceCapability } from '../../voice/speaker';
 import { voiceRowLine } from '../../voice/settings';
@@ -32,7 +28,7 @@ import { EXERCISE_PREF_COPY } from '../../services/exercise-prefs-service';
 export const PROFILE_SECTIONS = { yourData: 'Your data', knowledge: 'Coaching knowledge' } as const;
 
 /**
- * Profile hub skeleton (profile-and-settings.md §2.1). No primary button;
+ * Profile hub (profile-and-settings.md §2.1; the look: build-22dec S5): a title and the value now on each row. No primary button;
  * attention banners come from `buildSystemStatus`. Only the rows whose
  * screens exist in this build are shown.
  */
@@ -41,10 +37,9 @@ export function ProfileScreen() {
   const rootNavigation = useNavigation();
   const services = useServices();
   const install = useInstallStatus();
-  const probe = useProbeResults();
   const { prefs, update } = useDevicePrefs();
   const [data, reload] = useScreenData(async (s) => {
-    const [backup, banners, pain, gyms, coach, training, planInUse, health, warmups, likes] = await Promise.all([
+    const [backup, banners, pain, gyms, coach, training, planInUse, health, warmups, likes, memories] = await Promise.all([
       s.backups.getStatus(),
       loadBanners(s, install),
       s.pain.active(),
@@ -60,45 +55,23 @@ export function ProfileScreen() {
       s.warmupPrefs.view().catch(() => null),
       // (Ben, 2 Nov) Likes & dislikes: the plan in use's Any preferences; a failed read shows no value.
       s.exercisePrefs.view().catch(() => null),
+      // The count only; a failed read shows none, never 0.
+      s.coach.memories().then((m) => m.saved.length, () => null),
     ]);
     const [snap, owner] = training;
     const split = snap === null || planInUse === null ? null : profileSplitRow(snap.profile, snap.mainLifts, planInUse);
-    const lines = snap === null ? null : { details: trainingDetailsView(snap.profile, { nowYear: snap.nowYear, unit: owner?.preferredUnit ?? 'kg', healthWeights: snap.healthWeights }).summary, split, checkIn: checkInScheduleLine(checkInSettingsFor(snap.profile).schedule), restWhenShort: REST_LEVEL_NAMES[fitRestLevelOf(snap.profile)], restTimes: hasOwnRestDefaults(restDefaultsOf(snap.profile)) ? REST_TIMES_COPY.own : REST_TIMES_COPY.standard };
-    return { backup, banners, pain, gyms, coach, training: lines, health, warmups, likes };
+    const lines = snap === null ? null : { details: trainingDetailsView(snap.profile, { nowYear: snap.nowYear, unit: owner?.preferredUnit ?? 'kg', healthWeights: snap.healthWeights }).summary, split, rest: profileRestValue(snap.profile) };
+    return { backup, banners, pain, gyms, coach, training: lines, health, warmups, likes, memories };
   });
   useEffect(() => {
     reload();
   }, [install, reload]);
 
-  const now = services.now();
-  const signing = signingStatus(install?.profileExpiresUtc ?? null, toMs(now.utc), now.tz);
-  const capabilities = summariseCapabilities(capabilityGroups(probe.results, now.tz));
+  const backup = data.state === 'ready' ? profileBackupValue(data.value.backup, services.now()) : null;
 
   return (
-    <Screen>
+    <Screen quiet>
       {data.state === 'ready' ? <BannerList banners={data.value.banners} /> : null}
-
-      <SectionHeader title="Data" />
-      <Group>
-        <Row
-          title="Data & backup"
-          icon="externaldrive"
-          subtitle={data.state === 'ready' ? data.value.backup.onPhone.line.text : null}
-          secondLine={data.state === 'ready' ? data.value.backup.offPhone.line.text : null}
-          onPress={() => {
-            navigation.navigate('DataBackup');
-          }}
-        />
-        {/* (Ben, 27 Oct; apple-health.md §2.1) Health data is Ben's own: under Data & backup. */}
-        <Row
-          title="Apple Health"
-          icon="heart"
-          subtitle={data.state === 'ready' ? data.value.health : null}
-          onPress={() => {
-            navigation.navigate('AppleHealth');
-          }}
-        />
-      </Group>
 
       <SectionHeader title="Gyms" />
       <Group>
@@ -106,8 +79,7 @@ export function ProfileScreen() {
           <Row
             key={g.gym.id}
             title={g.gym.name}
-            icon="building.2"
-            subtitle={`${g.gym.isDefault ? 'Default · ' : ''}${String(g.items)} ${g.items === 1 ? 'item' : 'items'}${g.unchecked > 0 ? ` · ${String(g.unchecked)} assumed` : ''}`}
+            value={g.gym.isDefault ? 'Default' : null}
             onPress={() => {
               navigation.navigate('GymDetail', { gymId: g.gym.id });
             }}
@@ -115,7 +87,7 @@ export function ProfileScreen() {
         ))}
         <Row
           title="Add gym"
-          icon="plus"
+          chevron={false}
           onPress={() => {
             rootNavigation.navigate('AddGym');
           }}
@@ -125,57 +97,44 @@ export function ProfileScreen() {
       <SectionHeader title="Training" />
       <Group>
         <Row
-          title="Training details"
-          icon="person.text.rectangle"
-          subtitle={data.state === 'ready' ? (data.value.training?.details ?? null) : null}
+          title={TRAINING_COPY.details}
+          value={data.state === 'ready' ? (data.value.training?.details ?? null) : null}
           onPress={() => {
             navigation.navigate('TrainingDetails');
           }}
         />
         <Row
           title="Split"
-          icon="calendar"
-          subtitle={data.state === 'ready' ? (data.value.training?.split?.subtitle ?? null) : null}
+          value={data.state === 'ready' ? (data.value.training?.split?.subtitle ?? null) : null}
           onPress={() => {
             // (D7) With a plan in use the split is the plan's: Library › Your plan.
             if (data.state === 'ready' && data.value.training?.split?.opens === 'your_plan') rootNavigation.dispatch(openYourPlan(newUuid()));
             else navigation.navigate('Split');
           }}
         />
-        {/* (Ben, 26 Oct) When Start asks `How are you feeling?`: Only when I choose (default) / Every workout / days. */}
-        <Row
-          title="Check-in"
-          icon="heart.text.square"
-          subtitle={data.state === 'ready' ? (data.value.training?.checkIn ?? null) : null}
-          onPress={() => {
-            navigation.navigate('CheckInSettings');
-          }}
-        />
-        {/* (Ben, 28 Oct) Ben's default rests (Main lift, Top set, ... Warm-up). */}
+        {/* (Ben, 28 Oct) Ben's default rests; `When short on time` is on that screen (build-22dec S5). */}
         <Row
           title={REST_TIMES_COPY.title}
-          icon="stopwatch"
-          subtitle={data.state === 'ready' ? (data.value.training?.restTimes ?? null) : null}
+          value={data.state === 'ready' ? (data.value.training?.rest ?? null) : null}
           onPress={() => {
             navigation.navigate('RestTimes');
           }}
         />
-        {/* (Ben, 27 Oct) How far Time may shorten accessory rests: Standard / Medium / Minimum rest (default Minimum). */}
+        {/* (Ben, 2 Nov) Exercise likes and dislikes: the plan in use's Any preferences (Plan setup and the coach edit the same). No builder plan in use: the row says so and doesn't open. */}
         <Row
-          title={REST_WHEN_SHORT_COPY.title}
-          icon="timer"
-          subtitle={data.state === 'ready' ? (data.value.training?.restWhenShort ?? null) : null}
+          title={EXERCISE_PREF_COPY.title}
+          value={data.state !== 'ready' || data.value.likes === null ? null : data.value.likes.kind === 'ready' ? EXERCISE_PREF_COPY.counts(data.value.likes.liked.length, data.value.likes.notPreferred.length) : data.value.likes.why === 'no_plan' ? EXERCISE_PREF_COPY.noPlan : EXERCISE_PREF_COPY.notThisPlan}
+          disabled={data.state === 'ready' && data.value.likes?.kind !== 'ready'}
           onPress={() => {
-            navigation.navigate('RestWhenShort');
+            if (data.state === 'ready' && data.value.likes?.kind === 'ready') navigation.navigate('ExercisePrefs');
           }}
         />
         {/* (Ben, 1 Nov) Warm-ups round to easy-to-load weights (default on); today's warm-ups not yet done follow. */}
         {data.state === 'ready' && data.value.warmups !== null ? (
           <Row
             title={WARMUP_PREFS_COPY.simpleLoads}
-            icon="scalemass"
             trailing={
-              <Switch
+              <AppSwitch
                 accessibilityLabel={WARMUP_PREFS_COPY.simpleLoads}
                 value={data.value.warmups.simpleLoads}
                 onValueChange={(on) => {
@@ -186,24 +145,12 @@ export function ProfileScreen() {
             }
           />
         ) : null}
-        {/* (Ben, 2 Nov) Exercise likes and dislikes: the plan in use's Any preferences (Plan setup and the coach edit the same). No builder plan in use: the row says so and doesn't open. */}
-        <Row
-          title={EXERCISE_PREF_COPY.title}
-          icon="hand.thumbsup"
-          subtitle={data.state !== 'ready' || data.value.likes === null ? null : data.value.likes.kind === 'ready' ? EXERCISE_PREF_COPY.counts(data.value.likes.liked.length, data.value.likes.notPreferred.length) : data.value.likes.why === 'no_plan' ? EXERCISE_PREF_COPY.noPlan : EXERCISE_PREF_COPY.notThisPlan}
-          disabled={data.state === 'ready' && data.value.likes?.kind !== 'ready'}
-          onPress={() => {
-            if (data.state === 'ready' && data.value.likes?.kind === 'ready') navigation.navigate('ExercisePrefs');
-          }}
-        />
         {/* Ben, 20 Oct: `Targets hit 5 of last 6` on main lifts only, when on (this phone; default off). */}
         <Row
-          title="Targets hit"
-          icon="target"
-          subtitle="Main lifts"
+          title="Show targets hit"
           trailing={
-            <Switch
-              accessibilityLabel="Targets hit"
+            <AppSwitch
+              accessibilityLabel="Show targets hit"
               value={prefs.targetsHit}
               onValueChange={(on) => {
                 update({ targetsHit: on });
@@ -213,55 +160,18 @@ export function ProfileScreen() {
         />
       </Group>
 
-      {/* (Rule 10; Ben, 26 Oct; app review finding 13) Your data (personal) and Coaching knowledge (general) are separate groups, named as in Data & backup. */}
-      <SectionHeader title={PROFILE_SECTIONS.yourData} />
-      <Group>
-        <Row
-          title="Memory"
-          icon="brain"
-          onPress={() => {
-            navigation.navigate('Memory');
-          }}
-        />
-        <Row
-          title="Pain flags"
-          icon="exclamationmark.triangle"
-          subtitle={data.state === 'ready' ? (data.value.pain.length === 0 ? 'None' : `${String(data.value.pain.length)} active: ${data.value.pain.map((f) => f.exerciseName).join(', ')}`) : null}
-          onPress={() => {
-            navigation.navigate('PainFlags');
-          }}
-        />
-      </Group>
-
-      <SectionHeader title={PROFILE_SECTIONS.knowledge} />
-      <Group>
-        <Row
-          title="Playbook"
-          icon="books.vertical"
-          onPress={() => {
-            navigation.navigate('Playbook');
-          }}
-        />
-      </Group>
-
       <SectionHeader title="Coach" />
       <Group>
         <Row
-          title="Coach connection"
-          icon="bubble.left.and.text.bubble.right"
-          subtitle={data.state === 'ready' ? (data.value.coach === null ? 'Couldn’t read the connection' : profileCoachLine(data.value.coach)) : null}
+          title="ChatGPT plan"
+          value={data.state === 'ready' ? profileCoachValue(data.value.coach) : null}
           onPress={() => {
             navigation.navigate('CoachConnection');
           }}
         />
-      </Group>
-
-      <SectionHeader title="Voice" />
-      <Group>
         <Row
           title="Voice"
-          icon="speaker.wave.2"
-          subtitle={voiceRowLine(prefs.voice, voiceCapability().speech)}
+          value={voiceRowLine(prefs.voice, voiceCapability().speech)}
           onPress={() => {
             navigation.navigate('Voice');
           }}
@@ -273,25 +183,61 @@ export function ProfileScreen() {
         />
       </Group>
 
-      <SectionHeader title="App" />
+      {/* (Rule 10; Ben, 26 Oct; app review finding 13) Your data (personal) and Coaching knowledge (general) are separate groups, named as on Backup. */}
+      <SectionHeader title={PROFILE_SECTIONS.yourData} />
       <Group>
         <Row
-          title="App status"
-          icon="checkmark.shield"
-          subtitle={capabilities}
-          secondLine={install ? `${install.appVersion} (${install.buildNumber}) · ${signing.state === 'unknown' ? 'signing date unknown' : signing.line.replace('Signed until', 'signed until')}` : null}
+          title="Backup"
+          value={backup?.text ?? null}
+          {...(backup?.warning === true ? { icon: 'exclamationmark.triangle' as const, iconColor: 'status.warning' as const } : {})}
           onPress={() => {
-            navigation.navigate('AppStatus');
+            navigation.navigate('DataBackup');
+          }}
+        />
+        {/* (Ben, 27 Oct; apple-health.md §2.1) Health data is Ben's own. */}
+        <Row
+          title="Apple Health"
+          value={data.state === 'ready' ? data.value.health : null}
+          onPress={() => {
+            navigation.navigate('AppleHealth');
+          }}
+        />
+        <Row
+          title="Memory"
+          value={data.state === 'ready' && data.value.memories !== null ? String(data.value.memories) : null}
+          onPress={() => {
+            navigation.navigate('Memory');
+          }}
+        />
+        <Row
+          title="Pain flags"
+          value={data.state === 'ready' ? profilePainValue(data.value.pain.length) : null}
+          onPress={() => {
+            navigation.navigate('PainFlags');
           }}
         />
       </Group>
 
-      <SectionHeader title="Developer" />
+      <SectionHeader title={PROFILE_SECTIONS.knowledge} />
       <Group>
         <Row
+          title="Playbook"
+          onPress={() => {
+            navigation.navigate('Playbook');
+          }}
+        />
+      </Group>
+
+      <SectionHeader title="App" />
+      <Group>
+        <Row
+          title="App status"
+          onPress={() => {
+            navigation.navigate('AppStatus');
+          }}
+        />
+        <Row
           title="Developer"
-          icon="hammer"
-          subtitle="Capability probe, look"
           onPress={() => {
             navigation.navigate('Developer');
           }}

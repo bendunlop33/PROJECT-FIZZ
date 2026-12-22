@@ -65,7 +65,85 @@ export const RACK_TYPE_LABEL: Readonly<Record<RackType, string>> = { squat_rack:
 
 const DEFAULT_PLATES: Record<WeightUnit, number[]> = { kg: [25, 20, 15, 10, 5, 2.5, 1.25], lb: [45, 35, 25, 10, 5, 2.5] };
 
-/** A new, empty form of a kind (typical starting numbers, to be checked by Ben). */
+/** A full set has at least this many of each size (4 a side), as a full gym's assumed plates do. */
+const FULL_SET_COUNT = 8;
+
+/** `Smallest plate` choices, small to large (build-22dec S5); a rack's own smaller size is offered too. */
+const SMALLEST_PLATES: Record<WeightUnit, number[]> = { kg: [0.5, 1.25, 2.5], lb: [1.25, 2.5, 5] };
+
+const smallestOf = (plates: readonly PlateCount[]): number | null => plates.reduce<number | null>((m, p) => (p.count > 0 && (m === null || p.mass < m) ? p.mass : m), null);
+
+/** The smallest plate on the item now, if any. */
+export function smallestPlate(plates: readonly PlateCount[]): number | null {
+  return smallestOf(plates);
+}
+
+export function smallestPlateChoices(unit: WeightUnit, plates: readonly PlateCount[]): number[] {
+  const now = smallestOf(plates);
+  const list = SMALLEST_PLATES[unit];
+  return now !== null && now < (list[0] ?? 0) ? [now, ...list] : [...list];
+}
+
+/** Plenty of every standard size down to the smallest: `Full set`. Anything else is `Limited` (his own counts). */
+export function isFullPlateSet(plates: readonly PlateCount[], unit: WeightUnit): boolean {
+  const small = smallestOf(plates);
+  if (small === null || small > Math.max(...SMALLEST_PLATES[unit])) return false;
+  const count = new Map(plates.map((p) => [toScaled(p.mass), p.count]));
+  return DEFAULT_PLATES[unit].every((m) => m < small || (count.get(toScaled(m)) ?? 0) >= FULL_SET_COUNT) && (count.get(toScaled(small)) ?? 0) >= FULL_SET_COUNT;
+}
+
+/** `Full set` with this smallest plate: every standard size down to it. Larger odd sizes he has stay; smaller ones go. */
+export function fullPlateSet(plates: readonly PlateCount[], unit: WeightUnit, smallest: number): PlateCount[] {
+  const own = plates.filter((p) => p.count > 0 && p.mass >= smallest);
+  const sizes = uniqueAscending([...DEFAULT_PLATES[unit].filter((m) => m >= smallest), smallest, ...own.map((p) => p.mass)]).reverse();
+  const standard = new Set([...DEFAULT_PLATES[unit], smallest].map(toScaled));
+  return sizes.map((mass) => {
+    const have = own.find((p) => toScaled(p.mass) === toScaled(mass))?.count ?? 0;
+    return { mass, count: standard.has(toScaled(mass)) ? Math.max(have, FULL_SET_COUNT) : have };
+  });
+}
+
+/** The `Limited` rows, heaviest first: every standard size (0 when he has none) and his own sizes. */
+export function plateRows(plates: readonly PlateCount[], unit: WeightUnit): PlateCount[] {
+  return uniqueAscending([...DEFAULT_PLATES[unit], ...plates.map((p) => p.mass)])
+    .reverse()
+    .map((mass) => ({ mass, count: plates.find((p) => toScaled(p.mass) === toScaled(mass))?.count ?? 0 }));
+}
+
+/** One tap of − / + on a size: a pair on two-sided loading, one plate on a single horn. An odd count goes to whole pairs. */
+export function stepPlates(plates: readonly PlateCount[], unit: WeightUnit, mass: number, delta: 1 | -1, sides: 1 | 2): PlateCount[] {
+  return plateRows(plates, unit).map((p) => {
+    if (toScaled(p.mass) !== toScaled(mass)) return p;
+    const n = sides === 1 ? p.count + delta : (delta > 0 ? Math.floor(p.count / 2) + 1 : Math.ceil(p.count / 2) - 1) * 2;
+    return { mass: p.mass, count: Math.max(0, Math.min(200, n)) };
+  });
+}
+
+/** One tap of − / + on the bar's weight; an unusual bar (21.3 kg) steps onto the grid. Null: no further. */
+export function stepBarMass(mass: number | null, unit: WeightUnit, delta: 1 | -1): number | null {
+  const step = toScaled(unit === 'kg' ? 2.5 : 5);
+  const now = toScaled(mass ?? 0);
+  const next = delta > 0 ? (Math.floor(now / step) + 1) * step : (Math.ceil(now / step) - 1) * step;
+  return next < 0 || fromScaled(next) > (unit === 'kg' ? 60 : 130) ? null : fromScaled(next);
+}
+
+/** Whether a form differs from the one opened, for Save (sizes with no plates don't count). */
+export function equipmentFormChanged(from: EquipmentForm, to: EquipmentForm): boolean {
+  const key = (f: EquipmentForm) => JSON.stringify({ ...f, name: f.name.trim(), ...('plates' in f ? { plates: f.plates.filter((p) => p.count > 0).sort((a, b) => b.mass - a.mass) } : {}), ...('missing' in f ? { missing: [...f.missing].sort((a, b) => a - b), extra: [...f.extra].sort((a, b) => a - b) } : {}) });
+  return key(from) !== key(to);
+}
+
+/** The editor's line under the name: `Goes up in 2.5 kg steps` for a full set, `Up to 167.5 kg` for his own plates. */
+export function equipmentHeadline(eq: EquipmentInstance): string {
+  if (!('plates' in eq)) return equipmentRowLine(eq);
+  const s = summariseLoads(eq);
+  if (s.max === null) return 'Can’t make any load';
+  const top = `${formatNumber(s.max)} ${eq.unit}`;
+  if (!isFullPlateSet(eq.plates, eq.unit) || s.usualStep === null) return `Up to ${top}`;
+  return `Goes up in ${formatNumber(s.usualStep)} ${eq.unit} steps${eq.maxLoad === undefined ? '' : `, up to ${top}`}`;
+}
+
+/** A new form of a kind (typical starting numbers, to be checked by Ben). */
 export function newEquipmentForm(kind: EditableKind, unit: WeightUnit): EquipmentForm {
   const kg = unit === 'kg';
   switch (kind) {
@@ -73,9 +151,9 @@ export function newEquipmentForm(kind: EditableKind, unit: WeightUnit): Equipmen
     case 'ez_bar':
     case 'trap_bar':
     case 'smith_machine':
-      return { kind, name: kind === 'barbell' ? 'Barbell' : EQUIPMENT_KIND_LABEL[kind].replace(' and plates', ''), unit, barMass: BAR_MASS[kind][unit], plates: DEFAULT_PLATES[unit].map((mass) => ({ mass, count: 0 })), maxLoad: null };
+      return { kind, name: kind === 'barbell' ? 'Barbell' : EQUIPMENT_KIND_LABEL[kind].replace(' and plates', ''), unit, barMass: BAR_MASS[kind][unit], plates: DEFAULT_PLATES[unit].map((mass) => ({ mass, count: FULL_SET_COUNT })), maxLoad: null };
     case 'plate_loaded_machine':
-      return { kind, name: 'Plate-loaded machine', unit, loadingSides: 2, plates: DEFAULT_PLATES[unit].map((mass) => ({ mass, count: 0 })), maxLoad: null };
+      return { kind, name: 'Plate-loaded machine', unit, loadingSides: 2, plates: DEFAULT_PLATES[unit].map((mass) => ({ mass, count: FULL_SET_COUNT })), maxLoad: null };
     case 'dumbbells':
       return { kind, name: 'Dumbbells', unit, range: kg ? { from: 2.5, to: 30, step: 2.5 } : { from: 5, to: 60, step: 5 }, missing: [], extra: [] };
     case 'kettlebell':

@@ -105,8 +105,8 @@ class MemorySessions implements SessionRepository {
 
   /** Pins sessions only: the other fenced tables (check-ins, pain flags) aren't in memory storage. */
   save(aggregate: SessionAggregate, expectedRevision: number | null, fence?: WriteFence, alongside?: StartAlongside): Promise<SaveResult | FencedResult> {
-    // Memory storage has no templates or variations: an alongside write can't be made, so nothing is.
-    if (alongside !== undefined && (alongside.template !== undefined || alongside.variation !== undefined)) return Promise.resolve({ ok: false, error: 'stale_inputs', alongside: 'template_changed' });
+    // Memory storage has no templates, variations or drafts: an alongside write can't be made, so nothing is.
+    if (alongside !== undefined && (alongside.template !== undefined || alongside.variation !== undefined || alongside.draft !== undefined)) return Promise.resolve({ ok: false, error: 'stale_inputs', alongside: 'template_changed' });
     for (const row of fence?.rows ?? []) {
       if (row.table === 'sessions' && (this.rows.get(row.id)?.revision ?? null) !== row.version) return Promise.resolve({ ok: false, error: 'stale_inputs' });
     }

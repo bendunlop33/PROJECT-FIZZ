@@ -113,7 +113,7 @@ describe('buildWorkoutSummary', () => {
     const low = newCheckIn({ id: id(42), ownerId: OWNER, opId: 'c', score: 1, reasons: ['tired'], note: 'Baby was up at 3', at: at(-60), localDate: '2026-10-08' });
     const high = { ...low, score: 5 as const, reasons: [] };
     const a = buildWorkoutSummary(input(s, [lastWeek], { checkIn: low }));
-    expect(a.checkIn).toEqual({ checkInId: id(42), scoreText: '1 of 5', reasons: 'Tired', note: 'Baby was up at 3', painNotFlagged: false });
+    expect(a.checkIn).toEqual({ checkInId: id(42), said: 'How you said you felt: 1 of 5', reasons: 'Tired', note: 'Baby was up at 3', painNotFlagged: false });
     const b = buildWorkoutSummary(input(s, [lastWeek], { checkIn: high }));
     const c = buildWorkoutSummary(input(s, [lastWeek], { checkIn: null }));
     expect(a.nextTime).toEqual(b.nextTime);
@@ -172,7 +172,7 @@ describe('buildWorkoutSummary', () => {
 describe('buildTodayView', () => {
   const tz = 'Pacific/Auckland';
   const local = (utc: string) => new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(new Date(utc));
-  const base = { todayLocalDate: local(at(0).utc), localDateOf: local, recentCheckIns: [], finishedThisWeek: [] as SessionAggregate[] };
+  const base = { todayLocalDate: local(at(0).utc), localDateOf: local, finishedThisWeek: [] as SessionAggregate[] };
 
   it('no workout: Nothing planned; the week line counts finished workouts', () => {
     expect(buildTodayView({ ...base, nowMs: ms(0), active: null })).toMatchObject({ main: { kind: 'no_plan' }, week: { count: 0, text: 'No workouts yet this week.' } });
@@ -278,13 +278,6 @@ describe('buildTodayView', () => {
     const empty = workout(BENCH, barbell(), 1);
     expect(buildTodayView({ ...base, nowMs: ms(7 * 3600), active: empty }).main).toMatchObject({ kind: 'stale', endedAboutUtc: null });
   });
-
-  it('shows an unlinked check-in under 2 h old', () => {
-    const one = { id: id(43), recordedAtUtc: at(-600).utc, outcome: 'not_started' as const, deleted: false, linked: false, score: 3 as const, reasons: ['tired' as const] };
-    const recent = [one];
-    expect(buildTodayView({ ...base, nowMs: ms(0), active: null, recentCheckIns: recent }).unlinkedCheckIn?.id).toBe(id(43));
-    expect(buildTodayView({ ...base, nowMs: ms(0), active: null, recentCheckIns: [{ ...one, linked: true }] }).unlinkedCheckIn).toBeNull();
-  });
 });
 
 describe('date-only (imported) workouts on Today and the summary (review B2, N3)', () => {
@@ -301,7 +294,7 @@ describe('date-only (imported) workouts on Today and the summary (review B2, N3)
 
   it('trained with FitNotes this morning and imported at 18:00: Today says done with no duration', () => {
     const now = Date.parse('2026-10-09T17:00:00.000Z');
-    const v = buildTodayView({ nowMs: now, active: null, finishedThisWeek: [imported('2026-10-09')], todayLocalDate: '2026-10-09', localDateOf: londonDate, recentCheckIns: [] });
+    const v = buildTodayView({ nowMs: now, active: null, finishedThisWeek: [imported('2026-10-09')], todayLocalDate: '2026-10-09', localDateOf: londonDate });
     expect(v.main).toEqual({ kind: 'done_today', sessionId: expect.any(String) as string, title: 'Workout', activeMs: null });
   });
 
@@ -335,8 +328,8 @@ describe('date-only (imported) workouts on Today and the summary (review B2, N3)
     const auckland = (utc: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Pacific/Auckland' }).format(new Date(utc));
     expect(auckland(agg.session.startedAt.utc)).toBe('2026-10-10');
     const now = Date.parse('2026-10-09T05:00:00.000Z'); // 18:00 on 9 Oct in Auckland
-    expect(buildTodayView({ nowMs: now, active: null, finishedThisWeek: [agg], todayLocalDate: '2026-10-09', localDateOf: auckland, recentCheckIns: [] }).main).toMatchObject({ kind: 'done_today', activeMs: null });
-    expect(buildTodayView({ nowMs: now + 86_400_000, active: null, finishedThisWeek: [agg], todayLocalDate: '2026-10-10', localDateOf: auckland, recentCheckIns: [] }).main).toEqual({ kind: 'no_plan' });
+    expect(buildTodayView({ nowMs: now, active: null, finishedThisWeek: [agg], todayLocalDate: '2026-10-09', localDateOf: auckland }).main).toMatchObject({ kind: 'done_today', activeMs: null });
+    expect(buildTodayView({ nowMs: now + 86_400_000, active: null, finishedThisWeek: [agg], todayLocalDate: '2026-10-10', localDateOf: auckland }).main).toEqual({ kind: 'no_plan' });
   });
 });
 

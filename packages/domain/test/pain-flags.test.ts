@@ -151,7 +151,7 @@ describe('PainFlagNote (checks 32, 51); no `Still hurts?` (Ben, 9 Nov)', () => {
 // Today
 
 function todayInput(over: Partial<TodayInput>): TodayInput {
-  return { nowMs: londonMs('2026-10-22'), active: null, finishedThisWeek: [], todayLocalDate: '2026-10-22', localDateOf: () => '2026-10-22', recentCheckIns: [], ...over };
+  return { nowMs: londonMs('2026-10-22'), active: null, finishedThisWeek: [], todayLocalDate: '2026-10-22', localDateOf: () => '2026-10-22', ...over };
 }
 
 describe('buildTodayView: no `Still hurts?` row (Ben, 9 Nov)', () => {

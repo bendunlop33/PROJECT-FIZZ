@@ -66,7 +66,7 @@ export const REST_DEFAULT_ROWS: readonly { key: RestDefaultKey; label: string }[
   { key: 'round', label: 'Superset round' },
   { key: 'warmup', label: 'Warm-up' },
 ];
-export const REST_TIMES_COPY = { title: 'Rest times', reset: 'Reset to defaults', standard: 'Default', own: 'Custom' } as const;
+export const REST_TIMES_COPY = { title: 'Rest', reset: 'Reset to defaults', standard: 'Default', own: 'Custom' } as const;
 
 /** Ben's own defaults from his training profile (only those he set), clamped to the limits and onto 15 s. */
 export function restDefaultsOf(profile: { restDefaultsS?: Partial<Record<RestDefaultKey, number>> | undefined; fitShortenMain?: boolean | undefined } | null): RestDefaults {
@@ -292,7 +292,7 @@ export function restClockText(seconds: number): string {
 }
 
 /** (Ben, 27 Oct) Profile › Training › `Rest when short on time`: the row title and its options, in order. */
-export const REST_WHEN_SHORT_COPY = { title: 'Rest when short on time' } as const;
+export const REST_WHEN_SHORT_COPY = { title: 'When short on time' } as const;
 export const FIT_REST_LEVEL_OPTIONS: readonly RestLevel[] = ['normal', 'shorter', 'shortest'];
 
 /** Ben's `Rest when short on time` from his training profile (absent or unreadable: Minimum rest). */

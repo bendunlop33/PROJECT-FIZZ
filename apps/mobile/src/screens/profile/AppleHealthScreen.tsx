@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { Alert, Switch, View } from 'react-native';
+import { Alert, View } from 'react-native';
 
 import { HEALTH_COPY, type HealthSwitch, type HealthSwitchRow } from '../../health/health-view';
 import { useScreenData, useServices } from '../../shell/context';
 import { useTheme } from '../../theme';
-import { DangerTextButton, Group, InfoLine, Row, Screen, SectionHeader, StatusLine, TextButton, Toast } from '../../ui';
+import { AppSwitch, DangerTextButton, Group, InfoLine, Row, Screen, SectionHeader, StatusLine, TextButton, Toast } from '../../ui';
 
 /**
  * Profile › Apple Health (Ben, 27 Oct; apple-health.md §2.1, §4). Each switch is Ben's; turning one on asks iOS
@@ -19,7 +19,7 @@ export function AppleHealthScreen() {
   const [data, reload] = useScreenData((s) => s.health.screen(true));
 
   if (data.state !== 'ready') {
-    return <Screen>{data.state === 'error' ? <StatusLine icon="exclamationmark.triangle" tone="warning" text="Couldn’t read Apple Health settings." action={<TextButton label="Try again" onPress={reload} />} /> : null}</Screen>;
+    return <Screen quiet>{data.state === 'error' ? <StatusLine icon="exclamationmark.triangle" tone="warning" text="Couldn’t read Apple Health settings." action={<TextButton label="Try again" onPress={reload} />} /> : null}</Screen>;
   }
   const v = data.value;
 
@@ -36,7 +36,7 @@ export function AppleHealthScreen() {
       key={r.key}
       title={r.title}
       subtitle={r.detail}
-      trailing={<Switch accessibilityLabel={r.title} value={r.on} disabled={busy} onValueChange={(on) => void toggle(r.key, on)} />}
+      trailing={<AppSwitch accessibilityLabel={r.title} value={r.on} disabled={busy} onValueChange={(on) => void toggle(r.key, on)} />}
       below={
         r.why !== null || r.retry ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space['3'] }}>
@@ -72,7 +72,7 @@ export function AppleHealthScreen() {
   };
 
   return (
-    <Screen>
+    <Screen quiet>
       {notice !== null ? (
         <Toast
           text={notice}

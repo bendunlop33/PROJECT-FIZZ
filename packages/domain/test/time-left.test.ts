@@ -355,7 +355,7 @@ describe("Today's Resume card carries the same line (§2.15.1)", () => {
     const s = twoExercises();
     const recentPace = { set: [60, 60, 60], changeover: [120] };
     const local = (utc: string) => localDateOf(new Date(utc).getTime(), TZ);
-    const v = buildTodayView({ nowMs: ms(0), active: s, finishedThisWeek: [], todayLocalDate: local(at(0).utc), localDateOf: local, recentCheckIns: [], recentPace });
+    const v = buildTodayView({ nowMs: ms(0), active: s, finishedThisWeek: [], todayLocalDate: local(at(0).utc), localDateOf: local, recentPace });
     expect(v.main).toMatchObject({ kind: 'resume', timeLeft: t('About 20 min left · ends about 19:20') });
   });
 });

@@ -3,6 +3,7 @@ import { IdSchema, LoadSchema, MassSchema, OperationIdSchema, RecordMetaSchema, 
 import { LocalDateSchema } from './import';
 import { MUSCLE_GROUPS } from './muscle-groups';
 import { SplitDayIdSchema } from './routine';
+import { TrainingReviewChangeSchema, WorkoutReviewChangeSchema } from './builder-coach';
 
 /**
  * Reviews (workout-builder v3 §2.9, §6, §6.1, §6.2; Ben, 20 Oct). Your data
@@ -17,7 +18,7 @@ import { SplitDayIdSchema } from './routine';
  * supersedes the old in one write; one `current` review per subject.
  */
 
-export const ReviewKindSchema = z.enum(['pre_session', 'session', 'post_session', 'weekly', 'block']);
+export const ReviewKindSchema = z.enum(['pre_session', 'session', 'post_session', 'weekly', 'block', 'training']);
 export type ReviewKind = z.infer<typeof ReviewKindSchema>;
 
 /** What a review is about. */
@@ -32,6 +33,11 @@ export const ReviewSubjectSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('weekly'), weekMonday: LocalDateSchema }),
   /** End of a training block (once blocks exist). */
   z.object({ kind: z.literal('block'), planId: IdSchema, blockId: z.string().min(1).max(64).nullable(), fromDate: LocalDateSchema, toDate: LocalDateSchema }),
+  /**
+   * (Ben, 21–22 Dec; build-22dec S4) The one Training review: the week it was made for, over the plan's block or, with
+   * no plan, the last weeks. `end`: the review at the end of a block.
+   */
+  z.object({ kind: z.literal('training'), weekMonday: LocalDateSchema, scope: z.enum(['block', 'recent']), planId: IdSchema.nullable(), end: z.boolean() }),
 ]);
 export type ReviewSubject = z.infer<typeof ReviewSubjectSchema>;
 
@@ -48,6 +54,8 @@ export function reviewSubjectKey(s: ReviewSubject): string {
       return s.weekMonday;
     case 'block':
       return `${s.planId}|${s.blockId ?? '-'}|${s.fromDate}`;
+    case 'training':
+      return `${s.weekMonday}|${s.scope}|${s.planId ?? '-'}${s.end ? '|end' : ''}`;
   }
 }
 
@@ -270,6 +278,97 @@ export const BlockReviewStateSchema = z.object({
 });
 export type BlockReviewState = z.infer<typeof BlockReviewStateSchema>;
 
+/** What Ben did with a change a review suggested. `stale`: refused because the plan moved since (rule 5). */
+const ReviewAnswerSchema = z.enum(['open', 'applied', 'skipped', 'undone', 'stale']);
+export type ReviewAnswer = z.infer<typeof ReviewAnswerSchema>;
+const shortLine = (max: number) => z.string().trim().min(1).max(max);
+
+/** One suggested change: code's title, the coach's checked reason, the log lines behind it, and its saved proposal. */
+const suggested = <T extends z.ZodType>(change: T) =>
+  z.object({
+    id: z.string().min(1).max(128),
+    change,
+    title: shortLine(120),
+    why: shortLine(300),
+    /** Behind `Why?`: code's lines from the log. */
+    evidence: z.array(shortLine(240)).max(6),
+    /** The proposal's `coach_actions` record; null for `draft_plan`, which opens the plan builder. */
+    actionId: IdSchema.nullable(),
+    status: ReviewAnswerSchema,
+  });
+
+/** (S3) Two or more single sessions of one lift, set by set, at the same load. */
+export const ReviewCompareSchema = z.object({
+  exerciseId: IdSchema,
+  name: shortLine(120),
+  /** `reps` or `seconds`. */
+  unit: z.enum(['reps', 's']),
+  /** `30 kg each`; null: no load. */
+  loadText: z.string().max(40).nullable(),
+  rows: z.array(z.object({ date: LocalDateSchema, today: z.boolean(), position: z.int().min(1).max(200), values: z.array(z.int().min(0).max(100_000)).min(1).max(30) })).min(2).max(3),
+  tone: z.enum(['up', 'down', 'even']),
+});
+export type ReviewCompare = z.infer<typeof ReviewCompareSchema>;
+
+/** (S3) The after-workout review as shown, on its `post_session` review. */
+export const WorkoutReviewContentSchema = z.object({
+  v: z.literal(1),
+  headline: shortLine(80),
+  lead: shortLine(260).nullable(),
+  win: z.object({ exerciseId: IdSchema, name: shortLine(120), before: shortLine(60), now: shortLine(60) }).nullable(),
+  compare: ReviewCompareSchema.nullable(),
+  suggestion: suggested(WorkoutReviewChangeSchema).nullable(),
+  /** `answer`: Ben's reply, his own words (data, rule 8). */
+  question: z.object({ text: shortLine(120), replies: z.array(shortLine(24)).max(2), answer: z.string().trim().min(1).max(500).nullable() }).nullable(),
+});
+export type WorkoutReviewContent = z.infer<typeof WorkoutReviewContentSchema>;
+
+export const TrainingLiftStatusSchema = z.enum(['on_course', 'behind', 'rising', 'flat', 'down', 'too_few']);
+export type TrainingLiftStatus = z.infer<typeof TrainingLiftStatusSchema>;
+const chartValue = z.number().min(0).max(5000);
+
+/** (S4) One lift: its week-by-week series aligned to `TrainingReviewContent.weeks`, null with nothing that week. */
+export const TrainingLiftSchema = z.object({
+  exerciseId: IdSchema,
+  name: shortLine(120),
+  metric: z.enum(['e1rm', 'load', 'reps']),
+  unit: z.enum(['kg', 'lb']).nullable(),
+  lowerIsBetter: z.boolean(),
+  series: z.array(chartValue.nullable()).max(60),
+  now: chartValue.nullable(),
+  sessions: z.int().min(0).max(500),
+  /** Only a goal Ben set. */
+  goal: z.object({ value: chartValue, byDate: LocalDateSchema.nullable() }).nullable(),
+  /** The plan's own path, one per week from the first (a block's to its last week), when it has one. */
+  path: z.array(chartValue.nullable()).max(60).nullable(),
+  /** Labelled `likely`; null with too few sessions or too wide to be useful. */
+  likely: z.object({ low: chartValue, high: chartValue }).nullable(),
+  status: TrainingLiftStatusSchema,
+});
+export type TrainingLift = z.infer<typeof TrainingLiftSchema>;
+
+/** (S4) The Training review as made: code's figures, and the coach's words and changes when it answered. */
+export const TrainingReviewContentSchema = z.object({
+  v: z.literal(1),
+  /** Block number, the week in it and its length; null without a plan. */
+  block: z.object({ n: z.int().min(1).max(999), week: z.int().min(1).max(60), of: z.int().min(1).max(60) }).nullable(),
+  /** Each week's Monday, oldest first, up to this one. */
+  weeks: z.array(LocalDateSchema).min(1).max(60),
+  /** Weeks past the last one the likely range is for (to the end of the block, or 4). */
+  ahead: z.int().min(0).max(60),
+  sessions: z.int().min(0).max(1000),
+  lifts: z.array(TrainingLiftSchema).max(12),
+  /** Average direct sets a week, lowest against its range first; `range` null: no goal set. */
+  muscles: z.array(z.object({ group: MuscleGroupSchema, perWeek: z.number().min(0).max(500), range: RangeSchema.nullable(), status: z.enum(['below', 'in', 'above']).nullable(), weeksTrained: z.int().min(0).max(60) })).max(12),
+  /** Code's own verdict: shown when the coach hasn't reviewed it. */
+  codeHeadline: shortLine(80),
+  codeLead: shortLine(260).nullable(),
+  headline: shortLine(80).nullable(),
+  lead: shortLine(260).nullable(),
+  changes: z.array(suggested(TrainingReviewChangeSchema)).max(6),
+});
+export type TrainingReviewContent = z.infer<typeof TrainingReviewContentSchema>;
+
 /** A training review (named apart from `@fizz/catalogue`'s entry `ReviewSchema`; review b3-data N2). */
 export const TrainingReviewSchema = RecordMetaSchema.extend({
   subject: ReviewSubjectSchema,
@@ -291,5 +390,9 @@ export const TrainingReviewSchema = RecordMetaSchema.extend({
   seenAtUtc: UtcTimestampSchema.optional(),
   /** (Block review, stage 1) Ben's feel tap and the next-block proposal's state. Absent: none (every other review). */
   blockReview: BlockReviewStateSchema.optional(),
+  /** (`post_session`, 22 Dec) The after-workout review. Absent: not written yet (or an older review). */
+  workout: WorkoutReviewContentSchema.optional(),
+  /** (`training`, 22 Dec) The Training review. Absent on every other kind. */
+  training: TrainingReviewContentSchema.optional(),
 }).refine((r) => (r.status === 'superseded') === (r.supersededById !== null), { message: 'Only a superseded review names its successor', path: ['supersededById'] });
 export type TrainingReview = z.infer<typeof TrainingReviewSchema>;

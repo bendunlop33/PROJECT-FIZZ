@@ -186,8 +186,6 @@ const session = (id: string, localDate: string, exercises: NudgeSession['exercis
 const quiet: PreSessionInput = {
   today: '2026-10-20',
   recent: [session('s3', '2026-10-17', [{ exerciseId: 'bench', sets: [set(8, 6, 8), set(8, 8, 8)] }]), session('s2', '2026-10-15', [{ exerciseId: 'squat', sets: [set(6, 6, 9)] }]), session('s1', '2026-10-13', [{ exerciseId: 'row', sets: [set(8, 8, 8)] }])],
-  checkIn: { id: 'c1', score: 4, localDate: '2026-10-20' },
-  offerAtOrBelow: 2,
   activities: [{ id: 'a1', localDate: '2026-10-19', kind: 'run', effort: 'easy', status: 'done' }],
 };
 
@@ -196,14 +194,14 @@ describe('pre-session nudge: silent unless a clear real signal (§6.1)', () => {
 
   it('nothing clear: no signal, so no model call', () => {
     expect(preSessionSignals(quiet, ids, false)).toEqual([]);
-    // An easy run, a check-in of 3, two hard sessions out of three: still silent.
-    const near: PreSessionInput = { ...quiet, checkIn: { id: 'c1', score: 3, localDate: '2026-10-20' }, recent: [session('a', '2026-10-18', [{ exerciseId: 'bench', sets: [set(6, 6, 9.5)] }]), session('b', '2026-10-16', [{ exerciseId: 'bench', sets: [set(6, 6, 9)] }]), session('c', '2026-10-14', [{ exerciseId: 'bench', sets: [set(6, 6, 8)] }])] };
+    // An easy run, two hard sessions out of three: still silent.
+    const near: PreSessionInput = { ...quiet, recent: [session('a', '2026-10-18', [{ exerciseId: 'bench', sets: [set(6, 6, 9.5)] }]), session('b', '2026-10-16', [{ exerciseId: 'bench', sets: [set(6, 6, 9)] }]), session('c', '2026-10-14', [{ exerciseId: 'bench', sets: [set(6, 6, 8)] }])] };
     expect(preSessionSignals(near, ids, true)).toEqual([]);
-    // A hard run the plan only guessed at (planned) never counts; nor a check-in from another day.
-    expect(preSessionSignals({ ...quiet, checkIn: { id: 'c0', score: 1, localDate: '2026-10-19' }, activities: [{ id: 'a2', localDate: '2026-10-19', kind: 'run', effort: 'hard', status: 'planned' }] }, ids, true)).toEqual([]);
+    // A hard run the plan only guessed at (planned) never counts.
+    expect(preSessionSignals({ ...quiet, activities: [{ id: 'a2', localDate: '2026-10-19', kind: 'run', effort: 'hard', status: 'planned' }] }, ids, true)).toEqual([]);
   });
 
-  it('fires on 3 sessions at RPE 9–10, a big rep miss, a hard run yesterday (legs), a low check-in', () => {
+  it('fires on 3 sessions at RPE 9–10, a big rep miss, a hard run yesterday (legs)', () => {
     const hot = [session('a', '2026-10-18', [{ exerciseId: 'bench', sets: [set(6, 6, 9.5)] }]), session('b', '2026-10-16', [{ exerciseId: 'row', sets: [set(6, 6, 9)] }]), session('c', '2026-10-14', [{ exerciseId: 'squat', sets: [set(6, 6, 10)] }])];
     expect(preSessionSignals({ ...quiet, recent: hot }, ids, false)).toEqual([{ kind: 'rpe_high', sessionIds: ['a', 'b', 'c'], meanRpe: 9.5, targetRpe: null }]);
     // The stored fact carries the sessions' own target, or null: never an assumed 8 (rule 6; review S4).
@@ -215,8 +213,6 @@ describe('pre-session nudge: silent unless a clear real signal (§6.1)', () => {
     const run = { ...quiet, activities: [{ id: 'r', localDate: '2026-10-19', kind: 'run' as const, effort: 'long' as const, status: 'done' as const }] };
     expect(preSessionSignals(run, ids, true)).toEqual([{ kind: 'hard_run', activityId: 'r', localDate: '2026-10-19', effort: 'long' }]);
     expect(preSessionSignals(run, ids, false)).toEqual([]);
-    expect(preSessionSignals({ ...quiet, checkIn: { id: 'c9', score: 2, localDate: '2026-10-20' } }, ids, false)).toEqual([{ kind: 'low_check_in', checkInId: 'c9', score: 2 }]);
-    expect(nudgeReviewFacts([{ kind: 'low_check_in', checkInId: 'c9', score: 2 }])).toEqual([{ kind: 'check_in', checkInId: 'c9' }]);
   });
 
   it('the offer is code’s (one step lighter, or a set fewer), applied only on Apply; the line is checked', () => {
@@ -225,8 +221,6 @@ describe('pre-session nudge: silent unless a clear real signal (§6.1)', () => {
     const offer = nudgeOffer(sig, snap, env);
     expect(offer?.id).toBe('nudge:rep_miss');
     expect(offer?.proposal.lines).toEqual(['Barbell bench press: 100 → 97.5 kg']);
-    const low = nudgeOffer([{ kind: 'low_check_in', checkInId: 'c', score: 2 }], snap, env);
-    expect(low?.proposal.lines).toEqual(['Incline dumbbell press: 3 → 2 sets', 'Cable fly: 3 → 2 sets', 'Triceps pushdown: 3 → 2 sets', 'Cable crunch: 3 → 2 sets']);
 
     const text = nudgeContextText({ day: 'Chest', signals: ['Barbell bench press on 2026-10-17: 3 reps against a target of 6'], offer: offer === null ? null : { id: offer.id, lines: offer.proposal.lines }, extras: { goal: null, painFlags: [] } });
     const facts = builderFacts([text]);

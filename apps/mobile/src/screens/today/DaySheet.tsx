@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { ACTIVITY_COPY, DAY_SHEET_COPY, MAIN_LIFT_COPY, TODAY_V2_COPY, type PlannedLinkState, type WorkoutListRow } from '@fizz/domain';
+import { ACTIVITY_COPY, DAY_SHEET_COPY, MAIN_LIFT_COPY, REPORT_COPY, TODAY_V2_COPY, type PlannedLinkState, type WorkoutListRow } from '@fizz/domain';
 import type { PlanWeekExerciseEdit } from '@fizz/schemas';
 
 import { newUuid } from '../../device/runtime';
@@ -47,6 +47,8 @@ export function DaySheetFlow({
   onToast,
   onMore,
   onEditDay,
+  onDismissed,
+  onReport,
 }: {
   /** The tile's date or Library's plan day; null: closed. */
   target: DaySheetTarget | null;
@@ -60,6 +62,10 @@ export function DaySheetFlow({
   onOpen: (open: NonNullable<DaySheetOpen>) => void;
   /** `Start` on today's day. */
   onStart: (dayKey: string) => void;
+  /** (Ben, 22 Dec) `Pain or illness` on today's day. */
+  onReport?: () => void;
+  /** The day sheet has gone from the screen (another sheet can open). */
+  onDismissed?: () => void;
   /** Any days `Do today instead`: the day on Today's card (nothing written). */
   onPick: (dayKey: string) => void;
   onClose: () => void;
@@ -513,6 +519,7 @@ export function DaySheetFlow({
             />
           ) : null}
           {a.skip && day?.dayIndex != null ? <TextButton label={DAY_SHEET_COPY.skip} tone="secondary" onPress={() => void weekWrite({ kind: 'skip', dayIndex: day.dayIndex ?? 0 }, DAY_SHEET_COPY.skipped(day.name))} /> : null}
+          {onReport !== undefined && sheet.status === 'today' ? <TextButton label={REPORT_COPY.title} tone="secondary" onPress={onReport} /> : null}
           {onMore !== undefined ? <TextButton label={DAY_SHEET_COPY.more} tone="secondary" onPress={onMore} /> : null}
           {a.unskip && day?.dayIndex != null ? <TextButton label={DAY_SHEET_COPY.unskip} onPress={() => void weekWrite({ kind: 'unskip', dayIndex: day.dayIndex ?? 0 }, DAY_SHEET_COPY.unskipped(day.name))} /> : null}
         </View>
@@ -589,7 +596,10 @@ export function DaySheetFlow({
           if (mode === 'edit') setMode('day');
           else onClose();
         }}
-        onDismissed={afterDismiss.dismissed}
+        onDismissed={() => {
+          afterDismiss.dismissed();
+          onDismissed?.();
+        }}
         footer={<TextButton label={mode === 'edit' ? DAY_SHEET_COPY.done : TODAY_V2_COPY.close} tone="secondary" onPress={() => { if (mode === 'edit') setMode('day'); else onClose(); }} />}
       >
         {mode === 'edit' ? editContent : dayContent}

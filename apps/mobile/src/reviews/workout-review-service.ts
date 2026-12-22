@@ -1,0 +1,362 @@
+/**
+ * The after-workout review (Ben, 21–22 Dec; build-22dec S3). In-process; the only network call is the model port, on
+ * the ChatGPT-plan route only (rule 7), and nothing waits for it (rule 1).
+ *
+ * - **When:** once by itself when a live workout is finished (`ensure`, not awaited by Finish); a run a force-close cut
+ *   off, or one that was offline within a day, is picked up on the next open (`resume`); else `Try again` (`retry`).
+ * - **Stored** on the workout's `post_session` review (Your data: in backups, export and Delete my data; removed with
+ *   the workout when it is purged). One `current` review a workout. Its input hash is the workout as done (sets, order,
+ *   pain, Start choice), so a corrected set makes it `out_of_date` until Ben runs it again; his feel tap or a note doesn't.
+ * - **Never here:** next-time weights and reps. Those are the existing `Next time` rows (the coach's saved targets, or
+ *   the built-in rule's, labelled), read in as they are. The one change it may suggest is a saved plan proposal.
+ *
+ * Not proven on the device: the request has to run on Ben's iPhone, on his plan, before it counts as working.
+ */
+import { buildWorkoutReviewRequest, builderModelFor, checkWorkoutReview, requestBuilderTool, WORKOUT_REVIEW_EARLIER_MAX, workoutDoneHeadline, workoutFactsLine, type CoachModelPort, type WorkoutReviewInput } from '@fizz/coach';
+import { deriveId, feedWorkoutTitle, formatMinutes, isInHistory, stableStringify, toIso, toMs, workoutDurationMs, workoutMapMuscles, type HistoryWorkout, type WorkoutMapView } from '@fizz/domain';
+import type { Store } from '@fizz/persistence';
+import { BUILDER_COACH_TOOL, type Exercise, type ReviewAnswer, type ReviewCoach, type ReviewCompare, type SessionAggregate, type TrainingReview, type UserProfile, type WorkoutReviewChange, type WorkoutReviewContent, type ZonedTimestamp } from '@fizz/schemas';
+
+import type { CoachAvailability } from '../coach/coach-service';
+import type { NextTimeView } from '../coach/next-time-view';
+import type { PlanSwapService } from '../services/plan-swap-service';
+import { createReviewReader, errorState } from './review-inputs';
+import { harderOn, REVIEW_CHANGE_COPY, type ReviewChangeOutcome, type ReviewChanges } from './review-changes';
+
+export interface WorkoutReviewServiceDeps {
+  store: () => Store;
+  profile: () => Promise<UserProfile | null>;
+  now: () => ZonedTimestamp;
+  newId: () => string;
+  availability: () => Promise<CoachAvailability>;
+  model?: () => CoachModelPort;
+  catalogueExercises?: () => readonly Exercise[];
+  planContext: PlanSwapService['context'];
+  changes: ReviewChanges;
+  /** The Summary's own `Next time` (`nextTimeView`), as it stands. */
+  nextTime: (sessionId: string) => Promise<NextTimeView | null>;
+}
+
+export type WorkoutReviewState = 'none' | 'writing' | 'done' | 'out_of_date' | 'offline' | 'not_connected' | 'failed';
+
+export interface ReviewSuggestionView {
+  id: string;
+  /** Code's: `Move shoulder press to 2nd in Push A`. */
+  title: string;
+  why: string;
+  /** Behind `Why?`. */
+  evidence: string[];
+  status: ReviewAnswer;
+  /** `Apply` and `Skip` while open; `Undo` once applied. */
+  canApply: boolean;
+  canUndo: boolean;
+}
+
+export interface WorkoutReviewView {
+  sessionId: string;
+  title: string;
+  /** `65 min · 12 sets`. */
+  meta: string;
+  state: WorkoutReviewState;
+  /** `Reviewing…`, `Not reviewed. You’re offline.`; null when done. */
+  statusText: string | null;
+  canRetry: boolean;
+  /** The coach's, else code's `Push A done.` */
+  headline: string;
+  lead: string | null;
+  win: WorkoutReviewContent['win'];
+  compare: ReviewCompare | null;
+  suggestion: ReviewSuggestionView | null;
+  question: (NonNullable<WorkoutReviewContent['question']> & { reviewId: string }) | null;
+  /** Code's: planned sets done and what was skipped; null with no plan. */
+  facts: { planned: number; done: number; skipped: string[] } | null;
+  /** This workout's sets against that day's plan. */
+  map: WorkoutMapView;
+  /** Null in a lighter week, or with nothing to show. `builtIn`: the rules made every row (label it `built-in`). */
+  nextTime: { view: NextTimeView; builtIn: boolean; /** Row keys held for pain: no `Undo` on them. */ held: string[] } | null;
+}
+
+export const WORKOUT_REVIEW_COPY = {
+  writing: 'Reviewing…',
+  offline: 'Not reviewed. You’re offline.',
+  not_connected: 'Not reviewed. Coach not connected.',
+  failed: 'Not reviewed.',
+  out_of_date: 'Out of date',
+  missing: 'Not found',
+} as const;
+
+const DAY_MS = 86_400_000;
+const LOOK_BACK_DAYS = 70;
+
+type Run = { status: 'reviewed' | 'cached' | 'offline' | 'not_connected' | 'failed' | 'nothing' };
+
+/** What the review was made from: a corrected set, order, pain mark or Start choice changes it; feel and notes don't. */
+export function workoutReviewHash(a: Pick<SessionAggregate, 'session' | 'exercises' | 'sets'>): string {
+  const rows = a.exercises.filter((e) => e.removed === undefined).map((e) => ({ id: e.id, exerciseId: e.exerciseId, order: e.order }));
+  const sets = a.sets.filter((s) => s.status !== 'deleted' && s.setType !== 'warmup').map((s) => ({ id: s.id, status: s.status, actual: s.actual, out: [...(s.exclusions ?? [])].sort() }));
+  return deriveId(`workout-review:${stableStringify({ rows, sets, choice: a.session.startChoice?.effort ?? null, deload: a.session.deload !== undefined })}`);
+}
+
+export function createWorkoutReviewService(deps: WorkoutReviewServiceDeps) {
+  const repos = () => deps.store().repos;
+  const { infoOf, logOf, planDays, change } = createReviewReader(deps);
+  const running = new Map<string, Promise<Run>>();
+  const listeners = new Set<(sessionId: string) => void>();
+  const emit = (sessionId: string) => {
+    for (const l of listeners) {
+      try {
+        l(sessionId);
+      } catch {
+        // A listener's failure never stops the run.
+      }
+    }
+  };
+
+  async function workoutOf(owner: UserProfile, sessionId: string): Promise<SessionAggregate | null> {
+    const a = await repos().sessions.get(sessionId).catch(() => null);
+    return a === null || a.session.ownerId !== owner.id || !isInHistory(a.session) ? null : a;
+  }
+
+  /** Today's workout, up to 3 earlier sessions of its day and the last 2 of each of its lifts. */
+  async function gather(owner: UserProfile, a: SessionAggregate): Promise<WorkoutReviewInput | null> {
+    const info = await infoOf();
+    const title = feedWorkoutTitle(a, info);
+    const flags = await repos().painFlags.listActive(owner.id).catch(() => []);
+    const painFlagged = new Set(flags.map((f) => f.exerciseId));
+    const today = logOf(a, title, painFlagged);
+    if (today === null) return null;
+    const startMs = toMs(a.session.startedAt.utc);
+    const past = await repos().sessions.listFinishedBetweenReadable(owner.id, toIso(startMs - LOOK_BACK_DAYS * DAY_MS), a.session.startedAt.utc).catch(() => ({ sessions: [] as HistoryWorkout[] }));
+    const before = past.sessions.filter((x) => x.session.id !== a.session.id && toMs(x.session.startedAt.utc) < startMs).sort((x, y) => toMs(y.session.startedAt.utc) - toMs(x.session.startedAt.utc));
+    const routineOf = (x: Pick<SessionAggregate, 'session'>): string | null => x.session.planDay?.templateRoutineId ?? x.session.routineId;
+    const sameDay = before.filter((x) => (routineOf(a) !== null ? routineOf(x) === routineOf(a) : feedWorkoutTitle(x, info) === title)).slice(0, 3);
+    const picked = new Map(sameDay.map((x) => [x.session.id, x]));
+    for (const e of today.exercises) {
+      const with2 = before.filter((x) => x.exercises.some((r) => r.exerciseId === e.exerciseId && r.removed === undefined && x.sets.some((s) => s.sessionExerciseId === r.id && s.status === 'completed'))).slice(0, 2);
+      for (const x of with2) if (picked.size < WORKOUT_REVIEW_EARLIER_MAX) picked.set(x.session.id, x);
+    }
+    const earlier = [...picked.values()].flatMap((x) => logOf(x, feedWorkoutTitle(x, info)) ?? []);
+    const answers = (await repos().reviews.listCurrent(owner.id, 'post_session', 40).catch(() => [] as TrainingReview[])).filter((r) => r.workout?.question?.answer != null && r.subject.kind === 'post_session' && picked.has(r.subject.sessionId));
+    const answered = answers[0];
+    const from = answered?.subject.kind === 'post_session' ? earlier.find((s) => answered.subject.kind === 'post_session' && s.sessionId === answered.subject.sessionId) : undefined;
+    const q = answered?.workout?.question;
+    return { today, earlier, plan: await planDays(info), painFlagged, lastAnswer: q?.answer == null || from === undefined ? null : { date: from.date, question: q.text, answer: q.answer } };
+  }
+
+  const currentOf = (ownerId: string, sessionId: string): Promise<TrainingReview | null> => repos().reviews.current(ownerId, { kind: 'post_session', sessionId }).catch(() => null);
+
+  async function ask(input: WorkoutReviewInput, reviewId: string): Promise<{ coach: ReviewCoach; content?: WorkoutReviewContent }> {
+    if (deps.model === undefined) return { coach: { status: 'not_connected' } };
+    const a = await deps.availability().catch((): CoachAvailability => ({ status: 'not_connected', model: null }));
+    if (a.status !== 'ok' || a.model === null) return { coach: { status: a.status === 'offline' ? 'offline' : 'not_connected' } };
+    const model = builderModelFor('review', { main: a.model, light: a.workoutModelGone === true ? null : (a.workoutModel ?? null) });
+    const answer = await requestBuilderTool(deps.model(), buildWorkoutReviewRequest(input, model), BUILDER_COACH_TOOL.workoutReview);
+    if (!answer.ok) {
+      const status = errorState(answer.error);
+      return { coach: status === 'failed' ? { status, atUtc: deps.now().utc } : { status } };
+    }
+    const checked = checkWorkoutReview(answer.args, input);
+    let content = checked.content;
+    if (checked.suggestion !== null) {
+      const s = checked.suggestion;
+      const actionId = await deps.changes.propose({ change: s.change, plan: input.plan, reason: s.why, opId: `workout-review-change:${reviewId}:${deps.newId()}` });
+      if (actionId !== null) content = { ...content, suggestion: { id: actionId, change: s.change, title: s.title, why: s.why, evidence: s.evidence, actionId, status: 'open' } };
+    }
+    return { coach: { status: 'reviewed', verdict: content.headline, lines: content.lead === null ? [] : [content.lead], actionIds: content.suggestion?.actionId == null ? [] : [content.suggestion.actionId], numbersChecked: true }, content };
+  }
+
+  async function run(sessionId: string): Promise<Run> {
+    const owner = await deps.profile();
+    if (owner === null) return { status: 'nothing' };
+    const a = await workoutOf(owner, sessionId);
+    if (a === null || !a.sets.some((s) => s.status === 'completed' && s.setType !== 'warmup')) return { status: 'nothing' };
+    const inputsHash = workoutReviewHash(a);
+    const previous = await currentOf(owner.id, sessionId);
+    const at = deps.now();
+    const opId = `workout-review:${deps.newId()}`;
+    const review: TrainingReview = { id: deriveId(opId), ownerId: owner.id, version: 1, createdAtUtc: at.utc, updatedAtUtc: at.utc, subject: { kind: 'post_session', sessionId }, inputsHash, facts: [], coach: { status: 'pending' }, status: 'current', supersededById: null, opIds: [opId], createdAt: at };
+    const w = await repos().reviews.record(owner.id, review).catch(() => null);
+    if (w === null || w.status === 'invalid' || w.status === 'stale') return { status: 'failed' };
+    if (w.status === 'unchanged' || w.status === 'replayed') return { status: 'cached' };
+    const id = w.review.id;
+    if (w.review.coach.status !== 'pending') await change(id, `${opId}:again`, (r) => ({ ...r, coach: { status: 'pending' } }));
+    emit(sessionId);
+    const input = await gather(owner, a).catch(() => null);
+    const failed = (): { coach: ReviewCoach; content?: WorkoutReviewContent } => ({ coach: { status: 'failed', atUtc: deps.now().utc } });
+    const asked = input === null ? failed() : await ask(input, id).catch(failed);
+    // A change Ben applied from the review this one replaces stays, with its Undo.
+    const kept = previous !== null && previous.id !== id && previous.workout?.suggestion?.status === 'applied' ? previous.workout.suggestion : null;
+    const content = asked.content !== undefined ? { ...asked.content, suggestion: kept ?? asked.content.suggestion } : undefined;
+    const saved = await change(id, `${opId}:coach`, (r) => ({ ...r, coach: asked.coach, ...(content === undefined ? {} : { workout: content }) }));
+    if (saved === null) return { status: 'failed' };
+    const s = asked.coach.status;
+    return { status: s === 'reviewed' ? 'reviewed' : s === 'offline' || s === 'not_connected' ? s : 'failed' };
+  }
+
+  function start(sessionId: string): Promise<Run> {
+    const existing = running.get(sessionId);
+    if (existing !== undefined) return existing;
+    const p = run(sessionId)
+      .catch((): Run => ({ status: 'failed' }))
+      .finally(() => {
+        running.delete(sessionId);
+        emit(sessionId);
+      });
+    running.set(sessionId, p);
+    return p;
+  }
+
+  async function suggestionView(r: TrainingReview, outOfDate: boolean): Promise<ReviewSuggestionView | null> {
+    const s = r.workout?.suggestion;
+    if (s == null || s.actionId === null) return null;
+    let status = s.status;
+    // A force-close between the plan's write and its mark: the plan says what happened.
+    if (status === 'open' || status === 'applied') {
+      const now = await deps.changes.state(s.actionId).catch(() => 'gone' as const);
+      if (now === 'applied' || now === 'undone') status = now;
+      else if (now === 'gone') status = 'stale';
+    }
+    return { id: s.id, title: s.title, why: s.why, evidence: s.evidence, status, canApply: status === 'open' && !outOfDate, canUndo: status === 'applied' };
+  }
+
+  async function mine(sessionId: string): Promise<{ owner: UserProfile; review: TrainingReview } | null> {
+    const owner = await deps.profile();
+    const review = owner === null ? null : await currentOf(owner.id, sessionId);
+    return owner === null || review === null ? null : { owner, review };
+  }
+
+  const mark = (reviewId: string, status: ReviewAnswer): Promise<TrainingReview | null> =>
+    change(reviewId, `workout-review-mark:${deriveId(`${reviewId}|${status}`)}`, (r) => (r.workout?.suggestion == null ? null : { ...r, workout: { ...r.workout, suggestion: { ...r.workout.suggestion, status } } }));
+
+  const missing: ReviewChangeOutcome = { ok: false, reason: 'stale', message: WORKOUT_REVIEW_COPY.missing };
+
+  return {
+    /** Called with the workout's ID whenever its review moves (started, answered, a tap). */
+    subscribe(listener: (sessionId: string) => void): () => void {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+
+    /** After Finish: the one automatic run. Nothing when it has a review already, or the workout was logged later or imported. */
+    async ensure(sessionId: string): Promise<Run> {
+      const owner = await deps.profile().catch(() => null);
+      const a = owner === null ? null : await workoutOf(owner, sessionId);
+      if (owner === null || a === null || a.session.pastLog !== undefined || a.session.source === 'import' || (await currentOf(owner.id, sessionId)) !== null) return { status: 'nothing' };
+      return start(sessionId);
+    },
+
+    /** `Try again`, and `Review again` once it is out of date. A settled review of the same workout runs nothing. */
+    retry(sessionId: string): Promise<Run> {
+      return start(sessionId);
+    },
+
+    /** On open: finish what a force-close cut off; ask again after being offline; a workout finished just before a kill. */
+    async resume(): Promise<void> {
+      const owner = await deps.profile().catch(() => null);
+      if (owner === null) return;
+      const nowMs = toMs(deps.now().utc);
+      const recent = await repos().sessions.listFinishedBetweenReadable(owner.id, toIso(nowMs - 2 * DAY_MS), toIso(nowMs + 1)).catch(() => ({ sessions: [] as HistoryWorkout[] }));
+      for (const a of recent.sessions) {
+        const r = await currentOf(owner.id, a.session.id);
+        const endedMs = a.session.endedAt === null ? 0 : toMs(a.session.endedAt.utc);
+        if (r === null) {
+          if (nowMs - endedMs < DAY_MS && a.session.pastLog === undefined && a.session.source !== 'import') await start(a.session.id);
+        } else if ((r.coach.status === 'pending' || r.coach.status === 'offline') && nowMs - toMs(r.createdAtUtc) < 2 * DAY_MS && r.inputsHash === workoutReviewHash(a)) await start(a.session.id);
+      }
+    },
+
+    /** Everything the review screen draws. Local only; null: no such finished workout. */
+    async view(sessionId: string): Promise<WorkoutReviewView | null> {
+      const owner = await deps.profile();
+      const a = owner === null ? null : await workoutOf(owner, sessionId);
+      if (owner === null || a === null) return null;
+      const info = await infoOf();
+      const r = await currentOf(owner.id, sessionId);
+      const title = feedWorkoutTitle(a, info);
+      const outOfDate = r !== null && r.inputsHash !== workoutReviewHash(a);
+      const state: WorkoutReviewState = running.has(sessionId) ? 'writing' : r === null ? 'none' : outOfDate && r.coach.status === 'reviewed' ? 'out_of_date' : r.coach.status === 'reviewed' ? 'done' : r.coach.status === 'pending' || r.coach.status === 'silent' ? 'failed' : r.coach.status;
+      const c = state === 'done' || state === 'out_of_date' ? (r?.workout ?? null) : null;
+      const ms = workoutDurationMs(a, toMs(deps.now().utc));
+      const sets = a.sets.filter((s) => s.status === 'completed' && s.pairedWithSetId === null && s.setType !== 'warmup').length;
+      const flags = new Set((await repos().painFlags.listActive(owner.id).catch(() => [])).map((f) => f.exerciseId));
+      const next = a.session.deload !== undefined ? null : await deps.nextTime(sessionId).catch(() => null);
+      const held = next === null ? [] : next.rows.filter((x) => flags.has(x.row?.exerciseId ?? x.key)).map((x) => x.key);
+      return {
+        sessionId,
+        title,
+        meta: [...(ms === null ? [] : [formatMinutes(ms)]), `${String(sets)} ${sets === 1 ? 'set' : 'sets'}`].join(' · '),
+        state,
+        statusText: state === 'done' || state === 'none' ? null : WORKOUT_REVIEW_COPY[state],
+        canRetry: state === 'offline' || state === 'not_connected' || state === 'failed' || state === 'out_of_date',
+        headline: c?.headline ?? workoutDoneHeadline(title),
+        lead: c?.lead ?? null,
+        // Figures of sets corrected since aren't drawn beside the corrected ones.
+        win: outOfDate ? null : (c?.win ?? null),
+        compare: outOfDate ? null : (c?.compare ?? null),
+        suggestion: r === null || c === null ? null : await suggestionView(r, outOfDate),
+        question: r === null || c?.question == null || outOfDate ? null : { ...c.question, reviewId: r.id },
+        facts: workoutFactsLine(a),
+        map: workoutMapMuscles(a, info),
+        nextTime: next === null || (next.rows.length === 0 && next.emptyText === null) ? null : { view: next, builtIn: next.rows.every((x) => x.row === null || x.tag === 'Rule'), held },
+      };
+    },
+
+    /** Recent: each reviewed workout's headline, no full stop. */
+    async headlines(limit = 200): Promise<Map<string, string>> {
+      const owner = await deps.profile();
+      const out = new Map<string, string>();
+      if (owner === null) return out;
+      for (const r of await repos().reviews.listCurrent(owner.id, 'post_session', limit).catch(() => [] as TrainingReview[])) if (r.subject.kind === 'post_session' && r.workout !== undefined && r.coach.status === 'reviewed') out.set(r.subject.sessionId, r.workout.headline.replace(/\.$/, ''));
+      return out;
+    },
+
+    /** Ben's Apply on the suggestion. A second tap, or one after a restart, changes nothing more. */
+    async apply(sessionId: string): Promise<ReviewChangeOutcome> {
+      const m = await mine(sessionId);
+      const s = m?.review.workout?.suggestion;
+      if (m === null || s == null || s.actionId === null) return missing;
+      if (s.status === 'applied') return { ok: true };
+      const a = await workoutOf(m.owner, sessionId);
+      if (s.status !== 'open' || a === null || m.review.inputsHash !== workoutReviewHash(a)) return { ok: false, reason: 'stale', message: REVIEW_CHANGE_COPY.stale };
+      const plan = await planDays(await infoOf());
+      const o = await deps.changes.apply(s.actionId, harderOn(s.change satisfies WorkoutReviewChange, plan));
+      if (o.ok) await mark(m.review.id, 'applied');
+      else if (o.reason !== 'failed') await mark(m.review.id, 'stale');
+      emit(sessionId);
+      return o;
+    },
+
+    async skip(sessionId: string): Promise<boolean> {
+      const m = await mine(sessionId);
+      if (m?.review.workout?.suggestion?.status !== 'open') return m?.review.workout?.suggestion?.status === 'skipped';
+      const r = await mark(m.review.id, 'skipped');
+      emit(sessionId);
+      return r !== null;
+    },
+
+    async undo(sessionId: string): Promise<boolean> {
+      const m = await mine(sessionId);
+      const s = m?.review.workout?.suggestion;
+      if (m === null || s == null || s.actionId === null) return false;
+      if (s.status === 'undone') return true;
+      const ok = await deps.changes.undo(s.actionId);
+      if (ok) await mark(m.review.id, 'undone');
+      emit(sessionId);
+      return ok;
+    },
+
+    /** Ben's reply (a tapped one or his own words), kept with the review; the next review of these lifts reads it. */
+    async answer(req: { sessionId: string; text: string; opId: string }): Promise<boolean> {
+      const m = await mine(req.sessionId);
+      const text = req.text.trim().slice(0, 500);
+      if (m?.review.workout?.question == null || text === '') return false;
+      const r = await change(m.review.id, req.opId, (x) => (x.workout?.question == null ? null : { ...x, workout: { ...x.workout, question: { ...x.workout.question, answer: text } } }));
+      emit(req.sessionId);
+      return r !== null;
+    },
+  };
+}
+
+export type WorkoutReviewService = ReturnType<typeof createWorkoutReviewService>;

@@ -1,12 +1,12 @@
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Switch, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useDevicePrefs } from '../../device/DevicePrefsContext';
 import { useLaunchInfo, useServices } from '../../shell/context';
 import type { ProfileStackParams } from '../../navigation/types';
 import { THEME_DIRECTIONS, useTheme, useThemeDirection } from '../../theme';
-import { AppText, ChoiceCard, Group, Row, Screen, SectionHeader } from '../../ui';
+import { AppSwitch, AppText, ChoiceCard, Group, Row, Screen, SectionHeader } from '../../ui';
 
 /**
  * Developer settings: the capability probe (moved here from the old shell),
@@ -22,7 +22,7 @@ export function DeveloperScreen() {
   const names = services.developer.databaseNames();
   const { prefs, update } = useDevicePrefs();
   return (
-    <Screen>
+    <Screen quiet>
       <Group>
         <Row
           title="Capability probe"
@@ -67,7 +67,7 @@ export function DeveloperScreen() {
             title="Exercise guide animations"
             subtitle={prefs.guideAnimations ? 'On: How to plays the animated guide' : 'Off: How to shows still key positions only'}
             trailing={
-              <Switch
+              <AppSwitch
                 accessibilityLabel="Exercise guide animations"
                 value={prefs.guideAnimations}
                 onValueChange={(on) => {

@@ -1,4 +1,5 @@
 import { Directory, File, Paths } from 'expo-file-system';
+import { Share } from 'react-native';
 
 import type { BackupFileStore, CopyDestination, TextFile } from '../backup/backup-service';
 
@@ -194,6 +195,31 @@ export async function pickBackupFolder(): Promise<PickOutcome> {
       },
     },
   };
+}
+
+/** The one place a shared file waits: Caches, emptied before and after each share (and by Delete my data). */
+const SHARE_DIR_NAME = 'share';
+
+/**
+ * The system share sheet for one text file (Export's CSV; React Native's own `Share`, no extra package). The file is
+ * written to Caches and deleted once the sheet closes: it holds Ben's whole history. False: he closed the sheet.
+ * Needs a device test (Save to Files, AirDrop, Mail).
+ */
+export async function shareTextFile(name: string, text: string): Promise<boolean> {
+  const dir = new Directory(Paths.cache, SHARE_DIR_NAME);
+  if (dir.exists) dir.delete();
+  dir.create({ intermediates: true, idempotent: true });
+  const file = new File(dir, name);
+  try {
+    file.write(text);
+    return (await Share.share({ url: file.uri })).action === Share.sharedAction;
+  } finally {
+    try {
+      if (dir.exists) dir.delete();
+    } catch {
+      // The next share or Delete my data empties it.
+    }
+  }
 }
 
 /**

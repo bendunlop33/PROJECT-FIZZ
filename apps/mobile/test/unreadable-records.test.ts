@@ -76,7 +76,7 @@ describe('unreadable records', () => {
     h.clockMs += 86_400_000;
 
     // Everything Today's loader reads resolves.
-    await expect(Promise.all([s.yourData.currentGym(), s.today.view(), s.sessions.active(), s.checkIns.unlinked(), s.repeat.last()])).resolves.toBeDefined();
+    await expect(Promise.all([s.yourData.currentGym(), s.today.view(), s.sessions.active(), s.checkIns.forStart(), s.repeat.last()])).resolves.toBeDefined();
     // The newest readable workout is offered; the broken one is skipped and counted.
     expect((await s.repeat.last())?.sessionId).toBe(older);
     expect(await s.repeat.candidates()).toMatchObject({ rows: [{ sessionId: older }], unreadable: 1 });

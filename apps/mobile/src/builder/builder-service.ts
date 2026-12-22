@@ -1,4 +1,7 @@
 import {
+  addDays,
+  clampMinutes,
+  legRunNear,
   adviseBuilder,
   similarLast,
   applyBuilderEdit,
@@ -132,6 +135,8 @@ import {
   noteTemplateVersion,
   TIME_STEP_RULES,
 } from '@fizz/domain';
+import type { StartChosen, StartModel } from '../start/start-model';
+import { readPainHeldToday } from '../start/pain-held';
 import { builderFocusCounts, builderFocusSections, BUILDER_GROUPS, BUILD_LIMITS, PLAN_DAY_LIMITS, type PlanChangeUndo, type BuildDay, type BuildFocus, type BuilderDraftFrom, type BuilderDraftKey, type DraftPlan, type BuilderGroup, type BuilderSetup, type DraftBasis, type EquipmentInstance, type Gym, type SessionAggregate, type PlanDayVariation, type PlanDraft, type Routine, type RoutineExercise, type SetTemplate, type SessionCheckIn, type SessionPlanDay, type SplitBodyPart, type TrainingProfile, type UserProfile, type WorkoutDraft, type ZonedTimestamp } from '@fizz/schemas';
 import type { KeepNextTimeWrite, Store } from '@fizz/persistence';
 
@@ -170,6 +175,8 @@ export interface BuilderServiceDeps {
   training: () => Promise<TrainingProfile | null>;
   currentGym: () => Promise<Gym | null>;
   start: (req: WorkoutStartRequest) => Promise<WorkoutStartOutcome>;
+  /** (S2) `Repeat` planned at this gym as its own preview shows it. Absent: the start sheet has nothing to change there. */
+  repeatPlanned?: (sessionId: string, gymId: string) => Promise<SessionAggregate | null>;
   /** (Coach review's Plan section) The plan's next routine at this gym, Up next's own resolver; absent: not known. */
   upNextRoutineId?: (gymId: string) => Promise<string | null>;
   /** (22 Oct) Up next with no plan (a routine, or the last workout's next session), for `openTarget({ kind: 'next' })`. */
@@ -412,6 +419,17 @@ export type BuilderStartResult =
   | { ok: false; reason: 'stale' | 'empty' | 'gone' | 'failed'; message: string }
   /** Another workout is in progress: nothing was created; the page goes to Today, where it resumes. */
   | { ok: false; reason: 'active'; message: string; sessionId: string };
+
+/** (S2) A past workout ready to repeat, as the start sheet and `startRepeat` need it (nothing saved). */
+export interface RepeatStart {
+  model: StartModel | null;
+  sessionId: string;
+  sourceVersion: number;
+  gymId: string;
+  name: string;
+  plan: DraftPlan;
+  main: string | null;
+}
 
 /** Every builder group, in the builder's order (the coach's usable list and Set up context). */
 const BUILDER_GROUP_ORDER: readonly BuilderGroup[] = BUILDER_GROUPS;
@@ -856,7 +874,7 @@ export function createBuilderService(deps: BuilderServiceDeps) {
    * to this gym's items (rule 4), the plan's deload week, and its warm-ups as the builder plans them. Sync over `env`,
    * so the workout editor's estimate (`routineTimer`) is this same workout's (Ben, 27 Oct). Zero slots: nothing opens.
    */
-  function draftFromPlanned(planned: SessionAggregate, o: { env: BuilderEnv; items: readonly EquipmentInstance[]; main: string | null; keySeed: string; pickMain: ((id: string) => boolean) | null }): { plan: DraftPlan; leftOut: string[]; main: string | null } {
+  function draftFromPlanned(planned: SessionAggregate, o: { env: BuilderEnv; items: readonly EquipmentInstance[]; main: string | null; keySeed: string; pickMain: ((id: string) => boolean) | null; /** (S2) Repeat: that day's sets and loads, no deload week taken off them. */ asDone?: boolean }): { plan: DraftPlan; leftOut: string[]; main: string | null } {
     const { env, items } = o;
     const out = plannedAsDraftPlan({
       exercises: planned.exercises,
@@ -879,7 +897,7 @@ export function createBuilderService(deps: BuilderServiceDeps) {
     // Rule 4: an exercise the planner put on no item is fitted to the builder's item here (never past its max).
     const fitted: DraftPlan = { slots: slots.map((x) => fitPlannedSlotHere(x, slotLoadOf(env.ctx.loads(x.exerciseId), x.main), env.codec.checkedOnOf(x.exerciseId))) };
     // (Ben, 23 Oct: plan length = block 1) The plan's deload week: what opens is lighter and a set fewer, as on Today.
-    const lighter = deloadedHere(fitted, env);
+    const lighter = o.asDone === true ? fitted : deloadedHere(fitted, env);
     // (WU1–WU12) Its warm-ups as the builder plans them for each exercise's place (Ben's own kept), so what opens is what saves.
     return { plan: settlePlanWarmups(lighter, { ...env.codec, loads: env.ctx.loads }), leftOut: out.leftOut, main };
   }
@@ -1713,6 +1731,76 @@ export function createBuilderService(deps: BuilderServiceDeps) {
     const changes = builderChanges(alignToDraft(base, current), current);
     const mainLiftExerciseId = stored.mainLiftExerciseId ?? key.mainLiftExerciseId ?? null;
     return { ok: true, draft: d, template, splitDayId: key.splitDayId, mainLiftExerciseId, extras: x.extras, suggested: suggestVariationLabel(changes, env.info).slice(0, PLAN_DAY_LIMITS.labelMax), templateVersion: stored.templateVersion };
+  }
+
+  const startResultOf = (r: WorkoutStartOutcome): BuilderStartResult => {
+    if (r.ok) return { ok: true, sessionId: r.aggregate.session.id, duplicate: r.duplicate };
+    const e = r.error;
+    if (e.code === 'stale_preview') return { ok: false, reason: 'stale', message: BUILDER_COPY.outOfDate };
+    if (e.code === 'not_found') return { ok: false, reason: 'gone', message: BUILDER_COPY.closed };
+    if (e.code === 'session_already_active') return { ok: false, reason: 'active', message: e.message, sessionId: e.sessionId };
+    return { ok: false, reason: 'failed', message: 'message' in e && typeof e.message === 'string' ? e.message : BUILDER_COPY.failed };
+  };
+
+  /** (S2) The start sheet's facts over one workout as the page has it: always the workout before Time as the base. */
+  async function modelOf(p: UserProfile, i: { name: string; workout: BuilderWorkout; stored: BuilderSetup | null; gymId: string | null; groups: readonly BuilderGroup[]; keySeed: string }): Promise<StartModel | null> {
+    if (slotsOf(i.workout.blocks).length === 0) return null;
+    const fit = timeFitOf(i.stored);
+    const base = untimed(i.stored, i.workout);
+    const env = await envFor(p, { gymId: i.gymId, exerciseIds: [...exerciseIdsOf(i.workout), ...exerciseIdsOf(base)], groups: [...new Set<BuilderGroup>([...i.groups, 'Arms'])], keySeed: i.keySeed });
+    const mainGroup = i.stored === null ? (env.info(slotsOf(base.blocks).find((x) => x.main)?.exerciseId ?? '')?.group ?? null) : mainGroupOf(i.workout, i.stored, env);
+    const estimate = estimateBuilderMinutes(base, env.ctx);
+    // Time not used yet: the page's workout is the plan, whatever length Set up asked for.
+    const timed = i.stored !== null && (fit !== null || i.stored.timeFrom !== undefined);
+    const own = i.stored === null ? estimate : setupMinutesOf(i.stored);
+    const planMinutes = clampMinutes(timed ? own : Math.max(own, estimate));
+    const today = localToday();
+    const [acts, painUnspecified] = await Promise.all([repos().activities.listBetween(p.id, addDays(today, -1), addDays(today, 2)).catch(() => []), readPainHeldToday(repos(), p.id, today, deps.now().utc)]);
+    return {
+      name: i.name,
+      unit: p.preferredUnit,
+      pained: env.painFlagged,
+      plan: {
+        base,
+        planMinutes,
+        ctx: env.ctx,
+        mainGroup,
+        supersets: i.stored?.supersets ?? true,
+        addCandidates: growCandidates(mainGroup, env),
+        opened: { minutes: timed && i.stored !== null && i.stored.minutes !== planMinutes ? i.stored.minutes : null, workout: i.workout, timeFit: fit },
+        painUnspecified,
+        holdLegs: legRunNear(acts, today, today) !== null,
+      },
+    };
+  }
+
+  /**
+   * (S2) A draft with the start sheet's workout as its newest version, over the as-planned one: written only with the
+   * workout it starts. Null: the draft can't take it (closed).
+   */
+  async function chosenDraft(p: UserProfile, d: WorkoutDraft, c: StartChosen, opId: string): Promise<WorkoutDraft | null> {
+    if (c.workout === null) return null;
+    const v = currentDraftVersion(d);
+    const stored = builderSetupOf(d) ?? storedSetup(pageSetup(d), {});
+    const env = await envFor(p, { gymId: v.request.gymId, exerciseIds: [...exerciseIdsOf(c.workout), ...exerciseIdsOf(c.timeFit?.base ?? null)], keySeed: `${d.id}:${opId}` });
+    const minutes = clampMinutes(c.minutes);
+    const setup: BuilderSetup = withTimeFields(stored, clampMinutes(c.planMinutes), { workout: c.workout, fit: c.timeFit, minutes }, env);
+    delete setup.timeFill;
+    if (c.timeFit?.filledTo !== undefined) setup.timeFill = c.timeFit.filledTo;
+    // Ben's answer to the carry-over offer stands while Time is the one it was for (what still carries is worked out again).
+    if (stored.carryOver !== undefined && c.timeFit !== null && stored.minutes === minutes) setup.carryOver = stored.carryOver;
+    const plan = withSlotRevs(v.plan, toDraftPlan(c.workout, env.codec)).plan;
+    const change = builderDraftEdit(d, {
+      opId,
+      at: deps.now(),
+      basis: { version: d.version },
+      plan,
+      setup,
+      undoable: false,
+      drafted: v.drafted === undefined ? null : adoptChangedSlots(v.drafted, v.plan, plan, { before: stored.minutes, after: setup.minutes }),
+      rebuild: { actionId: deriveId(`start-choice:${opId}`), focus: v.request.focus, ...(v.request.day === undefined ? {} : { day: v.request.day }), gymId: v.request.gymId, equipmentVersion: env.equipmentVersion, contextHash: contextHash(setup, v.request.gymId, env.equipmentVersion) },
+    });
+    return change.kind === 'write' ? change.next : null;
   }
 
   const service = {
@@ -2711,8 +2799,13 @@ export function createBuilderService(deps: BuilderServiceDeps) {
      * offered for the plan day or saved workout on the Summary (`keepNextTimeOf`). One transaction under `opId`; a
      * retry returns the same session.
      */
-    async start(draftId: string, req: { opId: string; expectedVersion: number; gymId?: string; checkIn?: SessionCheckIn | null }): Promise<BuilderStartResult> {
+    async start(draftId: string, req: { opId: string; expectedVersion: number; gymId?: string; checkIn?: SessionCheckIn | null; /** (S2) The start sheet's choice; absent: the workout as it is. */ chosen?: StartChosen; /** (S2) Today's card: the plan day is its draft's own. */ ownDay?: boolean }): Promise<BuilderStartResult> {
       const p = await owner();
+      if (req.chosen !== undefined) {
+        // A second tap or a retry of a start that landed: that workout, whatever became of the draft since.
+        const landed = await repos().sessions.findByStartOperation(p.id, req.opId).catch(() => null);
+        if (landed !== null) return { ok: true, sessionId: landed.session.id, duplicate: true };
+      }
       const d = await repos().workoutDrafts.get(draftId).catch(() => null);
       if (d === null || d.ownerId !== p.id) return { ok: false, reason: 'gone', message: BUILDER_COPY.closed };
       const v = currentDraftVersion(d);
@@ -2730,19 +2823,86 @@ export function createBuilderService(deps: BuilderServiceDeps) {
       const templateVersion = stored?.templateVersion ?? null;
       const template = stored?.templateRoutineId === undefined ? null : await repos().routines.get(stored.templateRoutineId).catch(() => null);
       // The plan day is the one the current set-up names (Day, Main lift), never a stale key (review B1).
-      const day = await planDayFor(p.id, setup.dayId, setup.mainLiftExerciseId);
+      const day = req.ownDay === true ? null : await planDayFor(p.id, setup.dayId, setup.mainLiftExerciseId);
       const sameTemplate = template !== null && day?.routine != null && day.routine.id === template.id && templateVersion !== null;
       const planDay: SessionPlanDay | undefined =
         day === null
           ? undefined
           : { planId: day.planId, dayIndex: day.dayIndex, splitDayId: setup.dayId, mainLiftExerciseId: setup.mainLiftExerciseId, templateRoutineId: sameTemplate ? template.id : null, templateVersion: sameTemplate ? templateVersion : null, variationId: setup.variationId };
-      const r = await deps.start({ gymId, opId: req.opId, checkIn: req.checkIn ?? null, coachDraftOf: d.id, builder: { expectedVersion: req.expectedVersion, ...(planDay === undefined ? {} : { planDay }) } });
-      if (r.ok) return { ok: true, sessionId: r.aggregate.session.id, duplicate: r.duplicate };
-      const e = r.error;
-      if (e.code === 'stale_preview') return { ok: false, reason: 'stale', message: BUILDER_COPY.outOfDate };
-      if (e.code === 'not_found') return { ok: false, reason: 'gone', message: BUILDER_COPY.closed };
-      if (e.code === 'session_already_active') return { ok: false, reason: 'active', message: e.message, sessionId: e.sessionId };
-      return { ok: false, reason: 'failed', message: 'message' in e && typeof e.message === 'string' ? e.message : BUILDER_COPY.failed };
+      const next = req.chosen?.workout == null ? null : d.version === req.expectedVersion ? await chosenDraft(p, d, req.chosen, req.opId) : null;
+      if (req.chosen?.workout != null && next === null) return { ok: false, reason: 'stale', message: BUILDER_COPY.outOfDate };
+      const choice = req.chosen?.choice ?? null;
+      const r = await deps.start({ gymId, opId: req.opId, checkIn: req.checkIn ?? null, coachDraftOf: d.id, ...(choice === null ? {} : { startChoice: choice }), builder: { expectedVersion: req.expectedVersion, ...(planDay === undefined ? {} : { planDay }), ...(next === null ? {} : { alongside: { opId: req.opId, draft: { next, expectedVersion: d.version } } }) } });
+      return startResultOf(r);
+    },
+
+    /**
+     * (S2) What the start sheet works from for one of Ben's drafts (Your workout, Up next's edited one): the workout before
+     * Time, what the page shows, and the gym's loads. Reads only. Null: the draft is gone or empty (Start then says so).
+     */
+    async startModel(draftId: string): Promise<StartModel | null> {
+      const p = await owner();
+      const d = await repos().workoutDrafts.get(draftId).catch(() => null);
+      if (d === null || d.ownerId !== p.id || d.builderKey === undefined || d.status !== 'open') return null;
+      const stored = builderSetupOf(d);
+      const setup = pageSetup(d);
+      const workout = fromDraftPlan(currentDraftVersion(d).plan, stored?.restLevel ?? 'normal');
+      const name = setup.dayId === CUSTOM_DAY_ID ? d.name : setup.dayName;
+      return modelOf(p, { name, workout, stored, gymId: currentDraftVersion(d).request.gymId, groups: setup.groups.map((g) => g.group), keySeed: `${d.id}:start:${String(d.version)}` });
+    },
+
+    /**
+     * (S2) `Repeat`: that day's sets fitted to this gym, for the start sheet. Nothing is saved; `startRepeat` makes the
+     * draft and the workout together. Null: nothing the builder can hold (the plain repeat still starts).
+     */
+    async repeatModel(sessionId: string, gymId: string, name: string): Promise<RepeatStart | null> {
+      const p = await owner();
+      const source = await repos().sessions.get(sessionId).catch(() => null);
+      const planned = deps.repeatPlanned === undefined ? null : await deps.repeatPlanned(sessionId, gymId).catch(() => null);
+      if (source === null || planned === null) return null;
+      const keySeed = `repeat:${sessionId}:${gymId}`;
+      const env = await envFor(p, { gymId, exerciseIds: planned.exercises.map((e) => e.exerciseId), keySeed });
+      const items = await repos().equipment.listByGym(gymId).catch(() => [] as EquipmentInstance[]);
+      const out = draftFromPlanned(planned, { env, items, main: null, keySeed, pickMain: (id) => env.exercise(id)?.mechanic === 'compound', asDone: true });
+      // Something the builder can't hold: Easier or a shorter Time would start without it.
+      if (out.plan.slots.length === 0 || out.leftOut.length > 0) return null;
+      const plan = withSlotRevs(null, out.plan).plan;
+      const workout = fromDraftPlan(plan);
+      const model = await modelOf(p, { name, workout, stored: null, gymId, groups: groupsOfWorkout(workout, env).map((g) => g.group), keySeed: `${keySeed}:start` });
+      return { model, sessionId, sourceVersion: source.session.version, gymId, name, plan, main: out.main };
+    },
+
+    /** (S2) Start of a repeat with something changed on the sheet: its draft (as that day) and the workout, in one write. */
+    async startRepeat(rs: RepeatStart, req: { opId: string; checkIn?: SessionCheckIn | null; chosen: StartChosen }): Promise<BuilderStartResult> {
+      const p = await owner();
+      const landed = await repos().sessions.findByStartOperation(p.id, req.opId).catch(() => null);
+      if (landed !== null) return { ok: true, sessionId: landed.session.id, duplicate: true };
+      if (req.chosen.workout === null) return { ok: false, reason: 'failed', message: BUILDER_COPY.failed };
+      const env = await envFor(p, { gymId: rs.gymId, exerciseIds: rs.plan.slots.map((x) => x.exerciseId), keySeed: `repeat:${req.opId}` });
+      const w = fromDraftPlan(rs.plan);
+      const s: SetupInput = { dayId: CUSTOM_DAY_ID, dayName: rs.name.slice(0, 30), dayParts: [], minutes: req.chosen.planMinutes, mainLiftExerciseId: rs.main, supersets: w.blocks.some((b) => b.slots.length > 1), groups: groupsOfWorkout(w, env), variationId: null, groupsEdited: true };
+      const stored = withSource(storedSetup(s, {}), { sourceVersion: rs.sourceVersion, leftOut: [] });
+      const base = newBuilderDraft({
+        id: deriveId(`builder-draft:${req.opId}`),
+        ownerId: p.id,
+        opId: `${req.opId}:draft`,
+        actionId: deriveId(`builder-action:${req.opId}`),
+        name: rs.name.slice(0, 120),
+        key: { planId: null, dayIndex: null, splitDayId: null, mainLiftExerciseId: null, localDate: localToday(), from: { kind: 'session', id: rs.sessionId } },
+        setup: stored,
+        plan: rs.plan,
+        focus: 'split_day',
+        ...dayField(s),
+        gymId: rs.gymId,
+        equipmentVersion: env.equipmentVersion,
+        contextHash: contextHash(stored, rs.gymId, env.equipmentVersion),
+        at: deps.now(),
+        opened: true,
+      });
+      const next = await chosenDraft(p, base, req.chosen, req.opId);
+      if (next === null) return { ok: false, reason: 'failed', message: BUILDER_COPY.failed };
+      const r = await deps.start({ gymId: rs.gymId, opId: req.opId, checkIn: req.checkIn ?? null, coachDraftOf: base.id, ...(req.chosen.choice === null ? {} : { startChoice: req.chosen.choice }), builder: { expectedVersion: null, alongside: { opId: req.opId, draft: { next, expectedVersion: null } } } });
+      return startResultOf(r);
     },
 
     // -----------------------------------------------------------------------

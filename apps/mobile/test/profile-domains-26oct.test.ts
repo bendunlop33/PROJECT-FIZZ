@@ -13,7 +13,7 @@ describe('Profile · Your data and Coaching knowledge (rule 10)', () => {
     return src.slice(start, end);
   };
 
-  it('uses Data & backup’s names for the two groups', () => {
+  it('uses Backup’s names for the two groups', () => {
     expect(src).toContain("export const PROFILE_SECTIONS = { yourData: 'Your data', knowledge: 'Coaching knowledge' } as const;");
   });
 
@@ -26,7 +26,7 @@ describe('Profile · Your data and Coaching knowledge (rule 10)', () => {
     expect(knowledge).toContain('title="Playbook"');
     expect(knowledge).not.toContain('title="Memory"');
     const coach = src.slice(src.indexOf('<SectionHeader title="Coach" />'), src.indexOf('<SectionHeader', src.indexOf('<SectionHeader title="Coach" />') + 1));
-    expect(coach).toContain('title="Coach connection"');
+    expect(coach).toContain('title="ChatGPT plan"');
     expect(coach).not.toContain('title="Memory"');
     expect(coach).not.toContain('title="Playbook"');
     // Each row appears once.

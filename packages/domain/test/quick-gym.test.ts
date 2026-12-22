@@ -221,7 +221,7 @@ describe('the Add gym screen (review S5, N1, N2)', () => {
     const f = initQuickGymForm('kg', true);
     expect(f.name).toBe('Main gym');
     expect(quickGymFormInput(f)).toEqual({ setup: 'full', unit: 'kg', dumbbellStep: 2.5 });
-    expect(quickGymFormRows(f)).toMatchObject({ max: false, step: true, extras: false });
+    expect(quickGymFormRows(f)).toMatchObject({ max: false, step: false, extras: false });
     expect(quickGymFormInput(initQuickGymForm('lb', true))).toEqual({ setup: 'full', unit: 'lb', dumbbellStep: 5 });
   });
 

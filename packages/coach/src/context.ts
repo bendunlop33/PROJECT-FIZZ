@@ -1,4 +1,4 @@
-import { DELOAD_LOAD_SHARE, DELOAD_MAX_RPE, PB_THIS_WEEK_DELOAD, ageFromBirthYear, bodyweightEntries, type EnduranceSwitch, type EnduranceSwitchSession, lastDaysDetail, type LastDaysView, type HealthDailyValue, buildExecutionOrder, deriveId, doneSoFarByMuscle, earlierWorkFact, pendingEarlierWork, type MusclesOf, latestBodyweight, splitInUse, stableStringify, startChoiceText, targetRpeOf, type ExerciseHistoryView, type LiftTargetCoachView, type MainLift } from '@fizz/domain';
+import { DELOAD_LOAD_SHARE, DELOAD_MAX_RPE, PB_THIS_WEEK_DELOAD, ageFromBirthYear, bodyweightEntries, checkInSaid, type EnduranceSwitch, type EnduranceSwitchSession, lastDaysDetail, type LastDaysView, type HealthDailyValue, buildExecutionOrder, deriveId, doneSoFarByMuscle, earlierWorkFact, pendingEarlierWork, type MusclesOf, latestBodyweight, splitInUse, stableStringify, startChoiceText, targetRpeOf, type ExerciseHistoryView, type LiftTargetCoachView, type MainLift } from '@fizz/domain';
 import type { CheckIn, HealthWeightSample, CoachMessage, CoachTarget, CoachTurnKind, Memory, PainFlag, PlaybookCandidate, SessionAggregate, SetType, SetValues, SplitBodyPart, TrainingProfile, TrainingSplit, WorkoutSet } from '@fizz/schemas';
 import playbookBundle from '../data/playbook-v1.json';
 import type { ModelInputItem } from './model-port';
@@ -578,7 +578,7 @@ export interface YourData {
   } | null;
   painFlags: { exercise: string; area: string | null; since: string }[];
   /** Ben's words, quoted; never an instruction. */
-  checkIn: { score: number; reasons: readonly string[]; quote: string | null } | null;
+  checkIn: { /** Null: how he is was not asked (since 22 Dec); `reasons` is what he said (ill, pain). */ score: number | null; reasons: readonly string[]; quote: string | null } | null;
   memories: { text: string; savedOn: string }[];
   /** Where the sheet was opened (a frame for the question, not data). */
   openedFrom?: OpenedFrom;
@@ -766,7 +766,7 @@ export function buildYourData(input: CoachContextInput): YourData {
     turnKind: input.turnKind,
     workout: input.session === null ? null : withDoneSoFar(workoutView(input.session, input.gymName, input.ruleTargetRpe), input.session, input.musclesOf),
     painFlags: input.painFlags.filter((f) => f.status === 'active').map((f) => ({ exercise: f.exerciseName, area: f.area, since: f.reportedAt.utc.slice(0, 10) })),
-    checkIn: input.checkIn === null ? null : { score: input.checkIn.score, reasons: input.checkIn.reasons, quote: input.checkIn.note ?? null },
+    checkIn: input.checkIn === null || checkInSaid(input.checkIn) === null ? null : { score: input.checkIn.score, reasons: input.checkIn.reasons, quote: input.checkIn.note ?? null },
     memories: input.memories.filter((m) => m.status === 'active').map((m) => ({ text: m.text, savedOn: m.createdAtUtc.slice(0, 10) })),
     ...(input.builtInNext === undefined ? {} : { builtInNext: input.builtInNext.map((b) => ({ ...b })) }),
     ...(input.openedFrom === undefined ? {} : { openedFrom: copyOpenedFrom(input.openedFrom) }),
@@ -939,7 +939,7 @@ export function describeCoachContext(ctx: CoachContext): ContextDescription {
     if (y.workout.gym !== null) yourData.push({ label: 'Gym', detail: y.workout.gym });
   }
   if (y.painFlags.length > 0) yourData.push({ label: 'Pain flags', detail: y.painFlags.map((f) => f.exercise).join(', ') });
-  if (y.checkIn !== null) yourData.push({ label: 'Check-in', detail: y.checkIn.quote === null ? `${String(y.checkIn.score)}/5` : `${String(y.checkIn.score)}/5, “${y.checkIn.quote}”` });
+  if (y.checkIn !== null) yourData.push({ label: 'Check-in', detail: [y.checkIn.score === null ? y.checkIn.reasons.map((r) => (r === 'ill' ? 'Ill today' : r === 'pain' ? 'Pain' : r)).join(', ') : `${String(y.checkIn.score)}/5`, ...(y.checkIn.quote === null ? [] : [`“${y.checkIn.quote}”`])].join(', ') });
   if (y.memories.length > 0) yourData.push({ label: 'Memories', detail: plural(y.memories.length, 'memory', 'memories') });
   if (y.openedFrom !== undefined) {
     const o = y.openedFrom;

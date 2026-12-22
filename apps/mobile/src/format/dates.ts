@@ -72,6 +72,11 @@ export function formatWhen(ms: number, nowMs: number, tz: string, locale?: strin
   return localDateKey(ms, tz) === localDateKey(nowMs, tz) ? time : `${formatShortDate(ms, tz, locale)}, ${time}`;
 }
 
+/** `Today, 18:52`; another day as `formatWhen` has it. */
+export function formatWhenToday(ms: number, nowMs: number, tz: string, locale?: string): string {
+  return `${localDateKey(ms, tz) === localDateKey(nowMs, tz) ? 'Today, ' : ''}${formatWhen(ms, nowMs, tz, locale)}`;
+}
+
 /** `Thursday 8 October` (Today's header; shown in tracked caps). */
 export function formatLongDate(ms: number, tz: string, locale?: string): string {
   const p = parts(ms, tz, locale, { weekday: 'long', day: 'numeric', month: 'long' });

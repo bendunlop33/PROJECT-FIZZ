@@ -101,13 +101,15 @@ describe('source checks (§2.0.8, CLAUDE.md rules 1–3, accessibility)', () => 
   const screen = read('screens/TodayScreen.tsx');
   const parts = read('screens/today/TodaySession.tsx');
 
-  it('Start is one tap: commit then start, the check-in sheet only when due; never the overview or builder', () => {
+  it('Start opens the Start sheet (Ben, 22 Dec), then commit and start in its one confirm; no check-in; never the overview or builder', () => {
     const start = screen.slice(screen.indexOf('async function startCard('), screen.indexOf('async function editCard()'));
     expect(start).toContain('await commitCard(sel, fresh, commitKey)');
     expect(screen).toContain('return services.todaySession.commit(data2, sel, opId);');
     expect(start).toContain('services.todaySession.start');
-    // The check-in route carries the committed version, pinned in the Start's write (integrity S1).
-    expect(start).toContain("navigation.navigate('CheckIn', { mode: 'start', gymId: g.gymId, coachDraftOf: c.draftId, coachDraftVersion: c.version })");
+    // The committed version is pinned in the Start's write (integrity S1), after the sheet's confirm.
+    expect(start.match(/expectedVersion: c\.version/g)).toHaveLength(2);
+    expect(start.indexOf('startSheet.open(')).toBeLessThan(start.indexOf('await commitCard('));
+    expect(start).not.toContain("'CheckIn'");
     expect(start).not.toContain('WorkoutOverview');
     expect(start).not.toContain('Builder');
   });
@@ -147,13 +149,13 @@ describe('source checks (§2.0.8, CLAUDE.md rules 1–3, accessibility)', () => 
     expect(screen).toContain('nudge.key === nudgeKey');
   });
 
-  it('superseded today.md parts are gone (Up next card, Recent, session picker); Resume, stale and check-in lines stay; no Still hurts? row (Ben, 9 Nov)', () => {
+  it('superseded today.md parts are gone (Up next card, Recent, session picker); Resume and stale stay; no check-in line (Ben, 22 Dec); no Still hurts? row (Ben, 9 Nov)', () => {
     expect(screen).not.toContain('label="Up next"');
     expect(screen).not.toContain('title="Recent"');
     expect(screen).not.toContain('SessionPickerSheet');
     expect(screen).toContain('label="Resume"');
     expect(screen).toContain('Unfinished · ');
-    expect(screen).toContain('checkInLine(unlinked)');
+    expect(screen).not.toContain('checkInLine');
     expect(screen).not.toContain('painCheck');
   });
 
@@ -244,11 +246,11 @@ describe('source checks (§2.0.8, CLAUDE.md rules 1–3, accessibility)', () => 
     // With a plan the fallback never shows (the service gives none either).
     expect(todayActions({ openWorkout: false, read: 'ready', noPlan: false, cardShown: true, upNext: true }).upNext).toBe(false);
     expect(todayActions({ openWorkout: true, read: 'failed', noPlan: true, cardShown: false, upNext: true })).toEqual({ gymRow: false, failed: false, upNext: false, buildYourOwn: null, emptyWorkout: false, emptyOnCard: false });
-    // The screen draws what this says: the Up next row starts it in one tap through Today's one Start (gym, alerts,
-    // check-in gate, op ID kept per intent), never the overview (OV11).
-    expect(screen).toContain("void start({ kind: 'routine', routineId: upNext.routineId })");
-    expect(screen).toContain("void start({ kind: 'next', sourceSessionId: upNext.sourceSessionId })");
-    expect(screen).toContain("navigation.navigate('CheckIn', { mode: 'start', gymId: g.gymId, ...of });");
+    // The screen draws what this says: the Up next row starts it through Today's Start sheet (gym, alerts,
+    // op ID kept per intent), never the overview (OV11).
+    expect(screen).toContain("void startUpNext({ kind: 'routine', routineId: upNext.routineId })");
+    expect(screen).toContain("void startUpNext({ kind: 'next', sourceSessionId: upNext.sourceSessionId })");
+    expect(screen).not.toContain("navigate('CheckIn'");
     expect(screen).not.toContain("navigate('WorkoutOverview'");
     // (D8) Changed on Your workout (by Ben, or a coach change he applied in chat): `· edited`, and its draft starts.
     expect(screen).toContain('accessibilityLabel={TODAY_SCREEN_COPY.upNextLabel(upNextTitle)}');

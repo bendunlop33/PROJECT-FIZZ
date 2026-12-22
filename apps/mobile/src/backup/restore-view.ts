@@ -73,14 +73,14 @@ export function buildRestorePreviewView(p: RestorePreview, ctx: WhenContext): Re
   const notes: string[] = [];
   if (p.needsMigration) notes.push('This backup is from an older GymSmarter. It’s updated as it’s restored.');
   notes.push('Coach sign-in not included');
-  notes.push('You can undo this from Data & backup.');
+  notes.push('You can undo this from Backup.');
 
   const confirm =
     lines.length === 0
       ? null
       : {
           title: 'Replace your data on this phone?',
-          message: `Compared with the backup from ${made}: ${lines.map((l) => l.short).join(' ')} You can undo this from Data & backup.`,
+          message: `Compared with the backup from ${made}: ${lines.map((l) => l.short).join(' ')} You can undo this from Backup.`,
         };
   return {
     made: madeLine(p.backup.createdAt.utc, ctx),

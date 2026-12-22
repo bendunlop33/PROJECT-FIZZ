@@ -49,7 +49,7 @@ describe('data domain views', () => {
   it('lists what Reset changes', () => {
     expect(resetListView(summary()).changed).toEqual(['Exercise list goes back to the built-in one', '1 rule to review removed']);
     expect(RESET_ALERT.message).toContain('Your data isn’t changed.');
-    expect(RESET_ALERT.message).toContain('You can undo this from Data & backup.');
+    expect(RESET_ALERT.message).toContain('You can undo this from Backup.');
   });
 
   it('says what happened after each outcome; only a finished or resumable delete relaunches', () => {

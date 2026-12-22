@@ -41,7 +41,7 @@ describe('migration 46 (the Start sheet’s choice)', () => {
     const active = unilateralSession('start-active', idGen(97_000));
     await old.repos.sessions.save(active, null);
     const before = await old.db.read((q) => exportTables(q));
-    expect(await migrate(db)).toEqual({ from: 45, to: 46, applied: [46] });
+    expect(await migrate(db)).toEqual({ from: 45, to: 47, applied: [46, 47] });
     const now = await openStore(db);
     const after = await now.db.read((q) => exportTables(q));
     for (const [t, rows] of Object.entries(before)) {

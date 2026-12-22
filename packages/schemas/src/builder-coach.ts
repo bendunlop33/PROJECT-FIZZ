@@ -23,6 +23,8 @@ export const BUILDER_COACH_TOOL = {
   preSessionNudge: 'pre_session_nudge',
   weeklyReview: 'weekly_review',
   planDraft: 'plan_draft',
+  workoutReview: 'workout_review',
+  trainingReview: 'training_review',
 } as const;
 export type BuilderCoachToolName = (typeof BUILDER_COACH_TOOL)[keyof typeof BUILDER_COACH_TOOL];
 
@@ -264,6 +266,50 @@ export const PlanDraftArgsSchema = z.strictObject({
 });
 export type PlanDraftArgs = z.infer<typeof PlanDraftArgsSchema>;
 
+/**
+ * (Ben, 21–22 Dec; build-22dec S3) The one change a workout review may suggest, by the IDs and day names in the
+ * context. Each maps to an existing plan proposal (`propose_plan_swap`: a day edit, an add or a plan-wide swap); any
+ * other type is refused here, before code looks at it.
+ */
+const ReviewMoveSchema = z.strictObject({ type: z.literal('move'), day: RefSchema, exerciseId: RefSchema, position: z.int().min(1).max(30) });
+const ReviewSetsSchema = z.strictObject({ type: z.literal('sets'), day: RefSchema, exerciseId: RefSchema, sets: z.int().min(1).max(12) });
+const ReviewSwapSchema = z.strictObject({ type: z.literal('swap'), removeExerciseId: RefSchema, addExerciseId: RefSchema });
+const ReviewAddSchema = z.strictObject({ type: z.literal('add'), day: RefSchema, exerciseId: RefSchema, sets: z.int().min(1).max(8), reps: z.int().min(1).max(30) });
+export const WorkoutReviewChangeSchema = z.discriminatedUnion('type', [ReviewMoveSchema, ReviewSetsSchema, ReviewSwapSchema, ReviewAddSchema]);
+export type WorkoutReviewChange = z.infer<typeof WorkoutReviewChangeSchema>;
+
+/** A training review's changes: the same, plus a lighter week, days a week, a goal Ben set, and drafting a plan. */
+export const TrainingReviewChangeSchema = z.discriminatedUnion('type', [
+  ReviewMoveSchema,
+  ReviewSetsSchema,
+  ReviewSwapSchema,
+  ReviewAddSchema,
+  z.strictObject({ type: z.literal('lighter_week') }),
+  z.strictObject({ type: z.literal('days_per_week'), days: z.int().min(1).max(7) }),
+  z.strictObject({ type: z.literal('lift_goal'), exerciseId: RefSchema, value: z.number().min(1).max(1000) }),
+  z.strictObject({ type: z.literal('draft_plan') }),
+]);
+export type TrainingReviewChange = z.infer<typeof TrainingReviewChangeSchema>;
+
+/** `workout_review` (after a workout): code draws the win and the comparison for the lifts named; every number is checked. */
+export const WorkoutReviewArgsSchema = z.strictObject({
+  headline: coachText(80),
+  lead: coachText(260).nullable(),
+  winExerciseId: RefSchema.nullable(),
+  compareExerciseId: RefSchema.nullable(),
+  suggestion: z.strictObject({ change: WorkoutReviewChangeSchema, why: coachText(200) }).nullable(),
+  question: z.strictObject({ text: coachText(120), replies: z.array(coachText(24)).max(2) }).nullable(),
+});
+export type WorkoutReviewArgs = z.infer<typeof WorkoutReviewArgsSchema>;
+
+/** `training_review` (weekly, end of block, Review now): the verdict and up to 3 changes; the figures are code's. */
+export const TrainingReviewArgsSchema = z.strictObject({
+  headline: coachText(80),
+  lead: coachText(260).nullable(),
+  changes: z.array(z.strictObject({ change: TrainingReviewChangeSchema, why: coachText(200) })).max(3),
+});
+export type TrainingReviewArgs = z.infer<typeof TrainingReviewArgsSchema>;
+
 export const BUILDER_COACH_TOOL_ARGS = {
   fill_setup: FillSetupArgsSchema,
   propose_workout_edit: ProposeWorkoutEditArgsSchema,
@@ -272,6 +318,8 @@ export const BUILDER_COACH_TOOL_ARGS = {
   pre_session_nudge: PreSessionNudgeArgsSchema,
   weekly_review: WeeklyReviewArgsSchema,
   plan_draft: PlanDraftArgsSchema,
+  workout_review: WorkoutReviewArgsSchema,
+  training_review: TrainingReviewArgsSchema,
 } as const satisfies Record<BuilderCoachToolName, z.ZodType>;
 
 export type BuilderCoachToolArgs = { [K in BuilderCoachToolName]: z.infer<(typeof BUILDER_COACH_TOOL_ARGS)[K]> };

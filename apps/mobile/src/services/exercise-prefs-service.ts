@@ -29,7 +29,7 @@ export const EXERCISE_PREF_COPY = {
   word: (p: ExercisePreference): string => (p === 'not_preferred' ? 'not preferred' : p === 'preferred' ? 'preferred' : 'no preference'),
   noBuilderPlan: 'No plan from the plan builder is in use, so there are no plan preferences to set; a plan swap or a memory can still do it.',
   /** Profile › Training: the row, the screen and its two lists (Ben, 2 Nov). */
-  title: 'Likes & dislikes',
+  title: 'Exercise likes',
   liked: 'Liked',
   notPreferred: 'Not preferred',
   add: 'Add',
@@ -38,7 +38,7 @@ export const EXERCISE_PREF_COPY = {
   /** The row with no builder plan in use: nothing to show or set (the preferences live on that plan's answers). */
   noPlan: 'No plan',
   notThisPlan: 'Not on this plan',
-  counts: (liked: number, no: number): string => (liked + no === 0 ? 'None' : `${String(liked)} liked · ${String(no)} not preferred`),
+  counts: (liked: number, no: number): string => (liked + no === 0 ? 'None' : `${String(liked)} liked, ${String(no)} not`),
   stale: 'Your plan changed just now; try again.',
   tooMany: 'Too many saved (30); remove one first.',
   failed: 'Couldn’t save.',

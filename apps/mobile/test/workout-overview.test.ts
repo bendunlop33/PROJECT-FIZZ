@@ -3,7 +3,7 @@ import { DatabaseSync } from 'node:sqlite';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { DEFAULT_CHECK_IN_SETTINGS, loadCell, NBSP, type OverviewRow } from '@fizz/domain';
+import { loadCell, NBSP, type OverviewRow } from '@fizz/domain';
 import type { SessionAggregate } from '@fizz/schemas';
 
 import type { AppServices } from '../src/services/app-services';
@@ -18,7 +18,7 @@ import { createHarness, logWorkout, setUpGym, type Harness } from './harness';
 let h: Harness;
 beforeEach(() => {
   // The overview's check-in row is asked only with `Every workout` (the default is `Only when I choose` since Ben, 23 Oct).
-  h = createHarness('2026-10-10T07:00:00.000Z', { checkInSettings: () => ({ ...DEFAULT_CHECK_IN_SETTINGS, schedule: { kind: 'every_workout' } }) });
+  h = createHarness('2026-10-10T07:00:00.000Z');
 });
 afterEach(async () => {
   await h.cleanup();
@@ -64,7 +64,6 @@ describe('Workout overview', () => {
     expect(page.view.rows.map((r) => r.marker.kind)).toEqual(['up', 'up']);
     expect(page.view.workingSets).toBe(5);
     expect(page.view.estimate?.minutes).toBeGreaterThan(0);
-    expect(page.checkIn.kind).toBe('ask');
     // Opening it twice reads the same page (stable IDs, same key) and writes nothing.
     const again = await s.overview.load({ target: { kind: 'next' }, gymId });
     expect(again?.view).toEqual(page.view);
@@ -101,7 +100,7 @@ describe('Workout overview', () => {
     const fresh = await s.overview.load({ target: { kind: 'routine', routineId }, gymId });
     if (!fresh) throw new Error('no overview');
     expect(fresh.view.title).toBe('Push B');
-    const ci = await s.checkIns.record({ checkInId: h.ids(), opId: h.ids(), score: 2 });
+    const ci = await s.checkIns.record({ checkInId: h.ids(), opId: h.ids(), reasons: ['pain'] });
     if (!ci.ok) throw new Error(ci.message);
     const bench = fresh.view.rows[0];
     const flagged = await s.pain.flagFromCheckIn({ checkIn: ci.checkIn, exercises: [{ id: bench?.exerciseId ?? '', name: 'Bench press' }], area: 'shoulder', opId: 'pain-1' });
@@ -115,7 +114,7 @@ describe('Workout overview', () => {
     // OV7: never above last time's working load (60 kg).
     expect(Number(heldRow?.load.value)).toBeLessThanOrEqual(60);
     expect(heldRow?.panel.find((l) => l.key === 'flag')?.value).toMatch(/^Shoulder · /);
-    // The check-in from 2 min ago is reused on the page (pre-selected), so Start sends it, as the page does.
+    // Today's report is planned with on the page, so Start sends it.
     expect(held.planCheckIn?.id).toBe(ci.checkIn.id);
     const started = await s.overview.start({ startOf: held.startOf, gymId, opId: 'op-c', checkIn: { kind: 'answered', checkInId: ci.checkIn.id }, expectedPreviewKey: held.view.previewKey });
     expect(started.ok).toBe(true);
@@ -125,13 +124,11 @@ describe('Workout overview', () => {
     }
   });
 
-  it('OV10: a tapped score is saved at once, reused after a force-close, planned with, and linked by Start', async () => {
+  it('OV10: `Ill today` is saved at once, reused after a force-close, planned with, and linked by Start', async () => {
     let { services: s } = await h.launch();
     const { gymId } = await withRoutine(s);
     const CI = h.ids();
-    const page = await s.overview.load({ target: { kind: 'next' }, gymId });
-    expect(page?.checkIn.kind).toBe('ask');
-    const ci = await s.checkIns.record({ checkInId: CI, opId: 'ci-op', score: 4 });
+    const ci = await s.checkIns.record({ checkInId: CI, opId: 'ci-op', reasons: ['ill'] });
     if (!ci.ok) throw new Error(ci.message);
 
     await h.forceClose();
@@ -139,7 +136,6 @@ describe('Workout overview', () => {
     h.clockMs += 30 * 60_000;
     const reopened = await s.overview.load({ target: { kind: 'next' }, gymId });
     if (!reopened) throw new Error('no overview');
-    expect(reopened.checkIn).toMatchObject({ kind: 'reuse', checkIn: { id: CI, score: 4 } });
     expect(reopened.planCheckIn?.id).toBe(CI);
     const started = await s.overview.start({ startOf: reopened.startOf, gymId, opId: 'op-ci', checkIn: { kind: 'answered', checkInId: CI }, expectedPreviewKey: reopened.view.previewKey });
     expect(started.ok).toBe(true);
@@ -210,7 +206,6 @@ describe('Workout overview', () => {
     h.clockMs += 30 * 60_000;
     const page = await s.overview.load({ target: { kind: 'next' }, gymId });
     if (!page) throw new Error('no overview');
-    expect(page.checkIn.kind).toBe('reuse');
     expect(page.planCheckIn?.id).toBe(ci.checkIn.id);
     const bench = page.view.rows[0];
     if (!bench) throw new Error('no row');

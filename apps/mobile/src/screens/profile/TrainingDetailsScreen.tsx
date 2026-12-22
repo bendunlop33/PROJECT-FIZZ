@@ -1,6 +1,6 @@
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { useState } from 'react';
-import { Switch, View } from 'react-native';
+import { View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 
 import { cmFromFeetInches, feetInches, LIFT_TARGET_COPY, localDateOf, localHourUtcMs } from '@fizz/domain';
@@ -13,7 +13,7 @@ import { localDateKey } from '../../format/dates';
 import { useDataChanged, useScreenData, useServices } from '../../shell/context';
 import { useTheme } from '../../theme';
 import { birthYearPicker, EXPERIENCE_CHOICES, GENDER_CHOICES, GOAL_CHOICES, heightPicker, readWeightEntry, TRAINING_COPY as C, trainingDetailsView, type TrainingRowKey } from '../../training/training-view';
-import { AppText, BottomCard, Chip, ChipRow, CountStepper, Group, PrimaryButton, Row, Screen, SectionHeader, StatusLine, TextButton, TextField, Toast } from '../../ui';
+import { AppSwitch, AppText, BottomCard, Chip, ChipRow, CountStepper, Group, PrimaryButton, Row, Screen, SectionHeader, StatusLine, TextButton, TextField, Toast } from '../../ui';
 
 type Editing = TrainingRowKey | 'addWeight' | null;
 
@@ -40,10 +40,10 @@ export function TrainingDetailsScreen() {
   const [notice, setNotice] = useState<string | null>(null);
   const [undo, setUndo] = useState<WeightEntry | null>(null);
 
-  if (data.state === 'loading') return <Screen>{null}</Screen>;
+  if (data.state === 'loading') return <Screen quiet>{null}</Screen>;
   if (data.state === 'error' || data.value.snap === null) {
     return (
-      <Screen>
+      <Screen quiet>
         <StatusLine icon="exclamationmark.triangle" tone="warning" text="Couldn’t read training details." action={<TextButton label="Try again" onPress={reload} />} />
       </Screen>
     );
@@ -83,13 +83,13 @@ export function TrainingDetailsScreen() {
   };
 
   return (
-    <Screen>
+    <Screen quiet>
       {notice ? <Toast icon="exclamationmark.triangle" text={notice} onDismiss={() => { setNotice(null); }} /> : null}
       {undo && !notice ? <Toast text={C.deleted} action={C.undo} onAction={() => { restore(undo); }} onDismiss={() => { setUndo(null); }} showClose /> : null}
       <SectionHeader title={C.aboutYou} />
       <Group>
         {v.about.map((r) => (
-          <Row key={r.key} title={r.title} subtitle={r.value} onPress={() => { open(r.key); }} />
+          <Row key={r.key} title={r.title} value={r.value} onPress={() => { open(r.key); }} />
         ))}
       </Group>
 
@@ -110,17 +110,17 @@ export function TrainingDetailsScreen() {
           />
           ),
         )}
-        <Row title={C.addWeight} icon="plus" onPress={() => { open('addWeight'); }} />
+        <Row title={C.addWeight} chevron={false} onPress={() => { open('addWeight'); }} />
       </Group>
 
       <SectionHeader title={C.training} />
       <Group>
         {v.training.map((r) => (
           // (D7) The plan's own: Change plan › Days and time on a running builder plan, else Library › Your plan.
-          <Row key={r.key} title={r.title} subtitle={r.value} onPress={() => { if (r.byPlan === true) openPlan(); else open(r.key); }} />
+          <Row key={r.key} title={r.title} value={r.value} onPress={() => { if (r.byPlan === true) openPlan(); else open(r.key); }} />
         ))}
         {/* (Ben approved 20 Oct) Lift targets on or off; off hides them everywhere and from the coach. */}
-        <Row title={LIFT_TARGET_COPY.setting} trailing={<Switch accessibilityLabel={LIFT_TARGET_COPY.setting} value={p.liftTargetsOn === true} onValueChange={(on) => void save({ kind: 'lift_targets_on', on }, services.newId())} />} />
+        <Row title={LIFT_TARGET_COPY.setting} trailing={<AppSwitch accessibilityLabel={LIFT_TARGET_COPY.setting} value={p.liftTargetsOn === true} onValueChange={(on) => void save({ kind: 'lift_targets_on', on }, services.newId())} />} />
       </Group>
 
       <EditSheet editing={editing} profile={p} nowYear={snap.nowYear} unit={unit} today={localDateKey(clockNow(), services.now().tz)} tz={services.now().tz} onClose={() => { setEditing(null); }} onSave={(c) => void save(c)} />

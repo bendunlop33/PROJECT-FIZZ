@@ -128,8 +128,8 @@ export interface BuilderCoachWorld {
 /** (Ben, 23 Oct; §2.9) Your data Coach review reads at review time: lift targets (only while on) and today's check-in. */
 export interface BuilderReviewExtras {
   liftTargets: readonly ReviewLiftTarget[];
-  /** Today's check-in, if Ben did one: its score (1–5) and reasons, as given. */
-  checkIn: { score: number; reasons: readonly string[] } | null;
+  /** What Ben said today (`Ill today`, pain with no movement named; before 22 Dec a 1–5 score too), as given. */
+  checkIn: { score: number | null; reasons: readonly string[] } | null;
 }
 
 /** Where Set up words were asked: on Set up itself, or Today's coach bar (§2.0.5, §2.1: opens the builder on Set up, filled). */
@@ -437,7 +437,7 @@ export function createBuilderCoachService(deps: BuilderCoachServiceDeps) {
         focus: focus === null ? null : `${focus.charAt(0).toUpperCase()}${focus.slice(1)}`,
         // (Ben, 28 Oct) The lead-in week of a plan applied after its Monday: week 1 starts the next Monday.
         blockWeek: block === null ? null : block.startsOn !== undefined ? `Lead-in week (week 1 of ${String(block.of)} starts ${block.startsOn})` : `Week ${String(block.week)} of ${String(block.of)}${block.deload ? ' · Deload' : ''}`,
-        readiness: c === null ? null : `Check-in ${String(c.score)} of 5 today${c.reasons.length === 0 ? '' : ` · ${c.reasons.join(', ').replaceAll('_', ' ')}`}`,
+        readiness: c === null || (c.score === null && c.reasons.length === 0) ? null : [c.score === null ? 'Ben said today' : `Check-in ${String(c.score)} of 5 today`, ...(c.reasons.length === 0 ? [] : [c.reasons.join(', ').replaceAll('_', ' ')])].join(c.score === null ? ': ' : ' · '),
         liftTargets: (more?.liftTargets ?? []).map((t) => `${name(t.exerciseId)} ${String(t.value)} ${t.unit} × ${String(t.reps)}${t.by === null ? '' : ` by ${t.by}`}`),
       },
       edits,

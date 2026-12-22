@@ -19,10 +19,10 @@ export function PlaybookScreen() {
   const theme = useTheme();
   const [toast, setToast] = useState<{ text: string; undo: { id: string; version: number } | null } | null>(null);
   const [data, reload] = useScreenData((s) => s.coach.playbookRules());
-  if (data.state === 'loading') return <Screen>{null}</Screen>;
+  if (data.state === 'loading') return <Screen quiet>{null}</Screen>;
   if (data.state === 'error') {
     return (
-      <Screen>
+      <Screen quiet>
         <StatusLine icon="exclamationmark.triangle" tone="warning" text="Couldn’t read the playbook." detail={data.message} action={<TextButton label="Try again" onPress={reload} />} />
       </Screen>
     );
@@ -45,7 +45,7 @@ export function PlaybookScreen() {
 
   const empty = list.toReview.length === 0 && list.approved.length === 0 && list.rejected.length === 0;
   return (
-    <Screen>
+    <Screen quiet>
       {toast ? <Toast text={toast.text} {...(toast.undo !== null ? { action: 'Undo', onAction: () => void undo(toast.undo ?? { id: '', version: 0 }) } : {})} /> : null}
       <DomainLabel domain="coachingKnowledge" />
       {empty ? <StatusLine icon="checkmark.circle.fill" tone="done" text="No rules from chat" /> : null}

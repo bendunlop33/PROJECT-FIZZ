@@ -30,7 +30,7 @@ export function ResetKnowledgeScreen() {
     const [summary, blocked] = await Promise.all([s.data.summary(), s.restore.blockedBy()]);
     return { summary, blocked };
   });
-  if (data.state !== 'ready') return <Screen>{null}</Screen>;
+  if (data.state !== 'ready') return <Screen quiet>{null}</Screen>;
   const { summary, blocked } = data.value;
   const list = resetListView(summary);
 
@@ -85,7 +85,7 @@ export function ResetKnowledgeScreen() {
   }
 
   return (
-    <Screen>
+    <Screen quiet>
       <DomainLabel domain="coachingKnowledge" />
       <View style={{ gap: theme.space['1'] }}>
         {list.changed.map((t) => (

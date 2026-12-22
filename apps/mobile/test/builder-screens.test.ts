@@ -396,7 +396,7 @@ describe('source checks', () => {
     // `‹ Today` / `‹ Library` instead of `‹ Set up` (and Close) when it wasn't opened from Set up.
     expect(page).toContain('{back !== undefined || snap.from !== null ? (');
     // A workout in progress: back to Today, where it resumes; nothing was created.
-    expect(page).toContain("if (r.reason === 'active') {");
+    expect(page).toContain("if (r.reason === 'active') startRefused.current =");
     expect(page).toContain('navigation.dispatch(popToToday(r.message));');
     // `⋯ Save to Workouts` only for a workout that isn't a plan day or a saved workout (§7); (Ben, 23 Oct) `Save as a
     // variation` only for a plan day.
@@ -438,11 +438,12 @@ describe('source checks', () => {
     expect(works).toContain('{r.works}');
     expect(works).not.toContain('numberOfLines');
   });
-  it('Start asks the check-in when it’s due, reuses a recent one, and passes it on (review S10)', () => {
+  it('(Ben, 22 Dec) Start opens the Start sheet, never a check-in, and carries today’s report', () => {
     const ws = read('screens/builder/BuilderWorkoutScreen.tsx');
-    expect(ws).toContain('services.checkIns.gate()');
-    expect(ws).toContain('<CheckInScale');
-    expect(ws).toMatch(/services\.builder\.start\([^)]*checkIn \}/);
+    expect(ws).toContain('services.checkIns.forStart()');
+    expect(ws).toContain('startSheet.open(');
+    expect(ws).not.toMatch(/CheckInScale|checkIns\.gate/);
+    expect(ws).toContain('checkIn: await services.checkIns.forStart()');
     expect(ws).toContain('alertsAsk.ensureAsked()');
   });
   it('Your workout reloads a changed plan day, moves to a new gym, and offers Add anyway (review S10)', () => {

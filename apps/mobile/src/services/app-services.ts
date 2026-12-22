@@ -2,6 +2,10 @@ import { createGymLocationService, type LocationPort } from './gym-location-serv
 import { createBlockProgressService } from './block-progress-service';
 import { createLibraryChangesService } from '../library/library-changes-service';
 import { createWeeklyReviewService } from '../reviews/weekly-review-service';
+import { createReviewChanges } from '../reviews/review-changes';
+import { createTrainingReviewService } from '../reviews/training-review-service';
+import { createWorkoutReviewService } from '../reviews/workout-review-service';
+import { nextTimeView } from '../coach/next-time-view';
 import { createCustomExercises } from './custom-exercises';
 import {
   buildPresetDraft,
@@ -28,7 +32,6 @@ import {
   type DiscardConfirmation,
   type RecoveryResult,
   type StartOutcome,
-  DEFAULT_CHECK_IN_SETTINGS,
   gymLearnFor,
   doableHere,
   todayDraftState,
@@ -59,7 +62,7 @@ import {
   type RecordCounts,
   type SqliteRepositories,
 } from '@fizz/persistence';
-import type { CheckInSettings, EquipmentInstance, Exercise, Gym, MuscleGroup, GymSetup, ImplementCount, PlanWeekExerciseEdit, SessionAggregate, SessionCheckIn, SessionCommand, UserProfile, WeightUnit, ZonedTimestamp } from '@fizz/schemas';
+import type { EquipmentInstance, Exercise, Gym, MuscleGroup, GymSetup, ImplementCount, PlanWeekExerciseEdit, SessionAggregate, SessionCheckIn, SessionCommand, UserProfile, WeightUnit, ZonedTimestamp } from '@fizz/schemas';
 
 import { builderApplyOpId, nextTargetTapOpId, type CoachModelPort, type TurnLifecycle } from '@fizz/coach';
 import type { HealthPort, TextCoachState } from '@fizz/providers';
@@ -106,6 +109,7 @@ import { createBuilderReviewProvider } from '../coach/builder-review-provider';
 import { deloadAtOf } from './deload-at';
 import { createHealthService } from '../health/health-service';
 import { createBodyweightService } from './bodyweight-service';
+import { createProgressCompareService } from './progress-compare-service';
 
 /**
  * The app's in-process services (no HTTP layer). Screens call these and never
@@ -157,8 +161,6 @@ export interface AppServicesDeps {
   personalFiles?: PersonalFilesPort;
   /** How long Delete waits for the online ChatGPT revoke (default 10 s). */
   signOutTimeoutMs?: number;
-  /** Check-in settings (check-in.md §2.8; not persisted yet). Absent: the defaults (`Only when I choose`, Ben 23 Oct). */
-  checkInSettings?: () => CheckInSettings;
   /**
    * (ADR 0035) Apple Health: the HealthKit bridge and whether the build has the entitlement. Absent (tests, Expo
    * Go): Apple Health reads `Not available on this install`; nothing else changes.
@@ -450,6 +452,8 @@ export function createAppServices(deps: AppServicesDeps) {
     if (outcome.ok && !outcome.duplicate && outcome.events.some((e) => e.type === 'SessionFinished')) {
       void backups.backUpOnPhone('workout_finished');
       void progress.prewarm().catch(() => undefined);
+      // (22 Dec, S3) The coach's review of it, by itself; Finish never waits for it.
+      void workoutReview.ensure(outcome.aggregate.session.id).catch(() => undefined);
     }
     if (outcome.ok && deps.restAlerts) void deps.restAlerts.reconcile(outcome.aggregate, toMs(deps.now().utc));
     return outcome;
@@ -580,7 +584,6 @@ export function createAppServices(deps: AppServicesDeps) {
   const customExercises = createCustomExercises({ repos, now: deps.now, profile: getProfile, catalogueExercises, catalogueAliases });
 
   const loop = createWorkoutServices({
-    ...(deps.checkInSettings === undefined ? {} : { checkInSettings: deps.checkInSettings }),
     repos,
     store: () => deps.manager.store,
     now: deps.now,
@@ -671,6 +674,19 @@ export function createAppServices(deps: AppServicesDeps) {
     dispatch: (sessionId, command) => loop.workout.dispatch(sessionId, command),
   });
 
+  /** The plan in use's main lift per day, in day order; null with no plan. */
+  async function planMainLiftsNow(): Promise<string[] | null> {
+    const p = await getProfile();
+    if (p === null) return null;
+    const plan = await repos().planDrafts.applied(p.id);
+    if (plan === null) return null;
+    const days = planRoutines(plan, await repos().routines.listByOwner(p.id));
+    return days.flatMap((r) => {
+      const main = r.planDay?.mainLiftExerciseId ?? r.exercises.find((e) => e.main === true)?.exerciseId ?? null;
+      return main === null ? [] : [main];
+    });
+  }
+
   /** (Ben, 1 Nov) The goal weekly muscle ranges are read for: the training goal, else the plan's focus; its priorities. */
   async function muscleGoalNow(): Promise<{ goal: VolumeGoal | null; priorities: ReadonlySet<MuscleGroup> } | null> {
     const p = await getProfile();
@@ -705,7 +721,6 @@ export function createAppServices(deps: AppServicesDeps) {
     planWeeksLine: () => planMuscles.coachWeeks(),
     // (Ben, 27 Oct, Q4) The watch workout linked to the workout in context.
     healthLinked: (sessionId) => health.coachLinked(sessionId),
-    ...(deps.checkInSettings === undefined ? {} : { checkInSettings: deps.checkInSettings }),
     // (Ben, 20 Oct) Lift targets join the training details only while the setting is on.
     training: async () => {
       const base = await training.coachInput();
@@ -849,7 +864,6 @@ export function createAppServices(deps: AppServicesDeps) {
     port: { ...loop.todayPort, start: (req) => loop.workout.start(req), reviewFeed: reviewFeedInput },
     // `builderCoach` is made below; these run only when Today asks (after startup).
     nudge: (req) => builderCoach.preSessionNudge(req),
-    offerAtOrBelow: () => (deps.checkInSettings?.() ?? DEFAULT_CHECK_IN_SETTINGS).offerAtOrBelow,
   });
 
   /** Gyms and equipment (Your data): the minimal gym editor. */
@@ -1130,17 +1144,7 @@ export function createAppServices(deps: AppServicesDeps) {
       return (await repos().trainingProfiles.get(p.id))?.daysPerWeek ?? null;
     },
     // Progress › Lifts' chips (Ben, 26 Oct): the plan in use's main lift per day, in day order; null with no plan.
-    planMainLifts: async () => {
-      const p = await getProfile();
-      if (p === null) return null;
-      const plan = await repos().planDrafts.applied(p.id);
-      if (plan === null) return null;
-      const days = planRoutines(plan, await repos().routines.listByOwner(p.id));
-      return days.flatMap((r) => {
-        const main = r.planDay?.mainLiftExerciseId ?? r.exercises.find((e) => e.main === true)?.exerciseId ?? null;
-        return main === null ? [] : [main];
-      });
-    },
+    planMainLifts: () => planMainLiftsNow(),
   });
 
   /** Coach-built plans (19 Oct): the card, Apply and Undo, the consistency card. Local only. */
@@ -1344,6 +1348,7 @@ export function createAppServices(deps: AppServicesDeps) {
       if (gymId === null && typical === null) return null;
       return loop.builderSources.planned({ target, gymId, ...(typical ? { typicalEquipment: typical } : {}) });
     },
+    repeatPlanned: (sessionId, gymId) => loop.builderSources.repeat(sessionId, gymId),
     ensureGym: async () => {
       const made = await setup.useTypicalGym();
       return made.ok && made.gymId !== undefined ? made.gymId : null;
@@ -1549,6 +1554,25 @@ export function createAppServices(deps: AppServicesDeps) {
     healthSessions: () => progress.healthSessions(),
   });
 
+  /** (22 Dec, build-22dec S3) The after-workout review, and the plan proposals reviews suggest. */
+  const reviewChanges = createReviewChanges({ store: () => deps.manager.store, profile: getProfile, now: deps.now, planSwap, planChange, liftTargets });
+  const workoutReview = createWorkoutReviewService({
+    store: () => deps.manager.store,
+    profile: getProfile,
+    now: deps.now,
+    newId: deps.newId,
+    availability: () => coach.availability(),
+    ...(deps.coach === undefined ? {} : { model: deps.coach.model }),
+    catalogueExercises,
+    planContext: () => planSwap.context(),
+    changes: reviewChanges,
+    nextTime: async (sessionId) => {
+      const availability = await coach.availability();
+      const [summary, coachRows, stale, ruleRows, holdRows] = await Promise.all([loop.workout.summary(sessionId, availability.status === 'ok' ? 'connected' : availability.status === 'offline' ? 'unavailable' : 'not_connected'), coach.nextTargets(sessionId), coach.staleNextTargets(sessionId), coach.ruleResets(sessionId), coach.ruleHolds(sessionId)]);
+      return summary === null ? null : nextTimeView({ title: summary.title, builtIn: summary.nextTime, from: summary.nextFrom, coachRows, ruleRows, holdRows, stale, availability, reviewing: coach.summaryRunning(sessionId) !== null });
+    },
+  });
+
   /** (Redesign 27 Oct, D2/D5) Library › Plan › Changes: the coach's next-time targets and the weekly review's changes. */
   const libraryChanges = createLibraryChangesService({ store: () => deps.manager.store, profile: getProfile, reviews, coach });
 
@@ -1572,6 +1596,37 @@ export function createAppServices(deps: AppServicesDeps) {
    * proposal through the plan builder's own `Start next block` path. Local only; no model (stage 2 adds the coach).
    */
   const blockReview = createBlockReviewService({ store: () => deps.manager.store, profile: getProfile, now: deps.now, blocks: blockProgress, planBuilder, catalogueExercises });
+
+  /** (22 Dec, build-22dec S4) Progress against the period before: Lifts list, one lift, Training and Body. */
+  const progressCompare = createProgressCompareService({
+    store: () => deps.manager.store,
+    profile: getProfile,
+    now: deps.now,
+    progress,
+    bodyweight,
+    planMainLifts: planMainLiftsNow,
+    progressLifts: async () => {
+      const p = await getProfile();
+      return p === null ? [] : ((await repos().trainingProfiles.get(p.id))?.progressLifts ?? []);
+    },
+    catalogueExercises,
+  });
+
+  /** (22 Dec, build-22dec S4) The Training review: weekly, at the end of a block, and `Review now`. */
+  const trainingReview = createTrainingReviewService({
+    store: () => deps.manager.store,
+    profile: getProfile,
+    now: deps.now,
+    newId: deps.newId,
+    availability: () => coach.availability(),
+    ...(deps.coach === undefined ? {} : { model: deps.coach.model }),
+    catalogueExercises,
+    planContext: () => planSwap.context(),
+    blocks: blockProgress,
+    planMainLifts: planMainLiftsNow,
+    muscleGoal: muscleGoalNow,
+    changes: reviewChanges,
+  });
 
   /**
    * (progress-visuals-7dec §7) The feed's `record` and `review` cards: records from `newBestClaims` (the existing
@@ -1700,7 +1755,24 @@ export function createAppServices(deps: AppServicesDeps) {
     builder,
     builderCoach,
     planDraftCoach,
-    reviews,
+    // (22 Dec) On open, after the weekly review: an after-workout review left unfinished, then the Training review.
+    reviews: {
+      ...reviews,
+      runOnOpen: async (opts: { signal?: AbortSignal } = {}) => {
+        const r = await reviews.runOnOpen(opts);
+        void workoutReview
+          .resume()
+          .catch(() => undefined)
+          .then(() => trainingReview.runOnOpen());
+        return r;
+      },
+    },
+    /** (22 Dec, S3) The after-workout review: `view`, `retry`, `apply`, `skip`, `undo`, `answer`, `headlines`. */
+    workoutReview,
+    /** (22 Dec, S4) The Training review: `view`, `reviewNow`, `past`, `apply`, `skip`, `undo`. */
+    trainingReview,
+    /** (22 Dec, S4) Progress › Compare: `lifts`, `lift`, `training`, `body`. */
+    progressCompare,
     libraryChanges,
     blockProgress,
     blockReview,

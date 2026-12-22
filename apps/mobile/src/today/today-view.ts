@@ -197,6 +197,7 @@ export const TODAY_SCREEN_COPY = {
   /** The coach's offer couldn't be applied (not out of date: the write failed). */
   offerFailed: 'Not applied',
   started: 'A workout is already in progress.',
+  noGym: 'Couldn’t set up a gym. Try again.',
   notStarted: (m: string) => `Couldn’t start the workout: ${m}. Try again.`,
   speak: 'Speak to the coach',
   coach: 'Ask the coach',

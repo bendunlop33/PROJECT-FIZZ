@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { ActionSheetIOS, View } from 'react-native';
@@ -10,7 +10,7 @@ import { newUuid } from '../../device/runtime';
 import { openWorkoutToCheckGym } from '../../navigation/actions';
 import type { ProfileStackParams } from '../../navigation/types';
 import { useDataChanged, useScreenData, useServices } from '../../shell/context';
-import { AppText, Group, Row, Screen, SectionHeader, StatusLine, Tag, TextButton, Toast } from '../../ui';
+import { AppText, Group, Row, Screen, SectionHeader, StatusLine, TextButton, Toast } from '../../ui';
 
 const KINDS: EditableKind[] = ['barbell', 'dumbbells', 'weight_stack', 'assisted_stack', 'plate_loaded_machine', 'bodyweight_station', 'bench', 'rack', 'kettlebell', 'ez_bar', 'trap_bar', 'smith_machine'];
 
@@ -24,16 +24,23 @@ const SETUP_WORD = { full: 'Full gym', small: 'Hotel / small', home: 'Home' } as
  */
 export function GymDetailScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<ProfileStackParams>>();
-  const { gymId } = useRoute<RouteProp<ProfileStackParams, 'GymDetail'>>().params;
+  const { gymId, removed } = useRoute<RouteProp<ProfileStackParams, 'GymDetail'>>().params;
   const services = useServices();
   const changed = useDataChanged();
   const [data, reload] = useScreenData((s) => s.gyms.detail(gymId));
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<{ text: string; undo?: () => void } | null>(null);
-  if (data.state === 'loading') return <Screen>{null}</Screen>;
+  // `Remove from this gym` in the editor comes back here with its Undo, once per removal.
+  const shown = useRef<GymEdit | null>(null);
+  useEffect(() => {
+    if (removed === undefined || shown.current === removed) return;
+    shown.current = removed;
+    setToast({ text: 'Removed', undo: undoOf(removed) });
+  });
+  if (data.state === 'loading') return <Screen quiet>{null}</Screen>;
   if (data.state === 'error' || data.value === null) {
     return (
-      <Screen>
+      <Screen quiet>
         <StatusLine icon="exclamationmark.triangle" tone="warning" text={data.state === 'error' ? `Couldn’t open this gym. ${data.message}` : 'This gym wasn’t found.'} action={<TextButton label="Try again" onPress={reload} />} />
       </Screen>
     );
@@ -48,21 +55,23 @@ export function GymDetailScreen() {
     });
   }
 
-  /** A gym edit's toast with Undo (versioned: refused once anything changed since). */
+  /** Versioned: refused once anything changed since. */
+  function undoOf(edit: GymEdit) {
+    return () => {
+      void services.gyms.undoEdit(edit).then((r) => {
+        setToast({ text: r.ok ? 'Undone' : r.message });
+        changed();
+        reload();
+      });
+    };
+  }
+
+  /** A gym edit's toast with Undo. */
   function done(text: string, edit: GymEdit) {
     haptic('commit');
     changed();
     reload();
-    setToast({
-      text,
-      undo: () => {
-        void services.gyms.undoEdit(edit).then((r) => {
-          setToast({ text: r.ok ? 'Undone' : r.message });
-          changed();
-          reload();
-        });
-      },
-    });
+    setToast({ text, undo: undoOf(edit) });
   }
 
   function run(work: () => Promise<{ ok: true; edit: GymEdit } | { ok: false; message: string }>, text: string) {
@@ -114,10 +123,19 @@ export function GymDetailScreen() {
     });
   }
 
-  // Design pass 6.10: tags, not a line of text.
-  const tags = [gym.isDefault ? 'Default' : null, gym.setup === undefined ? null : SETUP_WORD[gym.setup]].filter((x): x is NonNullable<typeof x> => x !== null);
+  const about = [gym.isDefault ? 'Default' : null, gym.setup === undefined ? null : SETUP_WORD[gym.setup]].filter((x): x is NonNullable<typeof x> => x !== null).join(', ');
   return (
-    <Screen toast={toast ? <Toast text={toast.text} {...(toast.undo ? { action: 'Undo', onAction: toast.undo } : {})} /> : null}>
+    <Screen quiet toast={toast ? <Toast text={toast.text} {...(toast.undo ? { action: 'Undo', onAction: toast.undo } : {})} /> : null}>
+      <View style={{ gap: 4 }}>
+        <AppText variant="title1" accessibilityRole="header">
+          {gym.name}
+        </AppText>
+        {about === '' ? null : (
+          <AppText variant="callout" color="text.secondary">
+            {about}
+          </AppText>
+        )}
+      </View>
       {inUseByWorkout ? (
         <StatusLine
           icon="info.circle"
@@ -135,28 +153,20 @@ export function GymDetailScreen() {
           }
         />
       ) : null}
-      {tags.length > 0 ? (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          {tags.map((t) => (
-            <Tag key={t} text={t} />
-          ))}
-        </View>
-      ) : null}
       {/* (Ben, 21 Nov) Location first on each gym, so it's found. */}
       {services.gymLocation.available() ? (
         <Group>
           {gym.location === undefined ? (
-            <Row title="Use current location" icon="location" disabled={busy} onPress={() => { setLocation(false); }} />
+            <Row title="Use current location" chevron={false} disabled={busy} onPress={() => { setLocation(false); }} />
           ) : (
             <Row
               title="Location set"
-              icon="location.fill"
               trailing={<TextButton label="Clear" disabled={busy} onPress={() => { setLocation(true); }} />}
             />
           )}
         </Group>
       ) : null}
-      <SectionHeader title={`Equipment (${String(equipment.length)})`} />
+      <SectionHeader title="Equipment" />
       {equipment.length === 0 ? (
         <AppText variant="callout" color="text.secondary">
           No equipment yet
@@ -168,7 +178,7 @@ export function GymDetailScreen() {
               key={e.equipment.id}
               title={e.equipment.name}
               subtitle={e.line}
-              secondLine={e.tag}
+              value={e.tag}
               onPress={() => {
                 navigation.navigate('EquipmentEditor', { gymId, equipmentId: e.equipment.id, kind: e.equipment.kind, isNew: false });
               }}
@@ -177,8 +187,8 @@ export function GymDetailScreen() {
         </Group>
       )}
       <Group>
-        {makeFull !== null ? <Row title="Make full gym" icon="sparkles" disabled={busy} onPress={makeFullGym} /> : null}
-        <Row title="Add equipment" icon="plus" onPress={addEquipment} />
+        {makeFull !== null ? <Row title="Make full gym" chevron={false} disabled={busy} onPress={makeFullGym} /> : null}
+        <Row title="Add equipment" chevron={false} onPress={addEquipment} />
       </Group>
       {notHere.length > 0 ? (
         <>

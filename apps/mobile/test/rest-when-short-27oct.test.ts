@@ -103,10 +103,9 @@ describe('Rest when short on time (Ben, 27 Oct)', () => {
 
 describe('screens', () => {
   const src = (p: string) => readFileSync(join(import.meta.dirname, '../src', p), 'utf8');
-  it('Profile › Training has the row; its screen offers the three levels by name and writes `fit_rest_level`', () => {
-    const profile = src('screens/profile/ProfileScreen.tsx');
-    const training = profile.slice(profile.indexOf('<SectionHeader title="Training" />'), profile.indexOf('<SectionHeader', profile.indexOf('<SectionHeader title="Training" />') + 1));
-    expect(training).toContain("navigation.navigate('RestWhenShort')");
+  it('Profile › Rest has the row; its screen offers the three levels by name and writes `fit_rest_level`', () => {
+    // (Build-22dec S5) Profile has one `Rest` row; this one is on its screen.
+    expect(src('screens/profile/RestTimesScreen.tsx')).toContain("navigation.navigate('RestWhenShort')");
     expect(src('navigation/AppNavigator.tsx')).toContain('name="RestWhenShort" component={RestWhenShortScreen}');
     const screen = src('screens/profile/RestWhenShortScreen.tsx');
     expect(screen).toContain("kind: 'fit_rest_level'");

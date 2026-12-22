@@ -740,6 +740,8 @@ export interface CoachDraftPlanInput {
   substitute: SubstituteContext;
   /** Today's edits on the draft (pre-start draft, ADR 0022). */
   today: TodayEditsInput;
+  /** (S2) The draft's version is the start sheet's (Easier, Harder or Time), not one Ben built. */
+  chosen?: boolean;
 }
 
 export type CoachDraftPlan = Extract<TodayPlanOutput, { kind: 'routine' }> & {
@@ -885,9 +887,18 @@ function workingByExercise(plan: DraftPlan): Map<string, number> {
  * - Today's card: the newest version on this version's line that Today wrote (its mark still vouches for its
  *   content: Today's own build, its Time, or the coach's pre-start offer Ben applied there). Each exercise Ben left at
  *   that version's count is Today's number, not his; one he changed since in Your workout is his edit.
+ * - the start sheet's version (`chosen`): the exercises whose sets Easier, Harder or Time changed.
  * Sorted; empty: every count is Ben's (or the template's as opened).
  */
-export function notEditedOfBuilderDraft(draft: Partial<Pick<WorkoutDraft, 'versions'>>, version: DraftVersionLine): string[] {
+export function notEditedOfBuilderDraft(draft: Partial<Pick<WorkoutDraft, 'versions'>>, version: DraftVersionLine, chosen = false): string[] {
+  // (S2) The start sheet's version: what the as-planned one leaves out, and every count the sheet changed.
+  const asPlanned = chosen ? (draft.versions ?? []).find((v) => v.n === version.parentN) : undefined;
+  if (asPlanned !== undefined && version.plan !== undefined) {
+    const was = workingByExercise(asPlanned.plan);
+    const now = workingByExercise(version.plan);
+    const changed = [...new Set([...was.keys(), ...now.keys()])].filter((id) => was.get(id) !== now.get(id));
+    return [...new Set([...notEditedOfBuilderDraft(draft, asPlanned), ...changed])].sort();
+  }
   const out = new Set<string>();
   const fit = version.request.setup?.timeFit;
   if (fit !== undefined) {
@@ -920,7 +931,7 @@ export function notEditedOfBuilderDraft(draft: Partial<Pick<WorkoutDraft, 'versi
  * (`notEditedOfBuilderDraft`). Up next credits it by plan day, so a `Today only` start (no routine) still moves the
  * plan on. Empty for a draft that isn't a plan day (an Other session, Set up with no plan).
  */
-export function planDayOfBuilderDraft(draft: Pick<WorkoutDraft, 'builderKey'> & Partial<Pick<WorkoutDraft, 'versions'>>, version: DraftVersionLine): { planDay?: SessionPlanDay } {
+export function planDayOfBuilderDraft(draft: Pick<WorkoutDraft, 'builderKey'> & Partial<Pick<WorkoutDraft, 'versions'>>, version: DraftVersionLine, chosen = false): { planDay?: SessionPlanDay } {
   const k = draft.builderKey;
   if (k === undefined || k.planId === null || k.dayIndex === null) return {};
   const setup = version.request.setup;
@@ -928,7 +939,7 @@ export function planDayOfBuilderDraft(draft: Pick<WorkoutDraft, 'builderKey'> & 
   if (splitDayId === null) return {};
   const templateRoutineId = setup?.templateRoutineId ?? null;
   const templateVersion = templateRoutineId === null ? null : (setup?.templateVersion ?? null);
-  const notEdited = notEditedOfBuilderDraft(draft, version);
+  const notEdited = notEditedOfBuilderDraft(draft, version, chosen);
   return {
     planDay: {
       planId: k.planId,
@@ -1106,7 +1117,7 @@ export function planCoachDraft(input: CoachDraftPlanInput): CoachDraftPlan {
       routineId: builder ? routineOfBuilderDraft(input.draft) : null,
       routineName: input.draft.name,
       coachDraft: { draftId: input.draft.id, version: version.n, name: input.draft.name },
-      ...(builder ? planDayOfBuilderDraft(input.draft, version) : {}),
+      ...(builder ? planDayOfBuilderDraft(input.draft, version, input.chosen === true) : {}),
     },
   };
   return { ...out, aggregate, routine: pinned, version, targets, coachLoads: coachSlots, ruleNotes };

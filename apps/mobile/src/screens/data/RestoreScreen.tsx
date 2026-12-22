@@ -70,7 +70,7 @@ export function RestoreScreen(props: { mode?: 'restore' | 'check'; fromWelcome?:
   const now = services.now();
   const ctx = { nowMs: toMs(now.utc), tz: now.tz };
 
-  if (data.state !== 'ready') return <Screen>{null}</Screen>;
+  if (data.state !== 'ready') return <Screen quiet>{null}</Screen>;
   const { copies, blocked, status } = data.value;
   const isRestore = mode === 'restore';
   const blockedForRestore = isRestore && blocked !== null;
@@ -194,7 +194,7 @@ export function RestoreScreen(props: { mode?: 'restore' | 'check'; fromWelcome?:
 
   if (step.kind === 'done') {
     return (
-      <Screen footer={<PrimaryButton label="Done" onPress={relaunch} />}>
+      <Screen quiet footer={<PrimaryButton label="Done" onPress={relaunch} />}>
         <StatusLine icon="checkmark.circle.fill" tone="done" text="Restored" />
         <AppText variant="body">{`Your data now matches the backup ${step.view.made.replace(/^Made /, 'made ')}.`}</AppText>
         <AppText variant="callout" color="text.secondary" numeric>
@@ -209,7 +209,7 @@ export function RestoreScreen(props: { mode?: 'restore' | 'check'; fromWelcome?:
     const view = step.view;
     const text = step.kind === 'preview' ? step.text : '';
     return (
-      <Screen
+      <Screen quiet
         footer={
           view.identical ? (
             <PrimaryButton label="Done" onPress={() => { navigation.goBack(); }} />
@@ -275,7 +275,7 @@ export function RestoreScreen(props: { mode?: 'restore' | 'check'; fromWelcome?:
   }
 
   return (
-    <Screen>
+    <Screen quiet>
       {cover}
       {step.kind === 'checking' ? (
         <Card>

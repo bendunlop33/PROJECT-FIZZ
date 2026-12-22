@@ -522,6 +522,21 @@ function sessionPoint(s: ReviewSession, exerciseId: string, terms: { convention:
   return best;
 }
 
+/**
+ * (22 Dec, Training review) One lift's session points in the weekly review's own terms, oldest first: est. 1RM, best
+ * set or reps, in the goal's unit when the goal is in the lift's convention (`goal` null: it isn't, or none is set).
+ * Null: nothing that counts.
+ */
+export function reviewLiftPoints(sessions: readonly ReviewSession[], exerciseId: string, target: LiftTarget | null, unit: WeightUnit): { metric: LiftMetric; lowerIsBetter: boolean; unit: WeightUnit | null; goal: LiftTarget | null; points: { sessionId: string; date: string; value: number; reps: number }[] } | null {
+  const own = sessions.filter((s) => s.exercises.some((e) => e.exerciseId === exerciseId)).sort((a, b) => a.startedMs - b.startedMs);
+  const terms = liftTerms(own, exerciseId, target, unit);
+  const goal = target !== null && terms.convention === target.load.convention ? target : null;
+  const m = metricFor(terms.convention, terms.kind, goal);
+  const points = own.map((s) => sessionPoint(s, exerciseId, terms, m)).filter((c): c is Candidate => c !== null);
+  if (points.length === 0) return null;
+  return { metric: m.metric, lowerIsBetter: m.lowerIsBetter, unit: m.metric === 'reps' ? null : terms.unit, goal, points: points.map(({ sessionId, date, value, reps }) => ({ sessionId, date, value, reps })) };
+}
+
 const EPS = 1e-6;
 
 const mondayOf = (date: string): string => addDays(date, -weekdayIndexOfDate(date));

@@ -48,7 +48,6 @@ import { toIso, toMs } from '../time';
 import { EARLIEST_WORKOUT_MS, isPastLog, latestHappenedMs, pastLogCompletedAt, shiftSessionTimes } from './time-shift';
 import { carriesTodayAdjustment, coachUndoRefusal } from './coach-undo';
 import { isOpenEndedWorkout } from './first-run';
-import { anyWorkingSetEverLogged } from '../checkin';
 import { pendingSetsOf } from './mid-swap';
 import { buildExecutionOrder, effectiveOffset, firstPendingRound, isRoundEnd, joinRoundOffset, MAX_ROUND_OFFSET, nextPendingSet, supersetLinkSides } from './order';
 import { draftWithNewTarget, type TargetValueField } from './pending-values';
@@ -89,7 +88,7 @@ export type SessionErrorCode =
   | 'operation_not_found'
   /** `undo_op` on an operation that has no Undo (a log has its own `undo_log`). */
   | 'operation_not_undoable'
-  /** (Ben, 23 Oct) `set_session_check_in` after the first working set, or on a workout already linked to a check-in. */
+  /** (Ben, 23 Oct) `set_session_check_in` on a workout already linked to another report. */
   | 'check_in_closed'
   /** (Ben, 25 Oct) A timer or pause in a workout logged after the fact (`Log a past workout`): no clock runs there. */
   | 'past_log_no_clock';
@@ -1789,9 +1788,9 @@ function handleRenameSession(state: SessionAggregate, cmd: CommandOf<'rename_ses
 }
 
 /**
- * `set_session_check_in` (Ben, 23 Oct): the check-in Ben chose to give from inside the workout,
- * linked to it. Only while active, before any working set was ever logged, and when the workout has
- * no answered check-in yet (one link per workout; changes go through the check-in's own versioned edit).
+ * `set_session_check_in`: what Ben said under `Pain or illness` in the workout, linked to it (Ben, 22 Dec: at any
+ * time while it is active, as pain can start on any set; no set is touched). One link per workout; changes go
+ * through the report's own versioned edit.
  * The same check-in again is a no-op.
  */
 function handleSetSessionCheckIn(state: SessionAggregate, cmd: CommandOf<'set_session_check_in'>): Handled {
@@ -1799,7 +1798,6 @@ function handleSetSessionCheckIn(state: SessionAggregate, cmd: CommandOf<'set_se
   if (now?.kind === 'answered' && now.checkInId === cmd.checkInId) return { ok: true, state, events: [] };
   if (state.session.version !== cmd.expectedVersion) return fail('stale_version', 'The workout changed; reload.');
   if (now?.kind === 'answered') return fail('check_in_closed', 'This workout already has a check-in.');
-  if (anyWorkingSetEverLogged(state)) return fail('check_in_closed', 'The check-in closes once a working set is logged.');
   const session = { ...state.session, checkIn: { kind: 'answered' as const, checkInId: cmd.checkInId }, version: state.session.version + 1 };
   return { ok: true, state: { ...state, session }, events: [{ type: 'SessionCheckInLinked', checkInId: cmd.checkInId }] };
 }

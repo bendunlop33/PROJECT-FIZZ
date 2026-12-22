@@ -37,17 +37,17 @@ export function SplitScreen() {
   const [name, setName] = useState('');
   const [parts, setParts] = useState<SplitBodyPart[]>([]);
 
-  if (data.state === 'loading' || planInUse.state === 'loading') return <Screen>{null}</Screen>;
+  if (data.state === 'loading' || planInUse.state === 'loading') return <Screen quiet>{null}</Screen>;
   if (planInUse.state === 'ready' && planInUse.value) {
     return (
-      <Screen>
+      <Screen quiet>
         <StatusLine icon="info.circle" tone="info" text={C.setByPlan} action={<TextButton label={`${C.yourPlan} ›`} onPress={() => { navigation.dispatch(openYourPlan(newUuid())); }} />} />
       </Screen>
     );
   }
   if (data.state === 'error' || data.value === null || planInUse.state === 'error') {
     return (
-      <Screen>
+      <Screen quiet>
         <StatusLine icon="exclamationmark.triangle" tone="warning" text="Couldn’t read the split." action={<TextButton label="Try again" onPress={reload} />} />
       </Screen>
     );
@@ -76,7 +76,7 @@ export function SplitScreen() {
   };
 
   return (
-    <Screen>
+    <Screen quiet>
       {notice ? <Toast icon="exclamationmark.triangle" text={notice} onDismiss={() => { setNotice(null); }} /> : null}
       <View style={{ gap: 8 }}>
         {v.choices.map((c) => (
@@ -92,7 +92,7 @@ export function SplitScreen() {
         ))}
       </View>
 
-      <SectionHeader title={C.mainLift.toUpperCase()} />
+      <SectionHeader title={C.mainLift} />
       <Group>
         {v.days.map((d) => (
           <Row

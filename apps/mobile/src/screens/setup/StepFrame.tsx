@@ -17,6 +17,7 @@ export function StepFrame({
   onBack,
   onSkip,
   footer,
+  quiet = false,
   children,
 }: {
   step: string | null;
@@ -25,6 +26,8 @@ export function StepFrame({
   onBack?: (() => void) | undefined;
   onSkip?: (() => void) | undefined;
   footer: ReactNode;
+  /** The settings look (`Add gym` from Profile). */
+  quiet?: boolean;
   children?: ReactNode;
 }) {
   const theme = useTheme();
@@ -35,7 +38,7 @@ export function StepFrame({
         <View>{onBack ? <TextButton label="Back" icon="chevron.left" onPress={onBack} /> : null}</View>
         <View>{onSkip ? <TextButton label="Skip" tone="secondary" onPress={onSkip} /> : null}</View>
       </View>
-      <Screen footer={footer}>
+      <Screen footer={footer} quiet={quiet}>
         {/* D: `STEP 1 OF 3` as a tracked eyebrow over a large title (D-Today hero). */}
         <View style={{ paddingTop: theme.space['2'], paddingBottom: theme.space['2'] }}>
           <HeroHeader size="screen" eyebrow={step} title={title} lines={explanation ? [explanation] : []} />

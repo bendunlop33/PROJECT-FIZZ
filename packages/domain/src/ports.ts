@@ -7,6 +7,7 @@ import type {
   Routine,
   SessionAggregate,
   UserProfile,
+  WorkoutDraft,
 } from '@fizz/schemas';
 import type { PlanDayKeySplit } from './session/coach-plan';
 
@@ -86,10 +87,16 @@ export interface StartAlongside {
   template?: { next: Routine; expectedVersion: number } & PlanDayKeySplit;
   /** A variation write: new (`expectedVersion` null) or an update at its version. */
   variation?: { next: PlanDayVariation; expectedVersion: number | null };
+  /**
+   * (S2) The start sheet's workout: the draft with its chosen version, which this session starts from. `expectedVersion`:
+   * the open draft as the sheet read it (moved since: nothing is written); null: a draft made by this start. Never
+   * stored while the draft is open, so a start that fails leaves the as-planned one.
+   */
+  draft?: { next: WorkoutDraft; expectedVersion: number | null };
 }
 
 /** Why an alongside write was refused (nothing was written). */
-export type AlongsideRefusal = 'template_changed' | 'variation_changed' | 'variation_limit' | 'variation_label';
+export type AlongsideRefusal = 'draft_changed' | 'template_changed' | 'variation_changed' | 'variation_limit' | 'variation_label';
 
 /** Tables a `WriteFence` can pin a row of. `sessions` pins the aggregate `revision`; `pre_start_drafts` pins an open draft (ADR 0022). */
 export type FenceTable = 'routines' | 'sessions' | 'check_ins' | 'profiles' | 'pre_start_drafts' | 'workout_drafts';
