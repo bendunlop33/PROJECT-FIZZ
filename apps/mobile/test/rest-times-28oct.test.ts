@@ -161,7 +161,11 @@ describe('screens', () => {
     expect(training).toContain("navigation.navigate('RestTimes')");
     expect(src('navigation/AppNavigator.tsx')).toContain('name="RestTimes" component={RestTimesScreen}');
     const screen = src('screens/profile/RestTimesScreen.tsx');
-    expect(screen).toContain("kind: 'rest_default'");
+    // The seven rows and their write are shared with Plan setup (one source of truth).
+    const rows = src('profile/RestRows.tsx');
+    expect(rows).toContain("kind: 'rest_default'");
+    expect(rows).toContain('restTimesView(restDefaultsOf(profile))');
+    for (const f of ['screens/profile/RestTimesScreen.tsx', 'screens/plan/PlanSetupScreen.tsx']) expect(src(f)).toContain('<RestRows ');
     expect(screen).toContain("kind: 'reset_rest_defaults'");
     expect(screen).toContain('restTimesView(restDefaultsOf(profile))');
     expect(screen).not.toContain('restPresets');

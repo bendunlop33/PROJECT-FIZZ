@@ -175,6 +175,74 @@ describe('Plan setup: the one page (new plan)', () => {
     await g.unmount();
   });
 
+  it('Rest: Profile’s seven rests; a change saves there at once, the days follow, and an open workout keeps its rests', async () => {
+    const launched = await h.launch();
+    const s = launched.services;
+    const gymId = await setUpGym(h, s);
+    const started = await s.workout.start({ gymId, opId: 'start-1', checkIn: null });
+    if (!started.ok) throw new Error('not started');
+    const sessionId = started.aggregate.session.id;
+    const pick = (await s.workout.pickerExercises(sessionId, 'Bench press'))[0];
+    if (pick === undefined) throw new Error('no exercise');
+    await s.workout.addExercise({ sessionId, exerciseId: pick.exercise.id, equipmentId: pick.equipment[0]?.id ?? null, opId: 'add-1' });
+    const openRests = async () => (await s.workout.load(sessionId))?.aggregate.sets.map((x) => x.rest.seconds);
+    const before = await openRests();
+    expect(before?.length).toBeGreaterThan(0);
+
+    const r = await open(launched);
+    await seePlan(r);
+    const draftDays = async () => {
+      const d = await lastDraft(s);
+      const plan = d === null ? null : await s.plans.get(d.planId);
+      return JSON.stringify(plan?.versions.find((v) => v.n === d?.versionN)?.days);
+    };
+    const daysBefore = await draftDays();
+    const week = r.text();
+    await tapStarting(r, 'Back');
+    await r.waitFor((t) => t.includes('Focus'), 'the answers');
+    expect(r.text()).not.toContain('Back-off');
+    await tapStarting(r, 'Rest, By set type');
+    const labels = ['Main lift', 'Top set', 'Back-off', 'Compound', 'Isolation', 'Superset round', 'Warm-up'];
+    expect(labels.map((l) => stepperValue(r, l))).toEqual(['3:00', '2:30', '3:00', '2:00', '1:30', '1:30', '1:00']);
+
+    const saved = async (key: 'workingCompound' | 'workingMain') => (await s.training.snapshot())?.profile.restDefaultsS?.[key];
+    for (let i = 1; i <= 6; i += 1) {
+      await step(r, 'Compound', 'increment');
+      await r.waitFor(() => stepperValue(r, 'Compound') === ['2:15', '2:30', '2:45', '3:00', '3:15', '3:30'][i - 1], 'the new rest');
+    }
+    expect(await saved('workingCompound')).toBe(210);
+    await pause(700);
+    await act(async () => { await h.settle(s); });
+    // The saved draft was written again from the new rests, as one draft.
+    expect(await draftDays()).not.toBe(daysBefore);
+    await seePlan(r);
+    expect(r.text()).not.toBe(week);
+    expect(r.text()).not.toContain('Continue last draft');
+    expect(await openRests()).toEqual(before);
+    expect((await applyPlan(r, s)).days).toHaveLength(4);
+    expectHealthy(r);
+    await r.unmount();
+  });
+
+  it('Edit plan: a rest change shows as changes to the days; the plan is written only by Apply changes', async () => {
+    const launched = await h.launch();
+    const s = launched.services;
+    await setUpGym(h, s);
+    const planId = await applied(s);
+    const version = (await s.plans.overview())?.planVersion;
+    const r = await open(launched, { editPlanId: planId, start: 'week' });
+    await tapStarting(r, 'Rest, By set type');
+    for (const text of ['2:15', '2:30', '2:45', '3:00', '3:15', '3:30']) {
+      await step(r, 'Compound', 'increment');
+      await r.waitFor(() => stepperValue(r, 'Compound') === text, 'the new rest');
+    }
+    await pause(500);
+    await seePlan(r);
+    expect(r.text()).toMatch(/\d+ of \d+ accepted/);
+    expect((await s.plans.overview())?.planVersion).toBe(version);
+    await r.unmount();
+  });
+
   it('a new plan with the same answers as an earlier one is a new plan', async () => {
     const launched = await h.launch();
     const s = launched.services;
