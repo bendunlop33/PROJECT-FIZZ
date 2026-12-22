@@ -40,7 +40,7 @@ const st=(k,n,d,u='',lo=0)=>`<div class="l n"><span>${n}</span><div class="st"><
 const seg=(k,o)=>`<div class="seg" role="group">${o.map(x=>`<button data-g="${k},${x}" aria-pressed="${s[k]==x}">${x}</button>`).join('')}</div>`;
 function R(){const keep={};for(const i of 'abcd')keep[i]=$(i).querySelector('.body')?.scrollTop||0;
 $('a').innerHTML=sb+`<div class="body" tabindex="0" aria-label="Profile, scrollable"><h2 class="big">Profile</h2>
-<h3>Gyms</h3>${l('Main gym','Default')}${l('Work gym','8 to check')}<button class="l"><span>Add gym</span></button>
+<h3>Gyms</h3>${l('Main gym','Default')}${l('Work gym','')}<button class="l"><span>Add gym</span></button>
 <h3>Training</h3>${l('Your details','Muscle, 82 kg')}${l('Split','From your plan')}${l('Rest','2:30 main lifts')}${l('Check-in','Every workout')}${l('Exercise likes','5 liked, 2 not')}${sw('warm','Simple warm-up weights')}${sw('hit','Show targets hit')}
 <h3>Coach</h3>${l('ChatGPT plan','Connected')}${l('Voice','Timer and sets')}${l('Morning reminder','07:30')}
 <h3>Your data</h3>${l('Backup','Today, 18:52')}${l('Apple Health','Connected')}${l('Memory','14')}${l('Pain flags','None')}
