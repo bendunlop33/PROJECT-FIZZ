@@ -7,11 +7,11 @@
 4. Harder changes nothing on a pain-held exercise, in a deload week, on a comeback, or after a missed target. An Easier day never counts as a miss or a stall. A Harder success is kept, but not added to next time.
 5. The direction has some support. **The exact sizes have no direct trial behind them**: they're worked out from strength variation and reps-in-reserve arithmetic.
 
-*Library file with **candidate** rules ET1–ET11 (Coaching knowledge, CLAUDE.md rule 10). Not in force until Ben approves them. Not medical advice: pain holds progression on that movement (rule 9) and the coach suggests seeing a professional; it never diagnoses. Compiled by the training researcher; sources checked 2026-12-22 unless stated. Code was read, not run.*
+*Library file with rules ET1–ET11 (Coaching knowledge, CLAUDE.md rule 10). **Approved by Ben 22 Dec 2026, in force.** Not medical advice: pain holds progression on that movement (rule 9) and the coach suggests seeing a professional; it never diagnoses. Compiled by the training researcher; sources checked 2026-12-22 unless stated. Code was read, not run.*
 
 **Trigger.** Ben, 22 Dec 2026: *"I like the easier, harder, or as planned, because it might depend on how I'm feeling on the day."* The choice sits on the Start sheet with As planned preselected, applies today only, and replaces the 1–5 check-in.
 
-## Candidate playbook rules
+## Playbook rules (approved 22 Dec 2026)
 
 Terms:
 - **As planned**: today's target after every existing rule has run (history, SF1–SF9, deload, return, pain hold, snapping).
