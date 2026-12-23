@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { IdSchema, WeightUnitSchema } from './common';
+import { IdSchema, UtcTimestampSchema, WeightUnitSchema } from './common';
+import { WorkoutReviewChangeSchema } from './builder-coach';
 
 /**
  * The plan builder's answers (plan-builder.md, D7 22–23 Oct): Gym goals, Your
@@ -127,6 +128,33 @@ export const PlanBuilderAnswersSchema = z.object({
 });
 export type PlanBuilderAnswers = z.infer<typeof PlanBuilderAnswersSchema>;
 
+/**
+ * (22 Dec, coach-review §5) A review's change Ben applied, made again on the block this version was built for. `change`
+ * names the day as this plan does. `days`: each day it changed and what the builder had there, for its Undo.
+ */
+export const PlanCarriedChangeSchema = z.object({
+  /** The change's proposal (`coach_actions`). */
+  actionId: IdSchema,
+  change: WorkoutReviewChangeSchema,
+  /** When Ben applied it: several are made in that order. */
+  atUtc: UtcTimestampSchema,
+  days: z
+    .array(
+      z.object({
+        index: z.int().min(0).max(30),
+        /** 1-based place before a move, or of an exercise that went out. */
+        position: z.int().min(1).max(40).optional(),
+        /** Working sets before; null: the exercise wasn't in the day. */
+        sets: z.int().min(1).max(20).nullable().optional(),
+        reps: z.object({ min: z.int().min(1).max(50), max: z.int().min(1).max(50) }).optional(),
+        /** A swap where the day already had the exercise coming in: the other just went out. */
+        merged: z.literal(true).optional(),
+      }),
+    )
+    .max(28),
+});
+export type PlanCarriedChange = z.infer<typeof PlanCarriedChangeSchema>;
+
 /** What a builder-made plan version keeps: the answers it was built from and the engine's version. */
 export const PlanBuilderRecordSchema = z.object({
   engine: z.literal(1),
@@ -151,5 +179,7 @@ export const PlanBuilderRecordSchema = z.object({
       reasons: z.array(z.object({ section: z.enum(['split', 'mainLifts', 'setScheme']), line: z.string().min(1).max(1200) })).max(12),
     })
     .optional(),
+  /** (22 Dec) Reviews' changes made again on this block, in the order Ben applied them. Absent: none. */
+  carried: z.array(PlanCarriedChangeSchema).max(40).optional(),
 });
 export type PlanBuilderRecord = z.infer<typeof PlanBuilderRecordSchema>;

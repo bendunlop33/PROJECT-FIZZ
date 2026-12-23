@@ -17,13 +17,13 @@ import { comparableItems, deriveId, feedWorkoutTitle, formatMinutes, isInHistory
 import type { Store } from '@fizz/persistence';
 import { BUILDER_COACH_TOOL, type Exercise, type ReviewAnswer, type ReviewCoach, type ReviewCompare, type SessionAggregate, type TrainingReview, type UserProfile, type WorkoutPicture, type WorkoutReviewChange, type WorkoutReviewContent, type ZonedTimestamp } from '@fizz/schemas';
 
-import type { CoachAvailability } from '../coach/coach-service';
+import type { CoachAvailability, CoachService } from '../coach/coach-service';
 import type { NextTimeView } from '../coach/next-time-view';
 import type { PlanSwapService } from '../services/plan-swap-service';
 import { createReviewReader, errorState, failedWhy, type ReviewFailedWhy } from './review-inputs';
 import type { ReviewFailures } from './review-failures';
 import type { ReviewAttempts } from './review-attempts';
-import { harderOn, REVIEW_CHANGE_COPY, type ReviewChangeOutcome, type ReviewChanges } from './review-changes';
+import { harderOn, REVIEW_CHANGE_COPY, type NextWorkoutView, type ReviewChangeOutcome, type ReviewChanges } from './review-changes';
 
 export interface WorkoutReviewServiceDeps {
   store: () => Store;
@@ -34,6 +34,7 @@ export interface WorkoutReviewServiceDeps {
   model?: () => CoachModelPort;
   catalogueExercises?: () => readonly Exercise[];
   planContext: PlanSwapService['context'];
+  nextBasis?: CoachService['nextWorkoutBasis'];
   changes: ReviewChanges;
   /** Automatic tries, remembered on this phone (`review-attempts`). */
   attempts: ReviewAttempts;
@@ -132,7 +133,7 @@ const winOf = (c: WorkoutReviewContent): WorkoutReviewContent['win'] => {
 
 export function createWorkoutReviewService(deps: WorkoutReviewServiceDeps) {
   const repos = () => deps.store().repos;
-  const { infoOf, logOf, planDays, change } = createReviewReader(deps);
+  const { infoOf, logOf, planDays, nextWorkouts, change } = createReviewReader(deps);
   const running = new Map<string, Promise<Run>>();
   /** Why a workout has no review yet, this run of the app only: nothing is stored until there is a review to keep. */
   const unsettled = new Map<string, 'offline' | 'not_connected' | 'failed'>();
@@ -154,7 +155,7 @@ export function createWorkoutReviewService(deps: WorkoutReviewServiceDeps) {
   }
 
   /** Today's workout, up to 3 earlier sessions of its day and the last 2 of each of its lifts. */
-  async function gather(owner: UserProfile, a: SessionAggregate): Promise<WorkoutReviewInput | null> {
+  async function gather(owner: UserProfile, a: SessionAggregate): Promise<(WorkoutReviewInput & { next: NextWorkoutView[] }) | null> {
     const info = await infoOf();
     const title = feedWorkoutTitle(a, info);
     const flags = await repos().painFlags.listActive(owner.id).catch(() => []);
@@ -182,12 +183,14 @@ export function createWorkoutReviewService(deps: WorkoutReviewServiceDeps) {
     const answered = answers[0];
     const from = answered?.subject.kind === 'post_session' ? earlier.find((s) => answered.subject.kind === 'post_session' && s.sessionId === answered.subject.sessionId) : undefined;
     const q = answered?.workout?.question;
-    return { today, earlier, plan: await planDays(info), painFlagged, lastAnswer: q?.answer == null || from === undefined ? null : { date: from.date, question: q.text, answer: q.answer } };
+    const plan = await planDays(info);
+    const next = plan === null ? await nextWorkouts([{ sessionId: a.session.id, name: title }], info) : [];
+    return { today, earlier, plan, next, ended: plan !== null && (await deps.changes.waiting()), painFlagged, lastAnswer: q?.answer == null || from === undefined ? null : { date: from.date, question: q.text, answer: q.answer } };
   }
 
   const currentOf = (ownerId: string, sessionId: string): Promise<TrainingReview | null> => repos().reviews.current(ownerId, { kind: 'post_session', sessionId }).catch(() => null);
 
-  async function ask(input: WorkoutReviewInput, reviewId: string): Promise<Asked> {
+  async function ask(input: WorkoutReviewInput & { next: NextWorkoutView[] }, reviewId: string): Promise<Asked> {
     if (deps.model === undefined) return { coach: { status: 'not_connected' } };
     const a = await deps.availability().catch((): CoachAvailability => ({ status: 'not_connected', model: null }));
     if (a.status !== 'ok' || a.model === null) return { coach: { status: a.status === 'offline' ? 'offline' : 'not_connected' } };
@@ -213,7 +216,7 @@ export function createWorkoutReviewService(deps: WorkoutReviewServiceDeps) {
     let changeId: string | null = null;
     if (checked.suggestion !== null) {
       const s = checked.suggestion;
-      const actionId = await deps.changes.propose({ change: s.change, plan: input.plan, reason: s.why, opId: `workout-review-change:${reviewId}:${deps.newId()}` });
+      const actionId = await deps.changes.propose({ change: s.change, plan: input.plan, next: input.next, reason: s.why, opId: `workout-review-change:${reviewId}:${deps.newId()}` });
       changeId = actionId;
       if (actionId !== null) content = { ...content, suggestion: { id: actionId, change: s.change, title: s.title, why: s.why, evidence: s.evidence, ...(s.lands === null ? {} : { lands: s.lands }), actionId, status: 'open' } };
     }
@@ -299,13 +302,16 @@ export function createWorkoutReviewService(deps: WorkoutReviewServiceDeps) {
     const s = r.workout?.suggestion;
     if (s == null || s.actionId === null) return null;
     let status = s.status;
+    let used = false;
     // A force-close between the plan's write and its mark: the plan says what happened.
     if (status === 'open' || status === 'applied') {
       const now = await deps.changes.state(s.actionId).catch(() => 'gone' as const);
-      if (now === 'applied' || now === 'undone') status = now;
+      used = now === 'used';
+      if (used) status = 'applied';
+      else if (now === 'applied' || now === 'undone') status = now;
       else if (now === 'gone') status = 'stale';
     }
-    return { id: s.id, title: s.title, lands: s.lands ?? null, why: s.why, evidence: s.evidence, status, canApply: status === 'open' && !outOfDate, canUndo: status === 'applied' };
+    return { id: s.id, title: s.title, lands: s.lands ?? null, why: s.why, evidence: s.evidence, status, canApply: status === 'open' && !outOfDate, canUndo: status === 'applied' && !used };
   }
 
   async function mine(sessionId: string): Promise<{ owner: UserProfile; review: TrainingReview } | null> {
@@ -415,8 +421,9 @@ export function createWorkoutReviewService(deps: WorkoutReviewServiceDeps) {
       if (s.status === 'applied') return { ok: true };
       const a = await workoutOf(m.owner, sessionId);
       if (s.status !== 'open' || a === null || m.review.inputsHash !== workoutReviewHash(a)) return { ok: false, reason: 'stale', message: REVIEW_CHANGE_COPY.stale };
-      const plan = await planDays(await infoOf());
-      const o = await deps.changes.apply(s.actionId, harderOn(s.change satisfies WorkoutReviewChange, plan));
+      const info = await infoOf();
+      const plan = (await planDays(info)) ?? (await nextWorkouts([{ sessionId, name: feedWorkoutTitle(a, info) }], info));
+      const o = await deps.changes.apply(s.actionId, s.change, harderOn(s.change satisfies WorkoutReviewChange, plan));
       if (o.ok) await mark(m.review.id, 'applied');
       else if (o.reason !== 'failed') await mark(m.review.id, 'stale');
       emit(sessionId);

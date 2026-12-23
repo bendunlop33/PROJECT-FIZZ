@@ -33,6 +33,11 @@ import {
   pbExpect,
   pbPrefSuggestion,
   pbHistoryOf,
+  pbCarry,
+  directMuscleGroup,
+  type PbCarryChange,
+  type PlanEngineInput,
+  type PbCarryResult,
   pbKitOfEquipment,
   pbLiftStart,
   pbNeedsLiftCheck,
@@ -75,6 +80,8 @@ export interface PlanBuilderDeps {
   catalogueExercises: () => readonly Exercise[];
   currentGym: () => Promise<{ id: string; name: string } | null>;
   plans: Pick<PlanServices, 'apply' | 'undo'>;
+  /** (22 Dec, coach-review §5) The reviews' changes Ben applied that the block after this plan keeps. */
+  carried?: (planId: string) => Promise<PbCarryChange[]>;
 }
 
 let engineKeyList: string[] | null = null;
@@ -131,6 +138,8 @@ export interface PlanBuilderSession {
   lifts: (answers: PlanBuilderAnswers) => PbLiftStart[];
   needsCheck: boolean;
   build: (answers: PlanBuilderAnswers) => PbPlan;
+  /** The same build, with what became of each review change carried into it. */
+  carry: (answers: PlanBuilderAnswers) => PbCarryResult;
   /** What to expect in N weeks (est.): each checked lift's weight at the focus's reps, now and at the end. */
   expect: (answers: PlanBuilderAnswers) => ReturnType<typeof pbExpect>;
   /** ✦ on a preference question: the option his history favours, else null. */
@@ -236,6 +245,21 @@ export function createPlanBuilderService(deps: PlanBuilderDeps) {
     // (Fix, Dec) The same rest defaults Today reads, so a day's estimate here and its live session agree.
     const restDefaultsS = !hasRestSettings(training ?? null) ? undefined : restDefaultsOf(training ?? null);
 
+    // (Ben, 30 Oct: edits never restart the block) A plain `Set up a plan` while a builder plan is in use and its block
+    // runs is an edit of that plan: its Apply goes through `Apply changes` on the same plan, so the block's start, its
+    // lead-in, week numbers, deload, this week's done days and this week's changes all stay. Only `Start next block`
+    // (a finished block) or a plan built with none in use starts a new block (training-blocks.md §4.1).
+    const inUseNow = opts.editPlanId === undefined && opts.fromPlanId === undefined ? await repo().applied(p.id).catch(() => null) : null;
+    const continuing = inUseNow !== null && pbAppliedBuilder(inUseNow) !== null && editBlockOf(await readPlanBlock(store, p.id, inUseNow, nowMs, at.tz)) !== null ? inUseNow.id : undefined;
+    const editPlanId = opts.editPlanId ?? continuing;
+    const fromId = editPlanId ?? opts.fromPlanId;
+    const from = fromId === undefined ? null : await repo().get(fromId).catch(() => null);
+    const owned = from === null || from.ownerId !== p.id ? null : from;
+    const fromAnswers = owned === null ? null : (pbAppliedBuilder(owned)?.builder.answers ?? currentPlanVersion(owned).builder?.answers ?? null);
+    const editing = editPlanId !== undefined && fromAnswers !== null;
+    // (22 Dec, coach-review §5) A next block keeps the reviews' changes; an edit keeps the ones its plan was built with.
+    const carried: readonly PbCarryChange[] = owned === null ? [] : editing ? ((pbAppliedBuilder(owned)?.builder ?? currentPlanVersion(owned).builder)?.carried ?? []) : ((await deps.carried?.(owned.id)) ?? []);
+
     const byId = new Map<string, Exercise>();
     for (const e of deps.catalogueExercises()) byId.set(e.id, e);
     for (const e of await store.repos.exercises.list()) if (e.archivedAtUtc === undefined) byId.set(e.id, e);
@@ -244,15 +268,22 @@ export function createPlanBuilderService(deps: PlanBuilderDeps) {
     const hist = new Map<string, PbHistory | null>();
     const painHeld = new Set<string>();
     const names = new Map<string, string>();
-    const keys = engineKeys();
+    const keyOf = (id: string): string | null => {
+      const e = byId.get(id);
+      return e === undefined ? null : e.catalogueKey != null && catalogueExerciseId(e.catalogueKey) === id ? e.catalogueKey : id;
+    };
+    // An exercise a carried change puts in may be outside the engine's tables, or Ben's own (its ID is its key).
+    const extras = carried.flatMap((c) => keyOf(c.change.type === 'swap' ? c.change.addExerciseId : c.change.exerciseId) ?? []);
+    const idOf = (key: string): string => (byId.has(key) ? key : catalogueExerciseId(key));
+    const keys = [...new Set([...engineKeys(), ...extras])];
     // (Perf, 23 Oct: Set up a plan took ~20 s) Every engine lift's history in one read, each workout decoded once
     // (and reused from the store's cache), instead of a full-history read per lift.
     const histories = await store.listExerciseHistories(
       p.id,
-      keys.flatMap((k) => (byId.has(catalogueExerciseId(k)) ? [catalogueExerciseId(k)] : [])),
+      keys.flatMap((k) => (byId.has(idOf(k)) ? [idOf(k)] : [])),
     );
     for (const key of keys) {
-      const e = byId.get(catalogueExerciseId(key));
+      const e = byId.get(idOf(key));
       if (e === undefined) {
         kits.set(key, null);
         continue;
@@ -275,20 +306,8 @@ export function createPlanBuilderService(deps: PlanBuilderDeps) {
     const historyOf = (k: string): PbHistory | null => hist.get(k) ?? null;
     const nameOf = (k: string): string => names.get(k) ?? k;
     // (WU1–WU12) The catalogue facts Start's warm-up planner reads, so the plan's main-lift warm-ups match the workout's.
-    const factsOf = (k: string): Exercise | null => byId.get(catalogueExerciseId(k)) ?? null;
+    const factsOf = (k: string): Exercise | null => byId.get(idOf(k)) ?? null;
 
-    // (Ben, 30 Oct: edits never restart the block) A plain `Set up a plan` while a builder plan is in use and its block
-    // runs is an edit of that plan: its Apply goes through `Apply changes` on the same plan, so the block's start, its
-    // lead-in, week numbers, deload, this week's done days and this week's changes all stay. Only `Start next block`
-    // (a finished block) or a plan built with none in use starts a new block (training-blocks.md §4.1).
-    const inUseNow = opts.editPlanId === undefined && opts.fromPlanId === undefined ? await repo().applied(p.id).catch(() => null) : null;
-    const continuing = inUseNow !== null && pbAppliedBuilder(inUseNow) !== null && editBlockOf(await readPlanBlock(store, p.id, inUseNow, nowMs, at.tz)) !== null ? inUseNow.id : undefined;
-    const editPlanId = opts.editPlanId ?? continuing;
-    const fromId = editPlanId ?? opts.fromPlanId;
-    const from = fromId === undefined ? null : await repo().get(fromId).catch(() => null);
-    const owned = from === null || from.ownerId !== p.id ? null : from;
-    const fromAnswers = owned === null ? null : (pbAppliedBuilder(owned)?.builder.answers ?? currentPlanVersion(owned).builder?.answers ?? null);
-    const editing = editPlanId !== undefined && fromAnswers !== null;
     // (Ben, 26 Oct) `Edit plan` on the plan in use while its block runs: the Changes card, nothing written until Apply.
     const inUse = editing && owned !== null && owned.status === 'applied' ? owned : null;
     const block: PbBlockWeek | null = inUse === null ? null : await readPlanBlock(store, p.id, inUse, nowMs, at.tz);
@@ -305,6 +324,10 @@ export function createPlanBuilderService(deps: PlanBuilderDeps) {
     const starting = fromAnswers ?? pbStartingAnswers(await repo().listByOwner(p.id).catch(() => []));
     // (Ben, 2 Nov) Lighter weeks the coach applied belong to their block: a new block starts without them.
     const answers = starting === null ? pbDefaultAnswers({ sessions: training?.daysPerWeek ?? null, minutes: training?.sessionMinutes ?? null }) : editing ? starting : pbWithoutLighterWeeks(starting);
+    const carry = (a: PlanBuilderAnswers): PbCarryResult => {
+      const input: PlanEngineInput = { answers: a, profileSplit, kitOf, historyOf, factsOf, painHeld, nowMs, keep, pace, restDefaultsS };
+      return pbCarry(buildPlanFromAnswers(input), carried, { ...input, keyOf, muscleOf: (k) => directMuscleGroup(factsOf(k)) });
+    };
     const lifts = (a: PlanBuilderAnswers): PbLiftStart[] =>
       [...PB_CHECK_LIFTS, ...a.extraLifts.filter((k) => !(PB_CHECK_LIFTS as readonly string[]).includes(k))].flatMap((k) => {
         const s = pbLiftStart(k, kitOf, historyOf, a.lifts[k], nowMs);
@@ -327,7 +350,8 @@ export function createPlanBuilderService(deps: PlanBuilderDeps) {
       painHeld,
       lifts,
       needsCheck: pbNeedsLiftCheck(lifts(answers)),
-      build: (a) => buildPlanFromAnswers({ answers: a, profileSplit, kitOf, historyOf, factsOf, painHeld, nowMs, keep, pace, restDefaultsS }),
+      build: (a) => carry(a).plan,
+      carry,
       expect: (a) =>
         pbExpect(
           a,
@@ -367,7 +391,7 @@ export function createPlanBuilderService(deps: PlanBuilderDeps) {
 
     /** The rebuild for new answers as the plan's own days (its ID seeds the slot keys, so kept exercises match). */
     function editNext(planId: string, a: PlanBuilderAnswers): { days: PlanDayDraft[]; startReps: Record<string, number> } {
-      const built = buildPlanFromAnswers({ answers: a, profileSplit, kitOf, historyOf, factsOf, painHeld, nowMs, keep, pace, restDefaultsS });
+      const built = carry(a).plan;
       const v = pbPlanVersion({ plan: built, answers: a, kitOf, gymId: gym?.id ?? null, equipmentVersion: 'edit', opId: 'edit', at, planId });
       return { days: v.days, startReps: pbStartReps(built, planId) };
     }
@@ -390,12 +414,12 @@ export function createPlanBuilderService(deps: PlanBuilderDeps) {
     ): Promise<PlanBuildOutcome> {
       const p = await deps.profile();
       if (p === null) return { ok: false, reason: 'missing' };
-      const built = s.build(answers);
+      const { plan: built, made: carried } = s.carry(answers);
       if (built.days.every((d) => d.exercises.length === 0)) return { ok: false, reason: 'empty' };
       const at = deps.now();
       try {
         if (draft === null) {
-          const plan = pbNewPlanDraft({ plan: built, answers, kitOf: s.kitOf, ownerId: p.id, gymId: s.gym?.id ?? null, equipmentVersion: s.equipmentVersion, opId, at, ...(coachDraft === undefined ? {} : { coachDraft }) });
+          const plan = pbNewPlanDraft({ plan: built, answers, kitOf: s.kitOf, ownerId: p.id, gymId: s.gym?.id ?? null, equipmentVersion: s.equipmentVersion, opId, at, carried, ...(coachDraft === undefined ? {} : { coachDraft }) });
           const r = await repo().create(p.id, plan);
           if (r.status === 'written' || r.status === 'replayed') return { ok: true, planId: r.plan.id, version: r.plan.version, versionN: r.plan.currentVersion };
           return { ok: false, reason: 'failed' };
@@ -403,7 +427,7 @@ export function createPlanBuilderService(deps: PlanBuilderDeps) {
         const current = await repo().get(draft.planId);
         if (current === null || current.ownerId !== p.id) return { ok: false, reason: 'missing' };
         if (current.opIds.includes(opId)) return { ok: true, planId: current.id, version: current.version, versionN: current.currentVersion };
-        const v = pbPlanVersion({ plan: built, answers, kitOf: s.kitOf, gymId: s.gym?.id ?? null, equipmentVersion: s.equipmentVersion, opId, at, planId: draft.planId, ...(coachDraft === undefined ? {} : { coachDraft }) });
+        const v = pbPlanVersion({ plan: built, answers, kitOf: s.kitOf, gymId: s.gym?.id ?? null, equipmentVersion: s.equipmentVersion, opId, at, planId: draft.planId, carried, ...(coachDraft === undefined ? {} : { coachDraft }) });
         const now = currentPlanVersion(current);
         if (current.version === draft.version && pbSameDays(v, now) && stableStringify(now.builder?.answers) === stableStringify(answers)) return { ok: true, planId: current.id, version: current.version, versionN: current.currentVersion };
         const r = await repo().write(p.id, draft.planId, (c) => addPlanVersion(c, { version: v, expectedVersion: draft.version, opId, at }));

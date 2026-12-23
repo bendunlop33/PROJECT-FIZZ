@@ -6,7 +6,7 @@ import { EFFORT_WORDS_LINE } from '../numbers';
 import { OTHER_EQUIPMENT_LINE, trainingLogText, TRAINING_REVIEW_INSTRUCTIONS } from './coach-review';
 import { builderToolDefinition } from './requests';
 import { guardPoint, guardReview, inSentence, REVIEW_LENGTHS, type DroppedText, type GuardExercise, type ReviewGuardFacts } from './review-guard';
-import { changeLands, evidenceLines, markOtherEquipment, planChangeTitle, type CheckedChange, type ReviewLogSession, type ReviewPlanDayView } from './workout-review';
+import { changeLands, evidenceLines, markOtherEquipment, planChangeTitle, planLines, type CheckedChange, type ReviewLogSession, type ReviewPlanDayView } from './workout-review';
 
 /**
  * (Ben, 21–22 Dec; build-22dec S4) The Training review, pure: what the coach reads (code's figures and the whole log of
@@ -23,6 +23,10 @@ export interface TrainingReviewCoachInput {
   /** The period's workouts, any order. */
   sessions: readonly ReviewLogSession[];
   plan: readonly ReviewPlanDayView[] | null;
+  /** (coach-review §5) With no plan: the next workout of each type he does, the only thing a change may touch. */
+  next?: readonly ReviewPlanDayView[];
+  /** Why a plan may be offered (`draftPlanReason`); null or absent: it may not. */
+  draftPlan?: string | null;
   /** Plan days done each week; `planned` null: no plan. */
   attendance: readonly { monday: string; done: number; planned: number | null }[];
   painFlagged: ReadonlySet<string>;
@@ -34,6 +38,25 @@ export interface TrainingReviewCoachInput {
   answers: readonly { date: string; question: string; answer: string }[];
   /** (22 Dec, coach-review §3) Each main lift's best ever and about 3, 6 and 12 months ago: context only. */
   past?: readonly LiftPast[];
+}
+
+/** A plan is offered only over this many weeks of training. */
+const DRAFT_MIN_WEEKS = 4;
+
+/**
+ * (coach-review §5) Why a plan may be offered to Ben when he has none: several lifts stuck, the same muscles keep being
+ * missed, or his weeks are very uneven. Null: no reason, so it isn't.
+ */
+export function draftPlanReason(facts: Pick<TrainingReviewContent, 'lifts' | 'muscles' | 'weeks'>, attendance: readonly { done: number }[]): string | null {
+  const weeks = facts.weeks.length;
+  if (weeks < DRAFT_MIN_WEEKS) return null;
+  const stuck = facts.lifts.filter((l) => l.trend === 'stuck' || l.trend === 'down');
+  if (stuck.length >= 2) return `${String(stuck.length)} lifts are not improving`;
+  const missed = facts.muscles.filter((m) => m.status === 'below' && m.weeksTrained * 2 < weeks);
+  if (missed.length >= 2) return `${missed.map((m) => m.group).join(' and ')} are missed most weeks`;
+  const done = attendance.map((a) => a.done);
+  if (done.length >= DRAFT_MIN_WEEKS && Math.max(...done) - Math.min(...done) >= 3) return `his weeks run from ${String(Math.min(...done))} to ${String(Math.max(...done))} workouts`;
+  return null;
 }
 
 const CANDIDATE_WORDS: Readonly<Record<LiftCandidateWhy, string>> = { falling: 'going down', behind_goal: 'behind his goal', stuck: 'no new best for about 3 weeks', standout: 'gained most, nothing else is wrong' };
@@ -69,7 +92,7 @@ export function trainingReviewText(input: TrainingReviewCoachInput): string {
   return [
     DATA_LINE,
     `Period: ${trainingReviewMeta(facts, input.end)}${input.end ? ', just finished' : ''}; weeks from ${facts.weeks[0] ?? ''} to ${facts.weeks.at(-1) ?? ''}; ${String(facts.sessions)} workouts.`,
-    ...(input.plan === null ? ['No plan in use.'] : input.end && input.waiting !== true ? ['He has moved on to another plan since: any change is for that one, below.'] : []),
+    ...(input.plan === null ? (input.draftPlan == null ? ['Do not offer to draft a plan.'] : [`You may offer to draft a plan: ${input.draftPlan}.`]) : input.end && input.waiting !== true ? ['He has moved on to another plan since: any change is for that one, below.'] : []),
     `Workouts a week: ${input.attendance.map((a) => `${a.monday} ${String(a.done)}${a.planned === null ? '' : ` of ${String(a.planned)}`}`).join(', ')}`,
     'Main lifts, counted by code, one figure a week, oldest first (- is none; easier, deload and painful workouts left out of these figures only):',
     ...lifts,
@@ -80,7 +103,7 @@ export function trainingReviewText(input: TrainingReviewCoachInput): string {
     'Every workout, sets as load x reps @ RPE in the order done:',
     trainingLogText(log),
     ...(log.some((s) => s.exercises.some((e) => e.otherEquipment === true)) ? [OTHER_EQUIPMENT_LINE] : []),
-    ...(input.plan === null ? [] : ['His plan now:', ...input.plan.map((d) => `  ${d.name}: ${d.exercises.map((e, i) => `${String(i + 1)}. ${e.name} ${String(e.sets)}${e.reps === null ? ' sets' : `x${e.reps}`}`).join('; ')}`)]),
+    ...planLines(input),
     ...(painful.length === 0 ? [] : [`Pain reported: ${painful.join(', ')}`]),
     ...(input.already.length === 0 ? [] : [`Weights or sets already changed or offered this week, leave alone: ${[...new Set(input.already.map((a) => a.name))].join(', ')}`]),
     ...input.answers.map((a) => `After ${a.date} you asked ${JSON.stringify(a.question)} and he answered ${JSON.stringify(a.answer)}`),
@@ -109,7 +132,7 @@ function namesOf(input: TrainingReviewCoachInput): Map<string, string> {
   const out = new Map<string, string>();
   for (const l of input.facts.lifts) out.set(l.exerciseId, l.name);
   for (const s of input.sessions) for (const e of s.exercises) out.set(e.exerciseId, e.name);
-  for (const d of input.plan ?? []) for (const e of d.exercises) out.set(e.exerciseId, e.name);
+  for (const d of input.plan ?? input.next ?? []) for (const e of d.exercises) out.set(e.exerciseId, e.name);
   return out;
 }
 
@@ -159,7 +182,7 @@ export function trainingGuardFacts(input: TrainingReviewCoachInput): ReviewGuard
       if (done.length > 0) tops.set(e.exerciseId, [...(tops.get(e.exerciseId) ?? []), e.convention === 'assistance' ? Math.min(...done) : Math.max(...done)]);
     }
   }
-  for (const d of input.plan ?? []) {
+  for (const d of input.plan ?? input.next ?? []) {
     for (const e of d.exercises) {
       const x = of(e.exerciseId, e.name);
       x.numbers.push(e.sets, ...(e.reps?.match(/\d+/g) ?? []).map(Number));
@@ -173,7 +196,7 @@ export function trainingGuardFacts(input: TrainingReviewCoachInput): ReviewGuard
     x?.weekly.push(...weekly(values));
   }
   // `twice a week`: the plan days it is on.
-  for (const [id, x] of by) x.numbers.push((input.plan ?? []).filter((d) => d.exercises.some((e) => e.exerciseId === id)).length);
+  for (const [id, x] of by) x.numbers.push((input.plan ?? input.next ?? []).filter((d) => d.exercises.some((e) => e.exerciseId === id)).length);
   for (const l of facts.lifts) {
     const x = of(l.exerciseId, l.name);
     if (l.metric === 'e1rm') {
@@ -214,7 +237,7 @@ export function trainingGuardFacts(input: TrainingReviewCoachInput): ReviewGuard
     general: [...new Set((input.past ?? []).flatMap((p) => p.ago.map((a) => a.months))), ...facts.weeks.map((_, i) => i + 1), ...totals, facts.weeks.length, facts.ahead, facts.sessions, facts.lifts.length, ...statusCounts, facts.muscles.filter((m) => m.status === 'below').length, ...(facts.block === null ? [] : [facts.block.n, facts.block.week, facts.block.of]), ...input.attendance.flatMap((a) => [a.done, ...(a.planned === null ? [] : [a.planned, Math.abs(a.planned - a.done)])])],
     minutes: input.sessions.flatMap((s) => s.minutes ?? []),
     ...(meant === null || meant === 0 ? {} : { percents: [(did / meant) * 100] }),
-    names: [...new Set([...input.sessions.map((s) => s.name), ...(input.plan ?? []).map((d) => d.name)])],
+    names: [...new Set([...input.sessions.map((s) => s.name), ...(input.plan ?? input.next ?? []).map((d) => d.name)])],
     dates: [...new Set([...input.sessions.map((s) => s.date), ...facts.weeks, ...facts.lifts.flatMap((l) => l.goal?.byDate ?? []), ...(input.past ?? []).map((p) => p.best.date)])],
   };
 }
@@ -230,7 +253,7 @@ function titleOf(c: TrainingReviewChange, input: TrainingReviewCoachInput, names
     case 'sets':
     case 'swap':
     case 'add':
-      return planChangeTitle(c, { plan: input.plan, names, painFlagged: input.painFlagged });
+      return planChangeTitle(c, { plan: input.plan, next: input.next, names, painFlagged: input.painFlagged });
     case 'lighter_week':
       return input.plan === null || input.end ? null : 'Lighter week next week';
     case 'days_per_week':
@@ -244,7 +267,7 @@ function titleOf(c: TrainingReviewChange, input: TrainingReviewCoachInput, names
     }
     case 'draft_plan':
       // A plan that just ended has its next block worked out already.
-      return input.plan === null && input.waiting !== true ? 'Draft a plan' : null;
+      return input.plan === null && input.waiting !== true && input.draftPlan != null ? 'Draft a plan' : null;
   }
 }
 
@@ -341,7 +364,7 @@ export function checkTrainingReview(args: TrainingReviewArgs, input: TrainingRev
     // A change whose reason didn't survive the check isn't offered.
     if (c !== null && title !== null && (words.line ?? words.more) !== null) {
       taken.add(targetOf(c));
-      change = { change: c, title: title.slice(0, 120), why: (words.line ?? words.statement).slice(0, REVIEW_TEXT_MAX.why), evidence: evidenceOf(c, input).map((e) => e.slice(0, 240)), lands: changeLands(c, input.end && input.waiting === true) };
+      change = { change: c, title: title.slice(0, 120), why: (words.line ?? words.statement).slice(0, REVIEW_TEXT_MAX.why), evidence: evidenceOf(c, input).map((e) => e.slice(0, 240)), lands: changeLands(c, input.end && input.waiting === true, input.plan === null ? input.next : undefined) };
     }
     points.push({ ...words, picture, change });
   }

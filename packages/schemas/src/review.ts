@@ -275,6 +275,8 @@ export const BlockReviewStateSchema = z.object({
   feel: z.enum(['easy', 'right', 'hard']).optional(),
   /** The next-block proposal (built-in rule): what Ben did. Absent: still open. `planId`: the plan Apply made. */
   next: z.object({ status: z.enum(['applied', 'skipped', 'undone']), planId: IdSchema.optional(), opId: OperationIdSchema, atUtc: UtcTimestampSchema }).optional(),
+  /** (22 Dec, coach-review §5) Changes Ben applied once this block was over: they wait here for the next one. This plan is never changed. */
+  carried: z.array(z.object({ actionId: IdSchema, change: WorkoutReviewChangeSchema, status: z.enum(['applied', 'undone']), atUtc: UtcTimestampSchema })).max(40).optional(),
 });
 export type BlockReviewState = z.infer<typeof BlockReviewStateSchema>;
 
@@ -299,6 +301,10 @@ const suggested = <T extends z.ZodType>(change: T) =>
     /** The proposal's `coach_actions` record; null for `draft_plan`, which opens the plan builder. */
     actionId: IdSchema.nullable(),
     status: ReviewAnswerSchema,
+    /** (22 Dec) When Ben answered it. Absent: still open, or answered before this. */
+    answeredAtUtc: UtcTimestampSchema.optional(),
+    /** `draft_plan` only: his goal, days a week, gym and last plan when it was offered. A skipped one stays quiet while they hold. */
+    about: z.string().min(1).max(400).optional(),
   });
 
 /** (S3) Two or more single sessions of one lift, set by set, at the same load. */

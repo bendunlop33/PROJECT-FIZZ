@@ -1,4 +1,4 @@
-import type { BuildFocus, DraftLoad, DraftSetTemplate, DraftSlot, PlanBuilderAnswers, PlanDayDraft, PlanDraft, PlanDraftVersion, ZonedTimestamp } from '@fizz/schemas';
+import type { BuildFocus, DraftLoad, DraftSetTemplate, DraftSlot, PlanBuilderAnswers, PlanCarriedChange, PlanDayDraft, PlanDraft, PlanDraftVersion, ZonedTimestamp } from '@fizz/schemas';
 import { catalogueExerciseId } from '../catalogue-id';
 import { deriveId } from '../stable';
 import { newPlanDraft } from '../session/coach-plan';
@@ -41,6 +41,9 @@ function accRange(reps: number): { min: number; max: number } {
   return reps <= 12 ? { min: Math.min(reps, 8), max: 12 } : { min: 12, max: 15 };
 }
 
+/** The exercise's own ID: a key's, or Ben's own exercise's. */
+export const pbExerciseId = (e: Pick<PbExercise, 'key' | 'exerciseId'>): string => e.exerciseId ?? catalogueExerciseId(e.key);
+
 function slotOf(e: PbExercise, order: number, slotKey: string, group: string | null, kitOf: PbKitOf): DraftSlot {
   const k = kitOf(e.key);
   const kit = k === null || k === 'bodyweight' ? null : k;
@@ -52,13 +55,13 @@ function slotOf(e: PbExercise, order: number, slotKey: string, group: string | n
     t.push({ setType: 'top', reps: { min: m.reps, max: m.reps }, durationS: null, targetRpe: PB_TARGET_RPE, restS: null, ...(m.top === null ? {} : { load: planLoad(m.top, kit, basis, m.estimate) }) });
     for (let i = 0; i < m.backs; i += 1) t.push({ setType: 'backoff', reps: { min: m.backReps, max: m.backReps }, durationS: null, targetRpe: PB_TARGET_RPE, restS: null, ...(m.back === null ? {} : { load: planLoad(m.back, kit, null, m.estimate) }) });
   } else {
-    const reps = e.role === 'main' ? { min: e.reps, max: e.reps } : accRange(e.reps);
+    const reps = e.range ?? (e.role === 'main' ? { min: e.reps, max: e.reps } : accRange(e.reps));
     const load = e.load.kind === 'kg' && kit !== null ? planLoad(e.load.value, kit, null, false) : null;
     for (let i = 0; i < Math.max(1, Math.min(10, e.sets)); i += 1) t.push({ setType: 'working', reps, durationS: null, targetRpe: PB_TARGET_RPE, restS: null, ...(load === null ? {} : { load }) });
   }
   return {
     slotKey,
-    exerciseId: catalogueExerciseId(e.key),
+    exerciseId: pbExerciseId(e),
     catalogueId: e.key,
     order,
     main: e.role === 'main',
@@ -109,6 +112,8 @@ export interface PbDraftInput {
    * still applies (callers decide; this file only carries what it's given).
    */
   coachDraft?: { headline: string; reasons: readonly { section: 'split' | 'mainLifts' | 'setScheme'; line: string }[] };
+  /** (22 Dec) Reviews' changes the plan was built with (`pbCarry`). */
+  carried?: readonly PlanCarriedChange[];
 }
 
 /** The plan's ID for a Build: from its op ID. */
@@ -136,7 +141,7 @@ export function pbPlanVersion(input: Omit<PbDraftInput, 'ownerId'> & { planId: s
     contextHash: 'plan-builder',
     equipmentVersion: input.equipmentVersion.slice(0, 128) || 'none',
     createdAt: input.at,
-    builder: { engine: 1, answers: input.answers, gymId: input.gymId, ...(Object.keys(startReps).length === 0 ? {} : { startReps }), ...(input.coachDraft === undefined ? {} : { coachDraft: { headline: input.coachDraft.headline, reasons: [...input.coachDraft.reasons] } }) },
+    builder: { engine: 1, answers: input.answers, gymId: input.gymId, ...(input.carried === undefined || input.carried.length === 0 ? {} : { carried: input.carried.slice(-40) }), ...(Object.keys(startReps).length === 0 ? {} : { startReps }), ...(input.coachDraft === undefined ? {} : { coachDraft: { headline: input.coachDraft.headline, reasons: [...input.coachDraft.reasons] } }) },
   };
 }
 

@@ -4,6 +4,7 @@ import { createLibraryChangesService } from '../library/library-changes-service'
 import { createWeeklyReviewService } from '../reviews/weekly-review-service';
 import { createReviewAttempts } from '../reviews/review-attempts';
 import { createReviewFailures } from '../reviews/review-failures';
+import { createCarriedChanges } from '../reviews/carried-changes';
 import { createReviewChanges } from '../reviews/review-changes';
 import { createTrainingReviewService } from '../reviews/training-review-service';
 import { createWorkoutReviewService } from '../reviews/workout-review-service';
@@ -1258,7 +1259,10 @@ export function createAppServices(deps: AppServicesDeps) {
       // Left as it was; the plan's own minutes still show on every plan screen and on Profile.
     }
   }
+  /** (22 Dec, coach-review §5) The reviews' changes a next block keeps. `blockProgress` is made below. */
+  const carriedChanges = createCarriedChanges({ store: () => deps.manager.store, profile: getProfile, blocks: () => blockProgress, planSwap, plans });
   const planBuilderBase = createPlanBuilderService({
+    carried: (planId) => carriedChanges.forNext(planId),
     store: () => deps.manager.store,
     profile: getProfile,
     now: deps.now,
@@ -1565,7 +1569,19 @@ export function createAppServices(deps: AppServicesDeps) {
   });
 
   /** (22 Dec, build-22dec S3) The after-workout review, and the plan proposals reviews suggest. */
-  const reviewChanges = createReviewChanges({ store: () => deps.manager.store, profile: getProfile, now: deps.now, planSwap, planChange, liftTargets });
+  const reviewChanges = createReviewChanges({
+    store: () => deps.manager.store,
+    profile: getProfile,
+    exerciseName: async (id) => ((await repos().exercises.get(id).catch(() => null)) ?? catalogueExercises().find((e) => e.id === id))?.name ?? null,
+    now: deps.now,
+    planSwap,
+    planChange,
+    liftTargets,
+    carried: carriedChanges,
+    blocks: () => blockProgress,
+    blockReview: () => blockReview,
+    coach,
+  });
   const reviewAttempts = createReviewAttempts(deps.reviewAttempts ?? memoryTextFile(), deps.now);
   const reviewFailures = createReviewFailures(deps.reviewFailures ?? memoryTextFile(), deps.now);
   const reviewAsk = { attempts: reviewAttempts, failures: reviewFailures, ...(deps.coach?.lifecycle === undefined ? {} : { timers: deps.coach.lifecycle.timers }) };
@@ -1579,6 +1595,7 @@ export function createAppServices(deps: AppServicesDeps) {
     ...(deps.coach === undefined ? {} : { model: deps.coach.model }),
     catalogueExercises,
     planContext: () => planSwap.context(),
+    nextBasis: (id) => coach.nextWorkoutBasis(id),
     changes: reviewChanges,
     saved: () => void backups.backUpOnPhone('review_saved'),
     nextTime: async (sessionId) => {
@@ -1651,6 +1668,8 @@ export function createAppServices(deps: AppServicesDeps) {
     ...(deps.coach === undefined ? {} : { model: deps.coach.model }),
     catalogueExercises,
     planContext: () => planSwap.context(),
+    nextBasis: (id) => coach.nextWorkoutBasis(id),
+    gymId: async () => (await yourData.currentGym())?.id ?? null,
     blocks: blockProgress,
     blockReview,
     planMainLifts: planMainLiftsNow,

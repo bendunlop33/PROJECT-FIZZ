@@ -540,7 +540,7 @@ export function applyPlanEdit(current: PlanDraft, input: PlanEditApplyInput): Pl
       contextHash: 'plan-builder',
       equipmentVersion: input.equipmentVersion.slice(0, 128) || 'none',
       createdAt: input.at,
-      builder: { engine: 1, answers: input.answers, gymId: input.gymId, ...(Object.keys(startReps).length === 0 ? {} : { startReps }) },
+      builder: { engine: 1, answers: input.answers, gymId: input.gymId, ...(curV.builder?.carried === undefined ? {} : { carried: curV.builder.carried }), ...(Object.keys(startReps).length === 0 ? {} : { startReps }) },
     });
     return n;
   };

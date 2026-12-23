@@ -1,7 +1,9 @@
 import type { StructuralOp } from '../coach/structural';
 import { slotsOf } from './arrange';
 import { applyBuilderEdit } from './edit';
-import type { BuilderBlock, BuilderContext, BuilderWorkout } from './types';
+import { slotLoadOf } from './reps';
+import { setWorkingCount } from './set-rows';
+import type { BuilderBlock, BuilderContext, BuilderSlot, BuilderWorkout } from './types';
 
 /**
  * (Ben, 23 Oct, D8) The coach's next-workout change Ben applied in chat (`propose_next_workout_change`), landed on
@@ -51,10 +53,38 @@ export function landStructuralOps(w: BuilderWorkout, ops: readonly StructuralOp[
         workout = r;
         break;
       }
+      case 'sets': {
+        const slot = slotsOf(workout.blocks).find((x) => x.exerciseId === op.exerciseId);
+        if (slot === undefined) return { ok: false, reason: 'not_in_workout' };
+        workout = withSets(workout, slot, op.sets, ctx);
+        changed.add(slot.key);
+        break;
+      }
+      case 'add': {
+        const r = applyBuilderEdit(workout, { kind: 'add_exercise', exerciseId: op.exerciseId }, ctx);
+        if (!r.ok) return { ok: false, reason: r.reason === 'already_in_workout' ? 'already_in_workout' : 'not_here' };
+        workout = r.workout;
+        const added = slotsOf(workout.blocks).find((x) => x.exerciseId === op.exerciseId);
+        if (added === undefined) return { ok: false, reason: 'not_here' };
+        workout = withSets(workout, added, op.sets, ctx);
+        const rows = slotsOf(workout.blocks).find((x) => x.key === added.key)?.rows ?? [];
+        for (const [index, row] of rows.entries()) {
+          if (row.type === 'warmup') continue;
+          const e = applyBuilderEdit(workout, { kind: 'edit_row', slotKey: added.key, index, patch: { kind: 'reps', reps: op.reps } }, ctx);
+          if (e.ok) workout = e.workout;
+        }
+        changed.add(added.key);
+        break;
+      }
     }
   }
   return { ok: true, workout, changed: [...changed] };
 }
+
+const withSets = (w: BuilderWorkout, slot: BuilderSlot, sets: number, ctx: BuilderContext): BuilderWorkout => {
+  const next: BuilderSlot = { ...setWorkingCount(slot, sets, slotLoadOf(ctx.loads(slot.exerciseId), slot.main)), touched: true };
+  return { ...w, blocks: w.blocks.map((b) => ({ ...b, slots: b.slots.map((s) => (s.key === slot.key ? next : s)) })) };
+};
 
 /**
  * The rounds holding the listed exercises, put in the listed order in the places those rounds took; every other

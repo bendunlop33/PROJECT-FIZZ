@@ -16,7 +16,7 @@
  *
  * Not proven on the device: the request has to run on Ben's iPhone, on his plan, before it counts as working.
  */
-import { askForReview, builderModelFor, buildTrainingReviewRequest, checkTrainingReview, type CoachModelPort, type ReviewFailure, type TrainingReviewCoachInput, type TurnTimers } from '@fizz/coach';
+import { draftPlanReason, askForReview, builderModelFor, buildTrainingReviewRequest, checkTrainingReview, type CoachModelPort, type ReviewFailure, type TrainingReviewCoachInput, type TurnTimers } from '@fizz/coach';
 import {
   addDays,
   defaultLiftPicks,
@@ -58,13 +58,13 @@ import {
   type LiftPast,
   formatNumber,
 } from '@fizz/domain';
-import { BUILDER_COACH_TOOL, reviewCoachSettled, type LiftTarget, type MuscleGroup, type ReviewAnswer, type ReviewCoach, type ReviewSubject, type TrainingReview, type TrainingReviewContent, type UserProfile } from '@fizz/schemas';
+import { BUILDER_COACH_TOOL, reviewCoachSettled, type LiftTarget, type MuscleGroup, type ReviewAnswer, type ReviewCoach, type ReviewSubject, type TrainingReview, type TrainingProfile, type TrainingReviewContent, type UserProfile } from '@fizz/schemas';
 
 import type { CoachAvailability } from '../coach/coach-service';
 import type { BlockRecapRef, BlockReviewService } from '../services/block-review-service';
 import type { BlockProgressService } from '../services/block-progress-service';
 import { slotKits } from '../services/plan-edit-read';
-import { harderOn, REVIEW_CHANGE_COPY, type ReviewChangeOutcome, type ReviewChanges } from './review-changes';
+import { harderOn, REVIEW_CHANGE_COPY, type NextWorkoutView, type ReviewChangeOutcome, type ReviewChanges } from './review-changes';
 import { createReviewReader, errorState, failedWhy, type ReviewFailedWhy, type ReviewReaderDeps } from './review-inputs';
 import type { ReviewAttempts } from './review-attempts';
 import type { ReviewFailures } from './review-failures';
@@ -80,6 +80,8 @@ export interface TrainingReviewServiceDeps extends ReviewReaderDeps {
   planMainLifts: () => Promise<string[] | null>;
   muscleGoal: () => Promise<{ goal: VolumeGoal | null; priorities: ReadonlySet<MuscleGroup> } | null>;
   changes: ReviewChanges;
+  /** The gym in use. */
+  gymId?: () => Promise<string | null>;
   /** Automatic tries, remembered on this phone (`review-attempts`). */
   attempts: ReviewAttempts;
   /** Why one failed, for App status. */
@@ -156,7 +158,7 @@ export interface NextBlockView {
   status: 'open' | 'applied' | 'skipped';
   canStart: boolean;
   canUndo: boolean;
-  rows: { exerciseId: string; name: string; /** `100 → 105 kg`; `105 kg` when it holds. */ text: string; /** Only under a drop. */ reason: string | null }[];
+  rows: { exerciseId: string; name: string; /** `100 → 105 kg`; `105 kg` when it holds; an applied change's `4 sets, Push A`. */ text: string; /** Only under a drop, or a change that can't be in it. */ reason: string | null }[];
 }
 
 export interface TrainingReviewView {
@@ -225,9 +227,14 @@ interface Gathered {
   hash: string;
   /** Workouts in the week the review is for. */
   inWeek: number;
+  /** With no plan: what a change may touch. */
+  next: NextWorkoutView[];
+  /** His goal, days a week, gym and last plan now (`aboutNow`). */
+  about: string;
 }
 
 const DAY_MS = 86_400_000;
+const DRAFT_QUIET_MS = 56 * DAY_MS;
 /** Older history is read half a year at a time. */
 const PAST_STEP_MS = 182 * DAY_MS;
 /** A plan stopped with fewer workouts than this has nothing to look back on. */
@@ -237,7 +244,7 @@ const answered = (s: ReviewAnswer): boolean => s === 'applied' || s === 'undone'
 
 export function createTrainingReviewService(deps: TrainingReviewServiceDeps) {
   const repos = () => deps.store().repos;
-  const { infoOf, logOf, planDays, change } = createReviewReader(deps);
+  const { infoOf, logOf, planDays, nextWorkouts, change } = createReviewReader(deps);
   let running: Promise<TrainingReviewNow> | null = null;
   /** The coach is being asked now. */
   let asking = false;
@@ -317,6 +324,18 @@ export function createTrainingReviewService(deps: TrainingReviewServiceDeps) {
     return out;
   }
 
+  /** What makes a skipped plan offer worth making again: his goal, days a week or gym, or a plan ended since. */
+  async function aboutNow(owner: UserProfile, training: TrainingProfile | null): Promise<string> {
+    const plan = (await repos().planDrafts.listByOwner(owner.id).catch(() => [])).filter((p) => p.applied !== null).sort((a, b) => toMs(b.applied?.atUtc ?? b.createdAt.utc) - toMs(a.applied?.atUtc ?? a.createdAt.utc))[0];
+    return stableStringify({ goal: training?.goal ?? null, days: training?.daysPerWeek ?? null, gym: (await deps.gymId?.().catch(() => null)) ?? null, plan: plan?.id ?? null }).slice(0, 400);
+  }
+
+  /** (coach-review §5) Skipped in the last 8 weeks, and nothing big has changed since. */
+  async function draftSkipped(ownerId: string, about: string): Promise<boolean> {
+    const since = toMs(deps.now().utc) - DRAFT_QUIET_MS;
+    return (await repos().reviews.listCurrent(ownerId, 'training', 60)).some((r) => r.training?.changes.some((c) => c.change.type === 'draft_plan' && c.status === 'skipped' && toMs(c.answeredAtUtc ?? r.updatedAtUtc) > since && (c.about === undefined || c.about === about)) === true);
+  }
+
   /** Everything the review is made from. Local reads only. */
   async function gather(now: boolean, of?: TrainingBlock): Promise<Gathered | null> {
     const owner = await deps.profile();
@@ -370,6 +389,9 @@ export function createTrainingReviewService(deps: TrainingReviewServiceDeps) {
     const painFlagged = new Set(flags.map((f) => f.exerciseId));
     const sessions = rows.flatMap(({ a }) => logOf(a, feedWorkoutTitle(a, info)) ?? []);
     const plan = await planDays(info);
+    const next = plan === null ? await nextWorkouts([...rows].sort((x, y) => toMs(y.a.session.startedAt.utc) - toMs(x.a.session.startedAt.utc)).map(({ a }) => ({ sessionId: a.session.id, name: feedWorkoutTitle(a, info) })), info) : [];
+    const about = await aboutNow(owner, training);
+    const draftPlan = plan !== null || (await draftSkipped(owner.id, about)) ? null : draftPlanReason(facts, attendance);
     const weekly = await repos().reviews.current(owner.id, { kind: 'weekly', weekMonday: subject.weekMonday }).catch(() => null);
     const dates = new Map(sessions.map((s) => [s.sessionId, s.date]));
     const answers = (await repos().reviews.listCurrent(owner.id, 'post_session', 60).catch(() => [] as TrainingReview[])).flatMap((r) => {
@@ -381,8 +403,10 @@ export function createTrainingReviewService(deps: TrainingReviewServiceDeps) {
       owner,
       subject,
       facts,
-      coach: { facts, end: subject.end, waiting: subject.end && block?.current === true, sessions, plan, attendance, painFlagged, muscleOf: (id) => leadMuscleGroup(info(id)), already: (weekly?.proposals ?? []).filter((p) => p.status !== 'stale').map((p) => ({ exerciseId: p.change.exerciseId, name: p.change.exerciseName })), answers: answers.slice(0, 6) },
-      hash: deriveId(`training-review:${stableStringify({ facts, sessions, plan, pain: [...painFlagged].sort() })}`),
+      coach: { facts, end: subject.end, waiting: subject.end && block?.current === true, sessions, plan, ...(plan === null ? { next, draftPlan } : {}), attendance, painFlagged, muscleOf: (id) => leadMuscleGroup(info(id)), already: (weekly?.proposals ?? []).filter((p) => p.status !== 'stale').map((p) => ({ exerciseId: p.change.exerciseId, name: p.change.exerciseName })), answers: answers.slice(0, 6) },
+      hash: deriveId(`training-review:${stableStringify({ facts, sessions, plan, ...(next.length === 0 ? {} : { next }), pain: [...painFlagged].sort() })}`),
+      next,
+      about,
       inWeek: rows.filter((r) => mondayOf(r.s.date) === subject.weekMonday).length,
     };
   }
@@ -439,9 +463,9 @@ export function createTrainingReviewService(deps: TrainingReviewServiceDeps) {
       const at = points.push({ id: `p${String(i + 1)}`, ...p, changeId: null }) - 1;
       if (c === null) continue;
       const id = deriveId(`training-review-change:${reviewId}:${deps.newId()}`);
-      const actionId = c.change.type === 'draft_plan' ? null : await deps.changes.propose({ change: c.change, plan: g.coach.plan, reason: c.why, opId: `training-review-change:${id}` });
+      const actionId = c.change.type === 'draft_plan' ? null : await deps.changes.propose({ change: c.change, plan: g.coach.plan, next: g.next, reason: c.why, opId: `training-review-change:${id}` });
       if (actionId === null && c.change.type !== 'draft_plan') continue;
-      changes.push({ id, change: c.change, title: c.title, why: c.why, evidence: c.evidence, ...(c.lands === null ? {} : { lands: c.lands }), actionId, status: 'open' });
+      changes.push({ id, change: c.change, title: c.title, why: c.why, evidence: c.evidence, ...(c.lands === null ? {} : { lands: c.lands }), actionId, status: 'open', ...(c.change.type === 'draft_plan' ? { about: g.about } : {}) });
       points[at] = { ...p, id: `p${String(i + 1)}`, changeId: id };
     }
     // Nothing it wrote could be used: that is no review.
@@ -545,14 +569,17 @@ export function createTrainingReviewService(deps: TrainingReviewServiceDeps) {
 
   async function changeView(c: TrainingReviewContent['changes'][number], newest: boolean, draft: { fromPlanId: string | null; applied: boolean } | null): Promise<TrainingChangeView> {
     let status = c.status;
+    let used = false;
     // A force-close between the plan's write and its mark: the plan says what happened.
     if (c.actionId !== null && (status === 'open' || status === 'applied')) {
       const s = await deps.changes.state(c.actionId).catch(() => 'gone' as const);
-      if (s === 'applied' || s === 'undone') status = s;
+      used = s === 'used';
+      if (used) status = 'applied';
+      else if (s === 'applied' || s === 'undone') status = s;
       else if (s === 'gone') status = 'stale';
     }
     if (draft?.applied === true && c.change.type === 'draft_plan' && status === 'open') status = 'applied';
-    return { id: c.id, title: c.title, lands: c.lands ?? null, why: c.why, evidence: c.evidence, status, fromPlanId: c.change.type === 'draft_plan' ? (draft?.fromPlanId ?? null) : null, canApply: status === 'open' && newest && c.actionId !== null, canUndo: status === 'applied' && c.actionId !== null, opens: c.change.type === 'draft_plan' && status === 'open' && newest ? 'plan_builder' : null };
+    return { id: c.id, title: c.title, lands: c.lands ?? null, why: c.why, evidence: c.evidence, status, fromPlanId: c.change.type === 'draft_plan' ? (draft?.fromPlanId ?? null) : null, canApply: status === 'open' && newest && c.actionId !== null, canUndo: status === 'applied' && c.actionId !== null && !used, opens: c.change.type === 'draft_plan' && status === 'open' && newest ? 'plan_builder' : null };
   }
 
   /** The plan's next block and feel, live: neither is part of the review as written. */
@@ -561,6 +588,7 @@ export function createTrainingReviewService(deps: TrainingReviewServiceDeps) {
     if (r === null) return { nextBlock: null, feel: null };
     const n = r.next;
     const rows = (n?.rows ?? []).map((x) => ({ exerciseId: x.exerciseId, name: x.name, text: `${x.from === null || x.from === x.to ? '' : `${formatNumber(x.from)} → `}${formatNumber(x.to)} ${x.unit}`, reason: x.reason ?? null }));
+    rows.push(...(n?.changes ?? []).map((x) => ({ exerciseId: x.exerciseId, name: x.name, text: x.text, reason: x.reason })));
     const canStart = r.waiting && n?.status !== 'applied';
     // A block that is long over, never started from here: nothing to show.
     const nextBlock = n === null || (!canStart && n.status !== 'applied') ? null : { blockKey: r.blockKey, planId: r.planId, status: n.status, canStart, canUndo: n.status === 'applied' && n.made !== null, rows };
@@ -643,7 +671,7 @@ export function createTrainingReviewService(deps: TrainingReviewServiceDeps) {
   }
 
   const mark = (reviewId: string, changeId: string, status: ReviewAnswer): Promise<TrainingReview | null> =>
-    change(reviewId, `training-review-mark:${deriveId(`${reviewId}|${changeId}|${status}`)}`, (r) => (r.training === undefined ? null : { ...r, training: { ...r.training, changes: r.training.changes.map((c) => (c.id === changeId ? { ...c, status } : c)) } }));
+    change(reviewId, `training-review-mark:${deriveId(`${reviewId}|${changeId}|${status}`)}`, (r) => (r.training === undefined ? null : { ...r, training: { ...r.training, changes: r.training.changes.map((c) => (c.id === changeId ? { ...c, status, answeredAtUtc: deps.now().utc } : c)) } }));
 
   const stale: ReviewChangeOutcome = { ok: false, reason: 'stale', message: REVIEW_CHANGE_COPY.stale };
 
@@ -715,7 +743,14 @@ export function createTrainingReviewService(deps: TrainingReviewServiceDeps) {
       if (f === null || f.change.actionId === null) return stale;
       if (f.change.status === 'applied') return { ok: true };
       if (f.change.status !== 'open' || !f.newest) return stale;
-      const o = await deps.changes.apply(f.change.actionId, harderOn(f.change.change, await planDays(await infoOf())));
+      const info = await infoOf();
+      const from = await deps.changes.sourceOf(f.change.actionId);
+      const plan = from === null ? await planDays(info) : await nextWorkouts([from], info);
+      const siblings = (f.review.training?.changes ?? []).flatMap((c) => (c.id === changeId ? [] : (c.actionId ?? [])));
+      const actionId = (await deps.changes.renewed({ actionId: f.change.actionId, siblings, change: f.change.change, plan: from === null ? plan : null })) ?? f.change.actionId;
+      // Kept with the change first: a force-close after the plan's write still finds it.
+      if (actionId !== f.change.actionId && (await change(reviewId, `training-review-renew:${actionId}`, (r) => (r.training === undefined ? null : { ...r, training: { ...r.training, changes: r.training.changes.map((c) => (c.id === changeId ? { ...c, actionId } : c)) } }))) === null) return { ok: false, reason: 'failed', message: REVIEW_CHANGE_COPY.failed };
+      const o = await deps.changes.apply(actionId, f.change.change, harderOn(f.change.change, plan));
       if (o.ok) await mark(reviewId, changeId, 'applied');
       else if (o.reason === 'stale') await mark(reviewId, changeId, 'stale');
       emit();

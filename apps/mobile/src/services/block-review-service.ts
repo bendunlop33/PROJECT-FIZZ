@@ -1,9 +1,10 @@
+import { inSentence, ordinal } from '@fizz/coach';
 import {
   blockReviewFacts,
   blockSummaryOf,
   pbDeloadWeeks,
   recentBlockSummaries,
-  catalogueExerciseId,
+  pbExerciseId,
   deriveId,
   exerciseTargetHistory,
   localDateOf,
@@ -28,7 +29,7 @@ import {
   type VolumeGoal,
 } from '@fizz/domain';
 import type { Store } from '@fizz/persistence';
-import type { BlockReviewState, BlockSummary, Exercise, TrainingReview, UserProfile, ZonedTimestamp } from '@fizz/schemas';
+import type { WorkoutReviewChange, BlockReviewState, BlockSummary, Exercise, TrainingReview, UserProfile, ZonedTimestamp } from '@fizz/schemas';
 
 import type { BlockProgressService } from './block-progress-service';
 import type { PlanBuilderService } from './plan-builder-service';
@@ -69,6 +70,8 @@ export interface BlockRecapNext {
   /** `6 weeks · Bench 107.5 → 115 · Squat 125 → 135`. */
   text: string;
   rows: NextBlockRow[];
+  /** (22 Dec) The reviews' changes it will start with. */
+  changes?: NextBlockChange[];
   status: 'open' | 'applied' | 'skipped';
   /** The plan Apply made (its Undo's target, with the version it was left at). */
   made: { planId: string; version: number } | null;
@@ -96,6 +99,26 @@ export const BLOCK_REVIEW_SERVICE_COPY = {
   stale: 'Changed since. Check it again.',
   failed: 'Couldn’t save. Try again.',
 } as const;
+
+/** (22 Dec, coach-review §5) A review's change in the Next block list. */
+export interface NextBlockChange {
+  actionId: string;
+  exerciseId: string;
+  name: string;
+  /** `4 sets, Push A`, `2nd, Push A`, `Added to Push A`, `For cable fly`. */
+  text: string;
+  /** Why it isn't in the block after all; null: it is. */
+  reason: string | null;
+}
+
+const NEXT_BLOCK_LEFT = { pain: 'Held · pain', gym: 'Not at this gym', not_preferred: 'Not preferred' } as const;
+
+function nextBlockChange(c: { actionId: string; change: WorkoutReviewChange }, reason: string | null, named: (id: string) => string): NextBlockChange {
+  const x = c.change;
+  const exerciseId = x.type === 'swap' ? x.addExerciseId : x.exerciseId;
+  const text = x.type === 'swap' ? `For ${inSentence(named(x.removeExerciseId))}` : x.type === 'add' ? `Added to ${x.day}` : x.type === 'sets' ? `${String(x.sets)} ${x.sets === 1 ? 'set' : 'sets'}, ${x.day}` : `${ordinal(x.position)}, ${x.day}`;
+  return { actionId: c.actionId, exerciseId, name: named(exerciseId), text, reason };
+}
 
 export function createBlockReviewService(deps: BlockReviewDeps) {
   const repos = () => deps.store().repos;
@@ -154,17 +177,21 @@ export function createBlockReviewService(deps: BlockReviewDeps) {
    * The next block under the built-in rule: the builder's own build from the finished block's answers, each main lift's
    * week-1 top set against where he finished. Null: no builder answers (a coach plan) or the build is empty.
    */
-  async function nextRows(block: TrainingBlock, facts: BlockReviewFacts): Promise<{ weeks: number; rows: NextBlockRow[] } | null> {
+  async function nextRows(block: TrainingBlock, facts: BlockReviewFacts): Promise<{ weeks: number; rows: NextBlockRow[]; changes: NextBlockChange[] } | null> {
     const last = block.planIds[block.planIds.length - 1];
     if (last === undefined || block.answers === null) return null;
     const s = await deps.planBuilder.open({ fromPlanId: last }).catch(() => null);
     if (s === null) return null;
-    const built = s.build(s.answers);
+    const { plan: built, made, left } = s.carry(s.answers);
+    const catalogue = new Map(deps.catalogueExercises().map((e) => [e.id, e.name] as const));
+    for (const e of await repos().exercises.list().catch(() => [] as Exercise[])) catalogue.set(e.id, e.name);
+    const named = (id: string): string => catalogue.get(id) ?? 'Exercise';
+    const changes = [...made.map((c) => nextBlockChange(c, null, named)), ...left.flatMap((c) => (c.why === 'gone' ? [] : [nextBlockChange(c, NEXT_BLOCK_LEFT[c.why], named)]))];
     const rows: NextBlockRow[] = [];
     for (const day of built.days) {
       const main = day.exercises.find((e) => e.role === 'main' && e.main !== null && e.main.top !== null);
       if (main?.main?.top == null) continue;
-      const id = catalogueExerciseId(main.key);
+      const id = pbExerciseId(main);
       if (rows.some((r) => r.exerciseId === id)) continue;
       const from = facts.lifts.find((l) => l.exerciseId === id)?.endLoad ?? null;
       const unit = main.load.kind === 'kg' ? main.load.unit : s.unit;
@@ -175,7 +202,7 @@ export function createBlockReviewService(deps: BlockReviewDeps) {
       const reason = nextBlockRowReason({ from: fromValue, to: main.main.top, fromReps, toReps: main.main.reps, light: main.main.light, estimate: main.main.estimate });
       rows.push({ exerciseId: id, name: s.nameOf(main.key), from: fromValue, to: main.main.top, unit, ...(reason === null ? {} : { reason }) });
     }
-    return rows.length === 0 ? null : { weeks: s.answers.weeks, rows };
+    return rows.length === 0 ? null : { weeks: s.answers.weeks, rows, changes };
   }
 
   async function build(ref: BlockRecapRef): Promise<{ ok: true; recap: BlockRecap; block: TrainingBlock; p: UserProfile; review: TrainingReview | null } | { ok: false; reason: 'missing'; message: string }> {
@@ -217,7 +244,7 @@ export function createBlockReviewService(deps: BlockReviewDeps) {
     if (waiting && state.next?.status !== 'applied') {
       const n = await nextRows(block, facts);
       const skipped = state.next?.status === 'skipped';
-      next = n === null ? null : { text: skipped ? BLOCK_REVIEW_COPY.skipped : nextBlockText(n.weeks, n.rows), rows: n.rows, status: skipped ? 'skipped' : 'open', made: null };
+      next = n === null ? null : { text: skipped ? BLOCK_REVIEW_COPY.skipped : nextBlockText(n.weeks, n.rows), rows: n.rows, changes: n.changes, status: skipped ? 'skipped' : 'open', made: null };
     } else if (next !== null && state.next?.status === 'applied') {
       next = { ...next, text: BLOCK_REVIEW_COPY.applied };
     } else if (next !== null) {
@@ -228,7 +255,7 @@ export function createBlockReviewService(deps: BlockReviewDeps) {
   }
 
   /** One versioned write of the block's review row: create it (version 1) or update it at the version read (rule 5). */
-  async function write(ref: BlockRecapRef, opId: string, change: (s: BlockReviewState, at: ZonedTimestamp) => BlockReviewState | null): Promise<BlockRecapOutcome> {
+  async function write(ref: BlockRecapRef, opId: string, change: (s: BlockReviewState, at: ZonedTimestamp, waiting: boolean) => BlockReviewState | null): Promise<BlockRecapOutcome> {
     const first = await build(ref).catch(() => null);
     if (first === null) return { ok: false, reason: 'failed', message: BLOCK_REVIEW_SERVICE_COPY.failed };
     if (!first.ok) return first;
@@ -237,7 +264,7 @@ export function createBlockReviewService(deps: BlockReviewDeps) {
     for (let attempt = 0; attempt < 2; attempt += 1) {
       const current = await stateOf(p.id, block, p.timezone);
       if (current?.opIds.includes(opId) === true) return build(ref);
-      const next = change(current?.blockReview ?? {}, at);
+      const next = change(current?.blockReview ?? {}, at, first.recap.waiting);
       if (next === null) return { ok: false, reason: 'stale', message: BLOCK_REVIEW_SERVICE_COPY.stale };
       const subject = subjectOf(block, p.timezone);
       const w =
@@ -293,6 +320,21 @@ export function createBlockReviewService(deps: BlockReviewDeps) {
         if (feel === null && rest.summary !== undefined) delete (sum as { summary: { feel?: unknown } }).summary.feel;
         return feel === null ? { ...rest, ...sum } : { ...rest, ...sum, feel };
       });
+    },
+
+    /**
+     * (22 Dec, coach-review §5) A review's change Ben applied once the plan was over: it waits here for the next block,
+     * and the finished plan stays as it is. Refused once that block has started (rule 5).
+     */
+    carry(ref: BlockRecapRef, req: { actionId: string; change: WorkoutReviewChange }, opId: string): Promise<BlockRecapOutcome> {
+      return write(ref, opId, (s, at, waiting) =>
+        !waiting || s.next?.status === 'applied' || s.carried?.some((c) => c.actionId === req.actionId) === true ? null : { ...s, carried: [...(s.carried ?? []), { ...req, status: 'applied' as const, atUtc: at.utc }].slice(-40) },
+      );
+    },
+
+    /** Its Undo's mark (after the next block started, that block is put right first). */
+    uncarry(ref: BlockRecapRef, actionId: string, opId: string): Promise<BlockRecapOutcome> {
+      return write(ref, opId, (s) => (s.carried?.some((c) => c.actionId === actionId && c.status === 'applied') === true ? { ...s, carried: s.carried.map((c) => (c.actionId === actionId ? { ...c, status: 'undone' as const } : c)) } : null));
     },
 
     /** `Skip` on the next-block proposal (`Start next block` still opens the builder). */

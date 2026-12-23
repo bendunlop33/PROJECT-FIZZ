@@ -1098,6 +1098,9 @@ export const StructuralOpSchema = z.discriminatedUnion('change', [
   z.object({ change: z.literal('remove'), slotKey: IdSchema, exerciseId: IdSchema, name: z.string().min(1).max(120) }),
   /** `exerciseIds`: the new order by exercise (D8: Your workout's slots aren't the plan's); absent on older records. */
   z.object({ change: z.literal('reorder'), slotKeys: z.array(IdSchema).min(2).max(40), names: z.array(z.string().max(120)).max(40), exerciseIds: z.array(IdSchema).min(2).max(40).optional() }),
+  /** (22 Dec, coach-review §5) A review's change with no plan in use: working sets, or an exercise added at the end. */
+  z.object({ change: z.literal('sets'), exerciseId: IdSchema, name: z.string().min(1).max(120), sets: z.int().min(1).max(12) }),
+  z.object({ change: z.literal('add'), exerciseId: IdSchema, name: z.string().min(1).max(120), sets: z.int().min(1).max(12), reps: z.int().min(1).max(50) }),
 ]);
 export type StructuralOpRecord = z.infer<typeof StructuralOpSchema>;
 

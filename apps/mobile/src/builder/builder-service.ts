@@ -1526,7 +1526,7 @@ export function createBuilderService(deps: BuilderServiceDeps) {
     return t === undefined ? null : { kind: 'routine', routineId: t };
   }
 
-  const opExerciseIds = (ops: readonly StructuralOp[]): string[] => ops.flatMap((o) => (o.change === 'swap' ? [o.fromExerciseId, o.toExerciseId] : o.change === 'remove' ? [o.exerciseId] : (o.exerciseIds ?? [])));
+  const opExerciseIds = (ops: readonly StructuralOp[]): string[] => ops.flatMap((o) => (o.change === 'swap' ? [o.fromExerciseId, o.toExerciseId] : o.change === 'remove' || o.change === 'sets' || o.change === 'add' ? [o.exerciseId] : (o.exerciseIds ?? [])));
 
   /**
    * (D8) The coach's waiting applied changes on one draft, as ONE undoable edit (review batch23 S5: each with Undo, so
@@ -1573,8 +1573,10 @@ export function createBuilderService(deps: BuilderServiceDeps) {
     const landed: AppliedStructural[] = [];
     const refused: string[] = [];
     for (const a of applies) {
-      const incoming = a.ops.flatMap((o) => (o.change === 'swap' ? [o.toExerciseId] : []));
-      const l = incoming.some((id) => env.painFlagged(id) || (env.gymId !== null && !env.doable(id))) ? null : landStructuralOps(workout, a.ops, env.ctx);
+      const incoming = a.ops.flatMap((o) => (o.change === 'swap' ? [o.toExerciseId] : o.change === 'add' ? [o.exerciseId] : []));
+      // (22 Dec) More sets of a movement held for pain never land either (rule 9).
+      const harder = a.ops.some((o) => o.change === 'sets' && env.painFlagged(o.exerciseId) && slotsOf(workout.blocks).some((x) => x.exerciseId === o.exerciseId && workingCount(x) < o.sets));
+      const l = harder || incoming.some((id) => env.painFlagged(id) || (env.gymId !== null && !env.doable(id))) ? null : landStructuralOps(workout, a.ops, env.ctx);
       if (l === null || !l.ok) {
         refused.push(a.applyActionId);
         continue;

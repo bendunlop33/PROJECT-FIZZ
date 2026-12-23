@@ -57,6 +57,9 @@ function session(opts: { painHeld?: readonly string[]; liftStatus?: PbLiftStart[
     build: () => {
       throw new Error('not used by the draft call');
     },
+    carry: () => {
+      throw new Error('not used by the draft call');
+    },
     expect: () => {
       throw new Error('not used by the draft call');
     },

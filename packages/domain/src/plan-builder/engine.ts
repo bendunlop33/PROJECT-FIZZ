@@ -133,6 +133,9 @@ export interface PbExercise {
   pair: string | null;
   /** `Last time 90 × 12`, `No history yet`: Why? only. */
   why: string;
+  /** (22 Dec) A carried change's: Ben's own exercise (no catalogue key), and the exact rep range he applied. */
+  exerciseId?: string;
+  range?: { min: number; max: number };
 }
 
 export interface PbDay {
@@ -512,6 +515,30 @@ export function pbFillShortVolume<D extends PbFillDay>(
   return { days: out, weekly, short, changed };
 }
 
+/** A day's main lift: its week-1 top set and back-offs on this gym's item. */
+export function pbMainExercise(input: Pick<PlanEngineInput, 'answers' | 'kitOf' | 'historyOf' | 'factsOf' | 'nowMs'>, key: string, muscle: PbMuscle): PbExercise {
+  const a = input.answers;
+  const strength = a.focus === 'strength';
+  const effortBacks = (a.effort === 'push' ? 1 : 0) - (a.effort === 'maintain' ? 1 : 0);
+  const kit = input.kitOf(key);
+  const h = input.historyOf(key);
+  if (kit === 'bodyweight' || kit === null || !kitHasFormula(kit)) {
+    // Bodyweight (or assisted / added weight) main lift: sets of reps, adding reps week to week.
+    const backs = 2 + effortBacks;
+    const reps = h?.last?.reps ?? 8;
+    const load: PbLoad = kit === null || kit === 'bodyweight' ? { kind: 'bodyweight' } : lastLoadOn(kit, h);
+    return { key, muscle, role: 'main', tags: [], sets: backs + 1, reps, load, bodyweightMain: true, main: null, estimate: h?.last == null, pair: null, why: whyOf(h) };
+  }
+  const start = pbLiftStart(key, input.kitOf, input.historyOf, a.lifts[key], input.nowMs);
+  const reps = strength ? 5 : 6;
+  const backs = (strength ? 3 : 2) + effortBacks;
+  const top = start?.six == null ? null : pbWeekOneTop(kit, start.six, start.light);
+  const bo = top === null ? null : pbBackOff(kit, top, reps, 8, a.focus);
+  const main: PbMainPlan = { top, back: bo?.back ?? null, reps, backs, backReps: bo?.reps ?? 8, estimate: start?.estimate ?? false, light: start?.light ?? false, start, warmup: top === null ? [] : pbWarmUp(kit, key, top, reps, input.factsOf?.(key) ?? null) };
+  const load: PbLoad = top === null ? { kind: 'none' } : { kind: 'kg', value: top, unit: kit.unit, convention: kit.convention, equipmentId: kit.equipmentId };
+  return { key, muscle, role: 'main', tags: [], sets: backs + 1, reps, load, bodyweightMain: false, main, estimate: start?.estimate ?? true, pair: null, why: whyOf(h, start) };
+}
+
 /** One build at fixed per-day capacities (`caps[day index]`). */
 function buildWithCaps(input: PlanEngineInput, caps: readonly number[]): Omit<PbPlan, 'days'> & { days: Omit<PbDay, 'cap' | 'warmupS' | 'minutes'>[] } {
   const a = input.answers;
@@ -559,28 +586,7 @@ function buildWithCaps(input: PlanEngineInput, caps: readonly number[]): Omit<Pb
     p.variant = PB_MAIN_B[p.focus] !== undefined && repeats ? (n > 1 ? 'B' : 'A') : null;
   }
 
-  const strength = a.focus === 'strength';
-  const effortBacks = (a.effort === 'push' ? 1 : 0) - (a.effort === 'maintain' ? 1 : 0);
-
-  const mkMain = (key: string, muscle: PbMuscle): PbExercise => {
-    const kit = input.kitOf(key);
-    const h = input.historyOf(key);
-    if (kit === 'bodyweight' || kit === null || !kitHasFormula(kit)) {
-      // Bodyweight (or assisted / added weight) main lift: sets of reps, adding reps week to week.
-      const backs = 2 + effortBacks;
-      const reps = h?.last?.reps ?? 8;
-      const load: PbLoad = kit === null || kit === 'bodyweight' ? { kind: 'bodyweight' } : lastLoadOn(kit, h);
-      return { key, muscle, role: 'main', tags: [], sets: backs + 1, reps, load, bodyweightMain: true, main: null, estimate: h?.last == null, pair: null, why: whyOf(h) };
-    }
-    const start = pbLiftStart(key, input.kitOf, input.historyOf, a.lifts[key], input.nowMs);
-    const reps = strength ? 5 : 6;
-    const backs = (strength ? 3 : 2) + effortBacks;
-    const top = start?.six == null ? null : pbWeekOneTop(kit, start.six, start.light);
-    const bo = top === null ? null : pbBackOff(kit, top, reps, 8, a.focus);
-    const main: PbMainPlan = { top, back: bo?.back ?? null, reps, backs, backReps: bo?.reps ?? 8, estimate: start?.estimate ?? false, light: start?.light ?? false, start, warmup: top === null ? [] : pbWarmUp(kit, key, top, reps, input.factsOf?.(key) ?? null) };
-    const load: PbLoad = top === null ? { kind: 'none' } : { kind: 'kg', value: top, unit: kit.unit, convention: kit.convention, equipmentId: kit.equipmentId };
-    return { key, muscle, role: 'main', tags: [], sets: backs + 1, reps, load, bodyweightMain: false, main, estimate: start?.estimate ?? true, pair: null, why: whyOf(h, start) };
-  };
+  const mkMain = (key: string, muscle: PbMuscle): PbExercise => pbMainExercise(input, key, muscle);
 
   const mkAcc = (key: string, muscle: PbMuscle, role: PbRole, sets: number, tags: readonly PlanTarget[]): PbExercise => {
     const kit = input.kitOf(key);
@@ -1015,7 +1021,7 @@ export function weeklySetsOf(days: readonly Pick<PbDay, 'exercises'>[], chart: r
 }
 
 /** Last time's load on this gym's item, snapped down (rule 4); none without history. */
-function lastLoadOn(kit: PlanKit, h: ReturnType<PbHistoryOf>): PbLoad {
+export function lastLoadOn(kit: PlanKit, h: ReturnType<PbHistoryOf>): PbLoad {
   const last = h?.last ?? null;
   if (last === null || !(last.value > 0)) return { kind: 'none' };
   const want = inKitUnit(kit, last.value, last.unit);
@@ -1024,7 +1030,7 @@ function lastLoadOn(kit: PlanKit, h: ReturnType<PbHistoryOf>): PbLoad {
   return v === null ? { kind: 'none' } : { kind: 'kg', value: v, unit: kit.unit, convention: kit.convention, equipmentId: kit.equipmentId };
 }
 
-function whyOf(h: ReturnType<PbHistoryOf>, start?: PbLiftStart | null): string {
+export function whyOf(h: ReturnType<PbHistoryOf>, start?: PbLiftStart | null): string {
   if (start != null && start.from?.kind === 'similar') return `From ${start.from.fromKey} (est.)`;
   if (start != null && start.from?.kind === 'entered') return 'You entered';
   const last = h?.last ?? null;

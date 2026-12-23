@@ -840,8 +840,8 @@ export function createCoachService(deps: CoachServiceDeps) {
    * What the next workout from `source` starts from (ADR 0020 §3): its plan day's template (D8: a plan day started
    * from Your workout names its template, not a routine), its routine, else the next session built from it.
    */
-  async function structuralBasisOf(p: UserProfile, source: SessionAggregate): Promise<{ basis: DraftBasis; basisVersion: number | null; label: string; slots: StructuralSlot[] } | null> {
-    const routineId = source.session.planDay?.templateRoutineId ?? source.session.routineId;
+  async function structuralBasisOf(p: UserProfile, source: SessionAggregate, savedAs: string | null = null): Promise<{ basis: DraftBasis; basisVersion: number | null; label: string; slots: StructuralSlot[] } | null> {
+    const routineId = source.session.planDay?.templateRoutineId ?? source.session.routineId ?? savedAs;
     const routine = routineId === null ? null : await repos().routines.get(routineId).catch(() => null);
     if (routine !== null && routine.ownerId === p.id && (routine.deletedAtUtc ?? null) === null) {
       const slots: StructuralSlot[] = [];
@@ -2263,6 +2263,16 @@ export function createCoachService(deps: CoachServiceDeps) {
     getAction: (actionId: string): Promise<ActionRecord | null> => coachStore().getAction(actionId),
 
     proposalStates,
+
+    /** (22 Dec, coach-review §5) What the next workout from this one starts from, for a review's change with no plan. */
+    async nextWorkoutBasis(sessionId: string): ReturnType<typeof structuralBasisOf> {
+      const p = await owner();
+      const source = await repos().sessions.get(sessionId).catch(() => null);
+      if (source === null || source.session.ownerId !== p.id || !isInHistory(source.session)) return null;
+      // Saved as a workout since: Up next opens that one, not the next session built from this one.
+      const saved = liveRoutines(await repos().routines.listByOwner(p.id)).find((r) => r.createdFromSessionId === sessionId);
+      return structuralBasisOf(p, source, saved?.id ?? null);
+    },
 
     // ---------- Playbook chat rules (coaching-playbook §2.1, §4.1; Coaching knowledge, local, no AI) ----------
 

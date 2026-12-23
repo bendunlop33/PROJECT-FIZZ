@@ -55,4 +55,15 @@ describe('landStructuralOps', () => {
     const one = workoutFromTemplate([{ exerciseId: 'bench', main: true, workingSets: 3, group: null }], ctx);
     expect(landStructuralOps(one, [{ change: 'remove', slotKey: 'x', exerciseId: 'bench', name: 'Bench' }], ctx)).toEqual({ ok: false, reason: 'last_exercise' });
   });
+
+  it('(22 Dec) a review’s set count and added exercise; one already there or gone lands nothing', () => {
+    const r = landStructuralOps(workout(), [{ change: 'sets', exerciseId: 'curl', name: 'Curl', sets: 4 }, { change: 'add', exerciseId: 'pec_deck', name: 'Pec deck', sets: 2, reps: 15 }], ctx);
+    if (!r.ok) throw new Error(r.reason);
+    const slots = r.workout.blocks.flatMap((b) => b.slots);
+    const work = (id: string) => slots.find((s) => s.exerciseId === id)?.rows.filter((x) => x.type !== 'warmup');
+    expect(work('curl')).toHaveLength(4);
+    expect(work('pec_deck')?.map((x) => x.reps)).toEqual([15, 15]);
+    expect(landStructuralOps(workout(), [{ change: 'sets', exerciseId: 'pec_deck', name: 'Pec deck', sets: 4 }], ctx)).toEqual({ ok: false, reason: 'not_in_workout' });
+    expect(landStructuralOps(workout(), [{ change: 'add', exerciseId: 'curl', name: 'Curl', sets: 4, reps: 8 }], ctx)).toEqual({ ok: false, reason: 'already_in_workout' });
+  });
 });

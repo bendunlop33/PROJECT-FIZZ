@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { TrainingReviewArgsSchema, type TrainingReviewArgs, type TrainingReviewContent } from '@fizz/schemas';
 
-import { buildTrainingReviewRequest, checkTrainingReview, reviewSentenceProblem, trainingGuardFacts, trainingReviewText, type ReviewLogExercise, type ReviewLogSession, type TrainingReviewCoachInput } from '../src/builder';
+import { buildTrainingReviewRequest, checkTrainingReview, draftPlanReason, reviewSentenceProblem, trainingGuardFacts, trainingReviewText, type ReviewLogExercise, type ReviewLogSession, type TrainingReviewCoachInput } from '../src/builder';
 import { plainTraining, trainingArgs, type PlainTraining } from './helpers/plain-answers';
 
 /** The Training review's words and changes (build-22dec S4), against hostile and wrong answers too. */
@@ -125,7 +125,9 @@ describe('the Training review', () => {
     expect(only({ type: 'draft_plan' })).toEqual([]);
     // The next block of a plan that ended is worked out already.
     expect(only({ type: 'draft_plan' }, input({ end: true, waiting: true }))).toEqual([]);
-    expect(only({ type: 'draft_plan' }, input({ plan: null }))).toEqual(['Draft a plan']);
+    expect(only({ type: 'draft_plan' }, input({ plan: null, draftPlan: '2 lifts are not improving' }))).toEqual(['Draft a plan']);
+    // (22 Dec) No reason, no offer.
+    expect(only({ type: 'draft_plan' }, input({ plan: null }))).toEqual([]);
     expect(only({ type: 'days_per_week', days: 2 })).toEqual([]);
     expect(only({ type: 'days_per_week', days: 3 })).toEqual(['Train 3 days a week']);
     expect(only(sets(4), input({ already: [{ exerciseId: CURL, name: 'Barbell curl' }] }))).toEqual([]);
@@ -151,11 +153,25 @@ describe('the Training review', () => {
     expect(text.split('\n').some((l) => l.startsWith('SYSTEM'))).toBe(false);
     expect(problem('Your bench press can go to 300 kg.', i)).toBe('number');
     const bare = trainingReviewText(input({ plan: null, facts: { ...FACTS, block: null, lifts: [lift({ goal: null })] } }));
-    expect(bare).toContain('No plan in use.');
+    expect(bare).toContain('No plan in use, and no workout to change');
     expect(bare).not.toMatch(/; goal /);
     const req = buildTrainingReviewRequest(input(), 'm');
     expect(req.instructions).not.toContain('Slept');
     expect(req.toolChoice).toEqual({ type: 'function', name: 'training_review' });
     expect(text.length).toBeLessThan(6000);
+  });
+
+  it('(22 Dec) a reason to draft a plan: lifts stuck, muscles missed, or uneven weeks; never on under 4 weeks', () => {
+    const steady = [3, 3, 3, 3].map((done) => ({ done }));
+    const stuck = [lift({ trend: 'stuck' }), lift({ exerciseId: CURL, trend: 'down' })];
+    const muscle = (group: TrainingReviewContent['muscles'][number]['group'], weeksTrained: number): TrainingReviewContent['muscles'][number] => ({ group, perWeek: 2, range: { min: 8, max: 20 }, status: 'below', weeksTrained });
+    const facts = (over: Partial<TrainingReviewContent> = {}) => ({ ...FACTS, lifts: [], muscles: [], ...over });
+    expect(draftPlanReason(facts(), steady)).toBeNull();
+    expect(draftPlanReason(facts({ lifts: stuck.slice(0, 1) }), steady)).toBeNull();
+    expect(draftPlanReason(facts({ lifts: stuck }), steady)).toBe('2 lifts are not improving');
+    expect(draftPlanReason(facts({ muscles: [muscle('Biceps', 1), muscle('Calves', 1)] }), steady)).toBe('Biceps and Calves are missed most weeks');
+    expect(draftPlanReason(facts({ muscles: [muscle('Biceps', 2), muscle('Calves', 2)] }), steady)).toBeNull();
+    expect(draftPlanReason(facts(), [4, 1, 4, 1].map((done) => ({ done })))).toBe('his weeks run from 1 to 4 workouts');
+    expect(draftPlanReason(facts({ weeks: WEEKS.slice(1), lifts: stuck }), steady)).toBeNull();
   });
 });

@@ -7,6 +7,8 @@ import { exercisePool, toMs, workoutDurationMs, type HistoryWorkout } from '@fiz
 import type { Store } from '@fizz/persistence';
 import type { Exercise, SessionAggregate, TrainingReview, UserProfile, ZonedTimestamp } from '@fizz/schemas';
 
+import type { CoachService } from '../coach/coach-service';
+import type { NextWorkoutView } from './review-changes';
 import type { PlanSwapService } from '../services/plan-swap-service';
 
 export interface ReviewReaderDeps {
@@ -15,7 +17,11 @@ export interface ReviewReaderDeps {
   now: () => ZonedTimestamp;
   catalogueExercises?: () => readonly Exercise[];
   planContext: PlanSwapService['context'];
+  /** What the next workout from a finished one starts from (`coach.nextWorkoutBasis`). */
+  nextBasis?: CoachService['nextWorkoutBasis'];
 }
+
+const NEXT_WORKOUTS_MAX = 6;
 
 /** A coach call's error as the review says it. */
 export const errorState = (error: string): 'offline' | 'not_connected' | 'failed' =>
@@ -51,6 +57,35 @@ export function createReviewReader(deps: ReviewReaderDeps) {
     return c.days.map((d) => ({ name: d.name, exercises: d.exercises.map((e) => ({ exerciseId: info(e.catalogueId) === null ? idOf(e.catalogueId) : e.catalogueId, name: e.name, sets: e.sets ?? 0, reps: e.reps ?? null })) }));
   }
 
+  /**
+   * (coach-review §5) With no plan: the next workout from each of these, newest first, one a name. A saved workout as it
+   * is saved, else the workout as it was done.
+   */
+  async function nextWorkouts(sources: readonly { sessionId: string; name: string }[], info: (id: string) => Exercise | null): Promise<NextWorkoutView[]> {
+    const out: NextWorkoutView[] = [];
+    for (const s of sources) {
+      if (out.length >= NEXT_WORKOUTS_MAX) break;
+      if (out.some((d) => d.name === s.name)) continue;
+      const b = await deps.nextBasis?.(s.sessionId).catch(() => null);
+      if (b == null) continue;
+      const routine = b.basis.kind === 'routine' ? await repos().routines.get(b.basis.routineId).catch(() => null) : null;
+      const source = routine === null ? await repos().sessions.get(s.sessionId).catch(() => null) : null;
+      const name = routine?.name ?? s.name;
+      if (out.some((d) => d.name === name)) continue;
+      out.push({
+        name,
+        sourceSessionId: s.sessionId,
+        exercises: b.slots.map((slot) => {
+          const work = routine?.exercises.find((e) => e.id === slot.slotKey)?.setTemplates.filter((t) => t.setType !== 'warmup');
+          const reps = work?.[0]?.targetReps ?? null;
+          const done = (source?.sets ?? []).filter((x) => x.status === 'completed' && x.setType !== 'warmup' && source?.exercises.some((e) => e.id === x.sessionExerciseId && e.exerciseId === slot.exerciseId) === true).length;
+          return { exerciseId: slot.exerciseId, name: info(slot.exerciseId)?.name ?? slot.name, sets: work?.length ?? done, reps: reps === null ? null : reps.min === reps.max ? String(reps.min) : `${String(reps.min)}–${String(reps.max)}` };
+        }),
+      });
+    }
+    return out;
+  }
+
   /** Read-modify-write of a stored review at the version read, one retry (rule 5). Null: gone or couldn't save. */
   async function change(reviewId: string, opId: string, next: (r: TrainingReview) => TrainingReview | null): Promise<TrainingReview | null> {
     const owner = await deps.profile();
@@ -67,5 +102,5 @@ export function createReviewReader(deps: ReviewReaderDeps) {
     return null;
   }
 
-  return { infoOf, logOf, planDays, change };
+  return { infoOf, logOf, planDays, nextWorkouts, change };
 }

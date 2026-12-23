@@ -34,7 +34,10 @@ export interface StructuralSlot extends TodaySlot {
 export type StructuralOp =
   | { change: 'swap'; slotKey: string; fromExerciseId: string; fromName: string; toExerciseId: string; toName: string }
   | { change: 'remove'; slotKey: string; exerciseId: string; name: string }
-  | { change: 'reorder'; slotKeys: string[]; names: string[]; /** (D8) The same order by exercise; absent on older records. */ exerciseIds?: string[] | undefined };
+  | { change: 'reorder'; slotKeys: string[]; names: string[]; /** (D8) The same order by exercise; absent on older records. */ exerciseIds?: string[] | undefined }
+  /** (22 Dec, coach-review §5) From a review with no plan in use; never made by `checkStructuralProposal`. */
+  | { change: 'sets'; exerciseId: string; name: string; sets: number }
+  | { change: 'add'; exerciseId: string; name: string; sets: number; reps: number };
 
 export interface StructuralExerciseInfo {
   name: string;
@@ -66,13 +69,13 @@ export type StructuralCheck =
       before: string[];
       after: string[];
       /** One app line per change: `Cable fly → Pec deck`, `Cable fly out`, `New order: …`. */
-      lines: { change: 'swap' | 'add' | 'remove' | 'reorder'; text: string }[];
+      lines: { change: 'swap' | 'add' | 'remove' | 'reorder' | 'edit'; text: string }[];
       notes: StructuralNote[];
     }
   | { status: 'rejected'; failure: string; notes: StructuralNote[] };
 
 /** `Cable fly → Pec deck` etc.: app text from the op, never the model's words. */
-export function structuralLine(op: StructuralOp): { change: 'swap' | 'remove' | 'reorder'; text: string } {
+export function structuralLine(op: StructuralOp): { change: 'swap' | 'remove' | 'reorder' | 'add' | 'edit'; text: string } {
   switch (op.change) {
     case 'swap':
       return { change: 'swap', text: `${op.fromName} → ${op.toName}` };
@@ -80,6 +83,10 @@ export function structuralLine(op: StructuralOp): { change: 'swap' | 'remove' | 
       return { change: 'remove', text: `${op.name} out` };
     case 'reorder':
       return { change: 'reorder', text: `New order: ${op.names.join(', ')}` };
+    case 'sets':
+      return { change: 'edit', text: `${op.name}: ${String(op.sets)} ${op.sets === 1 ? 'set' : 'sets'}` };
+    case 'add':
+      return { change: 'add', text: `${op.name} added` };
   }
 }
 
@@ -185,14 +192,18 @@ export function checkStructuralProposal(input: StructuralCheckInput): Structural
 export type StructuralDraftEdit = { kind: 'swap'; slotKey: string; toExerciseId: string } | { kind: 'skip'; slotKey: string } | { kind: 'order'; slotKeys: string[] };
 
 export function structuralDraftEdits(ops: readonly StructuralOp[]): StructuralDraftEdit[] {
-  return ops.map((op): StructuralDraftEdit => {
+  return ops.flatMap((op): StructuralDraftEdit[] => {
     switch (op.change) {
       case 'swap':
-        return { kind: 'swap', slotKey: op.slotKey, toExerciseId: op.toExerciseId };
+        return [{ kind: 'swap', slotKey: op.slotKey, toExerciseId: op.toExerciseId }];
       case 'remove':
-        return { kind: 'skip', slotKey: op.slotKey };
+        return [{ kind: 'skip', slotKey: op.slotKey }];
       case 'reorder':
-        return { kind: 'order', slotKeys: [...op.slotKeys] };
+        return [{ kind: 'order', slotKeys: [...op.slotKeys] }];
+      case 'sets':
+      case 'add':
+        // Your workout only (`landStructuralOps`): the pre-start draft has no place for them.
+        return [];
     }
   });
 }
