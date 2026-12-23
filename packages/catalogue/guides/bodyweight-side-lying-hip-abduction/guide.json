@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "bodyweight-side-lying-hip-abduction",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "front",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 2900,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "projection": {"legFar":0.97,"shankFar":0.3},
+  "legGroove": "wide",
+  "foreshorten": {"arms":"raise","lying":true},
+  "props": [
+    {"id":"mat","type":"block","x":-0.75,"y":-0.014,"w":1.35,"h":0.014,"solid":false}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Down","caption":"Top leg long, in line with your body","root":{"x":-0.1,"y":0.143,"pelvisDeg":-90},"joints":{"hipNear":74.89,"hipFar":-88,"kneeFar":0},"ik":{"handFar":{"reach":0.3712,"sweepDeg":16.83,"raiseDeg":0.89,"elbowOut":0.9927,"elbowUp":-0.0199,"elbowAhead":0.1191},"handNear":{"reach":0.2501,"sweepDeg":4.59,"raiseDeg":-2.29,"elbowOut":0.2414,"elbowUp":0.9656,"elbowAhead":0.0966}},"ease":"smooth"},
+    {"t":0.1115,"pass":true,"joints":{"hipNear":84.39},"ease":"smooth"},
+    {"t":0.1552,"pass":true,"joints":{"hipNear":93.89},"ease":"smooth"},
+    {"t":0.1988,"pass":true,"joints":{"hipNear":103.39},"ease":"smooth"},
+    {"t":0.3103,"label":"Up","caption":"Leg lifted heel first, hips still stacked","holdMs":500,"joints":{"hipNear":112.89},"ease":"smooth"},
+    {"t":0.6687,"sameAs":3,"ease":"smooth"},
+    {"t":0.7414,"sameAs":2,"caption":"Lower slowly","ease":"smooth"},
+    {"t":0.8141,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "focus": {"workPhase":[{"from":0,"to":0.3103}],"side":"near","adjust":{"abductors":{"s":[0.05,1],"d":0.6}}},
+  "checks": {"planted":[],"romSkip":{"angles":["pelvis","hipNear","hipFar"],"reason":"the whole body lies across the picture, so these are its tilt, not joint angles"},"romProfile":"adult-default"},
+  "a11y": {"summary":"Front view of the body lying on its side across the picture, head on the left on the lower arm, lower knee bent back. Lift the straight top leg about 38 degrees with the heel leading, pause, then lower slowly. The hips stay stacked and the trunk stays still."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

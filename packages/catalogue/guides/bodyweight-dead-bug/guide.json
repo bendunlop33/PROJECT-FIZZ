@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "bodyweight-dead-bug",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 5400,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"mat","type":"block","x":-0.8,"y":-0.014,"w":1.45,"h":0.014,"solid":false}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Start","caption":"Arms up, knees over hips, lower back down","root":{"x":0,"y":0.068,"pelvisDeg":-90},"joints":{"lumbar":3,"neck":-10,"hipNear":90,"kneeNear":90,"ankleNear":0,"hipFar":90,"kneeFar":90,"ankleFar":0,"shoulderFar":90,"elbowFar":4,"shoulderNear":90,"elbowNear":4},"ease":"smooth"},
+    {"t":0.0938,"pass":true,"joints":{"hipNear":64.5,"kneeNear":64.2,"ankleNear":-3.6,"shoulderFar":114},"ease":"smooth"},
+    {"t":0.1469,"pass":true,"joints":{"hipNear":30.5,"kneeNear":29.8,"ankleNear":-8.4,"shoulderFar":146},"ease":"smooth"},
+    {"t":0.2407,"pass":false,"label":"Near leg reach","caption":"Near leg and far arm long, just off the floor","holdMs":200,"joints":{"hipNear":5,"kneeNear":4,"ankleNear":-12,"shoulderFar":170},"ease":"smooth"},
+    {"t":0.3644,"sameAs":2,"ease":"smooth"},
+    {"t":0.4134,"sameAs":1,"ease":"smooth"},
+    {"t":0.5,"pass":false,"caption":"Come back up, then swap sides","root":{"x":0,"y":0.068,"pelvisDeg":-90},"joints":{"lumbar":3,"neck":-10,"hipNear":90,"kneeNear":90,"ankleNear":0,"hipFar":90,"kneeFar":90,"ankleFar":0,"shoulderFar":90,"elbowFar":4,"shoulderNear":90,"elbowNear":4},"ease":"smooth"},
+    {"t":0.5938,"pass":true,"joints":{"hipFar":64.5,"kneeFar":64.2,"ankleFar":-3.6,"shoulderNear":114},"ease":"smooth"},
+    {"t":0.6469,"pass":true,"joints":{"hipFar":30.5,"kneeFar":29.8,"ankleFar":-8.4,"shoulderNear":146},"ease":"smooth"},
+    {"t":0.7407,"pass":false,"label":"Far leg reach","caption":"Other side, lower back still on the floor","holdMs":200,"joints":{"hipFar":5,"kneeFar":4,"ankleFar":-12,"shoulderNear":170},"ease":"smooth"},
+    {"t":0.8644,"sameAs":8,"ease":"smooth"},
+    {"t":0.9134,"sameAs":7,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "focus": {"workPhase":[{"from":0,"to":0.2407},{"from":0.2778,"to":0.5},{"from":0.5,"to":0.7407},{"from":0.7778,"to":1}]},
+  "checks": {"planted":[],"rests":[{"part":"trunk","on":"floor"}],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, lying on the back with the head on the left, arms straight up and the knees bent over the hips. Slowly lower the near leg and the far arm until both are long and just off the floor, come back up, then do the same with the other leg and arm. The lower back stays on the floor."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "farmers-carry",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 2000,
+  "loop": "cycle",
+  "ground": {"y":0,"scrollPerCycle":0.54,"matchFloorSpeed":true},
+  "props": [
+    {"id":"kbFar","type":"kettlebell","size":"medium","anchor":{"kind":"hand","hand":"far"}},
+    {"id":"kbNear","type":"kettlebell","size":"medium","anchor":{"kind":"hand","hand":"near"}}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Near step","caption":"Walk tall, weights still beside the thighs","root":{"x":0,"y":0.499,"pelvisDeg":2},"joints":{"neck":-1,"shoulderNear":2,"elbowNear":3,"shoulderFar":2,"elbowFar":3},"ik":{"footNear":{"x":0.205,"y":0,"soleDeg":0,"pivot":"ball","planted":true},"footFar":{"x":-0.065,"y":0,"soleDeg":22.42,"pivot":"ball","planted":true}},"ease":"smooth"},
+    {"t":0.05,"root":{"y":0.5001},"ik":{"footNear":{"x":0.178},"footFar":{"x":-0.092,"soleDeg":33.35}},"ease":"smooth"},
+    {"t":0.1,"root":{"y":0.5031},"ik":{"footNear":{"x":0.151},"footFar":{"x":-0.119,"soleDeg":46}},"ease":"smooth"},
+    {"t":0.2,"root":{"y":0.5099},"ik":{"footNear":{"x":0.097},"footFar":{"x":-0.088625,"y":0.0172,"soleDeg":35.33,"planted":false}},"ease":"smooth"},
+    {"t":0.3,"ik":{"footNear":{"x":0.043},"footFar":{"x":0.043,"y":0.028,"soleDeg":25.58}},"ease":"smooth"},
+    {"t":0.4,"root":{"y":0.5031},"ik":{"footNear":{"x":-0.011,"soleDeg":6.29},"footFar":{"x":0.174625,"y":0.0172,"soleDeg":10.96}},"ease":"smooth"},
+    {"t":0.5,"label":"Far step","caption":"Short, quick steps, shoulders level","root":{"y":0.499},"ik":{"footNear":{"x":-0.065,"soleDeg":22.42},"footFar":{"x":0.205,"y":0,"soleDeg":0,"planted":true}},"ease":"smooth"},
+    {"t":0.55,"root":{"y":0.5001},"ik":{"footNear":{"x":-0.092,"soleDeg":33.35},"footFar":{"x":0.178}},"ease":"smooth"},
+    {"t":0.6,"root":{"y":0.5031},"ik":{"footNear":{"x":-0.119,"soleDeg":46},"footFar":{"x":0.151}},"ease":"smooth"},
+    {"t":0.7,"root":{"y":0.5099},"ik":{"footNear":{"x":-0.088625,"y":0.0172,"soleDeg":35.33,"planted":false},"footFar":{"x":0.097}},"ease":"smooth"},
+    {"t":0.8,"ik":{"footNear":{"x":0.043,"y":0.028,"soleDeg":25.58},"footFar":{"x":0.043}},"ease":"smooth"},
+    {"t":0.9,"root":{"y":0.5031},"ik":{"footNear":{"x":0.174625,"y":0.0172,"soleDeg":10.96},"footFar":{"x":-0.011,"soleDeg":6.29}},"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "focus": {"workPhase":[{"from":0,"to":1}],"adjust":{"traps":{"s":[0.5,1.05],"d":0.75}}},
+  "checks": {"planted":["footNear","footFar"],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, walking tall over a moving floor with a heavy weight in each hand. The steps are short, the arms hang straight and the weights stay still beside the thighs. The torso stays upright."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

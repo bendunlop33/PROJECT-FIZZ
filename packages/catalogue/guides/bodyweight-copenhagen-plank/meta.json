@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "bodyweight-copenhagen-plank",
+  "format": "fizz-figure-guide@1",
+  "rig": "adult-v1",
+  "view": "front",
+  "durationMs": 4000,
+  "keyframes": 9,
+  "renderFps": 30,
+  "frames": 120,
+  "guideBytes": 2230,
+  "attribution": "Original figure animation made for Fizz; no third-party media.",
+  "reviewStatus": "draft",
+  "check": {
+    "status": "pass",
+    "failed": [],
+    "warnings": [
+      "focus"
+    ]
+  },
+  "focus": [
+    {
+      "muscle": "adductors",
+      "level": "strong",
+      "shown": true
+    },
+    {
+      "muscle": "obliques",
+      "level": "soft",
+      "shown": true
+    },
+    {
+      "muscle": "core",
+      "level": "soft",
+      "shown": true
+    }
+  ],
+  "faintGroups": [
+    "chest",
+    "lats",
+    "upperBack",
+    "outerHip",
+    "deltoid",
+    "frontArm",
+    "forearm",
+    "quads",
+    "calves"
+  ]
+}

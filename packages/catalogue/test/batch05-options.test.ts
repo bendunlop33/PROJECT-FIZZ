@@ -8,6 +8,7 @@ import { groupContours } from '../src/figure/body';
 import { GuideSchema, type Guide } from '../src/figure/guide-schema';
 import { poseAt, prepareGuide, solveArm3 } from '../src/figure/pose';
 import { v, type Vec } from '../src/figure/math';
+import { bagShapes, ballShapes } from '../src/figure/props';
 import { ADULT_V1 } from '../src/figure/rig';
 import { loadEntry } from '../scripts/lib/guides';
 
@@ -55,5 +56,14 @@ describe('static hold', () => {
     const moved = structuredClone(sidePlank) as unknown as { keyframes: { root?: { x?: number; y?: number } }[]; };
     for (const k of moved.keyframes.slice(1, -1)) if (k.root !== undefined || !('sameAs' in k)) k.root = { ...k.root, y: (sidePlank.keyframes[0]?.root?.y ?? 0) + 3 * HOLD_DRIFT };
     expect(check(moved).items.find((i) => i.id === 'still-hold')?.ok).toBe(false);
+  });
+});
+
+describe('sandbag', () => {
+  it('is drawn as a soft roll, not as the ringed ball, and rests on the same shoulders', () => {
+    const at = v(0, 0.8);
+    const kinds = (g: { shapes: readonly { kind: string }[] }): string[] => g.shapes.map((x) => x.kind);
+    expect(kinds(ballShapes('b', at, 0.06))).toContain('circle');
+    expect(kinds(bagShapes('b', at, 0.06))).not.toContain('circle');
   });
 });

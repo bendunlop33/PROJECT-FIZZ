@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "bodyweight-copenhagen-plank",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "front",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 4000,
+  "loop": "cycle",
+  "motion": "phases",
+  "hold": true,
+  "ground": {"y":0,"scrollPerCycle":0},
+  "legGroove": "wide",
+  "foreshorten": {"arms":"raise","lying":true},
+  "props": [
+    {"id":"mat","type":"block","x":-0.62,"y":-0.014,"w":0.72,"h":0.014,"solid":false},
+    {"id":"bench","type":"bench","x":0.343,"length":0.5,"height":0.24}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Hold","caption":"Top leg presses into the bench, hips up in line","root":{"x":0.0295,"y":0.2891,"pelvisDeg":-83},"joints":{"hipNear":79.74,"hipFar":-74.68,"neck":0},"ik":{"handFar":{"reach":0.2666,"sweepDeg":63.43,"raiseDeg":-44.24,"elbowOut":0,"elbowUp":-1,"elbowAhead":0},"handNear":{"reach":0.2501,"sweepDeg":4.65,"raiseDeg":-9.27,"elbowOut":0.2414,"elbowUp":0.9656,"elbowAhead":0.0966}},"ease":"smooth"},
+    {"t":0.1438,"pass":true,"joints":{"neck":0.38},"ik":{"handNear":{"reach":0.2491}},"ease":"smooth"},
+    {"t":0.2,"pass":true,"joints":{"neck":0.75},"ik":{"handNear":{"reach":0.2481}},"ease":"smooth"},
+    {"t":0.2562,"pass":true,"joints":{"neck":1.13},"ik":{"handNear":{"reach":0.2471}},"ease":"smooth"},
+    {"t":0.4,"holdMs":200,"joints":{"neck":1.5},"ik":{"handNear":{"reach":0.2461}},"ease":"smooth"},
+    {"t":0.6477,"sameAs":3,"ease":"smooth"},
+    {"t":0.725,"sameAs":2,"ease":"smooth"},
+    {"t":0.8023,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "focus": {"workPhase":[{"from":0,"to":1}]},
+  "checks": {"planted":[],"besideProps":["legFar"],"romSkip":{"angles":["pelvis","hipNear","hipFar"],"reason":"the whole body lies across the picture, so these are its tilt, not joint angles"},"romProfile":"adult-default"},
+  "a11y": {"summary":"Front view of the body lying across the picture, head on the left. On one forearm with the elbow under the shoulder and the inside of the top foot on a bench, the hips are lifted so the head, hips and top foot make one straight line. The bottom leg hangs under the bench, off the floor. The hold is still."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "bodyweight-mcgill-curl-up",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 4000,
+  "loop": "cycle",
+  "motion": "phases",
+  "hold": true,
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"mat","type":"block","x":-0.6,"y":-0.014,"w":1.25,"h":0.014,"solid":false}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Hold","caption":"Head and shoulders just off the floor, breathe","root":{"x":0.06,"y":0.068,"pelvisDeg":-90},"joints":{"lumbar":0,"thoracic":12,"neck":2,"hipFar":-1.8,"kneeFar":1,"ankleFar":0},"ik":{"footNear":{"x":0.32,"y":0,"planted":true},"handNear":{"x":-0.04,"y":0.02,"bend":"ccw"},"handFar":{"x":-0.04,"y":0.02,"bend":"ccw"}},"projection":{"armNear":0.7765,"armFar":0.7765,"forearmNear":0.2999,"forearmFar":0.2999},"ease":"smooth"},
+    {"t":0.1438,"pass":true,"joints":{"thoracic":11.8},"projection":{"armNear":0.7764,"armFar":0.7764,"forearmNear":0.2997,"forearmFar":0.2997},"ease":"smooth"},
+    {"t":0.2,"pass":true,"joints":{"thoracic":11.6},"projection":{"forearmNear":0.2995,"forearmFar":0.2995},"ease":"smooth"},
+    {"t":0.2562,"pass":true,"joints":{"thoracic":11.4},"projection":{"armNear":0.7763,"armFar":0.7763,"forearmNear":0.2993,"forearmFar":0.2993},"ease":"smooth"},
+    {"t":0.4,"holdMs":200,"joints":{"thoracic":11.2},"projection":{"forearmNear":0.2991,"forearmFar":0.2991},"ease":"smooth"},
+    {"t":0.6477,"sameAs":3,"ease":"smooth"},
+    {"t":0.725,"sameAs":2,"ease":"smooth"},
+    {"t":0.8023,"sameAs":1,"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "focus": {"workPhase":[{"from":0,"to":1}]},
+  "checks": {"planted":["footNear"],"rests":[{"part":"trunk","on":"floor"}],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, lying on the back with the head on the left, near knee bent with the foot flat, far leg straight and the hands under the lower back. The head, neck and shoulders are lifted together just a few centimetres. The lower back keeps its curve on the hands. The hold is still."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

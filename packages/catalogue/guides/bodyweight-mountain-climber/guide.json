@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "bodyweight-mountain-climber",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 2000,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"mat","type":"block","x":-0.1,"y":-0.014,"w":1.15,"h":0.014,"solid":false}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Near knee in","caption":"Knee to chest, hips level, hands planted","root":{"x":0.4373,"y":0.3397,"pelvisDeg":87},"joints":{"neck":-8,"hipNear":128,"kneeNear":128,"ankleNear":-50,"hipFar":30.88924,"kneeFar":7.24863,"ankleFar":5.35939},"ik":{"handNear":{"x":0.760098,"y":0,"contact":"palm","bend":"cw"},"handFar":{"x":0.760098,"y":0,"contact":"palm","bend":"cw"},"footNear":null,"footFar":null},"projection":{"armNear":0.9809,"armFar":0.9809,"forearmNear":0.997,"forearmFar":0.997},"ease":"smooth"},
+    {"t":0.1131,"pass":true,"joints":{"hipNear":120.23114,"kneeNear":121.05889,"ankleNear":-46.64406,"hipFar":38.6581,"kneeFar":27.34354,"ankleFar":-2.968},"ease":"smooth"},
+    {"t":0.1949,"pass":true,"joints":{"hipNear":98.86677,"kneeNear":100.98576,"ankleNear":-37.00635,"hipFar":60.02247,"kneeFar":58.61137,"ankleFar":-17.08109},"ease":"smooth"},
+    {"t":0.3051,"pass":true,"joints":{"hipNear":60.02247,"kneeNear":58.61137,"ankleNear":-17.08109,"hipFar":98.86677,"kneeFar":100.98576,"ankleFar":-37.00635},"ease":"smooth"},
+    {"t":0.3869,"pass":true,"joints":{"hipNear":38.6581,"kneeNear":27.34354,"ankleNear":-2.968,"hipFar":120.23114,"kneeFar":121.05889,"ankleFar":-46.64406},"ease":"smooth"},
+    {"t":0.5,"pass":false,"label":"Far knee in","caption":"Switch legs, hips still level","joints":{"hipNear":30.88924,"kneeNear":7.24863,"ankleNear":5.35939,"hipFar":128,"kneeFar":128,"ankleFar":-50},"ease":"smooth"},
+    {"t":0.6131,"pass":true,"joints":{"hipNear":38.6581,"kneeNear":27.34354,"ankleNear":-2.968,"hipFar":120.23114,"kneeFar":121.05889,"ankleFar":-46.64406},"ease":"smooth"},
+    {"t":0.6949,"pass":true,"joints":{"hipNear":60.02247,"kneeNear":58.61137,"ankleNear":-17.08109,"hipFar":98.86677,"kneeFar":100.98576,"ankleFar":-37.00635},"ease":"smooth"},
+    {"t":0.8051,"pass":true,"joints":{"hipNear":98.86677,"kneeNear":100.98576,"ankleNear":-37.00635,"hipFar":60.02247,"kneeFar":58.61137,"ankleFar":-17.08109},"ease":"smooth"},
+    {"t":0.8869,"pass":true,"joints":{"hipNear":120.23114,"kneeNear":121.05889,"ankleNear":-46.64406,"hipFar":38.6581,"kneeFar":27.34354,"ankleFar":-2.968},"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "focus": {"workPhase":[{"from":0,"to":0.5},{"from":0.5,"to":1}]},
+  "checks": {"planted":[],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view in a high plank with straight arms, hands under the shoulders and head on the right. One knee drives toward the chest while the other leg is straight behind on the ball of the foot, then the legs switch in a steady rhythm. The hips stay level with the shoulders and the hands never move."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

@@ -6,8 +6,9 @@ import { BATCH_03 } from './batch03.ts';
 import { BATCH_03B } from './batch03b.ts';
 import { BATCH_04 } from './batch04.ts';
 import { BATCH_05 } from './batch05.ts';
+import { BATCH_06 } from './batch06.ts';
 
-export const TEMPLATE_SPECS: readonly GuideSpec[] = [...BATCH_01, ...BATCH_02, ...BATCH_03, ...BATCH_03B, ...BATCH_04, ...BATCH_05].map((make) => make());
+export const TEMPLATE_SPECS: readonly GuideSpec[] = [...BATCH_01, ...BATCH_02, ...BATCH_03, ...BATCH_03B, ...BATCH_04, ...BATCH_05, ...BATCH_06].map((make) => make());
 
 export function templateGuides(): { key: string; spec: GuideSpec; guide: Record<string, unknown>; text: string }[] {
   return TEMPLATE_SPECS.map((spec) => {

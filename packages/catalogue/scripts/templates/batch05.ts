@@ -7,8 +7,8 @@ import { EVEN, FINE, FRONT_FEET, FRONT_HIP } from './batch02.ts';
 import { STANDING } from './common.ts';
 import type { MotionConfig } from '../../src/figure/motion-metrics.ts';
 
-type V3 = readonly [number, number, number];
-const unit3 = (a: V3): V3 => {
+export type V3 = readonly [number, number, number];
+export const unit3 = (a: V3): V3 => {
   const l = Math.hypot(...a);
   return [a[0] / l, a[1] / l, a[2] / l];
 };
@@ -19,25 +19,25 @@ const turn = (a: V3, b: V3, p: number): V3 => {
   const [k, j] = [Math.sin((1 - p) * w) / Math.sin(w), Math.sin(p * w) / Math.sin(w)];
   return [k * m[0] + j * n[0], k * m[1] + j * n[1], k * m[2] + j * n[2]];
 };
-const mix3 = (a: V3, b: V3, p: number): V3 => [lerp(a[0], b[0], p), lerp(a[1], b[1], p), lerp(a[2], b[2], p)];
+export const mix3 = (a: V3, b: V3, p: number): V3 => [lerp(a[0], b[0], p), lerp(a[1], b[1], p), lerp(a[2], b[2], p)];
 const deg = (r: number): number => (r * 180) / Math.PI;
-const FORE = R.forearm + R.grip;
+export const FORE = R.forearm + R.grip;
 /** Shoulder to grip with the elbow bent `deg`. */
 const reachAt = (deg: number): number => Math.sqrt(R.upperArm ** 2 + FORE ** 2 + 2 * R.upperArm * FORE * Math.cos((deg * Math.PI) / 180));
 /** Both hands `reach` from the shoulder, `sweep` round from the side to the front, `raise` above shoulder height. */
-function handsTo(reach: number, sweep: number, raise: number, pole: V3): Ik {
+export function handsTo(reach: number, sweep: number, raise: number, pole: V3): Ik {
   const e = unit3(pole);
   const h = { reach, sweepDeg: sweep, raiseDeg: raise, elbowOut: e[0], elbowUp: e[1], elbowAhead: e[2] };
   return { handNear: h, handFar: { ...h } };
 }
-const polarOf = (o: V3): V3 => [Math.hypot(...o), deg(Math.atan2(o[2], o[0])), deg(Math.asin(o[1] / Math.hypot(...o)))];
+export const polarOf = (o: V3): V3 => [Math.hypot(...o), deg(Math.atan2(o[2], o[0])), deg(Math.asin(o[1] / Math.hypot(...o)))];
 /** Both hands at `offset` from their shoulders (outwards, up, ahead), elbows pointing towards `pole`. */
-function handsAt(offset: V3, pole: V3): Ik {
+export function handsAt(offset: V3, pole: V3): Ik {
   const [reach, sweep, raise] = polarOf(offset);
   return handsTo(reach, sweep, raise, pole);
 }
 /** How far across the picture a front-view hand is, for timing (`timedBy`). */
-const across = (f: Frame): number => {
+export const across = (f: Frame): number => {
   const h = f.ik?.handNear;
   return h?.reach === undefined ? 0 : h.reach * Math.cos(rad(h.raiseDeg ?? 0)) * Math.cos(rad(h.sweepDeg ?? 0));
 };
@@ -48,12 +48,12 @@ const ahead = (f: Frame): number => {
   const h = f.ik?.handNear;
   return h?.reach === undefined ? 0 : h.reach * Math.cos(rad(h.raiseDeg ?? 0)) * Math.sin(rad(h.sweepDeg ?? 0));
 };
-const STAND = { x: 0, y: FRONT_HIP, pelvisDeg: 0 };
-const STAND_SHOULDER = trunkOf({ root: STAND }, 'front').shoulderNear;
-const SWEEP: MotionConfig = { main: [{ point: 'gripNear' }], primary: ['shoulderNear'], pairs: [] };
+export const STAND = { x: 0, y: FRONT_HIP, pelvisDeg: 0 };
+export const STAND_SHOULDER = trunkOf({ root: STAND }, 'front').shoulderNear;
+export const SWEEP: MotionConfig = { main: [{ point: 'gripNear' }], primary: ['shoulderNear'], pairs: [] };
 
 /** Two cable columns either side, pulleys at `pulleyY`. */
-const columns = (x: number, pulleyY: number, crossed = false): Props =>
+export const columns = (x: number, pulleyY: number, crossed = false): Props =>
   (['near', 'far'] as const).flatMap((hand) => {
     const s = (hand === 'near') === crossed ? -1 : 1;
     return [{ id: hand === 'near' ? 'cableNear' : 'cableFar', type: 'cable_stack' as const, x: s * x, pulleyY, hand, handle: 'stirrup' as const, restLength: 0.35, cableFront: true }];
@@ -91,11 +91,11 @@ function cableFly(): GuideSpec {
 
 
 /** The arm bones given as directions (outwards, up, ahead): hand offset and elbow direction. */
-const bones = (upper: V3, fore: V3): { offset: V3; pole: V3 } => {
+export const bones = (upper: V3, fore: V3): { offset: V3; pole: V3 } => {
   const [a, b] = [unit3(upper), unit3(fore)];
   return { offset: [a[0] * UPPER + b[0] * FORE, a[1] * UPPER + b[1] * FORE, a[2] * UPPER + b[2] * FORE], pole: a };
 };
-const hold = (a: { offset: V3; pole: V3 }): Ik => handsAt(a.offset, a.pole);
+export const hold = (a: { offset: V3; pole: V3 }): Ik => handsAt(a.offset, a.pole);
 /** Horizontal arm direction, `d` degrees round from straight out to the side towards straight ahead. */
 const level = (d: number, up = 0): V3 => [Math.cos(rad(d)), up, Math.sin(rad(d))];
 
@@ -326,15 +326,15 @@ function hipMachine(kind: 'abduction' | 'adduction'): GuideSpec {
 /* ---------- Stepping lifts ---------- */
 
 /** Joint angles of a leg whose ankle is at `ankle` with the heel `sole` degrees up. */
-function legJoints(hip: Vec, lean: number, ankle: Vec, sole: number): { hip: number; knee: number; ankle: number } {
+export function legJoints(hip: Vec, lean: number, ankle: Vec, sole: number): { hip: number; knee: number; ankle: number } {
   const sol = solveTwoBoneIk(hip, ankle, R.thigh, R.shank, 'ccw');
   const thigh = angleOf(hip, sol.mid);
   const shank = angleOf(sol.mid, sol.end);
   return { hip: thigh + lean, knee: thigh - shank, ankle: -sole - shank };
 }
-const FLAT_ANKLE = R.foot.ankleHeight;
+export const FLAT_ANKLE = R.foot.ankleHeight;
 /** Split stance, near foot flat at x = 0, far foot on its ball behind: hips `p` of the way from tall to the bottom. */
-const LUNGE = { ball: -0.41, hip: (p: number): Vec => mix(v(-0.195, 0.468), v(-0.205, 0.292), p), 
+export const LUNGE = { ball: -0.41, hip: (p: number): Vec => mix(v(-0.195, 0.468), v(-0.205, 0.292), p), 
   /** The heel stays as it landed until the first key of the drop: the stop before the foot leaves again can't carry a turning foot. */
   sole: (p: number): number => lerp(43, 60, clamp01((p - 0.25) / 0.75) ** 1.7) };
 /** Where the step lands: hips already on their way down, so both knees are bent. */
@@ -348,7 +348,7 @@ const lungeDrop = (lean: (p: number) => number) => (p: number): Frame => {
 };
 
 /** What a lunge carries. */
-interface Load {
+export interface Load {
   props: Props;
   joints: (lean: number) => NonNullable<Frame['joints']>;
   ik: Ik;
@@ -356,7 +356,7 @@ interface Load {
 }
 const DUMBBELLS: Load = { props: dumbbells('medium', 'side'), joints: HANG, ik: {} };
 const BAR: Load = { props: barbell('medium', { kind: 'segment', segment: 'thorax', at: 0.97, front: -0.06 }), joints: (lean) => ({ neck: -lean * 0.4 }), ik: bothHands({ prop: 'bar' }), projection: { armNear: 0.8, armFar: 0.8, forearmNear: 0.68, forearmFar: 0.68 } };
-const carrying = (load: Load, move: (p: number) => Frame) => (p: number): Frame => {
+export const carrying = (load: Load, move: (p: number) => Frame) => (p: number): Frame => {
   const f = move(p);
   return { ...f, joints: { ...f.joints, ...load.joints(f.root.pelvisDeg) }, ik: { ...f.ik, ...load.ik }, ...(load.projection === undefined ? {} : { projection: load.projection }) };
 };
@@ -486,7 +486,7 @@ function stepUp(): GuideSpec {
  * Walking lunge: the floor scrolls one stride per half cycle under hips that
  * travel evenly, so each foot stays where it lands until it swings through.
  */
-function walkingLunge(): GuideSpec {
+export function walkingLunge(o: { key: string; load: Load; lean: number; low: number; captions: readonly [string, string, string, string]; summary: string; props?: Props }): GuideSpec {
   const stride = 0.495;
   const N = 14;
   /** Lift-off and landing, in half cycles after the bottom of the other leg's lunge. */
@@ -506,7 +506,7 @@ function walkingLunge(): GuideSpec {
     return { x: 2 * stride * e, y: 0.1 * Math.max(0, Math.sin(Math.PI * q)) ** 1.3 * (1 - 0.35 * q), soleDeg: lerp(74, 0, q ** 1.3), planted: false };
   };
   const frameAt = (t: number): Frame => {
-    const y = 0.405 - 0.113 * Math.cos(4 * Math.PI * t);
+    const y = (0.518 + o.low) / 2 - ((0.518 - o.low) / 2) * Math.cos(4 * Math.PI * t);
     const foot = (own: number): NonNullable<Ik['footNear']> => {
       // Half cycles since this foot's own bottom, in [LAND − 1, LAND + 1).
       const raw = 2 * t - own;
@@ -514,18 +514,18 @@ function walkingLunge(): GuideSpec {
       const f = footAt(u);
       return { x: f.x - stride * u + R.foot.ball, y: f.y, soleDeg: f.soleDeg, pivot: 'ball', planted: f.planted };
     };
-    return { root: { x: X, y, pelvisDeg: 5 }, joints: HANG(5), ik: { footNear: foot(0), footFar: foot(1) } };
+    return carrying(o.load, () => ({ root: { x: X, y, pelvisDeg: o.lean }, ik: { footNear: foot(0), footFar: foot(1) } }))(0);
   };
   const labels: Record<number, readonly [string, string]> = {
-    0: ['Near-leg lunge', 'Near thigh level, back knee just off the floor'],
-    [N / 4]: ['Far leg passes', 'Stand tall and step straight through'],
-    [N / 2]: ['Far-leg lunge', 'Same depth on the other leg'],
-    [(3 * N) / 4]: ['Near leg passes', 'Each step runs into the next'],
+    0: ['Near-leg lunge', o.captions[0]],
+    [N / 4]: ['Far leg passes', o.captions[1]],
+    [N / 2]: ['Far-leg lunge', o.captions[2]],
+    [(3 * N) / 4]: ['Near leg passes', o.captions[3]],
   };
   const at = [0, 1, 2, 3.5, 5, 6, 7, 8, 9, 10.5, 12, 13];
   return {
-    key: 'dumbbell-walking-lunge',
-    props: DUMBBELLS.props,
+    key: o.key,
+    props: o.load.props,
     out: (p) => frameAt(p),
     gait: {
       scroll: 2 * stride,
@@ -538,7 +538,7 @@ function walkingLunge(): GuideSpec {
     ms: { out: 0, hold: 0, back: 0 },
     work: 'out',
     checks: { planted: ['footNear', 'footFar'] },
-    summary: 'Side view, walking forward over a moving floor with a dumbbell in each hand. Take a long step, lower the back knee to just above the floor, then push through the front foot and step straight into the next lunge on the other leg. The torso stays upright and the arms hang still.',
+    summary: o.summary,
     motion: { main: [{ point: 'hip' }], primary: [], pairs: [], phases: [[0, 0.25], [0.25, 0.5], [0.5, 0.75], [0.75, 1]] },
   };
 }
@@ -546,7 +546,7 @@ function walkingLunge(): GuideSpec {
 /* ---------- Static holds: the held position, breathing ---------- */
 
 /** One slow breath: the ribs lift a little, everything else stays put. */
-const BREATH = { ms: { out: 1600, hold: 200, back: 2200 }, work: 'out', end: ['', ''], hold: true } as const;
+export const BREATH = { ms: { out: 1600, hold: 200, back: 2200 }, work: 'out', end: ['', ''], hold: true } as const;
 
 function sidePlank(): GuideSpec {
   // Lying across the picture: head on the left, the figure's right (far) side underneath.
@@ -644,4 +644,4 @@ function hollowHold(): GuideSpec {
   };
 }
 
-export const BATCH_05: readonly (() => GuideSpec)[] = [cableFly, pecDeck, reversePecDeck, facePull, cableRearDelt, arnoldPress, machineLateral, () => hipMachine('abduction'), () => hipMachine('adduction'), () => reverseLunge('dumbbell'), () => reverseLunge('barbell'), forwardLunge, stepUp, walkingLunge, sidePlank, wallSit, deadHang, hollowHold];
+export const BATCH_05: readonly (() => GuideSpec)[] = [cableFly, pecDeck, reversePecDeck, facePull, cableRearDelt, arnoldPress, machineLateral, () => hipMachine('abduction'), () => hipMachine('adduction'), () => reverseLunge('dumbbell'), () => reverseLunge('barbell'), forwardLunge, stepUp, () => walkingLunge({ key: 'dumbbell-walking-lunge', load: DUMBBELLS, lean: 5, low: 0.292, captions: ['Near thigh level, back knee just off the floor', 'Stand tall and step straight through', 'Same depth on the other leg', 'Each step runs into the next'], summary: 'Side view, walking forward over a moving floor with a dumbbell in each hand. Take a long step, lower the back knee to just above the floor, then push through the front foot and step straight into the next lunge on the other leg. The torso stays upright and the arms hang still.' }), sidePlank, wallSit, deadHang, hollowHold];

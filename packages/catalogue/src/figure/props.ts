@@ -571,6 +571,18 @@ export function ballShapes(id: string, c: Vec, r: number): PropGeometry {
   };
 }
 
+/** A sandbag lying across the shoulders, seen end on: a soft roll that sags towards the back. */
+export function bagShapes(id: string, c: Vec, r: number): PropGeometry {
+  const [top, low] = [add(c, v(r * 0.18, r * 0.32)), add(c, v(-r * 0.22, -r * 0.42))];
+  const crease = (x: number): Shape => ({ kind: 'capsule', layer: 'front', a: add(c, v(r * (x + 0.1), r * 0.62)), b: add(c, v(r * (x - 0.12), -r * 0.1)), ra: 0.003, rb: 0.0015, paint: 'frame', detail: 'full' });
+  return {
+    id,
+    shapes: [{ kind: 'capsule', layer: 'front', a: top, b: low, ra: r * 0.72, rb: r * 0.92, paint: 'frameFill', outline: 'implement' }, crease(-0.2), crease(0.25)],
+    colliders: [],
+    solidBottoms: [c.y - r * 1.34],
+  };
+}
+
 export function propsOfType<T extends GuideProp['type']>(props: readonly GuideProp[], type: T): Extract<GuideProp, { type: T }>[] {
   return props.filter((p): p is Extract<GuideProp, { type: T }> => p.type === type);
 }

@@ -55,6 +55,8 @@ export interface Stage {
   samples?: readonly number[];
   /** Label and caption of the stop this part ends at (null: caption only, the brief has no such position; the last part ends at `start`). */
   end?: readonly [label: string | null, caption: string];
+  /** Labelled pass key at `p`, one of the samples (a drive that runs on without stopping). */
+  mid?: { p: number; label: string; caption: string };
   /** The same keys as an earlier part, backwards. */
   reverses?: number;
   /** Part of the effort (muscle emphasis). */
@@ -322,7 +324,7 @@ function stagedKeys(s: GuideSpec, stages: readonly Stage[]): { keys: Record<stri
       prev = {};
       push(to, { pass: false, ...named }, stopAt(stage.move(0)));
     } else {
-      for (const p of stage.samples ?? [0.25, 0.5, 0.75]) push(from + (to - from) * minimumJerkInverse(p), { pass: true }, stage.move(p));
+      for (const p of stage.samples ?? [0.25, 0.5, 0.75]) push(from + (to - from) * minimumJerkInverse(p), { pass: true, ...(stage.mid?.p === p ? { label: stage.mid.label, caption: stage.mid.caption } : {}) }, stage.move(p));
       push(to, { pass: false, ...named }, stopAt(stage.move(1)));
     }
     spans.push({ first, last: keys.length - 1 });

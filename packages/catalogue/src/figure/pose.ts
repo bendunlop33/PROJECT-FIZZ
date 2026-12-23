@@ -25,7 +25,7 @@ import { solveTwoBoneIk } from './ik';
 import { effectiveProjection, resolveKeyframes, stateAt, type FootTarget, type FrameState, type HandTarget, type ResolvedKeyframe } from './keyframes';
 import { add, angleFromDown, dist, fromDown, fromUp, perpCcw, rad, scale, sub, v, wrapDeg, type Vec } from './math';
 import {
-  ballShapes,
+  bagShapes, ballShapes,
   bandShapes,
   barbellShapes,
   benchShapes,
@@ -610,7 +610,7 @@ export function poseAt(prepared: PreparedGuide, t: number): Pose {
       if (c === null) continue;
       propPoints[p.id] = c;
       if (p.type === 'lever') addGeometry(leverShapes(p.id, p, c));
-      else if (p.type === 'ball') addGeometry(ballShapes(p.id, c, p.r));
+      else if (p.type === 'ball') addGeometry(p.look === 'bag' ? bagShapes(p.id, c, p.r) : ballShapes(p.id, c, p.r));
       else {
         // A bell held in a hand hangs in line with the forearm (a swing), else straight down.
         const hand = p.anchor.kind === 'hand' ? bodyHands.find((h) => h.side === (p.anchor.kind === 'hand' && p.anchor.hand === 'near' ? 'Near' : 'Far')) : undefined;

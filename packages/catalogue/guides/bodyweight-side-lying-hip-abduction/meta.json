@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "bodyweight-side-lying-hip-abduction",
+  "format": "fizz-figure-guide@1",
+  "rig": "adult-v1",
+  "view": "front",
+  "durationMs": 2900,
+  "keyframes": 9,
+  "renderFps": 30,
+  "frames": 87,
+  "guideBytes": 2168,
+  "attribution": "Original figure animation made for Fizz; no third-party media.",
+  "reviewStatus": "draft",
+  "check": {
+    "status": "pass",
+    "failed": [],
+    "warnings": []
+  },
+  "focus": [
+    {
+      "muscle": "abductors",
+      "level": "strong",
+      "shown": true
+    },
+    {
+      "muscle": "glutes",
+      "level": "soft",
+      "shown": false
+    },
+    {
+      "muscle": "obliques",
+      "level": "soft",
+      "shown": true
+    }
+  ],
+  "faintGroups": [
+    "chest",
+    "abs",
+    "lats",
+    "upperBack",
+    "deltoid",
+    "frontArm",
+    "forearm",
+    "quads",
+    "adductors",
+    "calves"
+  ]
+}

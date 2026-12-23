@@ -259,7 +259,14 @@ export const PropSchema = z.discriminatedUnion('type', [
     arm: z.tuple([coord, coord]).optional(),
     layer: layer.optional(),
   }),
-  z.strictObject({ ...base, type: z.literal('ball'), r: num.min(0.03).max(0.25), anchor: AnchorSchema }),
+  z.strictObject({
+    ...base,
+    type: z.literal('ball'),
+    r: num.min(0.03).max(0.25),
+    anchor: AnchorSchema,
+    /** A sandbag seen end on (across the shoulders): a slumped, soft roll about as big as the ball, without its seam. */
+    look: z.literal('bag').optional(),
+  }),
 ]);
 export type GuideProp = z.infer<typeof PropSchema>;
 

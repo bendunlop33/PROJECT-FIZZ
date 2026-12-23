@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "bodyweight-wall-drive",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "side",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 2400,
+  "loop": "cycle",
+  "motion": "phases",
+  "ground": {"y":0,"scrollPerCycle":0},
+  "props": [
+    {"id":"wall","type":"block","x":0.8479,"y":0,"w":0.05,"h":1.12}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Near knee up","caption":"Straight line from head to heel, knee up","holdMs":200,"root":{"x":0.2804,"y":0.4775,"pelvisDeg":38},"joints":{"neck":-12,"hipNear":100,"kneeNear":106,"ankleNear":22,"hipFar":2.56779,"kneeFar":5.12513,"ankleFar":-11.44266},"ik":{"handNear":{"x":0.831909,"y":0.7168,"bend":"cw"},"handFar":{"x":0.831909,"y":0.7288,"bend":"cw"}},"projection":{"armNear":1,"armFar":1,"forearmNear":1,"forearmFar":1},"ease":"smooth"},
+    {"t":0.1776,"pass":true,"joints":{"hipNear":92.20542,"kneeNear":100.28076,"ankleNear":19.97267,"hipFar":10.36236,"kneeFar":22.34167,"ankleFar":-6.41208},"ease":"smooth"},
+    {"t":0.2383,"pass":true,"joints":{"hipNear":73.6933,"kneeNear":86.05503,"ankleNear":14.96883,"hipFar":28.87448,"kneeFar":45.46529,"ankleFar":1.08366},"ease":"smooth"},
+    {"t":0.2917,"pass":true,"label":"Switch","caption":"Legs swap, body angle unchanged","joints":{"hipNear":51.28389,"kneeNear":67.2209,"ankleNear":8.44247,"hipFar":51.28389,"kneeFar":67.2209,"ankleFar":8.44247},"ease":"smooth"},
+    {"t":0.3451,"pass":true,"joints":{"hipNear":28.87448,"kneeNear":45.46529,"ankleNear":1.08366,"hipFar":73.6933,"kneeFar":86.05503,"ankleFar":14.96883},"ease":"smooth"},
+    {"t":0.4058,"pass":true,"joints":{"hipNear":10.36236,"kneeNear":22.34167,"ankleNear":-6.41208,"hipFar":92.20542,"kneeFar":100.28076,"ankleFar":19.97267},"ease":"smooth"},
+    {"t":0.5,"pass":false,"label":"Far knee up","caption":"Near leg straight, pushing the floor away","holdMs":200,"joints":{"hipNear":2.56779,"kneeNear":5.12513,"ankleNear":-11.44266,"hipFar":100,"kneeFar":106,"ankleFar":22},"ease":"smooth"},
+    {"t":0.6776,"pass":true,"joints":{"hipNear":10.36236,"kneeNear":22.34167,"ankleNear":-6.41208,"hipFar":92.20542,"kneeFar":100.28076,"ankleFar":19.97267},"ease":"smooth"},
+    {"t":0.7383,"pass":true,"joints":{"hipNear":28.87448,"kneeNear":45.46529,"ankleNear":1.08366,"hipFar":73.6933,"kneeFar":86.05503,"ankleFar":14.96883},"ease":"smooth"},
+    {"t":0.7917,"pass":true,"joints":{"hipNear":51.28389,"kneeNear":67.2209,"ankleNear":8.44247,"hipFar":51.28389,"kneeFar":67.2209,"ankleFar":8.44247},"ease":"smooth"},
+    {"t":0.8451,"pass":true,"joints":{"hipNear":73.6933,"kneeNear":86.05503,"ankleNear":14.96883,"hipFar":28.87448,"kneeFar":45.46529,"ankleFar":1.08366},"ease":"smooth"},
+    {"t":0.9058,"pass":true,"joints":{"hipNear":92.20542,"kneeNear":100.28076,"ankleNear":19.97267,"hipFar":10.36236,"kneeFar":22.34167,"ankleFar":-6.41208},"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "focus": {"workPhase":[{"from":0.0833,"to":0.5},{"from":0.5833,"to":1}]},
+  "checks": {"planted":[],"besideProps":["armNear","armFar"],"romProfile":"adult-default"},
+  "a11y": {"summary":"Side view, leaning into a wall on the right with straight arms, the head, hips and standing heel in one line. One thigh is driven up level with the hips while the other leg pushes the floor away, then the legs switch. The body angle and the arms never change."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}

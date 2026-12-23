@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "exerciseKey": "band-lateral-walk",
+  "extends": null,
+  "rig": "adult-v1",
+  "view": "front",
+  "facing": "right",
+  "units": "bodyHeight",
+  "durationMs": 2000,
+  "loop": "cycle",
+  "ground": {"y":0,"scrollPerCycle":0.102,"matchFloorSpeed":true},
+  "legGroove": "wide",
+  "foreshorten": {"arms":"raise"},
+  "props": [
+    {"id":"band","type":"band","from":{"kind":"limb","segment":"shankFar","at":0.86},"to":{"kind":"limb","segment":"shankNear","at":0.86}}
+  ],
+  "keyframes": [
+    {"t":0,"label":"Wide","caption":"Lead foot out wide, knees over the toes","root":{"x":0,"y":0.482,"pelvisDeg":0},"joints":{},"ik":{"footNear":{"x":0.136,"y":0,"planted":true,"bend":"ccw"},"footFar":{"x":-0.136,"y":0,"planted":true,"bend":"ccw"},"handNear":{"reach":0.2341,"sweepDeg":108.43,"raiseDeg":-82.24,"elbowOut":0.9759,"elbowUp":-0.1952,"elbowAhead":-0.0976},"handFar":{"reach":0.2341,"sweepDeg":108.43,"raiseDeg":-82.24,"elbowOut":0.9759,"elbowUp":-0.1952,"elbowAhead":-0.0976}},"projection":{"legNear":0.9402,"legFar":0.9402},"ease":"smooth"},
+    {"t":0.05,"ik":{"footNear":{"x":0.1309},"footFar":{"x":-0.1411}},"projection":{"legNear":0.939,"legFar":0.9415},"ease":"smooth"},
+    {"t":0.15,"ik":{"footNear":{"x":0.1207},"footFar":{"x":-0.135363,"y":0.0089,"planted":false}},"projection":{"legNear":0.937,"legFar":0.9214},"ease":"smooth"},
+    {"t":0.25,"ik":{"footNear":{"x":0.1105},"footFar":{"x":-0.1105,"y":0.016}},"projection":{"legNear":0.9355,"legFar":0.9019},"ease":"smooth"},
+    {"t":0.35,"ik":{"footNear":{"x":0.1003},"footFar":{"x":-0.085638,"y":0.0089}},"projection":{"legNear":0.9346,"legFar":0.9153},"ease":"smooth"},
+    {"t":0.45,"ik":{"footNear":{"x":0.0901},"footFar":{"x":-0.0799,"y":0,"planted":true}},"projection":{"legNear":0.9341,"legFar":0.9341},"ease":"smooth"},
+    {"t":0.5,"label":"Narrow","caption":"Other foot follows in, band still taut","ik":{"footNear":{"x":0.085},"footFar":{"x":-0.085}},"projection":{"legNear":0.934,"legFar":0.934},"ease":"smooth"},
+    {"t":0.55,"ik":{"footNear":{"x":0.0799},"footFar":{"x":-0.0901}},"projection":{"legNear":0.9341,"legFar":0.9341},"ease":"smooth"},
+    {"t":0.65,"ik":{"footNear":{"x":0.085638,"y":0.0089,"planted":false},"footFar":{"x":-0.1003}},"projection":{"legNear":0.9153,"legFar":0.9346},"ease":"smooth"},
+    {"t":0.75,"ik":{"footNear":{"x":0.1105,"y":0.016},"footFar":{"x":-0.1105}},"projection":{"legNear":0.9019,"legFar":0.9355},"ease":"smooth"},
+    {"t":0.85,"ik":{"footNear":{"x":0.135363,"y":0.0089},"footFar":{"x":-0.1207}},"projection":{"legNear":0.9214,"legFar":0.937},"ease":"smooth"},
+    {"t":0.95,"ik":{"footNear":{"x":0.1411,"y":0,"planted":true},"footFar":{"x":-0.1309}},"projection":{"legNear":0.9415,"legFar":0.939},"ease":"smooth"},
+    {"t":1,"sameAs":0}
+  ],
+  "focus": {"workPhase":[{"from":0,"to":1}],"adjust":{"abductors":{"s":[-0.25,0.95],"d":0.6}}},
+  "checks": {"planted":["footNear","footFar"],"romProfile":"adult-default"},
+  "a11y": {"summary":"Front view in a quarter squat with a mini-band round the ankles and the hands on the hips. The lead foot steps out to the side and stretches the band, then the other foot follows in to hip width. The hips stay at the same height and the band stays taut."},
+  "review": {"status":"draft","renderedWith":"fizz-figure@0.2.0"}
+}
