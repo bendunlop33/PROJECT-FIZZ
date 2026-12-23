@@ -1,22 +1,22 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { ReviewPoint, useOpenPoint } from './ReviewPoint';
 import { localHourUtcMs } from '@fizz/domain';
-import type { ReviewCompare } from '@fizz/schemas';
+import type { ReviewCompare, WorkoutPicture } from '@fizz/schemas';
 
 import { nowMs } from '../../clock';
 import { haptic } from '../../device/haptics';
 import { newUuid } from '../../device/runtime';
 import { formatDayMonth, localDateKey } from '../../format/dates';
 import { figureSide } from '../../today/planned-figure';
-import { WorkoutFigure } from '../../history/WorkoutThumbnail';
 import { useAx } from '../../progress/components';
 import { useDataChanged, useServices } from '../../shell/context';
 import { useTheme, type ColorToken } from '../../theme';
 import { AppText, TextField, Trophy } from '../../ui';
 import type { WorkoutReviewView } from '../workout-review-service';
-import { BuiltIn, ChangeAsk, Pill, ReviewSection, TextTap } from './kit';
+import { pointChangeTitle } from '../review-changes';
+import { BuiltIn, ChangeAsk, Pill, ReviewSection, ReviewStatus, SmallBars, SmallBodies } from './kit';
 
 /**
  * (Ben, 21–22 Dec; build-22dec S3; prototype workout-review-21dec) The after-workout review at the top of the Summary:
@@ -25,9 +25,8 @@ import { BuiltIn, ChangeAsk, Pill, ReviewSection, TextTap } from './kit';
  * are the review service's; nothing here computes one.
  */
 /** `Push A · 65 min · 12 sets`, the headline and lead (or the state), the best set, and the figure. `onTitle`: what the title opens. */
-export function WorkoutReviewHero({ view: v, record, gender, lines, onTitle, expanded, reload }: { view: WorkoutReviewView; /** The win's set is a real record (`isRecordSet`), not only better than last time. */ record: boolean; /** When and where, the effort chosen, the plan day. */ lines: readonly (string | null)[]; gender: 'male' | 'female' | undefined; onTitle: () => void; expanded: boolean; reload: () => void }) {
+export function WorkoutReviewHero({ view: v, record, gender, effort, lines, onTitle, expanded, reload }: { view: WorkoutReviewView; /** The win's set is a real record (`isRecordSet`), not only better than last time. */ record: boolean; /** The effort chosen at Start (`Easier`); null: as planned. */ effort: string | null; /** When and where, the plan day. */ lines: readonly (string | null)[]; gender: 'male' | 'female' | undefined; onTitle: () => void; expanded: boolean; reload: () => void }) {
   const theme = useTheme();
-  const ax = useAx();
   const services = useServices();
   const changed = useDataChanged();
   const [busy, setBusy] = useState(false);
@@ -44,54 +43,24 @@ export function WorkoutReviewHero({ view: v, record, gender, lines, onTitle, exp
       });
   };
   const status = busy ? 'Reviewing…' : v.statusText;
+  const coached = v.by === 'coach' || v.state === 'done' || v.state === 'out_of_date';
+  const older = v.points.length === 0;
   return (
-    <View testID="workout-review" style={{ gap: theme.space['4'] }}>
-      <AppText variant="callout" color="text.secondary" numeric>
-        {[v.title, v.meta].filter((x) => x !== '').join(' · ')}
-      </AppText>
-      <View style={{ flexDirection: ax ? 'column' : 'row', alignItems: ax ? 'flex-start' : 'center', gap: theme.space['4'] }}>
-        <View style={ax ? null : { flex: 1 }}>
-          <Pressable testID="summary-title" accessibilityRole="button" accessibilityState={{ expanded }} accessibilityHint="Shows the exercises done" onPress={onTitle}>
-            <AppText variant="title1">
-              {v.headline}
-              {v.by === 'code' && (v.state === 'done' || v.state === 'out_of_date') ? <BuiltIn /> : null}
-            </AppText>
-          </Pressable>
-          {v.lead !== null ? (
-            <AppText variant="callout" color="text.secondary" numeric style={{ marginTop: theme.space['3'] }}>
-              {v.lead}
-            </AppText>
-          ) : null}
-          {status !== null ? (
-            <AppText variant="callout" color="text.secondary" accessibilityLiveRegion="polite" style={{ marginTop: theme.space['3'] }}>
-              {status}
-            </AppText>
-          ) : null}
-          {v.canRetry && !busy ? <TextTap label={v.state === 'none' ? 'Review now' : 'Try again'} strong onPress={retry} /> : null}
-          {v.win !== null ? (
-            <View accessible accessibilityLabel={`${v.win.name}, ${record ? `personal best, ${v.win.now}. ${v.win.before} last time` : `${v.win.now}, beat last time, ${v.win.before}`}.`} style={{ marginTop: theme.space['4'], gap: 2 }}>
-              <AppText variant="callout" color="text.secondary">
-                {v.win.name}
-              </AppText>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space['2'] }}>
-                {record ? <Trophy size={18} /> : null}
-                <AppText variant="title2" numeric color={record ? 'status.best' : 'status.done'} style={{ fontWeight: '500', flexShrink: 1 }}>
-                  {v.win.now}
-                </AppText>
-              </View>
-              <AppText variant="callout" color="text.secondary" numeric>
-                {`${v.win.before} last time`}
-              </AppText>
-            </View>
-          ) : null}
-        </View>
+    <View testID="workout-review" style={{ gap: 14 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space['3'] }}>
+        <Pressable testID="summary-title" accessibilityRole="button" accessibilityState={{ expanded }} accessibilityHint="Shows the exercises done" onPress={onTitle} style={{ flex: 1, gap: 2 }}>
+          <AppText variant="title1">{v.title}</AppText>
+          <AppText variant="callout" color="text.secondary" numeric>
+            {effort === null ? v.meta : `${v.meta}, ${effort}`}
+          </AppText>
+        </Pressable>
         {v.map.muscles.some((m) => m.done > 0 || (m.planned ?? 0) > 0) ? (
           <View accessible accessibilityRole="image" accessibilityLabel={figureWords(v)}>
-            <WorkoutFigure view={v.map} gender={gender} width={92} />
+            <SmallBodies width={84} gender={gender} muscles={v.map.muscles.map((m) => ({ group: m.group, step: m.fillStep, sets: null, range: null, accessibilityLabel: '', word: null }))} />
           </View>
         ) : null}
       </View>
-      {lines.some((l) => l !== null && l !== '') ? (
+      {expanded && lines.some((l) => l !== null && l !== '') ? (
         <View>
           {lines.map((l) =>
             l === null || l === '' ? null : (
@@ -102,6 +71,78 @@ export function WorkoutReviewHero({ view: v, record, gender, lines, onTitle, exp
           )}
         </View>
       ) : null}
+      {coached || status !== null || v.canRetry ? (
+        <View style={{ borderTopWidth: theme.dividerWidth, borderTopColor: theme.colors['border.divider'], paddingTop: 14, gap: theme.space['1'] }}>
+          {coached ? (
+            <AppText variant="title2" accessibilityRole="header">
+              {v.headline}
+              {v.by === 'code' ? <BuiltIn /> : null}
+            </AppText>
+          ) : null}
+          {older && v.lead !== null ? (
+            <AppText variant="callout" color="text.secondary" numeric>
+              {v.lead}
+            </AppText>
+          ) : null}
+          <ReviewStatus text={status} reason={busy ? null : v.reason} retryLabel={!v.canRetry || busy ? null : v.state === 'none' ? 'Review now' : 'Try again'} onRetry={retry} />
+          {older && v.win !== null ? (
+            <View accessible accessibilityLabel={`${v.win.name}, ${winWords(v.win, record)}.`} style={{ marginTop: theme.space['2'], gap: 2 }}>
+              <AppText variant="callout" color="text.secondary">
+                {v.win.name}
+              </AppText>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space['2'] }}>
+                {record ? <Trophy size={18} /> : null}
+                <AppText variant="headline" numeric color={record ? 'status.best' : 'status.done'} style={{ flexShrink: 1 }}>
+                  {v.win.now}
+                </AppText>
+              </View>
+              <AppText variant="callout" color="text.secondary" numeric>
+                {`${v.win.before} last time`}
+              </AppText>
+            </View>
+          ) : null}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+const winWords = (w: { now: string; before: string }, record: boolean): string => (record ? `personal best, ${w.now}. ${w.before} last time` : `${w.now}, beat last time, ${w.before}`);
+
+/** A point's picture on its row, and in full once opened. */
+function picturesOf(p: WorkoutPicture | null, record: boolean): { small: ReactNode; full: ReactNode } {
+  if (p === null) return { small: null, full: null };
+  if (p.kind === 'sets') {
+    const now = p.compare.rows.find((r) => r.today)?.values ?? [];
+    return { small: now.length === 0 ? null : <SmallBars values={now.slice(0, 6)} color={NOW_TONE[p.compare.tone]} quiet={false} />, full: <CompareSets compare={p.compare} /> };
+  }
+  const up = p.now.value >= p.before.value;
+  const color: ColorToken = record && up ? 'status.best' : up ? 'status.done' : 'status.warning';
+  // A few kilos on a hundred can't be seen from zero: the gap is drawn four times over, the figures are in words.
+  const top = Math.max(p.now.value, p.before.value, 1);
+  const tall = (x: number): number => Math.max(0.3, 1 - 4 * (1 - x / top));
+  return { small: <SmallBars values={[tall(p.before.value), tall(p.now.value)].map((x) => x * 100)} color={color} />, full: <LastToday picture={p} color={color} record={record} /> };
+}
+
+function LastToday({ picture: p, color, record }: { picture: Extract<WorkoutPicture, { kind: 'last_today' }>; color: ColorToken; record: boolean }) {
+  const theme = useTheme();
+  const row = (label: string, text: string, main: boolean) => (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: theme.space['3'] }}>
+      <AppText variant="callout" color="text.secondary" numeric>
+        {label}
+      </AppText>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space['2'] }}>
+        {main && record ? <Trophy size={16} /> : null}
+        <AppText variant="callout" numeric color={main ? color : 'text.primary'} style={{ fontWeight: main ? '600' : '400' }}>
+          {text}
+        </AppText>
+      </View>
+    </View>
+  );
+  return (
+    <View accessible accessibilityLabel={`${p.name}, ${p.now.value >= p.before.value ? winWords({ now: p.now.text, before: p.before.text }, record) : `${p.now.text}, ${p.before.text} last time`}.`} style={{ gap: 6 }}>
+      {row(formatDayMonth(localHourUtcMs(p.date, 12, 'UTC'), 'UTC'), p.before.text, false)}
+      {row('This workout', p.now.text, true)}
     </View>
   );
 }
@@ -113,7 +154,7 @@ function figureWords(v: WorkoutReviewView): string {
 }
 
 /** The one thing worth showing: the sets against last time, then a change to answer or a question. Nothing: no section. */
-export function WorkoutReviewDetail({ view: v, reload }: { view: WorkoutReviewView; reload: () => void }) {
+export function WorkoutReviewDetail({ view: v, record, reload }: { view: WorkoutReviewView; record: boolean; reload: () => void }) {
   const theme = useTheme();
   const services = useServices();
   const changed = useDataChanged();
@@ -150,8 +191,7 @@ export function WorkoutReviewDetail({ view: v, reload }: { view: WorkoutReviewVi
   };
   const change = s === null ? null : (
         <ChangeAsk
-          change={pointed ? { ...s, why: s.lands ?? '' } : s}
-          title={pointed}
+          change={pointed ? { ...s, title: pointChangeTitle(s.title, s.lands), why: s.lands ?? '', evidence: [] } : s}
           busy={busy}
           message={message}
           onApply={() => {
@@ -169,25 +209,21 @@ export function WorkoutReviewDetail({ view: v, reload }: { view: WorkoutReviewVi
         />
   );
   return (
-    <ReviewSection title={pointed ? null : (s?.title ?? compareTitle)}>
+    <ReviewSection title={compareTitle}>
       {v.points.length === 0 ? null : (
         <View>
-          {v.points.map((p, i) => (
-            <ReviewPoint key={p.id} statement={p.statement} line={p.line} more={p.more} picture={p.picture?.kind === 'sets' ? <CompareSets compare={p.picture.compare} /> : null} first={i === 0} open={points.isOpen(p.id)} onToggle={points.toggle(p.id)}>
-              {p.change ? change : null}
-            </ReviewPoint>
-          ))}
+          {v.points.map((p, i) => {
+            const { small, full } = picturesOf(p.picture, record);
+            return (
+              <ReviewPoint key={p.id} statement={p.statement} line={p.line} more={p.more} evidence={p.change ? (s?.evidence ?? []) : []} small={small} full={full} first={i === 0} open={points.isOpen(p.id)} onToggle={points.toggle(p.id)}>
+                {p.change ? change : null}
+              </ReviewPoint>
+            );
+          })}
         </View>
       )}
       {c === null ? null : (
-        <>
-          {s === null ? null : (
-            <AppText variant="callout" color="text.secondary" numeric>
-              {compareTitle}
-            </AppText>
-          )}
-          <CompareSets compare={c} />
-        </>
+        <CompareSets compare={c} />
       )}
       {pointed ? null : change}
       {q === null ? null : (

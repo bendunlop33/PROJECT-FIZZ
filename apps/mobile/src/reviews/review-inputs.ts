@@ -31,6 +31,10 @@ export const errorState = (error: string): 'offline' | 'not_connected' | 'failed
 export type ReviewFailedWhy = 'Took too long' | 'ChatGPT limit reached';
 export const failedWhy = (error: string): ReviewFailedWhy | null => (error === 'timeout' ? 'Took too long' : error === 'usage_limit' ? 'ChatGPT limit reached' : null);
 
+/** Behind `Why?` beside `Couldn’t review`. */
+export const failedReason = (status: string, why: ReviewFailedWhy | null): string | null =>
+  why ?? (status === 'offline' ? 'Couldn’t reach ChatGPT' : status === 'not_connected' ? 'ChatGPT isn’t connected' : status === 'failed' ? 'Something went wrong' : null);
+
 export function createReviewReader(deps: ReviewReaderDeps) {
   const repos = () => deps.store().repos;
 

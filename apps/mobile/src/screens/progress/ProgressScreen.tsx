@@ -10,7 +10,7 @@ import { activitySavedToast } from '../../activity/activity-toast';
 import { DeleteToastView } from '../../history/DeleteToastView';
 import { useDeleteToast, type ToastState } from '../../history/useDeleteToast';
 import { runCountIt, type CountItToast } from '../../progress/count-it';
-import { PageTabs, ReviewRow, useCompare } from '../../progress/compare-ui';
+import { PageTabs, useCompare } from '../../progress/compare-ui';
 import { ResumeBar } from '../../progress/components';
 import { PeriodBar, periodTaps } from '../../progress/PeriodBar';
 import { useReloadOn } from '../../progress/use-reload-on';
@@ -19,40 +19,29 @@ import type { PeriodChoice, ProgressShell } from '../../services/progress-servic
 import { useDataChanged, useScreenData, useServices } from '../../shell/context';
 import { useTheme } from '../../theme';
 import { AppText, Card, PrimaryButton, SecondaryButton, StatusLine, TextButton, Toast } from '../../ui';
-import { AskPill } from '../coach/AskPill';
 import type { ActivitySaved } from '../activity/ActivitySheet';
 import { HealthTrends } from './HealthTrends';
 import { BodyweightCard } from './BodyweightCard';
-import { LiftsOverall } from './LiftsOverall';
-import { CurrentBlock } from '../../progress/ThisBlockSection';
+import { AllExercises, LiftsOverall } from './LiftsOverall';
+import { BlockLiftLines } from '../../progress/ThisBlockSection';
+import { CoachReview } from './TrainingReviewScreen';
 import { TrainingTab } from './TrainingTab';
 import { HowCountedSheet, TimeSheet } from './sheets';
 
 /**
- * Progress (redesign v3 C, Ben 27 Oct): looking back. `Progress` with `All workouts` top right; `Lifts | Training |
- * Body`; under them one period bar `Week | Month | 3M | 6M | 1Y` with `‹ ›` that every tab follows (default Month).
- * The plan's This week card and Coach's changes live in Library now; the Overview tab and the Calendar segment are
- * replaced by Training's Month view. Local data only: identical offline and with no coach. The screen lays out the
- * services' view models and computes nothing.
- *
- * (Ben, 2 Nov) Lifts with a plan block running: a `Block | Overall` text strip under the tabs, opening on Block (the
- * block's lifts week by week, no period bar); Overall is the period bar and the per-lift charts. No block: no strip,
- * Overall. The choice lasts while the screen does (never saved across launches).
+ * Progress (Ben, 22 Dec; coach-review-22dec §4): `Progress`, `All workouts` and `Ask` at the top; `Lifts | Training |
+ * Body`; one period control every tab follows (`This block`, or `Month` with no plan). Lifts is one line a lift, then the
+ * Coach review in full; the period never changes the review. Local data only: identical offline and with no coach. The
+ * screen lays out the services' view models and computes nothing.
  */
 
 type Tab = 'lifts' | 'training' | 'body';
-type LiftsView = 'block' | 'overall';
 type Toasted = CountItToast | null;
 
 const TABS: readonly { key: Tab; label: string }[] = [
   { key: 'lifts', label: 'Lifts' },
   { key: 'training', label: 'Training' },
   { key: 'body', label: 'Body' },
-];
-
-const LIFTS_VIEWS: readonly { key: LiftsView; label: string }[] = [
-  { key: 'block', label: 'Block' },
-  { key: 'overall', label: 'Overall' },
 ];
 
 export function ProgressScreen() {
@@ -65,17 +54,23 @@ export function ProgressScreen() {
   const changed = useDataChanged();
   const [tab, setTab] = useState<Tab>('lifts');
   const [seen, setSeen] = useState<ReadonlySet<Tab>>(new Set<Tab>(['lifts']));
-  const [choice, setChoice] = useState<PeriodChoice>({ span: 'month', offset: 0 });
+  // The running block and whether one has finished; null: no plan. The page opens on it, so it is read first.
+  const [blockData] = useScreenData(async (s) => {
+    const [now, earlier] = await Promise.all([s.blockProgress.thisBlock(null).catch(() => null), s.blockProgress.hasFinishedBlock().catch(() => false)]);
+    return { now, earlier };
+  });
+  const blockKnown = blockData.state !== 'loading';
+  const block = blockData.state === 'ready' ? blockData.value.now : null;
+  const earlier = blockData.state === 'ready' && blockData.value.earlier;
+  const [picked, setChoice] = useState<PeriodChoice | null>(null);
+  const range = block?.dates;
+  // His pick, while it can still be shown (a plan stopped since has no `This block`); else the block, or this month.
+  const choice: PeriodChoice = { ...(picked !== null && (picked.span !== 'block' || range !== undefined) ? { span: picked.span, offset: picked.offset } : { span: range === undefined ? ('month' as const) : ('block' as const), offset: 0 }), ...(range === undefined ? {} : { block: range }) };
   // (Perf, Ben 26 Oct) The shell (is there history, the period bar, the ResumeBar) always; each tab reads only while it shows.
-  const [shellData, reloadShell] = useScreenData((s) => s.progress.shell(choice));
-  // (Ben, 2 Nov) The running block (null: no plan applied): the strip, and Block's view. Read while Lifts shows.
-  const [blockData] = useScreenData((s) => s.blockProgress.thisBlock(null).catch(() => null), { enabled: tab === 'lifts' });
-  const [liftsPick, setLiftsPick] = useState<LiftsView | null>(null);
-  const [overallSeen, setOverallSeen] = useState(false);
-  // (22 Dec) The period before, on every tab: on until he turns it off. The Training review's row, on the present.
+  const [shellData, reloadShell] = useScreenData((s) => s.progress.shell(choice), { enabled: blockKnown });
+  // (22 Dec) The period before, on every tab: on until he turns it off.
   const compare = useCompare();
-  const [reviewData] = useScreenData((s) => s.trainingReview.view().catch(() => null), { enabled: tab === 'lifts' });
-  useReloadOn(`${choice.span}:${String(choice.offset)}`, reloadShell);
+  useReloadOn(`${choice.span}:${String(choice.offset)}:${range?.from ?? ''}`, reloadShell);
   const [timeSheet, setTimeSheet] = useState<ActivityView['sheet'] | null>(null);
   const [howOpen, setHowOpen] = useState(false);
   const [toast, setToast] = useState<Toasted>(null);
@@ -160,18 +155,7 @@ export function ProgressScreen() {
   const resume = shell?.resume ?? null;
   const bar = shell?.bar ?? null;
   const dates = bar === null ? null : { from: bar.window.from, to: bar.window.to };
-  const names = comparePeriodNames(shell?.today ?? localDateOf(toMs(services.now().utc), services.now().tz), choice.span, choice.offset);
-  const review = reviewData.state === 'ready' ? reviewData.value : null;
-  const block = blockData.state === 'ready' ? blockData.value : null;
-  const blockKnown = blockData.state !== 'loading';
-  // Block whenever a block runs (unless Overall was picked this time); no block: Overall.
-  const liftsView: LiftsView = block === null ? 'overall' : (liftsPick ?? 'block');
-  const showBar = tab !== 'lifts' || (blockKnown && liftsView === 'overall');
-  const pickLiftsView = (v: LiftsView) => {
-    if (v === 'overall') setOverallSeen(true);
-    setLiftsPick(v);
-  };
-
+  const names = comparePeriodNames(shell?.today ?? localDateOf(toMs(services.now().utc), services.now().tz), choice.span, choice.offset, choice.block);
   const pickTab = (k: Tab) => {
     setSeen((s) => (s.has(k) ? s : new Set([...s, k])));
     setTab(k);
@@ -181,23 +165,43 @@ export function ProgressScreen() {
   };
 
   const header = (
-    <View style={{ gap: theme.space['4'] }}>
+    <View style={{ gap: theme.space['2'] }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', columnGap: theme.space['4'], minHeight: theme.target.min.height }}>
         <AppText variant="title1" accessibilityRole="header">
           Progress
         </AppText>
-        <TextButton
-          label="All workouts"
-          onPress={() => {
-            openList(null);
-          }}
-        />
+        <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: 20 }}>
+          <TextButton
+            label="All workouts"
+            onPress={() => {
+              openList(null);
+            }}
+          />
+          <TextButton
+            label="Ask"
+            accessibilityLabel="Ask the coach"
+            onPress={() => {
+              navigation.navigate('Coach', { entry: bar === null ? { kind: 'today' } : { kind: 'progress', period: bar.preset, range: { from: bar.window.from, to: bar.window.to } } });
+            }}
+          />
+        </View>
       </View>
       {shell?.hasData === true && bar !== null ? (
         <>
           <PageTabs options={TABS} selected={tab} onSelect={pickTab} label="Progress" underline />
-          {tab === 'lifts' && block !== null ? <PageTabs options={LIFTS_VIEWS} selected={liftsView} onSelect={pickLiftsView} label="Lifts" /> : null}
-          {showBar ? <PeriodBar bar={bar} {...periodTaps(bar, shell.today, setChoice)} /> : null}
+          <PeriodBar
+            bar={bar}
+            hasBlock={block !== null}
+            aside={tab === 'lifts' ? 'Est. max since week 1' : (block?.meta ?? null)}
+            {...periodTaps(bar, shell.today, setChoice, range)}
+            onEarlier={
+              earlier
+                ? () => {
+                    navigation.navigate('Tabs', { screen: 'Progress', params: { initial: false, screen: 'ProgressBlocks' } });
+                  }
+                : null
+            }
+          />
         </>
       ) : null}
     </View>
@@ -235,23 +239,16 @@ export function ProgressScreen() {
     body = (
       <>
         <View style={tab === 'lifts' ? { gap: theme.space['5'] } : { display: 'none' }}>
-          {review !== null && (liftsView === 'block' || choice.offset === 0) ? (
-            <View style={{ marginBottom: -theme.space['5'] }}>
-              <ReviewRow
-                view={review}
-                onOpen={() => {
-                  navigation.navigate('Tabs', { screen: 'Progress', params: { initial: false, screen: 'ProgressTrainingReview' } });
-                }}
-              />
+          {choice.span === 'block' && block !== null ? (
+            <View>
+              <BlockLiftLines view={block} />
+              <AllExercises choice={choice} compare={compare.on} mainIds={block.rows.map((r) => r.exerciseId)} />
             </View>
-          ) : null}
-          {/* (Ben, 2 Nov) Block: the running block's lifts; Overall: the per-lift charts (kept mounted once seen). */}
-          {liftsView === 'block' && block !== null ? <CurrentBlock view={block} /> : null}
-          {blockKnown && (liftsView === 'overall' || overallSeen) ? (
-            <View style={liftsView === 'overall' ? null : { display: 'none' }}>
-              <LiftsOverall active={tab === 'lifts' && liftsView === 'overall'} choice={choice} compare={compare} previousName={names.previous} />
-            </View>
-          ) : null}
+          ) : (
+            <LiftsOverall active={tab === 'lifts'} choice={choice} compare={compare} previousName={names.previous} />
+          )}
+          {/* In full, under the numbers; the period above never changes it. */}
+          <CoachReview active={tab === 'lifts'} />
         </View>
         {seen.has('training') ? (
           <View style={tab === 'training' ? null : { display: 'none' }}>
@@ -284,7 +281,7 @@ export function ProgressScreen() {
 
   return (
     <View testID="progress-root" style={{ flex: 1, backgroundColor: theme.colors['bg.canvas'], paddingTop: insets.top }}>
-      {/* Everything that floats (Ask, toast) lives in this area, which ends above the ResumeBar, so the bar never covers them (review S1). */}
+      {/* Everything that floats (the toast) lives in this area, which ends above the ResumeBar, so the bar never covers them (review S1). */}
       <View style={{ flex: 1 }}>
         <ScrollView
           ref={scroll}
@@ -295,17 +292,11 @@ export function ProgressScreen() {
           keyboardDismissMode="on-drag"
           // (27 Oct) The Lifts search and `Other` fields scroll above the keyboard.
           automaticallyAdjustKeyboardInsets
-          contentContainerStyle={{ paddingHorizontal: theme.components.screenMargin, paddingTop: theme.space['4'], paddingBottom: theme.space['8'] + 56 + (toastShown ? toastHeight : 0), gap: theme.space['5'] }}
+          contentContainerStyle={{ paddingHorizontal: theme.components.screenMargin, paddingTop: theme.space['4'], paddingBottom: theme.space['8'] + (toastShown ? toastHeight : 0), gap: theme.space['1'] }}
         >
           {header}
           {body}
         </ScrollView>
-        <AskPill
-          bottom={theme.space['4'] + (toastShown ? toastHeight : 0)}
-          onPress={() => {
-            navigation.navigate('Coach', { entry: bar === null ? { kind: 'today' } : { kind: 'progress', period: bar.preset, range: { from: bar.window.from, to: bar.window.to } } });
-          }}
-        />
         {toastShown ? (
           <View
             style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}

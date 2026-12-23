@@ -46,9 +46,11 @@ describe("Today's Recent redesign: each row carries its day, no cap", () => {
     const text = r.text();
     // `benWithHistory` logs four workouts 12, 9, 5 and 2 days back: a weekday within the week, a date before that, and
     // always the minutes (build-22dec S1).
-    const lines = text.split('|').filter((x) => / · \d+\s?min · /u.test(x));
+    // (22 Dec) The day is on the right of the name, before the line under it.
+    const parts = text.split('|');
+    const lines = parts.flatMap((x, i) => (/^\d+\s?min · /u.test(x) ? [parts[i - 1]] : []));
     expect(lines).toHaveLength(4);
-    expect(lines.map((x) => x.split(' · ')[0])).toEqual([expect.stringMatching(/^[A-Z][a-z]{2}$/), expect.stringMatching(/^[A-Z][a-z]{2}$/), expect.stringMatching(/^[A-Z][a-z]{2} \d/), expect.stringMatching(/^[A-Z][a-z]{2} \d/)]);
+    expect(lines).toEqual([expect.stringMatching(/^[A-Z][a-z]{2}$/), expect.stringMatching(/^[A-Z][a-z]{2}$/), expect.stringMatching(/^[A-Z][a-z]{2} \d/), expect.stringMatching(/^[A-Z][a-z]{2} \d/)]);
     expectHealthy(r);
     await r.unmount();
   });

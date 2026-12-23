@@ -891,14 +891,13 @@ export function createWeeklyReviewService(deps: WeeklyReviewServiceDeps) {
       return (await storedWeekly(owner.id)).map((r) => ({ reviewId: r.id, monday: mondayOf(r) }));
     },
 
-    /** Past weeks: every stored weekly review but the newest, newest first. */
+    /** Every stored weekly review, newest first. None is made any more (22 Dec), so the newest is a past one too. */
     async pastWeeks(): Promise<ReviewHistoryRow[]> {
       const owner = await deps.profile();
       if (owner === null) return [];
       const today = localDateOf(toMs(deps.now().utc), owner.timezone);
       const pool = await exercisePool();
-      const [, ...older] = await storedWeekly(owner.id);
-      return older.flatMap((r) => {
+      return (await storedWeekly(owner.id)).flatMap((r) => {
         const d = viewsOf(r, (id) => pool.get(id)?.name ?? 'Exercise');
         return d === null ? [] : [reviewHistoryRow(r, d, today)];
       });

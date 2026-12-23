@@ -34,7 +34,7 @@ export interface BlockBen {
   offPlanSessionId: string;
 }
 
-async function apply(h: Harness, s: AppServices, patch: Partial<PlanBuilderAnswers>): Promise<string> {
+export async function apply(h: Harness, s: AppServices, patch: Partial<PlanBuilderAnswers>): Promise<string> {
   const session = await s.planBuilder.open();
   if (session === null) throw new Error('no plan builder');
   const answers: PlanBuilderAnswers = { ...session.answers, sessions: 3, split: 'ppl', ...patch };

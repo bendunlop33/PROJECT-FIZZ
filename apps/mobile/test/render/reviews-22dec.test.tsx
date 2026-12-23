@@ -1,15 +1,19 @@
+import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { CoachModelPort, ModelEvent, ModelRequest } from '@fizz/coach';
+import { catalogueExerciseId } from '@fizz/domain';
 
 import { ExerciseDetailScreen } from '../../src/screens/progress/ExerciseDetailScreen';
 import { ProgressScreen } from '../../src/screens/progress/ProgressScreen';
 import { BlockReviewScreen, PastReviewsScreen, TrainingReviewScreen } from '../../src/screens/progress/TrainingReviewScreen';
 import { HistoryScreen } from '../../src/screens/history/HistoryScreen';
+import { ChangesScreen } from '../../src/screens/library/ChangesScreen';
 import { AppStatusScreen } from '../../src/screens/profile/AppStatusScreen';
 import { TodayScreen } from '../../src/screens/TodayScreen';
 import { SummaryScreen } from '../../src/screens/workout/SummaryScreen';
 import type { AppServices } from '../../src/services/app-services';
+import { updated, WORKOUT } from '../build-798-seed';
 import { benWithBlocks, DAY, logPlanDay } from '../block-seed';
 import { CONNECTED, toolCall, trainingAnswer, workoutAnswer } from '../coach-model';
 import { createHarness, logWorkout, setUpGym, type Harness } from '../harness';
@@ -97,6 +101,25 @@ async function threeWorkouts(coach: Coach) {
   }
   return { h, s, launched, gymId, id };
 }
+/** A review point's row (its statement, line and picture are one button). */
+const tapPoint = async (r: Awaited<ReturnType<typeof renderScreen>>, statement: string) => {
+  const row = r.text().split('|').find((x) => x === statement);
+  const t = r.all((n) => typeof n.props['onPress'] === 'function' && (n.props['accessibilityState'] as { expanded?: boolean } | undefined)?.expanded !== undefined && textOf(n).startsWith(row ?? '?'))[0];
+  if (t === undefined) throw new Error(`no point ${statement}`);
+  await act(async () => {
+    (t.props['onPress'] as () => void)();
+    await Promise.resolve();
+  });
+};
+const textOf = (n: unknown): string => (typeof n === 'string' ? n : (n as { children: unknown[] }).children.map(textOf).join(''));
+const openTitle = async (r: Awaited<ReturnType<typeof renderScreen>>) => {
+  const t = r.all((n) => n.props['testID'] === 'summary-title' && typeof n.props['onPress'] === 'function')[0];
+  await act(async () => {
+    (t?.props['onPress'] as () => void)();
+    await Promise.resolve();
+  });
+  await r.waitFor((x) => x.includes('Exercises · done'), 'the exercises done');
+};
 const summary = (h: Harness, launched: Launched, id: string, until: (t: string) => boolean = (t) => t.includes('Next time')) => renderScreen(h, launched, SummaryScreen, { name: 'Summary', params: { sessionId: id } }, until);
 
 describe('the after-workout review on the Summary', () => {
@@ -113,7 +136,7 @@ describe('the after-workout review on the Summary', () => {
     expect(r.text()).toContain('done 1st');
     expect(r.text()).toContain('How did it feel?');
     expect(r.text()).not.toContain('Exercises · done');
-    await r.press('A strong bench day.');
+    await openTitle(r);
     expect(r.text()).toContain('Exercises · done');
     expectHealthy(r);
   });
@@ -170,6 +193,7 @@ describe('the after-workout review on the Summary', () => {
     }
     const r = await summary(h, launched, id);
     dumpHtml(r, 'summary-not-a-record');
+    await r.press('Worth a look');
     const said = r.all((n) => typeof n.props['accessibilityLabel'] === 'string').map((n) => String(n.props['accessibilityLabel'])).join('\n');
     expect(said).toContain('beat last time');
     expect(said).not.toContain('personal best');
@@ -250,7 +274,7 @@ describe('the Training review and Progress', () => {
 
   it('offline: the log’s verdict is not the coach’s', async () => {
     const { h, launched } = await blocks(new Coach());
-    const r = await renderScreen(h, launched, TrainingReviewScreen, { name: 'ProgressTrainingReview' }, (t) => t.includes('Coach review,'));
+    const r = await renderScreen(h, launched, TrainingReviewScreen, { name: 'ProgressTrainingReview' }, (t) => t.includes('Review now'));
     await r.layout(phone);
     dumpHtml(r, 'training-review-none');
     expect(r.text()).toContain('Review now');
@@ -353,6 +377,152 @@ describe('the Training review and Progress', () => {
     expectHealthy(r);
   });
 
+  it('Progress mid-plan: the review in full under the lifts; one point opens at a time, Skip and Apply never need opening', async () => {
+    const coach = new Coach();
+    const { h, s, launched, plans, gymId } = await blocks(coach);
+    // Week 5, the bar still where it was: enough sessions for its line.
+    h.clockMs = Date.parse('2026-11-03T10:00:00.000Z');
+    await logPlanDay(h, s, gymId, plans[2]?.routineId ?? '', plans[2]?.mainId ?? '', 70, () => 2);
+    h.clockMs = Date.parse('2026-11-08T18:30:00.000Z');
+    const day = (await s.planSwap.context())?.days.find((d) => d.exercises.length > 2);
+    const last = day?.exercises.at(-1);
+    coach.training = training((ids) => ({
+      headline: 'Bench is stuck; the rest is steady.',
+      week: 'One plan day and an extra pulldown workout.',
+      points: [
+        { statement: 'Bench press has stalled', line: 'No new best for three weeks.', more: 'You missed the rep target three weeks running at the same weight, so a small reset should help.', show: { kind: 'lift', exerciseId: ids['Bench press'] ?? '' }, change: null },
+        { statement: 'Your legs are getting little work', line: 'Below the usual range most weeks.', more: 'One more set is a small step you can recover from.', show: { kind: 'muscles' }, change: { type: 'sets', day: day?.name ?? '', exerciseId: ids[last?.name ?? ''] ?? '', sets: (last?.sets ?? 0) + 1 } },
+        { statement: 'You are missing sessions', line: 'One of three most weeks.', more: 'Getting these in matters more than adding work.', show: { kind: 'sessions' }, change: null },
+      ],
+    }));
+    expect(await s.trainingReview.reviewNow()).toMatchObject({ kind: 'reviewed' });
+    const r = await renderScreen(h, launched, ProgressScreen, { name: 'ProgressHome' }, (t) => t.includes('Bench is stuck'));
+    await r.layout(phone);
+    dumpHtml(r, 'progress-mid-plan');
+    for (const w of ['Est. max since week 1', 'This week', 'Your progress', 'Skip', 'Apply', `${day?.name ?? ''}, every week`]) expect(r.text()).toContain(w);
+    expect(r.text()).not.toContain('a small reset');
+    await tapPoint(r, 'Bench press has stalled');
+    await r.layout(phone);
+    expect(r.text()).toContain('a small reset');
+    dumpHtml(r, 'progress-point-open');
+    await tapPoint(r, 'You are missing sessions');
+    expect(r.text()).toContain('matters more than');
+    expect(r.text()).not.toContain('a small reset');
+    await r.press('Apply');
+    await r.waitFor((t) => t.includes('Applied'), 'applied');
+    expectHealthy(r);
+    await r.unmount();
+    // In Library › Changes too, with its Undo.
+    const c = await renderScreen(h, launched, ChangesScreen, { name: 'LibraryChanges' }, (t) => t.includes('From reviews'));
+    dumpHtml(c, 'library-changes');
+    expect(c.text()).toContain('Coach review, ');
+    expect(c.text()).not.toContain('Nothing changed');
+    await c.press('Undo');
+    await c.waitFor((t) => t.includes('Undone'), 'undone');
+    expectHealthy(c);
+  });
+
+  it('Couldn’t review: no verdict in the coach’s place, and Why? says why', async () => {
+    const coach = new Coach();
+    const { h, launched, s } = await blocks(coach);
+    coach.training = () => [{ type: 'error', error: 'timeout' }];
+    await s.trainingReview.reviewNow();
+    const r = await renderScreen(h, launched, ProgressScreen, { name: 'ProgressHome' }, (t) => t.includes('Couldn’t review'));
+    await r.layout(phone);
+    dumpHtml(r, 'progress-no-coach');
+    expect(r.text()).not.toContain('Took too long');
+    await r.press('Why?');
+    expect(r.text()).toContain('Took too long');
+    expect(r.text()).toContain('Try again');
+    expect(r.text()).not.toContain('built-in');
+    expectHealthy(r);
+  });
+
+  it('Progress once the plan is over: the whole plan’s review and the next block, held and not-preferred lifts said', async () => {
+    const coach = new Coach();
+    const b = await blocks(coach);
+    const { h, s, launched } = b;
+    const plan = b.plans[2];
+    const day = (await s.planSwap.context())?.days.find((d) => d.exercises.length > 2);
+    if (plan === undefined || day === undefined) throw new Error('no plan');
+    const [one, two] = [...day.exercises].reverse();
+    coach.training = training((ids) => ({ headline: 'Two changes.', changes: [one, two].map((e) => ({ change: { type: 'sets' as const, day: day.name, exerciseId: ids[e?.name ?? ''] ?? '', sets: (e?.sets ?? 0) + 1 }, why: 'It gets little work.' })) }));
+    await s.trainingReview.reviewNow();
+    const first = await s.trainingReview.view();
+    for (const c of first?.changes ?? []) expect(await s.trainingReview.apply(first?.reviewId ?? '', c.id)).toEqual({ ok: true });
+    for (const date of ['2026-11-03', '2026-11-10']) {
+      h.clockMs = Date.parse(`${date}T10:00:00.000Z`);
+      await logPlanDay(h, s, b.gymId, plan.routineId, plan.mainId, 72.5, (f) => f);
+    }
+    h.clockMs = Date.parse('2026-11-16T09:00:00.000Z');
+    // Pain on one since, and the other set to Not preferred: neither goes in, and the block says so.
+    const poolId = (e: { catalogueId?: string | null } | undefined) => (/^[0-9a-f-]{36}$/.test(e?.catalogueId ?? '') ? (e?.catalogueId ?? '') : catalogueExerciseId(e?.catalogueId ?? ''));
+    expect((await s.pain.flagMovement({ exerciseId: poolId(one), exerciseName: one?.name ?? '', opId: 'pain-1' })).ok).toBe(true);
+    const prefs = await s.exercisePrefs.view();
+    expect(await s.exercisePrefs.set({ exercise: poolId(two), preference: 'not_preferred', expectedVersion: prefs.kind === 'ready' ? prefs.version : 0, opId: 'nope-1' })).toMatchObject({ ok: true });
+    coach.training = training((ids) => ({
+      headline: 'You finished the plan, but missed half of it.',
+      week: 'A steady finish on bench.',
+      points: [
+        { statement: 'Bench press moved at the end', line: 'A new best in the last week.', more: 'It came after you repeated the same weight.', show: { kind: 'lift', exerciseId: ids['Bench press'] ?? '' }, change: null },
+        { statement: 'You missed sessions', line: 'Fewer than planned most weeks.', more: 'Get these in before adding more work.', show: { kind: 'sessions' }, change: null },
+      ],
+    }));
+    await s.trainingReview.reviewNow();
+    const r = await renderScreen(h, launched, ProgressScreen, { name: 'ProgressHome' }, (t) => t.includes('Start next block'));
+    await r.layout(phone);
+    dumpHtml(r, 'progress-plan-ended');
+    for (const w of ['This plan', 'Next block', 'Not yet', 'Held · pain', 'Not preferred']) expect(r.text()).toContain(w);
+    expectHealthy(r);
+  });
+
+  it('Progress with no plan: the month, and the review of up to 8 weeks; a flat lift’s line has its flat weeks marked', async () => {
+    const coach = new Coach();
+    const h = createHarness('2026-11-09T07:00:00.000Z', coachOf(coach));
+    open.push(h);
+    const launched = await h.launch();
+    const s = launched.services;
+    const gymId = await setUpGym(h, s);
+    for (const [i, load] of [75, 80, 80, 80, 80, 80].entries()) {
+      h.clockMs = Date.parse('2026-11-10T17:00:00.000Z') + i * 7 * DAY;
+      await logWorkout(h, s, gymId, push(load, [6, 6, 6]));
+    }
+    h.clockMs = Date.parse('2026-12-20T18:30:00.000Z');
+    coach.training = training((ids) => ({ headline: 'Everything is steady, bench is flat.', week: 'One push workout.', points: [{ statement: 'Bench press is flat', line: 'The same top set for weeks.', more: 'One session a week keeps it where it is.', show: { kind: 'lift', exerciseId: ids['Bench press'] ?? '' }, change: null }] }));
+    await s.trainingReview.reviewNow();
+    const r = await renderScreen(h, launched, ProgressScreen, { name: 'ProgressHome' }, (t) => t.includes('bench is flat'));
+    await r.layout(phone);
+    dumpHtml(r, 'progress-no-plan');
+    await tapPoint(r, 'Bench press is flat');
+    await r.layout(phone);
+    dumpHtml(r, 'progress-no-plan-open');
+    // The month counts the weeks before it, so its list says what the review says; November is as it was.
+    expect(r.text()).toContain('Stuck 4 weeks');
+    expect(r.text()).toMatch(/Bench press\|[^|]*est\.\|Stuck\|/);
+    expect(r.text()).toContain('December 2026');
+    expect(r.text()).not.toContain('This block');
+    expectHealthy(r);
+  });
+
+  it('build 798’s stored reviews open: its Coach review on Progress and from Earlier, and its workout review', async () => {
+    const { h, launched, s } = await updated();
+    open.push(h);
+    const p = await renderScreen(h, launched, PastReviewsScreen, { name: 'ProgressPastReviews' }, (t) => t.includes('Weekly reviews'));
+    expect(p.text()).toContain('Your main lift is flat.');
+    dumpHtml(p, 'earlier');
+    await p.unmount();
+    const id = (await s.trainingReview.past())[0]?.reviewId ?? '';
+    const r = await renderScreen(h, launched, TrainingReviewScreen, { name: 'ProgressTrainingReview', params: { reviewId: id } }, (t) => t.includes('Your main lift is flat.'));
+    await r.layout(phone);
+    for (const w of ['It has not moved for three weeks.', 'Applied', 'Undo']) expect(r.text()).toContain(w);
+    dumpHtml(r, 'earlier-old-review');
+    expectHealthy(r);
+    await r.unmount();
+    const sum = await summary(h, launched, WORKOUT, (t) => t.includes('A solid day.'));
+    expect(sum.text()).toContain('Every set was done.');
+    expectHealthy(sum);
+  });
+
   it('Progress: every tab against the period before, and Compare off again', async () => {
     const { h, s, launched } = await blocks(new Coach());
     for (const [back, kg] of [[50, 82.4], [40, 82], [33, 81.8], [20, 81.9], [9, 81.5], [2, 81.4]] as const) {
@@ -360,10 +530,11 @@ describe('the Training review and Progress', () => {
       const date = new Date(h.clockMs - back * DAY).toISOString().slice(0, 10);
       expect(await s.bodyweight.log({ value: kg, unit: 'kg', date, opId: h.ids(), expectedVersion: card?.version ?? 0 })).toEqual({ ok: true });
     }
-    const r = await renderScreen(h, launched, ProgressScreen, { name: 'ProgressHome' }, (t) => t.includes('Lifts') && t.includes('Block 3'));
+    const r = await renderScreen(h, launched, ProgressScreen, { name: 'ProgressHome' }, (t) => t.includes('Lifts') && t.includes('This block'));
     await r.layout(phone);
     dumpHtml(r, 'progress-block');
-    await r.press('Overall');
+    await r.press('This block');
+    await r.press('Month');
     await r.waitFor((t) => t.includes('Compare') && t.includes('All exercises'), 'the lifts');
     dumpHtml(r, 'progress-lifts');
     expect(r.text()).toContain('September');

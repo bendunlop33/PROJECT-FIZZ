@@ -328,7 +328,7 @@ describe('SF5 in the block view', () => {
     const r = read([FIRST, FIRST, FIRST, FIRST]);
     expect(r.other.get(PRESS)?.size).toBe(0);
     // (22 Dec, one rule) Three weeks 7% under week 1: down, and still without a best, so its fix is offered.
-    expect(r.detail.pill).toEqual({ text: '−7%', tone: 'neutral' });
+    expect(r.detail.pill).toEqual({ text: '−7%', tone: 'down' });
     expect(r.detail.stalled).toBe(true);
   });
 

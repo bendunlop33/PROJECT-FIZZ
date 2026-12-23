@@ -144,7 +144,9 @@ export function pbCarry(plan: PbPlan, changes: readonly PbCarryChange[], input: 
       continue;
     }
     if (row === undefined) {
-      leave('gone');
+      // The builder itself leaves a held or not-preferred exercise out: say that, not nothing.
+      const key = input.keyOf(change.exerciseId);
+      leave((key === null ? null : incoming(key)) ?? 'gone');
       continue;
     }
     const held = pain.has(row.key);

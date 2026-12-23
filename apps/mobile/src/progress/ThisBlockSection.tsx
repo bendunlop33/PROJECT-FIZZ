@@ -1,13 +1,14 @@
 import { useNavigation } from '@react-navigation/native';
 import { Pressable, View } from 'react-native';
 
-import { BLOCKS_COPY, LOW_CORAL, type BlockBarState, type BlockWeekBar, type ThisBlockRow, type ThisBlockView } from '@fizz/domain';
+import { BLOCKS_COPY, type BlockBarState, type BlockWeekBar, type ThisBlockRow, type ThisBlockView } from '@fizz/domain';
 
 import { useScreenData } from '../shell/context';
 import { useTheme, type ColorToken } from '../theme';
 import { AppText, Icon, TextButton } from '../ui';
 import { newUuid } from '../device/runtime';
 import { openYourPlan } from '../navigation/actions';
+import { LiftLine } from './compare-ui';
 import { useReloadOn } from './use-reload-on';
 
 /**
@@ -36,10 +37,10 @@ export function WeekBars({ bars }: { bars: readonly BlockWeekBar[] }) {
   );
 }
 
-export function Pill({ text, tone }: { text: string; tone: 'stalled' | 'up' | 'neutral' }) {
+export function Pill({ text, tone }: { text: string; tone: 'stalled' | 'up' | 'down' | 'neutral' }) {
   const theme = useTheme();
   const bg: ColorToken = tone === 'stalled' ? 'status.warning.subtle' : tone === 'up' ? 'status.done.subtle' : 'bg.raised';
-  const fg: ColorToken = tone === 'stalled' ? 'status.warning' : tone === 'up' ? 'status.done' : 'text.secondary';
+  const fg: ColorToken = tone === 'stalled' ? 'status.warning' : tone === 'up' ? 'status.done' : tone === 'down' ? 'status.danger' : 'text.secondary';
   return (
     <View style={{ backgroundColor: theme.colors[bg], borderRadius: theme.radius.pill, paddingHorizontal: 8, paddingVertical: 2 }}>
       <AppText variant="sectionLabel" color={fg} numeric>
@@ -66,7 +67,7 @@ function Row({ row, onPress }: { row: ThisBlockRow; onPress: () => void }) {
         </AppText>
         <WeekBars bars={row.bars} />
         {row.change === null ? null : (
-          <AppText variant="callout" color={row.gain ? 'status.done' : row.stalled ? 'status.warning' : 'text.secondary'} numeric accessible={false} style={row.down ? { color: LOW_CORAL } : null}>
+          <AppText variant="callout" color={row.gain ? 'status.done' : row.stalled ? 'status.warning' : row.down ? 'status.danger' : 'text.secondary'} numeric accessible={false}>
             {row.change}
           </AppText>
         )}
@@ -155,10 +156,26 @@ function useBlockTaps(view: ThisBlockView | null) {
   };
 }
 
-/** Progress › Lifts › Block: the current block's view, loaded by the screen (which needs it for the strip). */
-export function CurrentBlock({ view }: { view: ThisBlockView }) {
-  const taps = useBlockTaps(view);
-  return <ThisBlockList view={view} blocksLink heading={false} {...taps} />;
+/** Progress › Lifts on `This block`: one line a lift (name, the block's best, its change since week 1). */
+export function BlockLiftLines({ view }: { view: ThisBlockView }) {
+  const { onOpen } = useBlockTaps(view);
+  return (
+    <View>
+      {view.rows.map((r) => (
+        <LiftLine
+          key={r.exerciseId}
+          name={r.name}
+          best={r.best ?? 'Not done'}
+          change={r.change}
+          color={r.gain ? 'status.done' : r.stalled ? 'status.warning' : r.down ? 'status.danger' : 'text.secondary'}
+          words={r.accessibilityLabel}
+          onOpen={() => {
+            onOpen(r);
+          }}
+        />
+      ))}
+    </View>
+  );
 }
 
 /** A block's view reading its own data (`blockKey` null: the current block). */

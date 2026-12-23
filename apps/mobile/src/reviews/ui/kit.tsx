@@ -46,7 +46,7 @@ export function TextTap({ label, spoken, onPress, color = 'text.primary', strong
   );
 }
 
-export function Pill({ label, spoken, onPress, disabled = false, quiet = false }: { label: string; spoken?: string; onPress: () => void; disabled?: boolean; /** On `bg.raised` (a reply). */ quiet?: boolean }) {
+export function Pill({ label, spoken, onPress, disabled = false, quiet = false, outline = false }: { label: string; spoken?: string; onPress: () => void; disabled?: boolean; /** A plain ring: one of several in a list. */ outline?: boolean; /** On `bg.raised` (a reply). */ quiet?: boolean }) {
   const theme = useTheme();
   return (
     <Pressable
@@ -55,9 +55,9 @@ export function Pill({ label, spoken, onPress, disabled = false, quiet = false }
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => ({ minHeight: theme.target.min.height, paddingHorizontal: quiet ? 16 : 20, paddingVertical: theme.space['2'], borderRadius: 999, justifyContent: 'center', backgroundColor: theme.colors[quiet ? 'bg.raised' : 'accent'], opacity: pressed || disabled ? 0.6 : 1 })}
+      style={({ pressed }) => ({ minHeight: theme.target.min.height, paddingHorizontal: quiet ? 16 : 20, paddingVertical: theme.space['2'], borderRadius: 999, justifyContent: 'center', backgroundColor: outline ? 'transparent' : theme.colors[quiet ? 'bg.raised' : 'accent'], borderWidth: outline ? 1 : 0, borderColor: theme.colors['border.control'], opacity: pressed || disabled ? 0.6 : 1 })}
     >
-      <AppText variant="callout" color={quiet ? 'text.primary' : 'on.accent'} style={{ fontWeight: quiet ? '400' : '600' }}>
+      <AppText variant="callout" color={quiet || outline ? 'text.primary' : 'on.accent'} style={{ fontWeight: quiet ? '400' : '600' }}>
         {label}
       </AppText>
     </Pressable>
@@ -75,9 +75,10 @@ export interface SuggestedChange {
   canUndo: boolean;
 }
 
-/** One suggested change: nothing happens before Apply (rule 2). `Why?` shows the figures behind it. */
+/** One suggested change: what it is and where it lands, then `Skip` and `Apply` beside it. Nothing happens before Apply (rule 2). */
 export function ChangeAsk({ change: c, title = true, applyLabel = 'Apply', busy, message, onApply, onSkip, onUndo }: { change: SuggestedChange; /** False: the section's heading says it. */ title?: boolean; applyLabel?: string; busy: boolean; message: string | null; onApply: () => void; onSkip: () => void; onUndo: () => void }) {
   const theme = useTheme();
+  const ax = useAx();
   const [why, setWhy] = useState(false);
   const open = c.status === 'open' && (c.canApply || applyLabel !== 'Apply');
   const tap = (run: () => void) => () => {
@@ -86,57 +87,121 @@ export function ChangeAsk({ change: c, title = true, applyLabel = 'Apply', busy,
   };
   return (
     <View style={{ gap: theme.space['1'] }}>
-      {title ? (
-        <AppText variant="callout" style={{ fontWeight: '600' }}>
-          {c.title}
-        </AppText>
-      ) : null}
-      {c.why === '' ? null : (
-        <AppText variant="callout" color="text.secondary" numeric>
-          {c.why}
-        </AppText>
-      )}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 20, marginTop: theme.space['2'] }}>
-        {open ? (
-          <>
-            <Pill label={applyLabel} spoken={`${applyLabel}: ${c.title}`} disabled={busy} onPress={tap(onApply)} />
-            <TextTap label="Skip" spoken={`Skip: ${c.title}`} color="text.secondary" onPress={tap(onSkip)} />
-          </>
-        ) : (
-          <>
-            <AppText variant="callout" color={c.status === 'applied' ? 'status.done' : 'text.secondary'} accessibilityLiveRegion="polite">
-              {c.status === 'open' ? ANSWERED.stale : ANSWERED[c.status]}
+      <View style={{ flexDirection: ax ? 'column' : 'row', alignItems: ax ? 'flex-start' : 'center', columnGap: theme.space['3'] }}>
+        <View style={ax ? null : { flex: 1 }}>
+          {title ? <AppText variant="callout">{c.title}</AppText> : null}
+          {c.why === '' ? null : (
+            <AppText variant="callout" color="text.secondary" numeric style={SMALL}>
+              {c.why}
             </AppText>
-            {c.canUndo ? <TextTap label="Undo" spoken={`Undo: ${c.title}`} onPress={tap(onUndo)} /> : null}
-          </>
-        )}
-        <View style={{ flex: 1 }} />
-        {c.evidence.length > 0 ? (
-          <TextTap
-            label="Why?"
-            spoken={`Why? ${c.title}`}
-            color="text.secondary"
-            onPress={() => {
-              setWhy((w) => !w);
-            }}
-          />
-        ) : null}
+          )}
+        </View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: 18 }}>
+          {c.evidence.length > 0 ? <TextTap label="Why?" spoken={`Why? ${c.title}`} color="text.secondary" onPress={() => { setWhy((w) => !w); }} /> : null}
+          {open ? (
+            <>
+              <TextTap label="Skip" spoken={`Skip: ${c.title}`} color="text.secondary" onPress={tap(onSkip)} />
+              <Pill label={applyLabel} spoken={`${applyLabel}: ${c.title}`} outline disabled={busy} onPress={tap(onApply)} />
+            </>
+          ) : (
+            <>
+              <AppText variant="callout" color={c.status === 'applied' ? 'status.done' : 'text.secondary'} accessibilityLiveRegion="polite">
+                {c.status === 'open' ? ANSWERED.stale : ANSWERED[c.status]}
+              </AppText>
+              {c.canUndo ? <TextTap label="Undo" spoken={`Undo: ${c.title}`} onPress={tap(onUndo)} /> : null}
+            </>
+          )}
+        </View>
       </View>
       {why
         ? c.evidence.map((l) => (
-            <AppText key={l} variant="callout" color="text.secondary" numeric>
+            <AppText key={l} variant="callout" color="text.secondary" numeric style={SMALL}>
               {l}
             </AppText>
           ))
         : null}
       {message !== null ? (
-        <AppText variant="callout" color="text.secondary" accessibilityLiveRegion="polite">
+        <AppText variant="callout" color="text.secondary" accessibilityLiveRegion="polite" style={SMALL}>
           {message}
         </AppText>
       ) : null}
     </View>
   );
 }
+
+/** `Couldn’t review`, `Why?`, `Try again`: one line. */
+export function ReviewStatus({ text, reason, retryLabel, onRetry }: { text: string | null; reason: string | null; retryLabel: string | null; onRetry: () => void }) {
+  const [why, setWhy] = useState(false);
+  if (text === null && retryLabel === null) return null;
+  return (
+    <View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 18 }}>
+        {text === null ? null : (
+          <AppText variant="callout" color="text.secondary" accessibilityLiveRegion="polite">
+            {text}
+          </AppText>
+        )}
+        {reason === null ? null : <TextTap label="Why?" color="text.secondary" onPress={() => { setWhy((w) => !w); }} />}
+        {retryLabel === null ? null : <TextTap label={retryLabel} strong onPress={onRetry} />}
+      </View>
+      {why && reason !== null ? (
+        <AppText variant="callout" color="text.secondary" style={SMALL}>
+          {reason}
+        </AppText>
+      ) : null}
+    </View>
+  );
+}
+
+/** Front and back, `width` pt together: the one body graphic, small. Decorative; the words beside it say it. */
+export function SmallBodies({ muscles, gender, width = 84 }: { muscles: readonly MapMuscle[]; gender: 'male' | 'female' | undefined; width?: number }) {
+  const one = Math.floor((width - 4) / 2);
+  const size = { width: one, height: Math.round(one * (FIGURE.height / FIGURE.width)) };
+  return (
+    <View accessible={false} importantForAccessibility="no-hide-descendants" style={{ flexDirection: 'row', gap: 4 }}>
+      <BodyMap muscles={muscles} side="front" gender={gender} onSelect={() => undefined} size={size} interactive={false} />
+      <BodyMap muscles={muscles} side="back" gender={gender} onSelect={() => undefined} size={size} interactive={false} />
+    </View>
+  );
+}
+export const mapOf = (muscles: readonly MuscleWeek[]): MapMuscle[] => muscles.map((m) => ({ group: m.group, step: m.status === null ? 'none' : STEP[m.status], sets: m.perWeek, range: m.range, accessibilityLabel: spokenMuscle(m), word: null }));
+
+export interface DoneWeek {
+  monday: string;
+  done: number;
+  planned: number | null;
+}
+/** Sessions done (filled) of planned (a ring). One week: up to three a row; more: a row a week. Decorative. */
+export function SessionDots({ weeks }: { weeks: readonly DoneWeek[] }) {
+  const theme = useTheme();
+  const one = weeks.length === 1;
+  const size = one ? 14 : 8;
+  const dot = (on: boolean, k: number) => <View key={k} style={{ width: size, height: size, borderRadius: size / 2, ...(on ? { backgroundColor: theme.colors['status.done'] } : { borderWidth: one ? 2 : 1.5, borderColor: theme.colors['border.control'] }) }} />;
+  return (
+    <View accessible={false} importantForAccessibility="no-hide-descendants" style={{ gap: one ? 0 : 5, alignItems: one ? 'flex-end' : 'flex-start' }}>
+      {weeks.map((w) => (
+        <View key={w.monday} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: one ? 6 : 5, ...(one ? { maxWidth: 3 * size + 12 } : { minHeight: size }) }}>
+          {Array.from({ length: Math.min(14, Math.max(w.done, w.planned ?? 0)) }, (_, i) => dot(i < w.done, i))}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** Small bars side by side, 84 x 56: the last is today's. Decorative. */
+export function SmallBars({ values, color, quiet = true }: { values: readonly number[]; color: ColorToken; /** All but the last are grey (an earlier workout's). */ quiet?: boolean }) {
+  const theme = useTheme();
+  const max = Math.max(1, ...values);
+  const width = Math.min(22, Math.floor((84 - (values.length - 1) * 6) / Math.max(1, values.length)));
+  return (
+    <View accessible={false} importantForAccessibility="no-hide-descendants" style={{ height: 56, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: values.length > 2 ? 6 : 10 }}>
+      {values.map((v, i) => (
+        <View key={String(i)} style={{ width, height: Math.max(4, Math.round((v / max) * 48)), borderRadius: 3, backgroundColor: theme.colors[quiet && i < values.length - 1 ? 'border.control' : color] }} />
+      ))}
+    </View>
+  );
+}
+const SMALL = { fontSize: 14, lineHeight: 19 } as const;
 
 /** Skia's drawing of `shapes`, or its points as plain views when Skia can't load. */
 export function ShapesView({ shapes, color }: { shapes: Shapes; color: ColorToken }) {
@@ -171,7 +236,7 @@ export function MuscleSets({ muscles, gender }: { muscles: readonly MuscleWeek[]
   const theme = useTheme();
   const ax = useAx();
   const [all, setAll] = useState(false);
-  const map = muscles.map((m): MapMuscle => ({ group: m.group, step: m.status === null ? 'none' : STEP[m.status], sets: m.perWeek, range: m.range, accessibilityLabel: spokenMuscle(m), word: null }));
+  const map = mapOf(muscles);
   const low = muscles.filter((m) => m.status === 'below');
   const over = muscles.filter((m) => m.status === 'above');
   const shown = all ? muscles : low.slice(0, 4);

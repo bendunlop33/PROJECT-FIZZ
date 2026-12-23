@@ -137,6 +137,8 @@ export interface ProgressServiceDeps {
 export interface PeriodChoice {
   span: PeriodSpan;
   offset: number;
+  /** (22 Dec) The running block's dates, kept beside any span so `This block` is always there to pick. */
+  block?: DateRange | undefined;
 }
 
 /** (Redesign v3 C3, C4) Progress › Training for the bar's period. */
@@ -656,12 +658,12 @@ export function createProgressService(deps: ProgressServiceDeps) {
       const nowMs = toMs(deps.now().utc);
       const today = localDateOf(nowMs, profile.timezone);
       const { period, range } = periodNow(profile, {}, today);
-      const base = await shellMemo.get(deps.store(), JSON.stringify([profile.id, profile.timezone, today, period, range, choice.span, choice.offset]), async () => {
+      const base = await shellMemo.get(deps.store(), JSON.stringify([profile.id, profile.timezone, today, period, range, choice.span, choice.offset, choice.span === 'block' ? choice.block : null]), async () => {
         const [refs, first] = await Promise.all([repos().sessions.listFinishedRevisions(profile.id), repos().sessions.earliestFinishedStartUtc(profile.id).catch(() => null)]);
         let earliest = first === null ? today : localDateOf(toMs(first), profile.timezone);
         // (Ben, 3 Nov) Back to a Garmin-only month too. One that overlaps a workout is on that workout's day, never earlier, so no workout is needed here.
         for (const h of await healthSessionsOf(profile, [])) if (h.date < earliest) earliest = h.date;
-        return { hasData: refs.length > 0, period, range, resume: null, today, bar: periodBar({ today, span: choice.span, offset: choice.offset, earliest: earliest < today ? earliest : today }) };
+        return { hasData: refs.length > 0, period, range, resume: null, today, bar: periodBar({ today, span: choice.span, offset: choice.offset, block: choice.block, earliest: earliest < today ? earliest : today }) };
       });
       const resume = resumeBar(await activeOf(profile.id), nowMs);
       return resume === null ? base : { ...base, resume };
@@ -678,14 +680,14 @@ export function createProgressService(deps: ProgressServiceDeps) {
       const nowMs = toMs(deps.now().utc);
       const today = localDateOf(nowMs, profile.timezone);
       const { grouping } = periodNow(profile, {}, today);
-      const base = await trainingMemo.get(deps.store(), JSON.stringify([profile.id, profile.timezone, today, grouping, choice.span, choice.offset]), async () => {
+      const base = await trainingMemo.get(deps.store(), JSON.stringify([profile.id, profile.timezone, today, grouping, choice.span, choice.offset, choice.span === 'block' ? choice.block : null]), async () => {
         const [ctx, bests, plan, aim] = await Promise.all([context(profile), bestsNow(), deps.planDays?.().catch(() => null) ?? Promise.resolve(null), deps.aim?.().catch(() => null) ?? Promise.resolve(null)]);
         const healthSessions = await healthSessionsOf(profile, ctx.sessions);
         let earliest = today;
         for (const s of ctx.sessions) if (s.date < earliest) earliest = s.date;
         // (Ben, 3 Nov) A Garmin-only month before the first app workout is still his training: the bar steps back to it.
         for (const s of healthSessions) if (s.date < earliest) earliest = s.date;
-        const bar = periodBar({ today, span: choice.span, offset: choice.offset, earliest });
+        const bar = periodBar({ today, span: choice.span, offset: choice.offset, block: choice.block, earliest });
         const view = buildProgressHomeView({ sessions: ctx.sessions, healthSessions, exercises: ctx.exercises, gymNames: ctx.gymNames, today, period: bar.preset, grouping, bests, ...(await volumeOf()), bar: { window: bar.window, title: bar.title, phrase: bar.phrase } });
         const tiled = choice.span === 'week' || choice.span === 'month';
         const acts = tiled

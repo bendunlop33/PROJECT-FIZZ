@@ -10,7 +10,7 @@ import {
   summaryHighlights,
   summaryPlanLine,
   summarySetText,
-  summaryStats,
+  summaryVolume,
   volumeChange,
   volumeText,
   vsLastChange,
@@ -132,29 +132,16 @@ describe('volume', () => {
   });
 });
 
-describe('three numbers', () => {
+describe('the volume line', () => {
   const vol = { kg: 6420, loadedSets: 18, reps: 160 };
-  it('minutes, sets, volume with its arrow', () => {
-    const s = summaryStats({ activeMs: 52 * 60_000, workingSets: 20, volume: vol, previousVolumeKg: 6060 });
-    expect(s.map((x) => [x.value, x.label, x.change?.text ?? null]).map(([a, b, c]) => [plain(a), b, c])).toEqual([
-      ['52', 'min', null],
-      ['20', 'sets', null],
-      ['6.4 t', 'volume', '↑ 6%'],
-    ]);
-    expect(s[2]?.spoken).toBe('volume 6.4 tonnes, up 6 percent');
+  it('volume with its arrow; no comparable workout: no arrow', () => {
+    const v = summaryVolume({ volume: vol, previousVolumeKg: 6060 });
+    expect([plain(v?.value ?? ''), v?.label, v?.change?.text, v?.spoken]).toEqual(['6.4 t', 'Volume', '↑ 6%', 'Volume 6.4 tonnes, up 6 percent']);
+    expect(summaryVolume({ volume: vol, previousVolumeKg: null })?.change).toBeNull();
   });
-  it('no comparable workout: no arrow; a date-only workout: no minutes', () => {
-    const s = summaryStats({ activeMs: null, workingSets: 20, volume: vol, previousVolumeKg: null });
-    expect(s.map((x) => x.key)).toEqual(['sets', 'volume']);
-    expect(s[1]?.change).toBeNull();
-  });
-  it('no loaded sets: reps instead; nothing at all: two numbers', () => {
-    expect(summaryStats({ activeMs: 30 * 60_000, workingSets: 6, volume: { kg: 0, loadedSets: 0, reps: 48 }, previousVolumeKg: 5000 }).map((x) => [x.value, x.label, x.change])).toEqual([
-      ['30', 'min', null],
-      ['6', 'sets', null],
-      ['48', 'reps', null],
-    ]);
-    expect(summaryStats({ activeMs: 30 * 60_000, workingSets: 1, volume: { kg: 0, loadedSets: 0, reps: 0 }, previousVolumeKg: null }).map((x) => x.key)).toEqual(['minutes', 'sets']);
+  it('no loaded sets: reps instead; nothing at all: no line', () => {
+    expect(summaryVolume({ volume: { kg: 0, loadedSets: 0, reps: 48 }, previousVolumeKg: 5000 })).toMatchObject({ value: '48', label: 'Reps', change: null });
+    expect(summaryVolume({ volume: { kg: 0, loadedSets: 0, reps: 0 }, previousVolumeKg: null })).toBeNull();
   });
 });
 

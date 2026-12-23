@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ActionSheetIOS, Alert, Modal, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { checkRoutineName, effortWordOf, isRecordSet, startMoveWrite, summaryEditableSets, SUMMARY_VS_LAST_SHOWN, summaryHighlights, summaryPlanLine, summaryStats, summaryTimeBounds, summaryTimeline, timingUndoCommand, toIso, toMs, type StartMove, type SummaryHighlight, type WorkoutSummary } from '@fizz/domain';
+import { checkRoutineName, effortWordOf, isRecordSet, startMoveWrite, summaryEditableSets, SUMMARY_VS_LAST_SHOWN, summaryHighlights, summaryPlanLine, summaryVolume, summaryTimeBounds, summaryTimeline, timingUndoCommand, toIso, toMs, type StartMove, type SummaryHighlight, type WorkoutSummary } from '@fizz/domain';
 import type { SessionAggregate } from '@fizz/schemas';
 import { nextTargetTapOpId } from '@fizz/coach';
 import { readTextCoachState } from '@fizz/providers';
@@ -360,7 +360,7 @@ export function SummaryScreen() {
   const pvd = data.value.planVsDone;
   const review = data.value.review;
   // (Ben, 22 Nov; Summary v2) Every value from the domain; the screen lays them out.
-  const stats = summaryStats({ activeMs: sum.facts.activeMs, workingSets: sum.facts.workingSets, volume: sum.volume, previousVolumeKg: data.value.extras.previousVolumeKg });
+  const volume = summaryVolume({ volume: sum.volume, previousVolumeKg: data.value.extras.previousVolumeKg });
   const planLine = summaryPlanLine(data.value.extras.plan);
   const highlights = summaryHighlights({ order: sum.exercises, bests: data.value.newBests, records: sum.recordItems, plan: pvd?.rows ?? null });
   const shownHighlights = moreHighlights ? [...highlights.shown, ...highlights.more] : highlights.shown;
@@ -375,7 +375,9 @@ export function SummaryScreen() {
   const range = `${formatTime(toMs(sum.startedAtUtc), tz)}–${sum.endedAtUtc ? formatTime(toMs(sum.endedAtUtc), tz) : ''}`;
   const edited = sum.timingEdited.end ? ' (end time edited)' : sum.timingEdited.start ? ' (start time edited)' : '';
   const failed = backup.onPhone.state === 'failed';
-  const headLines = [[...(sum.dateOnly !== null ? [formatCalendarDate(sum.dateOnly), 'date only'] : [formatShortDate(toMs(sum.startedAtUtc), tz), `${range}${edited}`, sum.gymName?.includes('→') === true ? sum.gymName : null]), effortWordOf(data.value.aggregate?.session.startChoice).effort ?? null].filter(Boolean).join(' · '), planLine];
+  const effort = effortWordOf(data.value.aggregate?.session.startChoice).effort ?? null;
+  const when = [...(sum.dateOnly !== null ? [formatCalendarDate(sum.dateOnly), 'date only'] : [formatShortDate(toMs(sum.startedAtUtc), tz), `${range}${edited}`, sum.gymName?.includes('→') === true ? sum.gymName : null])].filter(Boolean).join(' · ');
+  const headLines = [effort === null ? when : `${when} · ${effort}`, planLine];
   const savedLine = summarySavedLine(sum.endedAtUtc === null ? null : toMs(sum.endedAtUtc), (ms) => formatTime(ms, tz));
   const mainLift = data.value.mainLift;
   const keep = data.value.keep;
@@ -436,7 +438,8 @@ export function SummaryScreen() {
                   onTitle={() => {
                     setShowDone((v) => !v);
                   }}
-                  lines={headLines}
+                  effort={effort}
+                  lines={[when, planLine]}
                 />
               ) : (
                 <Pressable
@@ -451,7 +454,7 @@ export function SummaryScreen() {
                     <HeroHeader
                       title={`${sum.title} done`}
                       titleLines={2}
-                      lines={headLines}
+                      lines={[...headLines, [...(sum.facts.activeMs === null ? [] : [`${String(Math.round(sum.facts.activeMs / 60_000))} min`]), `${String(sum.facts.workingSets)} ${sum.facts.workingSets === 1 ? 'set' : 'sets'}`].join(', ')]}
                     />
                   </Pressable>
               )}
@@ -522,7 +525,7 @@ export function SummaryScreen() {
         ) : null}
 
         {/* (22 Dec, build-22dec S3) The review's one comparison, change or question; then Next time and how it felt. */}
-        {review.view !== null ? <WorkoutReviewDetail view={review.view} reload={reload} /> : null}
+        {review.view !== null ? <WorkoutReviewDetail view={review.view} record={review.view.win !== null && isRecordSet(review.view.win, data.value.newBests, sum.recordItems)} reload={reload} /> : null}
 
         {nextOpen ? (
           // (Ben, 22 Nov; Summary v2) Only what changes, the new value bold, each row its own Undo; Why? behind a tap on
@@ -628,28 +631,26 @@ export function SummaryScreen() {
           />
         ) : null}
 
-        {/* (Ben, 22 Nov; Summary v2) Minutes, working sets, volume with its change against the comparable workout. */}
-        <FadeIn motion={follow(0)}>
-          <View testID="summary-stats" accessible accessibilityLabel={stats.map((x) => x.spoken).join(', ')} style={{ flexDirection: 'row', gap: theme.space['2'] }}>
-            {stats.map((x) => (
-              <View key={x.key} style={{ flex: 1, backgroundColor: theme.colors['bg.surface'], borderRadius: theme.radius.md, paddingVertical: theme.space['3'], paddingHorizontal: theme.space['3'], gap: 2 }}>
-                <AppText numeric style={{ fontSize: 26, lineHeight: 32, fontWeight: '600' }} maxFontSizeMultiplier={1.6} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
-                  {x.value}
-                </AppText>
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: theme.space['1'] }}>
-                  <AppText variant="callout" color="text.secondary" style={SMALL}>
-                    {x.label}
+        {/* (Ben, 22 Dec) Minutes and sets are under the name; volume, with its change against the comparable workout, is one line that wraps at large text. */}
+        {volume === null ? null : (
+          <FadeIn motion={follow(0)}>
+            <View testID="summary-volume" accessible accessibilityLabel={volume.spoken} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: theme.space['3'], borderTopWidth: theme.dividerWidth, borderTopColor: theme.colors['border.divider'], paddingTop: 16 }}>
+              <AppText variant="callout" style={{ fontWeight: '600' }}>
+                {volume.label}
+              </AppText>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: theme.space['3'] }}>
+                {volume.change !== null ? (
+                  <AppText variant="callout" numeric color={volume.change.dir === 'up' ? 'status.done' : 'text.secondary'}>
+                    {volume.change.text}
                   </AppText>
-                  {x.change !== null ? (
-                    <AppText variant="callout" numeric style={SMALL} color={x.change.dir === 'up' ? 'status.done' : 'text.secondary'}>
-                      {x.change.text}
-                    </AppText>
-                  ) : null}
-                </View>
+                ) : null}
+                <AppText variant="callout" numeric style={{ fontWeight: '600' }}>
+                  {volume.value}
+                </AppText>
               </View>
-            ))}
-          </View>
-        </FadeIn>
+            </View>
+          </FadeIn>
+        )}
 
         {/* (Ben, 27 Oct; apple-health.md §2.3; 22 Nov) The linked Health workout's real values, or `Link to this workout?`. */}
         <LinkedActivityRow

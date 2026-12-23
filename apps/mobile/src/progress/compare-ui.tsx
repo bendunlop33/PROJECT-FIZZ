@@ -1,14 +1,11 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import type { CompareChange, LiftCompare, LiftVerdict } from '@fizz/domain';
+import { LIFT_VERDICT_WORD, type CompareChange, type LiftCompare, type LiftVerdict } from '@fizz/domain';
 
 import { haptic } from '../device/haptics';
 import { useTheme, type ColorToken } from '../theme';
 import { AppText, Icon } from '../ui';
-import { ShapesView } from '../reviews/ui/kit';
-import { sparkLayout } from '../reviews/ui/review-chart-layout';
-import type { TrainingReviewView } from '../reviews/training-review-service';
 import { useAx } from './components';
 
 /**
@@ -22,6 +19,7 @@ const VERDICT_COLOR: Readonly<Record<Exclude<LiftVerdict, 'too_few'>, ColorToken
 
 /** A lift's colour is the one rule's (`liftVerdict`), never a gain's beside a worse number or a fall's beside a better one. */
 export function liftTone(l: LiftCompare): ColorToken {
+  if (l.stuck) return 'status.warning';
   if (l.change === null) return 'text.secondary';
   if (l.verdict === 'too_few') return l.change.tone === 'up' ? 'status.done' : l.change.tone === 'flat' ? 'status.warning' : 'text.primary';
   // (Ben, build 789: a flat red line) Under the last period's best but level or rising in this one isn't a fall.
@@ -78,67 +76,29 @@ export function PeriodLegend({ now, previous }: { now: string; previous: string 
 }
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
-/** The Training review's way in: its headline, `Week 4 of 6, 2 changes`, `Review`. */
-export function ReviewRow({ view, onOpen }: { view: TrainingReviewView; onOpen: () => void }) {
+/** (22 Dec, coach-review §4) One lift, one line: its name, best weight and change. A tap opens the lift. */
+export function LiftLine({ name, best, change, color, words, onOpen }: { name: string; best: string; change: string | null; color: ColorToken; words: string; onOpen: () => void }) {
   const theme = useTheme();
-  const open = view.changes.filter((c) => c.status === 'open').length;
-  const sub = [view.state === 'done' || view.state === 'none' ? view.meta : (view.statusText ?? view.meta), view.by === 'code' && view.state !== 'writing' ? 'built-in' : null, open === 0 ? null : `${String(open)} ${open === 1 ? 'change' : 'changes'}`].filter((x) => x !== null).join(', ');
-  const headline = view.headline.replace(/\.$/, '');
+  const ax = useAx();
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`Coach review. ${headline}. ${sub}`}
-      onPress={onOpen}
-      style={({ pressed }) => ({ paddingVertical: 14, flexDirection: 'row', alignItems: 'center', gap: theme.space['3'], borderTopWidth: theme.dividerWidth, borderTopColor: theme.colors['border.divider'], opacity: pressed ? 0.6 : 1 })}
-    >
-      <View style={{ flex: 1 }}>
-        <AppText variant="callout" style={{ fontWeight: '600' }}>
-          {headline}
-        </AppText>
-        <AppText variant="callout" color="text.secondary" numeric>
-          {sub}
-        </AppText>
-      </View>
-      <AppText variant="callout" style={{ fontWeight: '600' }}>
-        Review
+    <Pressable accessibilityRole="button" accessibilityLabel={words} onPress={onOpen} style={({ pressed }) => ({ minHeight: 46, paddingVertical: 10, flexDirection: ax ? 'column' : 'row', alignItems: ax ? 'flex-start' : 'center', columnGap: theme.space['3'], borderBottomWidth: theme.dividerWidth, borderBottomColor: theme.colors['border.divider'], opacity: pressed ? 0.6 : 1 })}>
+      <AppText variant="callout" style={{ fontWeight: '600', ...(ax ? {} : { flex: 1 }) }}>
+        {name}
+      </AppText>
+      <AppText variant="callout" color="text.secondary" numeric>
+        {best}
+      </AppText>
+      <AppText variant="callout" numeric style={{ color: theme.colors[color], ...(ax ? {} : { minWidth: 62, textAlign: 'right' as const }) }}>
+        {change ?? '–'}
       </AppText>
     </Pressable>
   );
 }
 
-/** One tracked lift: its change this period, the one before's under the name, its line. A tap opens the lift. */
-export function LiftCompareRow({ lift: l, compare, onOpen }: { lift: LiftCompare; compare: boolean; onOpen: () => void }) {
-  const theme = useTheme();
-  const ax = useAx();
-  const spark = l.points === null ? null : sparkLayout(l.points);
-  const best = l.best === null ? 'Not done' : `${String(l.best)}\u00a0${l.unit}`;
-  // The change is between the two periods' bests, not along the line beside it: say so.
-  const value = l.change === null ? best : l.change.tone === 'flat' ? l.change.text : `Best\u00a0${l.change.text}`;
-  const sub = [l.estimate ? 'est. max' : null, compare && l.change !== null && l.previousChange !== null ? `${l.previousChange.text} before` : null].filter((x) => x !== null).join(', ');
-  const tone = liftTone(l);
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${l.name}. ${l.change === null ? best : `Best ${best}, ${spokenChange(l.change)}`}${l.estimate ? ', estimated max' : ''}${compare && l.previousChange !== null ? `. The period before, best ${spokenChange(l.previousChange)}` : ''}`}
-      onPress={onOpen}
-      style={({ pressed }) => ({ minHeight: 60, paddingVertical: 8, flexDirection: ax ? 'column' : 'row', alignItems: ax ? 'flex-start' : 'center', gap: ax ? 2 : 14, borderTopWidth: theme.dividerWidth, borderTopColor: theme.colors['border.divider'], opacity: pressed ? 0.6 : 1 })}
-    >
-      <View style={ax ? null : { flex: 1 }}>
-        <AppText variant="callout" style={{ fontWeight: '500' }}>
-          {l.name}
-        </AppText>
-        {sub === '' ? null : (
-          <AppText variant="callout" color="text.secondary" numeric>
-            {sub}
-          </AppText>
-        )}
-      </View>
-      {spark === null ? null : <ShapesView shapes={spark} color={tone} />}
-      <AppText variant="callout" numeric color={l.change === null || l.change.tone === 'flat' ? 'text.secondary' : 'text.primary'} style={ax ? undefined : { minWidth: 74, textAlign: 'right' }}>
-        {value}
-      </AppText>
-    </Pressable>
-  );
+/** A tracked lift over a calendar period, against the one before. */
+export function LiftCompareRow({ lift: l, onOpen }: { lift: LiftCompare; onOpen: () => void }) {
+  const best = l.best === null ? 'Not done' : `${String(l.best)}\u00a0${l.unit}${l.estimate ? ' est.' : ''}`;
+  return <LiftLine name={l.name} best={best} change={l.stuck ? LIFT_VERDICT_WORD.stuck : (l.change?.text ?? null)} color={liftTone(l)} words={`${l.name}. ${l.stuck ? `Best ${best}, stuck` : l.change === null ? best : `Best ${best}, ${spokenChange(l.change)}`}`} onOpen={onOpen} />;
 }
 
 export function spokenChange(c: CompareChange): string {
@@ -151,13 +111,18 @@ export function LiftHead({ lift: l, names, compare }: { lift: LiftCompare; names
   if (l.best === null) return null;
   const c = l.change;
   return (
-    <View accessible accessibilityLabel={`Best ${String(l.best)} ${l.unit}${l.estimate ? ', estimated max' : ''}. ${c === null ? '' : `Best ${spokenChange(c)} on ${names.previous}`}${compare && l.previousChange !== null ? `. The period before, best ${spokenChange(l.previousChange)}` : ''}`} style={{ gap: 2 }}>
+    <View accessible accessibilityLabel={`Best ${String(l.best)} ${l.unit}${l.estimate ? ', estimated max' : ''}. ${l.stuck ? 'Stuck. ' : ''}${c === null ? '' : `Best ${spokenChange(c)} on ${names.previous}`}${compare && l.previousChange !== null ? `. The period before, best ${spokenChange(l.previousChange)}` : ''}`} style={{ gap: 2 }}>
       <AppText variant="callout" color="text.secondary" numeric>
         <AppText variant="title2" numeric style={{ fontWeight: '500' }}>
           {String(l.best)}
         </AppText>
         {` ${l.unit}${l.estimate ? ' est. max' : ' best'}`}
       </AppText>
+      {l.stuck ? (
+        <AppText variant="callout" color="status.warning">
+          {LIFT_VERDICT_WORD.stuck}
+        </AppText>
+      ) : null}
       {c === null ? null : (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space['1'] }}>
           {c.tone === 'flat' || (c.tone === 'up' && l.verdict === 'down') ? null : <Icon name={c.value > 0 ? 'arrow.up' : 'arrow.down'} size={14} color={liftTone(l)} />}

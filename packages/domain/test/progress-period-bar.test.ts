@@ -73,7 +73,7 @@ describe('periodBar', () => {
   });
 
   it('every span has a label and a preset for the coach', () => {
-    expect(PERIOD_SPANS.map((p) => p.label)).toEqual(['Week', 'Month', '3M', '6M', '1Y']);
+    expect(PERIOD_SPANS.map((p) => p.label)).toEqual(['Week', 'Month', '3 months', '6 months', '1 year']);
     for (const p of PERIOD_SPANS) expect(periodBar({ today: TODAY, span: p.key, offset: 0 }).preset).toMatch(/^(1m|3m|6m|1y)$/);
   });
 });
@@ -96,5 +96,13 @@ describe('offsetHolding: a span change keeps the place', () => {
         expect(d >= r.from && d <= r.to, `${span} ${d}`).toBe(true);
       }
     }
+  });
+});
+
+describe('This block', () => {
+  const block = { from: '2026-10-05', to: '2026-11-15' };
+  it('covers the block’s own dates, with nothing to step to', () => {
+    expect(periodBar({ today: TODAY, span: 'block', offset: 0, earliest: '2026-01-01', block })).toMatchObject({ span: 'block', title: 'This block', canBack: false, canForward: false, window: { from: block.from } });
+    expect(offsetHolding(TODAY, 'block', '2026-09-30')).toBe(0);
   });
 });

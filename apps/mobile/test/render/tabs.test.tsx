@@ -26,7 +26,7 @@ afterEach(async () => {
 describe('Progress', () => {
   it('Lifts, then Training (this month), then Body', async () => {
     const ben = await benWithHistory(h);
-    const r = await renderScreen(h, ben.launched, ProgressScreen, { name: 'ProgressHome' }, (t) => t.includes('Bench press') && t.includes('est. max'));
+    const r = await renderScreen(h, ben.launched, ProgressScreen, { name: 'ProgressHome' }, (t) => t.includes('Bench press') && t.includes('kg est.'));
     expectHealthy(r);
     // (Ben, 30 Nov) No navigation header here: the root pads the status bar / Dynamic Island, the scroll content isn't padded again.
     const root = r.all((n) => n.props.testID === 'progress-root')[0];

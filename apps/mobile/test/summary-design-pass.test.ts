@@ -45,9 +45,9 @@ describe('summaryPlanLine', () => {
 });
 
 describe('SummaryScreen layout (source checks)', () => {
-  it('(Ben, 22 Nov; Summary v2) three numbers from the domain (`summaryStats`), no tile grid; the hero title at 2 lines', () => {
-    expect(src).toContain('summaryStats({');
-    expect(src).toContain('testID="summary-stats"');
+  it('(Ben, 22 Nov; Summary v2) volume alone, from the domain (22 Dec: minutes and sets are under the name), no tiles; the hero title at 2 lines', () => {
+    expect(src).toContain('summaryVolume({');
+    expect(src).toContain('testID="summary-volume"');
     expect(src).not.toContain('<StatGrid');
     expect(src).not.toContain('<StatStrip');
     expect(src).toContain('titleLines={2}');

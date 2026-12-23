@@ -19,11 +19,6 @@ let ben: BlockBen | null = null;
 
 type Rendered = Awaited<ReturnType<typeof renderScreen>>;
 /** The `Block | Overall` strip's tab, selected or not. */
-const tabSelected = (r: Rendered, label: string) => {
-  const tab = r.all((n) => n.props.accessibilityRole === 'tab' && typeof n.props.accessibilityLabel === 'string' && n.props.accessibilityLabel.startsWith(`${label}, `))[0];
-  if (tab === undefined) throw new Error(`no ${label} tab`);
-  return (tab.props.accessibilityState as { selected?: boolean } | undefined)?.selected === true;
-};
 /** The shared period bar is on screen (its `‹` step). */
 const periodBar = (r: Rendered) => r.all((n) => n.props.accessibilityLabel === 'Previous period').length > 0;
 let solo: Harness | null = null;
@@ -35,48 +30,45 @@ afterEach(async () => {
 });
 
 describe('block progress screens', () => {
-  it('Progress › Lifts with a block running opens on Block: Week 4 of 6 · All blocks ›, no period bar, no charts', async () => {
+  it('(22 Dec) Progress opens on This block: one line a lift, no charts, the Coach review under them; Ask in the header', async () => {
     ben = await benWithBlocks();
-    const r = await renderScreen(ben.h, ben.launched, ProgressScreen, { name: 'ProgressHome' }, (t) => t.includes('Week 4 of 6') && t.includes('Wk 4'));
+    const r = await renderScreen(ben.h, ben.launched, ProgressScreen, { name: 'ProgressHome' }, (t) => t.includes('This block') && t.includes('Coach review'));
     const text = r.text();
-    // (Ben, 2 Nov) The `Block | Overall` strip, Block selected; the block's lifts only.
-    for (const w of ['Block', 'Overall', 'Week 4 of 6', 'All blocks ›', '70 × 2', 'Wk 2', 'Wk 3', 'Wk 4', '−11%']) expect(text).toContain(w);
-    // (Ben, 7 Dec) No stalled marker or legend on the list: a lift reads its change.
-    for (const w of ['Stalled', 'Stuck', 'Up / held']) expect(text).not.toContain(w);
-    expect(text).not.toContain('This block');
-    expect(tabSelected(r, 'Block')).toBe(true);
-    expect(tabSelected(r, 'Overall')).toBe(false);
+    for (const w of ['All workouts', 'Ask', 'Bench press', '−11%', 'All exercises', 'Est. max since week 1', 'Earlier']) expect(text).toContain(w);
+    // No strip, week bars, stalled marker or arrows on the block's list.
+    for (const w of ['Overall', 'Wk 2', 'Stalled', 'All blocks ›']) expect(text).not.toContain(w);
     expect(periodBar(r)).toBe(false);
-    expect(text).not.toContain('Est. 1RM');
-    // (Ben, 2 Nov) The current block's `Week 4 of 6 ›` opens Library › Plan (one plan screen).
-    await r.press('Week 4 of 6 ›');
-    const open = r.nav.find((c) => c.method === 'dispatch' && JSON.stringify(c.args).includes('"Library"'));
-    expect(JSON.stringify(open?.args)).toContain('"segment":"plan"');
-    expect(JSON.stringify(r.nav)).not.toContain('ProgressPlan');
-    await r.press('All blocks ›');
+    const row = r.all((n) => typeof n.props.onPress === 'function' && typeof n.props.accessibilityLabel === 'string' && n.props.accessibilityLabel.startsWith('Bench press'))[0];
+    (row?.props.onPress as () => void)();
+    expect(JSON.stringify(r.nav)).toContain('ProgressLiftBlock');
+    await r.press('Ask');
+    expect(JSON.stringify(r.nav)).toContain('"kind":"progress"');
+    // Earlier blocks: the last choice of the period control.
+    await r.press('This block');
+    for (const w of ['Week', 'Month', '3 months', '6 months', '1 year', 'Earlier blocks']) expect(r.text()).toContain(w);
+    await r.press('Earlier blocks');
     expect(JSON.stringify(r.nav)).toContain('ProgressBlocks');
     expectHealthy(r);
     await r.unmount();
   });
 
-  it('Overall: the period bar and the per-lift charts, no block section; Block again brings the block back', async () => {
+  it('Month: the same list over the month with Compare, the same on every tab; the review does not change', async () => {
     ben = await benWithBlocks();
-    const r = await renderScreen(ben.h, ben.launched, ProgressScreen, { name: 'ProgressHome' }, (t) => t.includes('Week 4 of 6'));
-    await r.press('Overall');
-    await r.waitFor((t) => t.includes('est. max') && t.includes('Compare'), 'Overall lifts');
-    await r.layout();
-    expect(tabSelected(r, 'Overall')).toBe(true);
+    const r = await renderScreen(ben.h, ben.launched, ProgressScreen, { name: 'ProgressHome' }, (t) => t.includes('This block') && t.includes('Coach review'));
+    const review = (t: string) => t.slice(t.indexOf('Coach review'));
+    const before = review(r.text());
+    await r.press('This block');
+    await r.press('Month');
+    await r.waitFor((t) => t.includes('Compare') && t.includes('October 2026'), 'the month');
     expect(periodBar(r)).toBe(true);
-    expect(r.text()).not.toContain('Week 4 of 6');
-    expect(r.text()).not.toContain('All blocks ›');
-    await r.press('Block');
-    await r.waitFor((t) => t.includes('Week 4 of 6'), 'Block again');
-    expect(periodBar(r)).toBe(false);
-    // Training keeps its period bar.
+    expect(review(r.text())).toBe(before);
     await r.press('Training');
     await r.waitFor((t) => t.includes('October workouts'), 'Training');
     expect(periodBar(r)).toBe(true);
-    expect(r.all((n) => n.props.accessibilityRole === 'tab' && n.props.accessibilityLabel === 'Overall, 2 of 2').length).toBe(0);
+    await r.press('Month');
+    await r.press('This block');
+    await r.waitFor((t) => t.includes('Week 4 of 6'), 'Training over the block');
+    expect(periodBar(r)).toBe(false);
     expect(r.errors).toEqual([]);
     await r.unmount();
   });
@@ -157,21 +149,23 @@ describe('block progress screens', () => {
     await r.unmount();
   });
 
-  it('no block: Lifts has no strip and shows Overall (period bar, charts); a first block: Block, no All blocks ›', async () => {
+  it('no plan: opens on the month, with no This block; a first plan: This block, no Earlier blocks', async () => {
     solo = harness();
     const b = await benWithHistory(solo);
-    let r = await renderScreen(solo, b.launched, ProgressScreen, { name: 'ProgressHome' }, (t) => t.includes('Bench press') && t.includes('est. max'));
-    expect(r.all((n) => n.props.accessibilityRole === 'tab' && typeof n.props.accessibilityLabel === 'string' && n.props.accessibilityLabel.startsWith('Block, ')).length).toBe(0);
-    expect(r.text()).not.toContain('Overall');
+    let r = await renderScreen(solo, b.launched, ProgressScreen, { name: 'ProgressHome' }, (t) => t.includes('Bench press') && t.includes('Compare'));
     expect(periodBar(r)).toBe(true);
+    await r.press('Month');
+    expect(r.text()).toContain('3 months');
+    expect(r.text()).not.toContain('This block');
+    expect(r.text()).not.toContain('Earlier blocks');
     expectHealthy(r);
     await r.unmount();
 
     await withPlan(solo, b);
-    r = await renderScreen(solo, b.launched, ProgressScreen, { name: 'ProgressHome' }, (t) => t.includes('Overall') && /Week \d of \d|Lead-in/.test(t));
-    expect(tabSelected(r, 'Block')).toBe(true);
+    r = await renderScreen(solo, b.launched, ProgressScreen, { name: 'ProgressHome' }, (t) => t.includes('This block'));
     expect(periodBar(r)).toBe(false);
-    expect(r.text()).not.toContain('All blocks');
+    await r.press('This block');
+    expect(r.text()).not.toContain('Earlier blocks');
     await r.unmount();
   });
 

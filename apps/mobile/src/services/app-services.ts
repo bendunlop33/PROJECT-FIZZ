@@ -1644,6 +1644,7 @@ export function createAppServices(deps: AppServicesDeps) {
 
   /** (22 Dec, build-22dec S4) Progress against the period before: Lifts list, one lift, Training and Body. */
   const progressCompare = createProgressCompareService({
+    musclesOf: (id) => catalogueExercises().find((e) => e.id === id),
     store: () => deps.manager.store,
     profile: getProfile,
     now: deps.now,

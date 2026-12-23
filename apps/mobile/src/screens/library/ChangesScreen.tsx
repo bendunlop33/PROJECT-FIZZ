@@ -66,6 +66,31 @@ export function ChangesScreen() {
       });
   }
 
+  const [madeData, reloadMade] = useScreenData(async (s) => {
+    const [week, workout] = await Promise.all([s.trainingReview.made().catch(() => []), s.workoutReview.made().catch(() => [])]);
+    return [
+      ...week.map((m) => ({ key: m.change.id, title: m.change.title, sub: [m.change.lands, `Coach review, ${m.dateText}`], undone: m.change.status === 'undone', canUndo: m.change.canUndo, undo: () => s.trainingReview.undo(m.reviewId, m.change.id) })),
+      ...workout.map((m) => ({ key: m.change.id, title: m.change.title, sub: [m.change.lands, `Workout review, ${m.dateText}`], undone: m.change.status === 'undone', canUndo: m.change.canUndo, undo: () => s.workoutReview.undo(m.sessionId) })),
+    ];
+  });
+  const made = madeData.state === 'ready' ? madeData.value : [];
+  const undoMade = (m: (typeof made)[number]) => {
+    if (busy.current) return;
+    busy.current = true;
+    haptic('step');
+    void m
+      .undo()
+      .catch(() => false)
+      .then((ok) => {
+        changed();
+        reloadMade();
+        setToast(ok ? null : 'Couldn’t undo: changed since');
+      })
+      .finally(() => {
+        busy.current = false;
+      });
+  };
+
   const v = value?.view ?? null;
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors['bg.canvas'] }}>
@@ -84,7 +109,7 @@ export function ChangesScreen() {
               ) : null}
               {/* (Ben, 1 Nov) The weekly review's muscle-gap offer, once per plan state (never also after Apply). */}
               <MuscleOffer surface="review" weekMonday={weeklyReviewWeek(toMs(services.now().utc), services.now().tz)} />
-              {v.tweaks.length === 0 && v.offers.length === 0 ? (
+              {v.tweaks.length === 0 && v.offers.length === 0 && made.length === 0 ? (
                 <AppText variant="body" color="text.secondary">
                   {C.none}
                 </AppText>
@@ -113,6 +138,28 @@ export function ChangesScreen() {
                 />
               ))}
             </View>
+            {made.length > 0 ? (
+              <View style={{ gap: theme.space['2'] }}>
+                <View accessibilityRole="header">
+                  <Eyebrow>From reviews</Eyebrow>
+                </View>
+                <View style={{ backgroundColor: theme.colors['bg.surface'], borderRadius: theme.radius.lg, paddingHorizontal: theme.space['4'] }}>
+                  {made.map((m, i) => (
+                    <View key={m.key} style={{ paddingVertical: theme.space['3'], flexDirection: 'row', alignItems: 'center', gap: theme.space['3'], borderTopWidth: i === 0 ? 0 : theme.dividerWidth, borderTopColor: theme.colors['border.divider'] }}>
+                      <View style={{ flex: 1, gap: 2 }}>
+                        <AppText variant="callout" numeric style={{ fontWeight: '600' }}>
+                          {m.title}
+                        </AppText>
+                        <AppText variant="callout" color="text.secondary" numeric style={{ fontSize: 14, lineHeight: 19 }}>
+                          {[...m.sub, m.undone ? 'Undone' : null].filter((x) => x !== null).join(' · ')}
+                        </AppText>
+                      </View>
+                      {m.canUndo ? <TextButton label="Undo" accessibilityLabel={`Undo: ${m.title}`} onPress={() => { undoMade(m); }} /> : null}
+                    </View>
+                  ))}
+                </View>
+              </View>
+            ) : null}
             {v.hasEarlier ? (
               <TextButton
                 label={`${C.earlier} ›`}

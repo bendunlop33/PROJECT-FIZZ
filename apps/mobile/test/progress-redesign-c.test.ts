@@ -88,12 +88,13 @@ describe('Progress screen structure (C1, C2, C5)', () => {
     expect(nav).toContain("headerBackTitle: 'Progress'");
   });
 
-  it('C2: tabs `Lifts | Training | Body` and one period bar every tab follows; Month by default', () => {
+  it('C2: tabs `Lifts | Training | Body` and one period bar every tab follows; This block by default, Month with no plan', () => {
     expect(screen).toContain("{ key: 'lifts', label: 'Lifts' }");
     expect(screen).toContain("{ key: 'training', label: 'Training' }");
     expect(screen).toContain("{ key: 'body', label: 'Body' }");
-    expect(screen).toContain("useState<PeriodChoice>({ span: 'month', offset: 0 })");
-    expect(screen).toContain('<PeriodBar bar={bar} {...periodTaps(bar, shell.today, setChoice)} />');
+    expect(screen).toContain("range === undefined ? ('month' as const) : ('block' as const)");
+    expect(screen.match(/<PeriodBar/g)).toHaveLength(1);
+    expect(screen).toContain('{...periodTaps(bar, shell.today, setChoice, range)}');
     expect(screen).toContain('<BodyweightCard active={tab === \'body\'} window={dates} compare={{');
     expect(screen).toContain('<HealthTrends window={dates} />');
     expect(screen).toContain('choice={choice}');

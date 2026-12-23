@@ -168,17 +168,14 @@ describe('B2, N6: Count it closes the sheet before its Undo toast shows', () => 
   });
 });
 
-describe('S1, S2: Ask floats above the ResumeBar and carries the Progress window', () => {
-  it('the ResumeBar is outside the area the Ask pill and toast float in', () => {
+describe('S1, S2: Ask is in the header (22 Dec) and carries the Progress window', () => {
+  it('no floating pill; the toast stays above the ResumeBar', () => {
     const src = read('screens/progress/ProgressScreen.tsx');
-    const ask = src.indexOf('<AskPill');
-    const toast = src.indexOf('<Toast');
     const resume = src.indexOf('<ResumeBar');
-    // The floating area is the flex: 1 View opened before the ScrollView and closed before the ResumeBar.
     const areaClose = src.lastIndexOf('</View>', resume);
-    expect(ask).toBeGreaterThan(-1);
-    expect(ask).toBeLessThan(areaClose);
-    expect(toast).toBeLessThan(areaClose);
+    expect(src).not.toContain('AskPill');
+    expect(src).toContain('label="Ask"');
+    expect(src.indexOf('<Toast')).toBeLessThan(areaClose);
     expect(resume).toBeGreaterThan(areaClose);
     expect(src).toContain("{ kind: 'progress', period: bar.preset, range: { from: bar.window.from, to: bar.window.to } }");
   });

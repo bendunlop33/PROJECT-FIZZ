@@ -41,7 +41,7 @@ describe('Summary › Exercises · done › Edit: a finished workout’s sets', 
     const setId = before.sets.find((x) => x.status === 'completed')?.id;
     if (!setId) throw new Error('no logged set');
 
-    const r = await renderScreen(h, ben.launched, SummaryScreen, { name: 'Summary', params: { sessionId } }, (t) => t.includes('done'));
+    const r = await renderScreen(h, ben.launched, SummaryScreen, { name: 'Summary', params: { sessionId } }, (t) => t.includes('Next time'));
     expectHealthy(r);
     await act(async () => {
       (r.all((x) => x.props.testID === 'summary-title')[0]?.props.onPress as (() => void) | undefined)?.();
@@ -76,7 +76,7 @@ describe('Summary › Exercises · done › Edit: a finished workout’s sets', 
     const before = await aggregateOf(ben.s, sessionId);
     const existing = new Set(before.sets.map((x) => x.id));
 
-    const r = await renderScreen(h, ben.launched, SummaryScreen, { name: 'Summary', params: { sessionId } }, (t) => t.includes('done'));
+    const r = await renderScreen(h, ben.launched, SummaryScreen, { name: 'Summary', params: { sessionId } }, (t) => t.includes('Next time'));
     await act(async () => {
       (r.all((x) => x.props.testID === 'summary-title')[0]?.props.onPress as (() => void) | undefined)?.();
       await Promise.resolve();

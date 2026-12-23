@@ -12,22 +12,23 @@ import type { DateRange, ProgressWindow } from './window';
  * counted up to today; the previous period (`vs Sep`) is the whole period before it. Pure.
  */
 
-export type PeriodSpan = 'week' | 'month' | '3m' | '6m' | '1y';
+/** `block` (22 Dec): the running block's own dates, given with it; the period before is the same number of days before it. */
+export type PeriodSpan = 'week' | 'month' | '3m' | '6m' | '1y' | 'block';
 
 export const PERIOD_SPANS: readonly { key: PeriodSpan; label: string }[] = [
   { key: 'week', label: 'Week' },
   { key: 'month', label: 'Month' },
-  { key: '3m', label: '3M' },
-  { key: '6m', label: '6M' },
-  { key: '1y', label: '1Y' },
+  { key: '3m', label: '3 months' },
+  { key: '6m', label: '6 months' },
+  { key: '1y', label: '1 year' },
 ];
 
 export const DEFAULT_PERIOD_SPAN: PeriodSpan = 'month';
 
 const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;
-const SPAN_MONTHS: Readonly<Record<Exclude<PeriodSpan, 'week'>, number>> = { month: 1, '3m': 3, '6m': 6, '1y': 12 };
+const SPAN_MONTHS: Readonly<Record<Exclude<PeriodSpan, 'week' | 'block'>, number>> = { month: 1, '3m': 3, '6m': 6, '1y': 12 };
 /** The old Progress preset nearest each span (the coach's entry carries the dates too). */
-const SPAN_PRESET: Readonly<Record<PeriodSpan, ProgressPeriodKey>> = { week: '1m', month: '1m', '3m': '3m', '6m': '6m', '1y': '1y' };
+const SPAN_PRESET: Readonly<Record<PeriodSpan, ProgressPeriodKey>> = { week: '1m', month: '1m', '3m': '3m', '6m': '6m', '1y': '1y', block: '3m' };
 
 export interface PeriodBarView {
   span: PeriodSpan;
@@ -62,7 +63,12 @@ function lastOfMonth(date: string): string {
 }
 
 /** The whole period `offset` steps from the one holding `today`. */
-export function periodRange(today: string, span: PeriodSpan, offset: number): DateRange {
+export function periodRange(today: string, span: PeriodSpan, offset: number, block?: DateRange): DateRange {
+  if (span === 'block') {
+    const b = block ?? periodRange(today, 'month', 0);
+    const by = offset * (daysBetween(b.from, b.to) + 1);
+    return { from: addDays(b.from, by), to: addDays(b.to, by) };
+  }
   if (span === 'week') {
     const from = addDays(mondayOf(today), 7 * offset);
     return { from, to: addDays(from, 6) };
@@ -89,11 +95,11 @@ function monthsWords(r: DateRange): string {
  * The bar for `span` stepped `offset` periods back from today. `earliest`: the first day with anything logged (or
  * today): `‹` stops at the period holding it, so stepping never walks into years of empty periods.
  */
-export function periodBar(input: { today: string; span: PeriodSpan; offset: number; earliest?: string }): PeriodBarView {
+export function periodBar(input: { today: string; span: PeriodSpan; offset: number; earliest?: string; /** The running block's dates, for `block`. */ block?: DateRange | undefined }): PeriodBarView {
   const { today, span } = input;
   const offset = Math.min(0, Math.trunc(input.offset)) + 0;
-  const full = periodRange(today, span, offset);
-  const prev = periodRange(today, span, offset - 1);
+  const full = periodRange(today, span, offset, input.block);
+  const prev = periodRange(today, span, offset - 1, input.block);
   const to = full.to < today ? full.to : today;
   const from = full.from;
   const window: ProgressWindow = { from, to, days: daysBetween(from, to) + 1, preset: null, previous: prev };
@@ -108,6 +114,11 @@ export function periodBar(input: { today: string; span: PeriodSpan; offset: numb
     words = `Week of ${rangeWords(full, today)}`;
     previousLabel = offset === 0 ? 'last week' : rangeText(prev, today);
     phrase = offset === 0 ? 'this week' : `in ${title}`;
+  } else if (span === 'block') {
+    title = offset === 0 ? 'This block' : rangeText(full, today);
+    words = `${title}, ${rangeWords(full, today)}`;
+    previousLabel = rangeText(prev, today);
+    phrase = offset === 0 ? 'this block' : `in ${title}`;
   } else if (span === 'month') {
     title = monthTitle(full.from.slice(0, 7));
     words = title;
@@ -130,7 +141,7 @@ export function periodBar(input: { today: string; span: PeriodSpan; offset: numb
     words,
     previousLabel,
     phrase,
-    canBack: full.from > earliest,
+    canBack: span !== 'block' && full.from > earliest,
     canForward: offset < 0,
     preset: SPAN_PRESET[span],
   };
@@ -141,6 +152,7 @@ export function periodBar(input: { today: string; span: PeriodSpan; offset: numb
  * back to September then picking Week shows September's last week).
  */
 export function offsetHolding(today: string, span: PeriodSpan, date: string): number {
+  if (span === 'block') return 0;
   const d = date > today ? today : date;
   if (span === 'week') return Math.min(0, Math.floor(daysBetween(mondayOf(today), mondayOf(d)) / 7)) + 0;
   const n = SPAN_MONTHS[span];

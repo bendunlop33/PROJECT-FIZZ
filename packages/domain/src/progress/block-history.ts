@@ -350,6 +350,8 @@ export interface ThisBlockRow {
   noBest: boolean;
   /** (7 Dec) The Lifts list's top-set load: `100`, `BW`, `BW +10`; null: not trained. */
   top: string | null;
+  /** (22 Dec) The block's best, one line: `107.5 kg`, `34 kg each`, `BW +10 kg`, `10 reps` with no weight. */
+  best: string | null;
   /** The list's change cell: the delta, a stuck lift's too; null: nothing to compare. */
   change: string | null;
   /** (22 Dec) The best set of the last three weeks trained: `82.5 × 6` over `Wk 2`. */
@@ -363,6 +365,8 @@ export interface ThisBlockView {
   title: string;
   /** `Week 3 of 6`, `Lead-in`, `Block done`; a past block: its dates. */
   meta: string;
+  /** (22 Dec) Its dates, whole weeks: what `This block` counts on every Progress tab. */
+  dates: { from: string; to: string };
   rows: ThisBlockRow[];
   legend: { up: string; stalled: string; deload: string };
   up: number;
@@ -380,6 +384,17 @@ export function blockWeekText(b: Pick<TrainingBlock, 'week' | 'answers'>): strin
   return BLOCKS_COPY.week(b.week.week, b.answers.weeks);
 }
 
+function bestText(b: BlockBestSet): string {
+  if (b.kind !== 'load' && b.value === 0) return `${String(b.reps)} ${b.reps === 1 ? 'rep' : 'reps'}`;
+  return `${topLoadText(b)} ${b.unit}${b.convention === 'per_hand' ? ' each' : ''}`;
+}
+
+/** Whole weeks from its first Monday to its planned last Sunday (a coach plan: this week's). */
+function blockRange(b: TrainingBlock, tz: string): { from: string; to: string } {
+  const from = b.week.mondays[0] ?? (b.leadInMonday === null ? mondayOf(localDateOf(toMs(b.startedAtUtc), tz)) : addDays(b.leadInMonday, 7));
+  return { from, to: addDays(from, 7 * (b.answers?.weeks ?? Math.max(1, b.week.mondays.length)) - 1) };
+}
+
 function rowOf(l: LiftInBlock): ThisBlockRow {
   const p = l.progress;
   const line = p.first === null || p.from === null || p.to === null ? null : p.delta === null && p.from === p.to ? bestSetWithUnit(p.first) : blockLineText(p.from, p.to);
@@ -388,7 +403,7 @@ function rowOf(l: LiftInBlock): ThisBlockRow {
   const bars = p.weeks.filter((w) => w.week > 0).map((w): BlockWeekBar => ({ week: w.week, state: BAR_OF[w.state], level: w.level }));
   const sets = p.weeks.filter((w) => w.week > 0 && w.best !== null).slice(-3).map((w) => ({ week: `Wk ${String(w.week)}`, text: bestSetText(w.best as NonNullable<typeof w.best>).replace('×', ' × ').replace(/ {2,}/g, ' ') }));
   const said = [l.name, ...(line === null ? [] : [line.replace('→', 'to')]), ...(stalled ? [BLOCK_LIFT_COPY.stalled] : []), ...(p.delta === null ? [] : [blockDeltaText(p.delta)])].join(', ');
-  return { exerciseId: l.exerciseId, name: l.name, line, bars, delta, gain: p.status === 'up', down: p.status === 'down', stalled, noBest: p.noBest, top: p.best === null ? null : topLoadText(p.best), change: p.delta === null ? null : blockDeltaText(p.delta), sets, accessibilityLabel: [said, ...sets.map((x) => `${x.week.replace('Wk', 'week')} ${x.text}`)].join(', ') };
+  return { exerciseId: l.exerciseId, name: l.name, line, bars, delta, gain: p.status === 'up', down: p.status === 'down', stalled, noBest: p.noBest, top: p.best === null ? null : topLoadText(p.best), best: p.best === null ? null : bestText(p.best), change: p.delta === null ? null : blockDeltaText(p.delta), sets, accessibilityLabel: [said, ...sets.map((x) => `${x.week.replace('Wk', 'week')} ${x.text}`)].join(', ') };
 }
 
 /** Past blocks: `21 Sep – 1 Nov`; the current block: its planned end. */
@@ -413,6 +428,7 @@ export function thisBlockView(b: TrainingBlock, sessions: readonly BlockSession[
     current: b.current,
     title: b.current ? BLOCKS_COPY.thisBlock : BLOCKS_COPY.block(b.n, b.goal),
     meta: b.current ? blockWeekText(b) : blockDates(b, tz),
+    dates: blockRange(b, tz),
     rows,
     legend: { up: BLOCKS_COPY.legendUp, stalled: BLOCKS_COPY.legendStalled, deload: BLOCKS_COPY.legendDeload },
     up: lifts.filter((l) => l.progress.status === 'up').length,
@@ -453,7 +469,7 @@ export interface LiftBlockDetailView {
   exerciseId: string;
   name: string;
   /** `Stuck 3 weeks`, `+5%`; null: nothing to say yet. */
-  pill: { text: string; tone: 'stalled' | 'up' | 'neutral' } | null;
+  pill: { text: string; tone: 'stalled' | 'up' | 'down' | 'neutral' } | null;
   /** `Top set 95×8 kg, 3 weeks running.`; `100×6 → 105×6 kg`; null: not trained. */
   line: string | null;
   /** One column per week reached (the lead-in and deload labelled). */
@@ -469,7 +485,7 @@ const DASH = '—';
 export function liftBlockDetailView(l: LiftInBlock): LiftBlockDetailView {
   const p = l.progress;
   const stalled = p.status === 'stalled';
-  const pill = stalled ? { text: BLOCK_LIFT_COPY.stalledWeeks(p.noGainRun), tone: 'stalled' as const } : p.delta === null ? null : { text: blockDeltaText(p.delta), tone: p.status === 'up' ? ('up' as const) : ('neutral' as const) };
+  const pill = stalled ? { text: BLOCK_LIFT_COPY.stalledWeeks(p.noGainRun), tone: 'stalled' as const } : p.delta === null ? null : { text: blockDeltaText(p.delta), tone: p.status === 'up' ? ('up' as const) : p.status === 'down' ? ('down' as const) : ('neutral' as const) };
   const line = p.best === null || p.first === null ? null : stalled ? BLOCKS_COPY.running(bestSetWithUnit(p.best), p.noGainRun + 1) : p.delta === null || p.from === null || p.to === null ? bestSetWithUnit(p.first) : blockLineText(p.from, p.to);
   const label = (w: { week: number; deload: boolean }) => (w.week === 0 ? BLOCKS_COPY.leadIn : w.deload ? BLOCKS_COPY.deload : `W${String(w.week)}`);
   const shown = p.weeks.filter((w) => w.reached);

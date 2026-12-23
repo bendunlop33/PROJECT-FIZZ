@@ -45,8 +45,8 @@ import {
   trainingReviewFacts,
   trainingReviewMeta,
   TRAINING_REVIEW,
-  TRAINING_STATUS_TONE,
-  TRAINING_STATUS_WORD,
+  reviewLiftSays,
+  type ReviewLiftTone,
   weekdayIndexOfDate,
   weeklyReviewWeek,
   type HistoryWorkout,
@@ -65,7 +65,7 @@ import type { BlockRecapRef, BlockReviewService } from '../services/block-review
 import type { BlockProgressService } from '../services/block-progress-service';
 import { slotKits } from '../services/plan-edit-read';
 import { harderOn, REVIEW_CHANGE_COPY, type NextWorkoutView, type ReviewChangeOutcome, type ReviewChanges } from './review-changes';
-import { createReviewReader, errorState, failedWhy, type ReviewFailedWhy, type ReviewReaderDeps } from './review-inputs';
+import { createReviewReader, errorState, failedReason, failedWhy, type ReviewFailedWhy, type ReviewReaderDeps } from './review-inputs';
 import type { ReviewAttempts } from './review-attempts';
 import type { ReviewFailures } from './review-failures';
 
@@ -102,7 +102,7 @@ export interface TrainingLiftView {
   line: string;
   /** The same where the chart under it labels the goal: `Likely 103 to 107`; null: nothing more. */
   shown: string | null;
-  status: { word: string; tone: 'good' | 'warn' | 'neutral' };
+  status: { word: string; tone: ReviewLiftTone };
   now: number | null;
   unit: 'kg' | 'lb' | 'reps';
   /** The figures are est. 1RMs: say `est.` with them (rule 6). */
@@ -119,6 +119,8 @@ export interface TrainingLiftView {
     /** At the last slot. */
     likely: { low: number; high: number } | null;
     goal: number | null;
+    /** Weeks with no new best, for a flat or stuck lift: the shaded end of the line. */
+    flat: { weeks: number; word: 'Flat' | 'Stuck' } | null;
     start: string;
     end: string;
   };
@@ -178,6 +180,8 @@ export interface TrainingReviewView {
   statusText: string | null;
   /** Why it couldn't, when Ben can do something with it: never on the line itself. */
   why: ReviewFailedWhy | null;
+  /** Behind `Why?` beside `Couldn’t review`; null: it didn't fail. */
+  reason: string | null;
   headline: string;
   lead: string | null;
   /** Who wrote the headline and lead. */
@@ -618,11 +622,11 @@ export function createTrainingReviewService(deps: TrainingReviewServiceDeps) {
         name: l.name,
         line: trainingLiftLine(l, c.weeks.length),
         shown: trainingLiftLineByChart(l, c.weeks.length),
-        status: { word: TRAINING_STATUS_WORD[l.status], tone: TRAINING_STATUS_TONE[l.status] },
+        status: reviewLiftSays(l),
         now: l.now,
         unit: l.unit ?? 'reps',
         estimate: l.metric === 'e1rm',
-        chart: { slots: c.weeks.length + c.ahead, series: l.series, falls: l.trend === undefined ? lineFalls(l.series.filter((v): v is number => v !== null), l.lowerIsBetter) : l.trend === 'down', path: l.path, likely: l.likely, goal: l.goal?.value ?? null, ...ends },
+        chart: { slots: c.weeks.length + c.ahead, series: l.series, falls: l.trend === undefined ? lineFalls(l.series.filter((v): v is number => v !== null), l.lowerIsBetter) : l.trend === 'down', path: l.status === 'too_few' ? null : l.path, likely: l.likely, goal: l.goal?.value ?? null, flat: (l.trend === 'flat' || l.trend === 'stuck') && (l.sinceBest ?? 0) >= 2 ? { weeks: l.sinceBest ?? 0, word: l.trend === 'stuck' ? 'Stuck' : 'Flat' } : null, ...ends },
       }));
     const changes = await Promise.all(c.changes.map((x) => changeView(x, newest, draft)));
     const points = (c.points ?? []).map((p): TrainingPointView => {
@@ -651,6 +655,7 @@ export function createTrainingReviewService(deps: TrainingReviewServiceDeps) {
       state,
       statusText: state === 'none' || state === 'done' ? null : TRAINING_REVIEW_COPY[state],
       why: missed?.why ?? null,
+      reason: asking || !newest ? null : missed !== null ? failedReason(missed.status, missed.why ?? null) : failedReason(state, null),
       headline: c.headline ?? c.codeHeadline,
       // Never the coach's words under code's headline, or the other way round.
       lead: byCoach ? (c.headline === null ? null : c.lead) : c.codeLead,
@@ -735,6 +740,22 @@ export function createTrainingReviewService(deps: TrainingReviewServiceDeps) {
       const owner = await deps.profile();
       if (owner === null) return [];
       return (await stored(owner.id)).flatMap((r) => (r.training === undefined || r.subject.kind !== 'training' ? [] : [{ reviewId: r.id, endOf: r.subject.end ? r.subject.planId : null, toDate: addDays(r.subject.weekMonday, 6), meta: trainingReviewMeta(r.training, r.subject.end), headline: r.training.headline ?? r.training.codeHeadline, by: r.training.headline === null ? ('code' as const) : ('coach' as const), dateText: localDateText(addDays(r.subject.weekMonday, 6)) }]));
+    },
+
+    /** Library › Changes: what Ben applied from these reviews, newest first, with Undo while it still works. */
+    async made(limit = 12): Promise<{ reviewId: string; dateText: string; change: TrainingChangeView }[]> {
+      const owner = await deps.profile();
+      if (owner === null) return [];
+      const out: { reviewId: string; dateText: string; change: TrainingChangeView }[] = [];
+      for (const r of await stored(owner.id, limit)) {
+        if (r.subject.kind !== 'training') continue;
+        for (const c of r.training?.changes ?? []) {
+          if (c.actionId === null || c.status === 'skipped') continue;
+          const v = await changeView(c, false, null);
+          if (v.status === 'applied' || v.status === 'undone') out.push({ reviewId: r.id, dateText: localDateText(addDays(r.subject.weekMonday, 6)), change: v });
+        }
+      }
+      return out;
     },
 
     /** Ben's Apply. A second tap, or one after a restart, changes nothing more. */

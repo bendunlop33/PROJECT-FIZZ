@@ -11,7 +11,7 @@ vi.mock('react-native', () => ({ Pressable: () => null, View: () => null }));
 const { liftTone } = await import('../src/progress/compare-ui');
 
 /** (Build 789: a flat red line) The line's colour is the line's own way, not only its best against last time's. */
-const lift = (tone: 'up' | 'down' | 'flat', verdict: LiftCompare['verdict']): LiftCompare => ({ exerciseId: 'x', name: 'Pull-up', seriesId: 's', measure: 'weight', unit: 'kg', estimate: false, best: 10, change: { value: tone === 'up' ? 5 : -5, text: '', tone }, previousChange: null, verdict, points: null, previous: null });
+const lift = (tone: 'up' | 'down' | 'flat', verdict: LiftCompare['verdict']): LiftCompare => ({ exerciseId: 'x', name: 'Pull-up', seriesId: 's', measure: 'weight', unit: 'kg', estimate: false, best: 10, change: { value: tone === 'up' ? 5 : -5, text: '', tone }, previousChange: null, verdict, stuck: false, points: null, previous: null });
 
 describe('a lift line’s colour', () => {
   it('the one rule’s colour, never against the number beside it', () => {
@@ -22,6 +22,7 @@ describe('a lift line’s colour', () => {
     expect(liftTone(lift('flat', 'flat'))).toBe('status.warning');
     expect(liftTone(lift('up', 'stuck'))).toBe('status.warning');
     expect(liftTone(lift('down', 'too_few'))).toBe('text.primary');
+    expect(liftTone({ ...lift('up', 'stuck'), stuck: true, change: null })).toBe('status.warning');
     expect(liftTone({ ...lift('down', 'down'), change: null })).toBe('text.secondary');
   });
 });

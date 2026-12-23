@@ -164,7 +164,7 @@ describe('Summary', () => {
       await finishWorkout(h, ben.s, id);
     }
     const r = await renderScreen(h, ben.launched, SummaryScreen, { name: 'Summary', params: { sessionId: id } }, (t) => t.includes('Lighter week?') && t.includes('Apply'), { prefs, onPrefs: (c) => saved.push(c) });
-    expect(r.text()).toMatch(/ · Easier\|/);
+    expect(r.text()).toMatch(/ sets?, Easier\|/);
     dumpHtml(r, 'summary-lighter-week');
     expectHealthy(r);
     await tapLabel(r, /^Skip$/);

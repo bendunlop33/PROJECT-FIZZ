@@ -75,6 +75,10 @@ describe('lifts', () => {
     // No goal: the plan's own path.
     expect(lift({ ...base, paths: new Map([['bench', [98, 100, 102, 103]]]) }).status).toBe('on_course');
     expect(lift({ ...base, paths: new Map([['bench', [98, 105, 110, 115]]]) }).status).toBe('behind');
+    // Falling or stuck is said as that, not as behind the plan.
+    const path = new Map([['bench', [100, 105, 110, 115]]]);
+    expect(lift({ ...base, sessions: weekly([95, 90, 88, 86]), paths: path }).status).toBe('down');
+    expect(lift({ ...base, sessions: weekly([90, 90, 90, 90]), paths: path }).status).toBe('stuck');
     // A goal with no date and no block has nothing to be on course for.
     expect(lift({ sessions: RISING, goals: [goal(130)] }).status).toBe('rising');
   });

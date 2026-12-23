@@ -158,7 +158,7 @@ export interface ExerciseInfoParams {
 export interface ExerciseDetailParams {
   exerciseId: string;
   /** (22 Dec) From Progress › Lifts: its period bar, and whether the period before is drawn too. */
-  period?: { span: PeriodSpan; offset: number };
+  period?: { span: PeriodSpan; offset: number; block?: { from: string; to: string } | undefined };
   compare?: boolean;
   sessionId?: string;
   /** With `sessionId`: the Summary row tapped. */

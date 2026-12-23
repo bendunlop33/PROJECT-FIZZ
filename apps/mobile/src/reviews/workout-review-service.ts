@@ -13,14 +13,14 @@
  * Not proven on the device: the request has to run on Ben's iPhone, on his plan, before it counts as working.
  */
 import { askForReview, buildWorkoutReviewRequest, builderModelFor, checkWorkoutReview, WORKOUT_REVIEW_EARLIER_MAX, workoutDoneHeadline, workoutFactsLine, type CoachModelPort, type ReviewFailure, type TurnTimers, type WorkoutReviewInput } from '@fizz/coach';
-import { comparableItems, deriveId, feedWorkoutTitle, formatMinutes, isInHistory, stableStringify, toIso, toMs, workoutDurationMs, workoutMapMuscles, type HistoryWorkout, type WorkoutMapView } from '@fizz/domain';
+import { comparableItems, deriveId, feedWorkoutTitle, formatMinutes, isInHistory, localDateOf, localDateText, stableStringify, toIso, toMs, workoutDurationMs, workoutMapMuscles, type HistoryWorkout, type WorkoutMapView } from '@fizz/domain';
 import type { Store } from '@fizz/persistence';
 import { BUILDER_COACH_TOOL, type Exercise, type ReviewAnswer, type ReviewCoach, type ReviewCompare, type SessionAggregate, type TrainingReview, type UserProfile, type WorkoutPicture, type WorkoutReviewChange, type WorkoutReviewContent, type ZonedTimestamp } from '@fizz/schemas';
 
 import type { CoachAvailability, CoachService } from '../coach/coach-service';
 import type { NextTimeView } from '../coach/next-time-view';
 import type { PlanSwapService } from '../services/plan-swap-service';
-import { createReviewReader, errorState, failedWhy, type ReviewFailedWhy } from './review-inputs';
+import { createReviewReader, errorState, failedReason, failedWhy, type ReviewFailedWhy } from './review-inputs';
 import type { ReviewFailures } from './review-failures';
 import type { ReviewAttempts } from './review-attempts';
 import { harderOn, REVIEW_CHANGE_COPY, type NextWorkoutView, type ReviewChangeOutcome, type ReviewChanges } from './review-changes';
@@ -81,6 +81,8 @@ export interface WorkoutReviewView {
   statusText: string | null;
   /** Why it couldn't, when Ben can do something with it: never on the line itself. */
   why: ReviewFailedWhy | null;
+  /** Behind `Why?` beside `Couldn’t review`; null: it didn't fail. */
+  reason: string | null;
   canRetry: boolean;
   /** The coach's, else code's `Push A done.` */
   headline: string;
@@ -372,6 +374,7 @@ export function createWorkoutReviewService(deps: WorkoutReviewServiceDeps) {
       // An older review that couldn't be written again still shows, out of date.
       const state: WorkoutReviewState = running.has(sessionId) ? 'writing' : r?.coach.status === 'reviewed' ? (outOfDate ? 'out_of_date' : 'done') : (missed ?? 'none');
       const c = state === 'done' || state === 'out_of_date' ? (r?.workout ?? null) : null;
+      const day = localDateOf(toMs(a.session.startedAt.utc), owner.timezone);
       const ms = workoutDurationMs(a, toMs(deps.now().utc));
       const sets = a.sets.filter((s) => s.status === 'completed' && s.pairedWithSetId === null && s.setType !== 'warmup').length;
       const flags = new Set((await repos().painFlags.listActive(owner.id).catch(() => [])).map((f) => f.exerciseId));
@@ -380,10 +383,11 @@ export function createWorkoutReviewService(deps: WorkoutReviewServiceDeps) {
       return {
         sessionId,
         title,
-        meta: [...(ms === null ? [] : [formatMinutes(ms)]), `${String(sets)} ${sets === 1 ? 'set' : 'sets'}`].join(' · '),
+        meta: [day === localDateOf(toMs(deps.now().utc), owner.timezone) ? 'Today' : localDateText(day), ...(ms === null ? [] : [formatMinutes(ms)]), `${String(sets)} ${sets === 1 ? 'set' : 'sets'}`].join(', '),
         state,
         statusText: state === 'done' || state === 'none' ? null : WORKOUT_REVIEW_COPY[state],
         why: state === 'failed' ? (failedFor.get(sessionId) ?? null) : null,
+        reason: failedReason(state, failedFor.get(sessionId) ?? null),
         canRetry: (state === 'none' && sets > 0) || state === 'offline' || state === 'not_connected' || state === 'failed' || state === 'out_of_date',
         headline: c?.headline ?? workoutDoneHeadline(title),
         by: c !== null && headlineByCoach(r) ? 'coach' : 'code',
@@ -409,6 +413,20 @@ export function createWorkoutReviewService(deps: WorkoutReviewServiceDeps) {
         if (r.subject.kind !== 'post_session' || r.workout === undefined || r.coach.status !== 'reviewed') continue;
         const [headline, lead] = headlineByCoach(r) ? [r.workout.headline, r.workout.lead] : [r.workout.lead ?? r.workout.points?.[0]?.statement ?? null, null];
         if (headline !== null) out.set(r.subject.sessionId, { headline: headline.replace(/\.$/, ''), lead });
+      }
+      return out;
+    },
+
+    /** Library › Changes: what Ben applied from these reviews, newest first, with Undo while it still works. */
+    async made(limit = 20): Promise<{ sessionId: string; dateText: string; change: ReviewSuggestionView }[]> {
+      const owner = await deps.profile();
+      if (owner === null) return [];
+      const out: { sessionId: string; dateText: string; change: ReviewSuggestionView }[] = [];
+      for (const r of await repos().reviews.listCurrent(owner.id, 'post_session', limit).catch(() => [] as TrainingReview[])) {
+        const s = r.workout?.suggestion;
+        if (r.subject.kind !== 'post_session' || s == null || s.actionId === null || s.status === 'skipped') continue;
+        const v = await suggestionView(r, false);
+        if (v !== null && (v.status === 'applied' || v.status === 'undone')) out.push({ sessionId: r.subject.sessionId, dateText: localDateText(localDateOf(toMs(r.createdAtUtc), owner.timezone)), change: v });
       }
       return out;
     },

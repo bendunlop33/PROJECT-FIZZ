@@ -711,20 +711,36 @@ const ROW_STYLE = { minHeight: 56, paddingVertical: 12, flexDirection: 'row', al
 /** The figure's column, so a row with a mark (an activity) lines up with one with a figure. */
 const FIGURE_COLUMN = 34;
 
-function RecentReviewRow({ e }: { e: Extract<RecentFeedEntry, { kind: 'review' }> }) {
+/** (22 Dec) Its name with the day on the right, then the coach's headline: the same for a workout and a Coach review. */
+function RecentWords({ title, when, line, health = false }: { title: string; when: string; line: string; health?: boolean }) {
+  const theme = useTheme();
+  return (
+    <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: theme.space['3'] }}>
+        <AppText variant="callout" style={{ fontWeight: '600', flexShrink: 1 }}>
+          {title}
+          {health ? <AppText variant="callout" color="text.secondary" style={CARD_TEXT.small}>{' ♥'}</AppText> : null}
+        </AppText>
+        <AppText variant="callout" color="text.secondary" numeric style={CARD_TEXT.small}>
+          {when}
+        </AppText>
+      </View>
+      {line === '' ? null : (
+        <AppText variant="callout" color="text.secondary" numeric style={CARD_TEXT.small}>
+          {line}
+        </AppText>
+      )}
+    </View>
+  );
+}
+
+function RecentReviewRow({ e, when }: { e: Extract<RecentFeedEntry, { kind: 'review' }>; when: string }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={e.accessibilityLabel} onPress={e.onPress} style={({ pressed }) => ({ ...ROW_STYLE, opacity: pressed ? 0.7 : 1 })}>
       <View style={{ width: FIGURE_COLUMN, alignItems: 'center' }}>
         <Icon name="chart.bar.fill" size={18} color="text.secondary" />
       </View>
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <AppText variant="body" color="text.secondary">
-          {e.title}
-        </AppText>
-        <AppText variant="callout" color="text.secondary" numeric style={CARD_TEXT.small}>
-          {e.value}
-        </AppText>
-      </View>
+      <RecentWords title={e.title} when={when} line={e.value} />
     </Pressable>
   );
 }
@@ -736,33 +752,7 @@ function RecentWorkoutRow({ e, when }: { e: Extract<RecentFeedEntry, { kind: 'ro
     <View>
       <Pressable accessibilityRole="button" accessibilityLabel={e.review === undefined ? e.accessibilityLabel : [e.accessibilityLabel, e.review.headline, e.review.lead].filter((x) => x !== null).join('. ')} onPress={e.onPress} style={({ pressed }) => ({ ...ROW_STYLE, ...(prs.length > 0 ? { paddingBottom: 0 } : {}), opacity: pressed ? 0.7 : 1 })}>
         <View style={{ width: FIGURE_COLUMN, alignItems: 'center' }}>{e.leading ?? <RowMark mark={e.mark} />}</View>
-        <View style={{ flex: 1, minWidth: 0 }}>
-          {e.review === undefined ? (
-            <>
-              <AppText variant="body" style={{ fontWeight: '600' }}>
-                {e.title}
-                {e.health ? <AppText variant="callout" color="text.secondary" style={CARD_TEXT.small}>{' ♥'}</AppText> : null}
-              </AppText>
-              <AppText variant="callout" color="text.secondary" numeric style={CARD_TEXT.small}>
-                {e.line === '' ? when : `${when} · ${e.line}`}
-              </AppText>
-            </>
-          ) : (
-            <>
-              <AppText variant="callout" color="text.secondary" numeric style={CARD_TEXT.small}>
-                {[e.title, when, e.line].filter((x) => x !== '').join(' · ')}
-              </AppText>
-              <AppText variant="body" style={{ fontWeight: '600' }}>
-                {e.review.headline}
-              </AppText>
-              {e.review.lead === null ? null : (
-                <AppText variant="callout" color="text.secondary" numeric style={CARD_TEXT.small}>
-                  {e.review.lead}
-                </AppText>
-              )}
-            </>
-          )}
-        </View>
+        <RecentWords title={e.title} when={when} line={e.review === undefined ? e.line : e.review.headline} health={e.health} />
       </Pressable>
       {/* Each best of this workout on its own gold line, never a count; a sibling of the row's Pressable so tapping one
           never also opens the workout. */}
@@ -788,7 +778,7 @@ export function RecentFeed({ days }: { days: readonly RecentFeedDay[] }) {
       {days.flatMap((d) =>
         d.entries.map((e) => (
           <View key={`${d.localDate}:${e.key}`} style={{ borderTopWidth: theme.dividerWidth, borderTopColor: theme.colors['border.divider'] }}>
-            {e.kind === 'review' ? <RecentReviewRow e={e} /> : <RecentWorkoutRow e={e} when={d.when} />}
+            {e.kind === 'review' ? <RecentReviewRow e={e} when={d.when} /> : <RecentWorkoutRow e={e} when={d.when} />}
           </View>
         )),
       )}

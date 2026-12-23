@@ -57,7 +57,7 @@ describe('the after-workout review', () => {
     const id = await logWorkout(h, s, gymId, BENCH);
     const v = await settled(s, id);
     expect(v).toMatchObject({ state: 'done', statusText: null, canRetry: false, headline: 'These are your starting numbers.', win: null, suggestion: null, question: null });
-    expect(v.meta).toMatch(/ · 2 sets$/);
+    expect(v.meta).toMatch(/^Today, .*, 2 sets$/);
     expect(v.map.muscles.find((m) => m.group === 'Chest')?.done).toBe(2);
     expect(model.asked).toHaveLength(1);
     await s.workoutReview.retry(id);

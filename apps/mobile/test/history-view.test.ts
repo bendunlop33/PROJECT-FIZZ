@@ -77,7 +77,7 @@ describe('screens (source checks)', () => {
     expect(today).not.toContain("navigation.navigate('History')");
     const parts = read('screens', 'today', 'TodaySession.tsx');
     expect(parts).toContain('accessibilityLabel={e.accessibilityLabel}');
-    expect(parts).toMatch(/numeric[\s\S]*\{e\.line\}/);
+    expect(parts).toContain('line={e.review === undefined ? e.line : e.review.headline}');
   });
 
   it('History keeps every Past workouts capability', () => {

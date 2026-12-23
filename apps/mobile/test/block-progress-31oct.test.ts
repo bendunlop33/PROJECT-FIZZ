@@ -60,7 +60,7 @@ describe('block progress (real SQLite)', () => {
     // The plan day's accessory (straight working sets): down, 3 weeks without a best (ST2).
     const id = ben.accessory.exerciseId;
     const d = await ben.s.blockProgress.liftDetail(null, id, 'connected');
-    expect(d?.view.pill).toEqual({ text: '−16%', tone: 'neutral' });
+    expect(d?.view.pill).toEqual({ text: '−16%', tone: 'down' });
     expect(d?.view.stalled).toBe(true);
     expect(d?.view.latestSessionId).toBe(ben.accessory.latestSessionId);
     // The coach's Summary review of that workout (rule 3: a clear signal, two weeks with no gain): one bigger change.
@@ -107,7 +107,7 @@ describe('block progress (real SQLite)', () => {
     const mainId = ben.plans[2]?.mainId ?? '';
     const d = await ben.s.blockProgress.liftDetail(null, mainId);
     // (22 Dec, one rule) 70 × 6, then 70 × 2 twice: down, still without a best, so its fix is offered.
-    expect(d?.view.pill).toEqual({ text: '−11%', tone: 'neutral' });
+    expect(d?.view.pill).toEqual({ text: '−11%', tone: 'down' });
     expect(d?.view.stalled).toBe(true);
     expect(d?.view.table.every((r) => r.e1rm === '—' || r.e1rm.endsWith(' est.'))).toBe(true);
     const next = d?.next;

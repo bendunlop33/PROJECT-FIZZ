@@ -1105,6 +1105,11 @@ export class SqliteSessions implements SessionRepository {
     });
   }
 
+  /** The workouts done in a deload week, by ID only (Progress's up, flat, stuck or down leaves them out). */
+  deloadSessionIds(ownerId: string): Promise<string[]> {
+    return this.db.read(async (q) => (await q.getAll<{ id: string }>(`SELECT id FROM sessions WHERE owner_id = ? AND deload IS NOT NULL AND ${inHistorySql()}`, [ownerId])).map((r) => r.id));
+  }
+
   /** When the first finished session started (any source), or null: how far back the history goes (review N4). */
   earliestFinishedStartUtc(ownerId: string): Promise<string | null> {
     return this.db.read(async (q) => {

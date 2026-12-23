@@ -93,12 +93,12 @@ export function ExerciseDetailScreen() {
           <ExercisesTab exerciseId={exerciseId} opening={opening} onLoaded={onLoaded} />
         ) : shell !== null && bar !== null ? (
           <>
-            <PeriodBar bar={bar} {...periodTaps(bar, shell.today, setChoice)} />
+            <PeriodBar bar={bar} hasBlock={choice.block !== undefined} {...periodTaps(bar, shell.today, setChoice, choice.block)} />
             <ExercisesTab
               exerciseId={exerciseId}
               onLoaded={onLoaded}
               shared={{ period: bar.preset, range: { from: bar.window.from, to: bar.window.to } }}
-              compare={{ choice: { span: bar.span, offset: bar.offset }, names: comparePeriodNames(shell.today, bar.span, bar.offset), on: compare.on, onToggle: compare.toggle }}
+              compare={{ choice: { ...choice, span: bar.span, offset: bar.offset }, names: comparePeriodNames(shell.today, bar.span, bar.offset, choice.block), on: compare.on, onToggle: compare.toggle }}
             />
           </>
         ) : null}

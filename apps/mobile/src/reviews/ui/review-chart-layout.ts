@@ -68,6 +68,6 @@ export function sparkLayout(points: readonly { x: number; value: number }[], wid
   const hi = Math.max(...vs);
   const x0 = points[0]?.x ?? 0;
   const x1 = points.at(-1)?.x ?? 1;
-  const pts = points.map((p) => ({ x: x1 === x0 ? width / 2 : 3 + ((p.x - x0) / (x1 - x0)) * (width - 6), y: hi === lo ? height / 2 : height - 4 - ((p.value - lo) / (hi - lo)) * (height - 8) }));
-  return { width, height, baseline: null, lines: pts.length < 2 ? [] : [{ pts, tone: 'main', dotted: false }], wedge: null, dots: pts.length === 1 && pts[0] !== undefined ? [{ ...pts[0], r: 3, tone: 'main' }] : [] };
+  const pts = points.map((p) => ({ x: x1 === x0 ? width / 2 : 5 + ((p.x - x0) / (x1 - x0)) * (width - 10), y: hi === lo ? height / 2 : height - 5 - ((p.value - lo) / (hi - lo)) * (height - 10) }));
+  return { width, height, baseline: null, lines: pts.length < 2 ? [] : [{ pts, tone: 'main', dotted: false }], wedge: null, dots: pts.slice(-1).map((p) => ({ ...p, r: 3, tone: 'main' as const })) };
 }

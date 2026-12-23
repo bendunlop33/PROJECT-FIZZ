@@ -46,6 +46,15 @@ export type ReviewChangeOutcome = { ok: true } | { ok: false; reason: 'stale' | 
 /** `used`: the workout it was for has started, so there is no Undo. */
 export type ReviewChangeState = 'open' | 'applied' | 'undone' | 'used' | 'gone';
 
+/** On a point the line below says where it lands (`Push, every week`), so the change itself drops the day's name. */
+export function pointChangeTitle(title: string, lands: string | null): string {
+  const day = /^(?:(?<weekly>.+), every week|Next (?!block$|week)(?<next>.+))$/.exec(lands ?? '')?.groups;
+  const name = day?.['weekly'] ?? day?.['next'];
+  if (name === undefined) return title;
+  const tail = [' to ', ' in ', ' on '].map((w) => `${w}${name}`).find((t) => title.endsWith(t));
+  return tail === undefined ? title : title.slice(0, -tail.length);
+}
+
 export const REVIEW_CHANGE_COPY = { stale: 'Out of date', pain: 'Held · pain', failed: 'Couldn’t save. Try again.' } as const;
 
 /** Whether two goals ask for the same thing (when it was set, or hit, doesn't matter). */

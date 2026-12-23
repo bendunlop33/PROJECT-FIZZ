@@ -260,7 +260,7 @@ describe('the Training review', () => {
       h.clockMs = now;
       model.answer = answer;
       expect(await s.trainingReview.reviewNow()).toMatchObject({ kind: 'not_reviewed', status });
-      expect(await s.trainingReview.view()).toEqual({ ...before, notice: 'Couldn’t review', why: name === 'failed' ? 'ChatGPT limit reached' : null });
+      expect(await s.trainingReview.view()).toEqual({ ...before, notice: 'Couldn’t review', why: name === 'failed' ? 'ChatGPT limit reached' : null, reason: { offline: 'Couldn’t reach ChatGPT', failed: 'ChatGPT limit reached', 'not connected': 'ChatGPT isn’t connected' }[name] });
       expect(await s.trainingReview.past()).toEqual(past);
       // The new answer replaces it.
       model.answer = review({ headline: 'Your main lift is moving.' });

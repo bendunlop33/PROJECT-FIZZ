@@ -8,6 +8,7 @@ import type { CoachModelPort, ModelEvent, ModelRequest } from '@fizz/coach';
 import { catalogueExerciseId, slotsOf } from '@fizz/domain';
 import type { TrainingReviewChange } from '@fizz/schemas';
 
+import { pointChangeTitle } from '../src/reviews/review-changes';
 import type { AppServices } from '../src/services/app-services';
 import { benWithBlocks, DAY, logPlanDay, type BlockBen } from './block-seed';
 import { CONNECTED, toolCall, trainingAnswer, workoutAnswer } from './coach-model';
@@ -97,6 +98,13 @@ const startNext = async (s: AppServices, op = 'start-next') => {
   expect(await s.blockReview.applyNext({ blockKey: key }, op)).toMatchObject({ ok: true });
   return key;
 };
+
+it('a point’s change names the day once: where it lands says it', () => {
+  expect(pointChangeTitle('Add 1 cable crunch set to Push', 'Push, every week')).toBe('Add 1 cable crunch set');
+  expect(pointChangeTitle('Move cable crunch to 1st in Push A', 'Next Push A')).toBe('Move cable crunch to 1st');
+  expect(pointChangeTitle('Add 1 cable crunch set to Push', 'Next block')).toBe('Add 1 cable crunch set to Push');
+  expect(pointChangeTitle('Lighter week', 'Next week only')).toBe('Lighter week');
+});
 
 describe('Apply with a plan', () => {
   it('a move, sets and an add made mid-plan are in the next block, over what the builder worked out; a lighter week is not', async () => {
@@ -251,6 +259,21 @@ const opened = async (s: AppServices, op: string) => {
   return { snap, list: slotsOf(snap.workout.blocks).map((x) => [snap.facts[x.exerciseId]?.name, x.rows.filter((q) => q.type !== 'warmup').length] as const) };
 };
 
+/** The coach asks for one more set of the second exercise, on the next workout of that name. */
+async function setsOnRaise(model: Coach, s: AppServices) {
+  const raise = await idOf(s, 'Lateral raise');
+  const stream = model.stream.bind(model);
+  model.stream = (r) => {
+    const text = r.input.map((i) => (i.type === 'message' ? i.content : '')).join('\n');
+    const day = /made once, to the next workout of that name only:\n {2}([^:\n]+):/.exec(text)?.[1] ?? '';
+    model.changes = [{ type: 'sets', day, exerciseId: raise, sets: 3 }];
+    return stream(r);
+  };
+  const v = await reviewed(s);
+  expect(v.changes).toHaveLength(1);
+  return v;
+}
+
 describe('Apply with no plan', () => {
   for (const saved of [true, false]) {
     it(`${saved ? 'a saved workout' : 'an unsaved one'}: the next one only, once; what is saved stays as it was; Undo until it starts`, async () => {
@@ -293,6 +316,34 @@ describe('Apply with no plan', () => {
       expect(rows(h, 'sessions').get(last)).toBe(kept.workout);
     });
   }
+
+  it('saved between the review and Apply: out of date, and nothing is written', async () => {
+    const model = new Coach();
+    const { h, s, last } = await noPlan(model, 5, false);
+    const v = await setsOnRaise(model, s);
+    const save = await s.routines.saveFrom({ from: { kind: 'session', sessionId: last }, name: 'Push', addToRotation: true, opId: 'save-between' });
+    expect(save).toMatchObject({ ok: true });
+    const before = [rows(h, 'routines'), rows(h, 'sessions')];
+    expect(await s.trainingReview.apply(v.reviewId, v.changes[0]?.id ?? '')).toMatchObject({ ok: false, reason: 'stale' });
+    expect([rows(h, 'routines'), rows(h, 'sessions')]).toEqual(before);
+    expect((await s.trainingReview.view(v.reviewId))?.changes[0]).toMatchObject({ canApply: false, canUndo: false });
+  });
+
+  it('saved after Apply: the change stays with the workout it was made on; the saved one is as it was done', async () => {
+    const model = new Coach();
+    const { s, last } = await noPlan(model, 5, false);
+    const v = await setsOnRaise(model, s);
+    expect(await s.trainingReview.apply(v.reviewId, v.changes[0]?.id ?? '')).toEqual({ ok: true });
+    expect(await s.routines.saveFrom({ from: { kind: 'session', sessionId: last }, name: 'Push', addToRotation: true, opId: 'save-after' })).toMatchObject({ ok: true });
+    const routineId = (await s.routines.list())[0]?.id ?? '';
+    const setsOf = async (target: Parameters<AppServices['builder']['openTarget']>[0], op: string) => {
+      const r = await s.builder.openTarget(target, op);
+      if (r.snapshot === null) throw new Error(r.status);
+      return slotsOf(r.snapshot.workout.blocks).map((x) => x.rows.filter((q) => q.type !== 'warmup').length);
+    };
+    expect(await setsOf({ kind: 'session', sourceSessionId: last }, 'old')).toEqual([2, 3, 2]);
+    expect(await setsOf({ kind: 'routine', routineId }, 'saved')).toEqual([2, 2, 2]);
+  });
 
   it('after a workout: an add lands on the next one of that name, is used once, then has no Undo', async () => {
     const model = new Coach();

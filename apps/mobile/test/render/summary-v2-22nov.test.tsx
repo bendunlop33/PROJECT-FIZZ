@@ -125,14 +125,15 @@ describe('Summary v2 on Pull B (Ben, 22 Nov)', () => {
     };
 
     // 1. Title and date.
-    expect(text).toContain('Pull B done');
-    expect(text).toMatch(/Sat 21 Nov · 0?5:21\s?PM–0?6:13\s?PM|Sat 21 Nov · 17:21–18:13/);
+    // (22 Dec, coach-review §2) `Today, 52 min, 9 sets`; its date and times open with the title, checked at the end.
+    expect(text).toContain('Pull B|Today, 52 min, 9 sets');
+    expect(text).not.toMatch(/Sat 21 Nov · 0?5:21\s?PM–0?6:13\s?PM|Sat 21 Nov · 17:21–18:13/);
     // No plan in use: no plan line.
     expect(text).not.toContain('Week ');
 
     // 2. Three numbers: 52 min, 9 working sets, volume (rows 3 × 97.5 × 8 + raises 3 × 2 × 10 × 13 + pulldowns 2 × 80 × 12 =
     // 5,040 kg; the pull-ups are bodyweight, left out).
-    expect(text).toContain('52|min|9|sets|5 t|volume');
+    expect(text).toContain('Volume|5 t');
     // The comparable workout (the last Pull B) wasn't the same saved workout or plan day: no arrow.
     expect(text).not.toMatch(/volume\|[↑↓]/);
 
@@ -173,6 +174,13 @@ describe('Summary v2 on Pull B (Ben, 22 Nov)', () => {
 
     // 7. How did it feel? and Done.
     expect(at('How did it feel?')).toBeLessThan(at('|Done'));
+
+    // 8. The title opens its date and times.
+    await act(async () => {
+      (r.all((n) => n.props.testID === 'summary-title')[0]?.props.onPress as () => void)();
+      await Promise.resolve();
+    });
+    expect(plain(r.text())).toMatch(/Sat 21 Nov · 0?5:21\s?PM–0?6:13\s?PM|Sat 21 Nov · 17:21–18:13/);
     expect(r.errors).toEqual([]);
     await r.unmount();
   });

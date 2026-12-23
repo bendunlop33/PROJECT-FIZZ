@@ -3,7 +3,7 @@
  * earlier period's line for one lift, Training and bodyweight, placed over this one. Local reads only, no AI, nothing
  * stored. The Training headlines, records, calendar and muscles stay `progress.training()`'s.
  */
-import { exercisePool, addDays, alignPoints, compareChange, defaultLiftPicks, liftCompare, localDateOf, localWeekBounds, periodBar, toIso, toMs, musclesAWeek, trackedLiftPicks, trainingCompare, weekdayIndexOfDate, type VolumeGoal, type CompareChange, type CompareInput, type CompareLiftRequest, type ComparePoint, type LiftCompare, type PeriodBarView, type TrainingCompare } from '@fizz/domain';
+import { exercisePool, addDays, alignPoints, compareChange, defaultLiftPicks, liftCompare, localDateOf, localWeekBounds, periodBar, toIso, toMs, musclesAWeek, otherContextByLift, trackedLiftPicks, trainingCompare, weekdayIndexOfDate, type MusclesOf, type VolumeGoal, type CompareChange, type CompareInput, type CompareLiftRequest, type ComparePoint, type LiftCompare, type PeriodBarView, type TrainingCompare } from '@fizz/domain';
 import type { Store } from '@fizz/persistence';
 import type { Exercise, MuscleGroup, TrainingReviewContent, UserProfile, ZonedTimestamp } from '@fizz/schemas';
 
@@ -21,6 +21,7 @@ export interface ProgressCompareDeps {
   /** Ben's own picks (Overview). */
   progressLifts: () => Promise<string[]>;
   catalogueExercises: () => readonly Exercise[];
+  musclesOf: MusclesOf;
   muscleGoal: () => Promise<{ goal: VolumeGoal | null; priorities: ReadonlySet<MuscleGroup> } | null>;
 }
 
@@ -60,11 +61,15 @@ export function createProgressCompareService(deps: ProgressCompareDeps) {
       const read = await repos().sessions.listFinishedBetweenReadable(p.id, toIso(start - 86_400_000), toIso(start + 3 * WEEK_MS + 86_400_000)).catch(() => null);
       for (const a of read?.sessions ?? []) if (a.session.deload !== undefined) deload.add(a.session.id);
     }
+    // The period holding today says up, flat, stuck or down as the review does, so it leaves out what that leaves out.
+    const now = choice.offset >= 0;
+    const lightIds = new Set(now ? await repos().sessions.deloadSessionIds(p.id).catch(() => [] as string[]) : []);
+    const other = now ? otherContextByLift(sessions, deps.musclesOf) : new Map<string, Set<string>>();
     const earliest = sessions.reduce((d, s) => (s.date < d ? s.date : d), today);
     return {
-      bar: periodBar({ today, span: choice.span, offset: choice.offset, earliest }),
+      bar: periodBar({ today, span: choice.span, offset: choice.offset, block: choice.block, earliest }),
       nameOf: projected.nameOf,
-      input: { sessions, today, span: choice.span, offset: Math.min(0, choice.offset), unit: p.preferredUnit, implementsOf: projected.implementsOf, skip: (sessionId, exerciseId) => deload.has(sessionId) || easier.has(`${sessionId}|${exerciseId}`) || held.get(exerciseId)?.has(sessionId) === true },
+      input: { sessions, today, span: choice.span, offset: Math.min(0, choice.offset), block: choice.block, unit: p.preferredUnit, implementsOf: projected.implementsOf, light: (sessionId, exerciseId) => lightIds.has(sessionId) || other.get(exerciseId)?.has(sessionId) === true, skip: (sessionId, exerciseId) => deload.has(sessionId) || easier.has(`${sessionId}|${exerciseId}`) || held.get(exerciseId)?.has(sessionId) === true },
     };
   }
 
@@ -107,7 +112,7 @@ export function createProgressCompareService(deps: ProgressCompareDeps) {
     training(choice: PeriodChoice): Promise<TrainingCompare | null> {
       return kept('training', choice, async () => {
         const b = await base(choice);
-        return b === null ? null : trainingCompare({ sessions: b.input.sessions, healthSessions: await deps.progress.healthSessions().catch(() => []), today: b.input.today, span: choice.span, offset: choice.offset });
+        return b === null ? null : trainingCompare({ sessions: b.input.sessions, healthSessions: await deps.progress.healthSessions().catch(() => []), today: b.input.today, span: choice.span, block: choice.block, offset: choice.offset });
       });
     },
 
@@ -134,8 +139,8 @@ export function createProgressCompareService(deps: ProgressCompareDeps) {
       const p = await deps.profile();
       if (p === null) return null;
       const today = localDateOf(toMs(deps.now().utc), p.timezone);
-      const bar = periodBar({ today, span: choice.span, offset: choice.offset });
-      const before = periodBar({ today, span: choice.span, offset: Math.min(0, choice.offset) - 1 });
+      const bar = periodBar({ today, span: choice.span, offset: choice.offset, block: choice.block });
+      const before = periodBar({ today, span: choice.span, offset: Math.min(0, choice.offset) - 1, block: choice.block });
       const [now, previous] = await Promise.all([deps.bodyweight.card('all', bar.window), deps.bodyweight.card('all', before.window)]);
       if (now === null || previous === null) return null;
       return { bar, unit: now.unit, now: alignPoints(now.view.points, bar.full), previous: alignPoints(previous.view.points, before.full), change: compareChange(now.view.average.at(-1) ?? null, previous.view.average.at(-1) ?? null, now.unit) };

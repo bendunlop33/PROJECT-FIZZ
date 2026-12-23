@@ -70,8 +70,8 @@ export function compareChange(now: number | null, before: number | null, unit: s
 }
 
 /** What each side is called: `December` and `November`, `this week` and `last week`, `Oct – Dec 2026` and `Jul – Sep 2026`. */
-export function comparePeriodNames(today: string, span: PeriodSpan, offset: number): { now: string; previous: string; previousFull: DateRange } {
-  const of = (o: number): PeriodBarView => periodBar({ today, span, offset: o });
+export function comparePeriodNames(today: string, span: PeriodSpan, offset: number, block?: DateRange): { now: string; previous: string; previousFull: DateRange } {
+  const of = (o: number): PeriodBarView => periodBar({ today, span, offset: o, block });
   const name = (o: number): string => (span === 'month' ? monthName(of(o).full.from.slice(0, 7)) : span === 'week' && o === 0 ? 'this week' : span === 'week' && o === -1 ? 'last week' : of(o).title);
   const at = Math.min(0, offset);
   return { now: name(at), previous: name(at - 1), previousFull: of(at - 1).full };
@@ -107,6 +107,8 @@ export interface LiftCompare {
   previousChange: CompareChange | null;
   /** The app's one rule over this period's own workouts (`liftVerdict`). */
   verdict: LiftVerdict;
+  /** The period holding today only: no new best for 3 workouts and 3 weeks, earlier weeks counted. It reads `Stuck` whatever the change. */
+  stuck: boolean;
   /** This period's and the one before's sessions; null: none. */
   points: ComparePoint[] | null;
   previous: ComparePoint[] | null;
@@ -118,9 +120,13 @@ export interface CompareInput {
   span: PeriodSpan;
   /** 0 = the period holding today. */
   offset: number;
+  /** The running block's dates, for the `block` span. */
+  block?: DateRange | undefined;
   unit: WeightUnit;
   /** Workouts that don't count for a lift's change (Easier, deload, pain-held). */
   skip?: (sessionId: string, exerciseId: string) => boolean;
+  /** Left out of up, flat, stuck or down only, as the review leaves them out (deload weeks, another context); they still count for the best. */
+  light?: (sessionId: string, exerciseId: string) => boolean;
   implementsOf?: (exerciseId: string) => ImplementCount | null;
 }
 
@@ -150,7 +156,7 @@ const comparable = (a: MeasuredPoint, b: MeasuredPoint): boolean => a.bare === b
 
 /** One lift this period and the one before; null when it has never been logged. */
 export function liftCompare(input: CompareInput, req: CompareLiftRequest): LiftCompare | null {
-  const [now, prev, older] = [0, -1, -2].map((i) => periodRange(input.today, input.span, Math.min(0, input.offset) + i)) as [DateRange, DateRange, DateRange];
+  const [now, prev, older] = [0, -1, -2].map((i) => periodRange(input.today, input.span, Math.min(0, input.offset) + i, input.block)) as [DateRange, DateRange, DateRange];
   const all = collectExerciseSeries(input.sessions, req.exerciseId, { unit: input.unit });
   const series: ExerciseSeries | null = all.find((s) => s.id === req.seriesId) ?? exerciseTabSeries(all, { from: prev.from, to: now.to });
   if (series === null) return null;
@@ -177,7 +183,7 @@ export function liftCompare(input: CompareInput, req: CompareLiftRequest): LiftC
   const best = bestOf(counted(now), lower);
   const unit = MEASURE_UNIT(measure, series.key.unit);
   const here = valuesOf(measure, now);
-  const pointsIn = (r: DateRange): VerdictPoint[] => (best === null ? [] : counted(r).filter((p) => comparable(best, p)).map((p) => ({ week: weekOfDate(p.date), value: p.value, ...(p.reps === null ? {} : { reps: p.reps }) })));
+  const pointsIn = (r: DateRange): VerdictPoint[] => (best === null ? [] : counted(r).filter((p) => comparable(best, p) && input.light?.(p.sessionId, req.exerciseId) !== true).map((p) => ({ week: weekOfDate(p.date), value: p.value, ...(p.reps === null ? {} : { reps: p.reps }) })));
   const { verdict } = liftVerdict(pointsIn(now), { lowerIsBetter: lower, estimate: measure === 'e1rm', earlier: pointsIn({ from: addDays(now.from, -7 * STUCK_WEEKS_BACK), to: addDays(now.from, -1) }) });
   return {
     exerciseId: req.exerciseId,
@@ -190,6 +196,7 @@ export function liftCompare(input: CompareInput, req: CompareLiftRequest): LiftC
     change: change(now, prev),
     previousChange: change(prev, older),
     verdict,
+    stuck: input.offset >= 0 && verdict === 'stuck',
     points: alignPoints(here, now),
     previous: alignPoints(valuesOf(measure, prev), prev),
   };
@@ -205,7 +212,7 @@ export interface TrainingCompare {
  * The Training chart's lines (its own buckets, `buildTrainingHeadlines`) for the period and the whole one before.
  * A bucket with nothing inside a period he trained in is a real 0; a period with nothing at all is null.
  */
-export function trainingCompare(input: { sessions: readonly ProgressSession[]; healthSessions?: readonly CountedSession[]; today: string; span: PeriodSpan; offset: number }): TrainingCompare {
+export function trainingCompare(input: { sessions: readonly ProgressSession[]; healthSessions?: readonly CountedSession[]; today: string; span: PeriodSpan; offset: number; block?: DateRange | undefined }): TrainingCompare {
   const counted: readonly CountedSession[] = [...input.sessions, ...(input.healthSessions ?? [])];
   const offset = Math.min(0, input.offset);
   const linesOf = (bar: PeriodBarView) => {
@@ -214,7 +221,7 @@ export function trainingCompare(input: { sessions: readonly ProgressSession[]; h
     const line = (s: readonly TrainingSeriesPoint[]): ComparePoint[] | null => (s.every((p) => p.value === 0) ? null : s.map((p) => ({ x: placeIn(p.date, bar.full), date: p.date, value: p.value })));
     return { sessions: line(h.sessions.series), time: line(h.time.series), sets: line(h.sets.series) };
   };
-  const now = linesOf(periodBar({ today: input.today, span: input.span, offset }));
-  const previous = linesOf(periodBar({ today: input.today, span: input.span, offset: offset - 1 }));
+  const now = linesOf(periodBar({ today: input.today, span: input.span, offset, block: input.block }));
+  const previous = linesOf(periodBar({ today: input.today, span: input.span, offset: offset - 1, block: input.block }));
   return { sessions: { now: now.sessions, previous: previous.sessions }, time: { now: now.time, previous: previous.time }, sets: { now: now.sets, previous: previous.sets } };
 }

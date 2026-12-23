@@ -115,6 +115,8 @@ function statusOf(p: { verdict: LiftVerdict; points: readonly { date: string; va
   const fit = liftFit(p.points);
   const last = p.points.at(-1);
   if (last === undefined) return 'too_few';
+  // Falling is falling, whatever the goal or the plan's path: every other place says `Down` of these weeks.
+  if (p.verdict === 'down') return 'down';
   // A goal or the plan's path needs a line to judge by; without one only the plain rule speaks.
   if (fit === null) return p.goal !== null || p.path !== null ? 'too_few' : STATUS_OF[p.verdict];
   const sign = p.lowerIsBetter ? -1 : 1;
@@ -129,7 +131,7 @@ function statusOf(p: { verdict: LiftVerdict; points: readonly { date: string; va
     const reach = p.likely === null ? fit.at(p.end).middle : p.lowerIsBetter ? p.likely.low : p.likely.high;
     return atLeast(reach, needed) ? 'on_course' : 'behind';
   }
-  if (p.path !== null) return sign * (last.value - p.path) >= -p.path * T.pathSlack ? 'on_course' : 'behind';
+  if (p.path !== null && p.verdict !== 'stuck') return sign * (last.value - p.path) >= -p.path * T.pathSlack ? 'on_course' : 'behind';
   return STATUS_OF[p.verdict];
 }
 
@@ -311,7 +313,14 @@ export function recentReviewWeeks(lastMonday: string, firstDate: string | null):
 // View
 
 export const TRAINING_STATUS_WORD: Readonly<Record<TrainingLiftStatus, string>> = { on_course: 'On course', behind: 'Behind', rising: LIFT_VERDICT_WORD.up, flat: LIFT_VERDICT_WORD.flat, stuck: LIFT_VERDICT_WORD.stuck, down: LIFT_VERDICT_WORD.down, too_few: LIFT_VERDICT_WORD.too_few };
-export const TRAINING_STATUS_TONE: Readonly<Record<TrainingLiftStatus, 'good' | 'warn' | 'neutral'>> = { on_course: 'good', rising: 'good', behind: 'warn', flat: 'warn', stuck: 'warn', down: 'warn', too_few: 'neutral' };
+export type ReviewLiftTone = 'good' | 'warn' | 'bad' | 'neutral';
+export const TRAINING_STATUS_TONE: Readonly<Record<TrainingLiftStatus, ReviewLiftTone>> = { on_course: 'good', rising: 'good', behind: 'warn', flat: 'warn', stuck: 'warn', down: 'bad', too_few: 'neutral' };
+
+/** A lift's word and colour in the review: the one rule's, the same as the list above it. A review kept from before the rule has only its status. */
+export function reviewLiftSays(l: Pick<TrainingLift, 'status' | 'trend'>): { word: string; tone: ReviewLiftTone } {
+  const status = l.trend === undefined ? l.status : STATUS_OF[l.trend];
+  return { word: TRAINING_STATUS_WORD[status], tone: TRAINING_STATUS_TONE[status] };
+}
 
 const weeksText = (n: number): string => `${String(n)} ${n === 1 ? 'week' : 'weeks'}`;
 

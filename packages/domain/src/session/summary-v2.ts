@@ -112,10 +112,10 @@ export interface SummaryStatChange {
 }
 
 export interface SummaryStat {
-  key: 'minutes' | 'sets' | 'volume' | 'reps';
-  /** `52`, `20`, `6.4 t`. */
+  key: 'volume' | 'reps';
+  /** `6.4 t`, `48`. */
   value: string;
-  /** `min`, `sets`, `volume`, `reps`. */
+  /** `Volume`, `Reps`. */
   label: string;
   change: SummaryStatChange | null;
   spoken: string;
@@ -131,29 +131,22 @@ export function volumeChange(today: number, before: number | null): SummaryStatC
 }
 
 /**
- * The three numbers: minutes (none for a date-only workout), working sets, and volume with its change against the
- * comparable workout's (`previousVolumeKg`; null: none, so no arrow). No loaded sets: total reps instead (no change);
- * no reps either: two numbers.
+ * The volume line (Ben, 22 Dec: minutes and sets are under the name), with its change against the comparable workout's
+ * (`previousVolumeKg`; null: none, so no arrow). No loaded sets: total reps instead (no change); no reps either: null.
  */
-export function summaryStats(input: { activeMs: number | null; workingSets: number; volume: WorkoutVolume; previousVolumeKg: number | null }): SummaryStat[] {
-  const out: SummaryStat[] = [];
-  if (input.activeMs !== null) {
-    const m = String(Math.max(0, Math.round(input.activeMs / 60_000)));
-    out.push({ key: 'minutes', value: m, label: 'min', change: null, spoken: `${m} minutes` });
-  }
-  const n = String(input.workingSets);
-  out.push({ key: 'sets', value: n, label: 'sets', change: null, spoken: `${n} ${input.workingSets === 1 ? 'set' : 'sets'}` });
+export function summaryVolume(input: { volume: WorkoutVolume; previousVolumeKg: number | null }): SummaryStat | null {
   const v = input.volume;
   if (v.loadedSets > 0) {
     const value = volumeText(v.kg);
     const change = volumeChange(v.kg, input.previousVolumeKg);
     const said = value.replace(`${NBSP}t`, ' tonnes').replace(`${NBSP}kg`, ' kilograms');
-    out.push({ key: 'volume', value, label: 'volume', change, spoken: `volume ${said}${change === null ? '' : `, ${change.spoken}`}` });
-  } else if (v.reps > 0) {
-    const r = String(v.reps);
-    out.push({ key: 'reps', value: r, label: 'reps', change: null, spoken: `${r} reps` });
+    return { key: 'volume', value, label: 'Volume', change, spoken: `Volume ${said}${change === null ? '' : `, ${change.spoken}`}` };
   }
-  return out;
+  if (v.reps > 0) {
+    const r = String(v.reps);
+    return { key: 'reps', value: r, label: 'Reps', change: null, spoken: `${r} reps` };
+  }
+  return null;
 }
 
 /**
