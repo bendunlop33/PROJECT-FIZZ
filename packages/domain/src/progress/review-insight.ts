@@ -32,6 +32,8 @@ export interface InsightLift {
   stalledFor: number | null;
   /** What `stalledFor` counts: block weeks (default) or the weekly review's sessions. */
   stalledUnit?: 'week' | 'session';
+  /** (22 Dec) No new best because it is going down: never called stuck. */
+  down?: boolean;
   painHeld: boolean;
   /** Held at a machine max or rep cap: never stalled. */
   ceiling: boolean;
@@ -187,8 +189,8 @@ export function reviewFindings(input: InsightInput): Finding[] {
     if (used.has(l.id)) continue;
     used.add(l.id);
     const unit = l.stalledUnit ?? 'week';
-    const fact = l.stalledFor === null ? 'Stuck' : `Stuck ${String(l.stalledFor)} ${unit}${l.stalledFor === 1 ? '' : 's'}`;
-    all.push({ kind: 'lift_stalled', rank: 2, tone: 'stalled', name: l.name, fact, accessibilityLabel: `${l.name} ${fact.toLowerCase()}. Show evidence.`, liftIds: [l.id], groups: [], magnitude: l.stalledFor ?? 0, change: null, why: 'No new best for three trained weeks and three sessions.' });
+    const fact = l.down === true ? 'Down' : l.stalledFor === null ? 'Stuck' : `Stuck ${String(l.stalledFor)} ${unit}${l.stalledFor === 1 ? '' : 's'}`;
+    all.push({ kind: 'lift_stalled', rank: 2, tone: 'stalled', name: l.name, fact, accessibilityLabel: `${l.name} ${fact.toLowerCase()}. Show evidence.`, liftIds: [l.id], groups: [], magnitude: l.stalledFor ?? 0, change: null, why: l.down === true ? 'The last two weeks are under where it started.' : 'No new best for three trained weeks and three sessions.' });
   }
 
   // 2.5. Session frequency (block only; real counts against the plan, not a proxy): fewer than four in five sessions
@@ -276,6 +278,8 @@ export interface VerdictCounts {
   compared: number;
   up: number;
   stalled: number;
+  /** Of those, going down. */
+  down?: number;
   sessionsDone: number;
   sessionsPlanned: number | null;
   /** Block stopped early: the weeks done. */
@@ -292,7 +296,7 @@ export function reviewVerdict(c: VerdictCounts): string {
     const attended = planned === null || planned === 0 || c.sessionsDone >= 0.8 * planned;
     const lead = c.compared > 0 && c.up * 3 >= c.compared * 2 && attended ? 'Strong' : c.up > 0 ? 'Steady' : 'Flat';
     const up = c.up === 0 ? 'no lifts up' : `${String(c.up)} ${c.up === 1 ? 'lift' : 'lifts'} up`;
-    const parts = [up, ...(c.stalled > 0 ? [`${String(c.stalled)} stuck`] : [])];
+    const parts = [up, ...(c.stalled - (c.down ?? 0) > 0 ? [`${String(c.stalled - (c.down ?? 0))} stuck`] : []), ...((c.down ?? 0) > 0 ? [`${String(c.down)} down`] : [])];
     const head = c.endedAtWeek === null ? `${lead} block` : `Block ended at week ${String(c.endedAtWeek)}`;
     return `${head}: ${parts.join(', ')}.`;
   }
@@ -300,7 +304,7 @@ export function reviewVerdict(c: VerdictCounts): string {
   const words = c.findings
     .filter((f) => f.kind !== 'attendance')
     .slice(0, 2)
-    .map((f) => (f.kind === 'lift_stalled' || f.kind === 'deload' ? `${f.name} stuck` : f.kind === 'best_gain' || f.kind === 'record' ? `${f.name} up` : `${f.name} ${f.kind === 'muscle_low' ? INSIGHT_COPY.low : INSIGHT_COPY.high}`));
+    .map((f) => (f.kind === 'lift_stalled' || f.kind === 'deload' ? `${f.name} ${f.fact === 'Down' ? 'down' : 'stuck'}` : f.kind === 'best_gain' || f.kind === 'record' ? `${f.name} up` : `${f.name} ${f.kind === 'muscle_low' ? INSIGHT_COPY.low : INSIGHT_COPY.high}`));
   if (words.length === 0) return count;
   const joined = words.join(', ');
   return `${count} ${joined.charAt(0).toUpperCase()}${joined.slice(1)}.`;
@@ -415,8 +419,9 @@ export function reviewInsight(input: InsightInput, extra: { endedAtWeek: number 
   const findings = input.hasWorkouts ? reviewFindings(input) : [];
   const compared = input.lifts.filter((l) => l.changePct !== null || l.stalled);
   const up = compared.filter((l) => (l.changePct ?? 0) > 0 && !l.stalled).length;
-  const stalled = input.lifts.filter((l) => l.stalled && !l.painHeld && !l.ceiling).length;
-  const verdict = reviewVerdict({ mode: input.mode, compared: compared.length, up, stalled, sessionsDone: input.sessions.done, sessionsPlanned: input.sessions.planned, endedAtWeek: extra.endedAtWeek, findings, hasWorkouts: input.hasWorkouts });
+  const held = input.lifts.filter((l) => l.stalled && !l.painHeld && !l.ceiling);
+  const stalled = held.length;
+  const verdict = reviewVerdict({ mode: input.mode, compared: compared.length, up, stalled, down: held.filter((l) => l.down === true).length, sessionsDone: input.sessions.done, sessionsPlanned: input.sessions.planned, endedAtWeek: extra.endedAtWeek, findings, hasWorkouts: input.hasWorkouts });
   const map = bodyMapMuscles(input.muscles, input.mode);
   const sub = input.mode === 'week' ? (input.inProgress ? INSIGHT_COPY.soFar : null) : input.weeksLabel;
   return { mode: input.mode, empty: !input.hasWorkouts, verdict, sub, findings, nothingStood: input.hasWorkouts && findings.length === 0, map: input.hasWorkouts ? map : [], numbers: input.hasWorkouts ? numbersView(input, map) : { lifts: [], groups: [] }, evidence: { muscles: [...input.muscles], lifts: input.lifts.map((l) => ({ id: l.id, name: l.name, rows: l.series })) } };

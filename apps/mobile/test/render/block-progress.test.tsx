@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { BlockScreen, BlocksScreen, LiftBlockScreen } from '../../src/screens/progress/BlockScreens';
-import { BlockReviewScreen } from '../../src/screens/library/BlockReviewScreen';
+import { BlockReviewScreen } from '../../src/screens/progress/TrainingReviewScreen';
 import { ProgressScreen } from '../../src/screens/progress/ProgressScreen';
 import { LibraryScreen } from '../../src/screens/library/LibraryScreen';
 import { benWithBlocks, type BlockBen } from '../block-seed';
@@ -131,7 +131,7 @@ describe('block progress screens', () => {
     await r.unmount();
   });
 
-  it('(8 Dec) a Skipped next-block proposal stays visible and undoable after leaving the review and reopening it from All blocks', async () => {
+  it('(22 Dec) an earlier block opens its Coach review from All blocks, with nothing left to start', async () => {
     ben = await benWithBlocks();
     const key = (await ben.s.blockProgress.blocks())?.rows[1]?.key ?? '';
     // Ben skips the finished block's next-block proposal, then starts the next block by some other route (the
@@ -149,10 +149,10 @@ describe('block progress screens', () => {
     await list.unmount();
 
     // Back: the block's own review, opened the same way the row would (`openBlockReview({ blockKey })`).
-    const r = await renderScreen(ben.h, ben.launched, BlockReviewScreen, { name: 'BlockReview', params: { blockKey: key } }, (t) => t.includes('Block 2 review'));
-    expect(r.text()).toContain('Skipped');
-    await r.press('Undo');
-    await r.waitFor((t) => !t.includes('Skipped'), 'reopened after Undo');
+    const r = await renderScreen(ben.h, ben.launched, BlockReviewScreen, { name: 'BlockReview', params: { blockKey: key } }, (t) => t.includes('Coach review,'));
+    // Long over, with no review of its own: its figures and how it felt; nothing to start.
+    expect(r.text()).toContain('How did it feel?');
+    expect(r.text()).not.toContain('Start next block');
     expectHealthy(r);
     await r.unmount();
   });

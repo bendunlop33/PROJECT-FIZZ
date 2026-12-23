@@ -121,12 +121,13 @@ describe('block recap, stage 1', () => {
     expect((await s.blockReview.recap({ blockKey: key }))?.next?.status).toBe('open');
   });
 
-  it('Skip is recorded and Apply after it is refused; Start next block (the builder) still works', async () => {
+  it('(22 Dec) Not yet is recorded, keeps its rows, and Start next block still starts it', async () => {
     const { s, planId } = await finishedBlock();
     const key = (await s.blockReview.recap({ current: true }))?.blockKey ?? '';
     const skipped = await s.blockReview.skipNext({ blockKey: key }, 'op-skip-1');
     expect(skipped.ok && skipped.recap.next?.status).toBe('skipped');
-    expect(await s.blockReview.applyNext({ blockKey: key }, 'op-apply-x')).toMatchObject({ ok: false, reason: 'stale' });
+    expect(skipped.ok && skipped.recap.next?.rows.length).toBeGreaterThan(0);
+    expect(await s.blockReview.applyNext({ blockKey: key }, 'op-apply-x')).toMatchObject({ ok: true, recap: { next: { status: 'applied' } } });
     expect((await s.planBuilder.open({ fromPlanId: planId }))?.answers.weeks).toBe(6);
   });
 

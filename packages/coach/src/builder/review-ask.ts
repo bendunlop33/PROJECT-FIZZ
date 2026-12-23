@@ -1,4 +1,4 @@
-import { BUILDER_COACH_TOOL_ARGS, TrainingReviewChangeSchema, WorkoutReviewArgsSchema, type BuilderCoachToolArgs } from '@fizz/schemas';
+import { BUILDER_COACH_TOOL_ARGS, TrainingReviewArgsSchema, WorkoutReviewArgsSchema, type BuilderCoachToolArgs } from '@fizz/schemas';
 
 import { cleanFailure } from '../failure';
 import type { CoachModelPort, ModelErrorKind, ModelInputItem, ModelRequest } from '../model-port';
@@ -49,27 +49,30 @@ const textOrNull = (x: unknown): string | null => (typeof x === 'string' && x.tr
 /** The answer with any part that can't be used left out: an unknown change never loses the words. */
 function usable(tool: ReviewTool, raw: unknown): unknown {
   if (!isRecord(raw)) return raw;
-  if (tool === 'training_review') {
-    const changes = (Array.isArray(raw.changes) ? raw.changes : []).flatMap((c: unknown) => {
-      const change = isRecord(c) ? TrainingReviewChangeSchema.safeParse(c.change) : null;
-      return isRecord(c) && change?.success === true && typeof c.why === 'string' ? [{ change: change.data, why: c.why }] : [];
+  /** A point whose picture or change can't be used keeps its words. */
+  const points = (point: (typeof TrainingReviewArgsSchema)['shape']['points']['element'] | (typeof WorkoutReviewArgsSchema)['shape']['points']['element'], max: number): unknown[] =>
+    (Array.isArray(raw.points) ? raw.points : []).slice(0, max).flatMap((p: unknown) => {
+      if (!isRecord(p) || textOrNull(p.statement) === null) return [];
+      const show = point.shape.show.safeParse(p.show ?? null);
+      const change = point.shape.change.safeParse(p.change ?? null);
+      return [{ statement: p.statement, line: textOrNull(p.line), more: textOrNull(p.more), show: show.success ? show.data : null, change: change.success ? change.data : null }];
     });
-    return { headline: raw.headline, lead: textOrNull(raw.lead), changes: changes.slice(0, 3) };
+  if (tool === 'training_review') {
+    return { headline: raw.headline, week: textOrNull(raw.week), points: points(TrainingReviewArgsSchema.shape.points.element, 3) };
   }
-  const { suggestion, question } = WorkoutReviewArgsSchema.shape;
-  const part = (schema: typeof suggestion | typeof question, x: unknown): unknown => {
-    const p = schema.safeParse(x ?? null);
-    return p.success ? p.data : null;
-  };
-  return { headline: raw.headline, lead: textOrNull(raw.lead), winExerciseId: textOrNull(raw.winExerciseId), compareExerciseId: textOrNull(raw.compareExerciseId), suggestion: part(suggestion, raw.suggestion), question: part(question, raw.question) };
+  const question = WorkoutReviewArgsSchema.shape.question.safeParse(raw.question ?? null);
+  return { headline: raw.headline, points: points(WorkoutReviewArgsSchema.shape.points.element, 2), question: question.success ? question.data : null };
 }
 
 /** Characters in each text of an answer, by field. */
 function sizesOf(raw: unknown, chars: number): Record<string, number> {
   const out: Record<string, number> = { answer: chars };
   if (!isRecord(raw)) return out;
-  for (const k of ['headline', 'lead'] as const) if (typeof raw[k] === 'string') out[k] = raw[k].length;
-  if (Array.isArray(raw.changes)) out.changes = raw.changes.length;
+  for (const k of ['headline', 'week'] as const) if (typeof raw[k] === 'string') out[k] = raw[k].length;
+  if (Array.isArray(raw.points)) {
+    out.points = raw.points.length;
+    for (const k of ['statement', 'line', 'more'] as const) out[k] = Math.max(0, ...raw.points.map((p: unknown) => (isRecord(p) && typeof p[k] === 'string' ? p[k].length : 0)));
+  }
   return out;
 }
 
@@ -96,7 +99,7 @@ function repairText(bad: Bad, tool: ReviewTool, dropped: readonly Pick<DroppedTe
   if (bad.kind === 'no_answer') return `Answer by calling ${tool} once.`;
   if (bad.kind === 'invalid_args') return `Not shown: the answer did not fit ${tool}${bad.detail === null ? '' : ` (${bad.detail})`}. Call ${tool} again with every field in its form.`;
   const parts = [...new Set(dropped.map((d) => `${d.field}: ${RULES[d.reason]}`))];
-  return `Not shown. ${parts.length === 0 ? 'The headline was empty' : parts.join('; ')}. Call ${tool} again, same data, putting only that right. A sentence without numbers is fine.`;
+  return `Not shown. ${parts.length === 0 ? 'The headline or every point was empty' : parts.join('; ')}. Call ${tool} again, same data, putting only that right. A sentence without numbers is fine.`;
 }
 
 const summary = (dropped: readonly Pick<DroppedText, 'field' | 'reason'>[]): string | null => {

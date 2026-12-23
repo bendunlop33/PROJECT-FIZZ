@@ -8,6 +8,12 @@ const muscle = (group: InsightMuscle['group'], sets: number[], avg: number | nul
 const input = (o: Partial<InsightInput>): InsightInput => ({ mode: 'block', inProgress: false, weeksCounted: 6, weeksLabel: null, lifts: [], muscles: [], sessions: { done: 20, planned: 24 }, missed: [], missedThisWeek: [], plannedByWeekday: [], hasWorkouts: true, ...o });
 
 describe('review findings (7 Dec)', () => {
+  it('(22 Dec) a lift going down is Down, never Stuck for weeks', () => {
+    const v = reviewInsight(input({ lifts: [lift({ id: 'sq', name: 'Back Squat', stalled: true, stalledFor: 4, down: true, changePct: -4 }), lift({ id: 'bp', name: 'Bench Press', stalled: true, stalledFor: 3 })] }), { endedAtWeek: null });
+    expect(v.findings.map((f) => [f.name, f.fact])).toEqual([['Back Squat', 'Down'], ['Bench Press', 'Stuck 3 weeks']]);
+    expect(v.verdict).toContain('1 stuck, 1 down');
+  });
+
   it('ranks a stall above good news and caps at 3', () => {
     const f = reviewFindings(input({
       lifts: [lift({ id: 'sq', name: 'Back Squat', stalled: true, stalledFor: 3 }), lift({ id: 'bp', name: 'Bench Press', changePct: 6, e1rm: { start: 100, end: 106 } })],

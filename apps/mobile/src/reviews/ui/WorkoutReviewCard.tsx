@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { ReviewPoint, useOpenPoint } from './ReviewPoint';
 import { localHourUtcMs } from '@fizz/domain';
 import type { ReviewCompare } from '@fizz/schemas';
 
@@ -135,8 +136,11 @@ export function WorkoutReviewDetail({ view: v, reload }: { view: WorkoutReviewVi
         reload();
       });
   };
+  const points = useOpenPoint();
   const { compare: c, suggestion: s, question: q } = v;
-  if (c === null && s === null && q === null) return null;
+  if (v.points.length === 0 && c === null && s === null && q === null) return null;
+  // The change is under its point; with none (an older review) it has its own title.
+  const pointed = v.points.some((p) => p.change);
   const compareTitle = c === null ? null : `${c.name}${c.loadText === null ? '' : `, ${c.loadText}`}`;
   const answer = (text: string) => {
     if (q === null || text.trim() === '') return;
@@ -144,22 +148,10 @@ export function WorkoutReviewDetail({ view: v, reload }: { view: WorkoutReviewVi
     run(async () => ((await services.workoutReview.answer({ sessionId: v.sessionId, text: text.trim(), opId: newUuid() })) ? null : 'Couldn’t save. Try again.'));
     setReply(null);
   };
-  return (
-    <ReviewSection title={s?.title ?? compareTitle}>
-      {c === null ? null : (
-        <>
-          {s === null ? null : (
-            <AppText variant="callout" color="text.secondary" numeric>
-              {compareTitle}
-            </AppText>
-          )}
-          <CompareSets compare={c} />
-        </>
-      )}
-      {s === null ? null : (
+  const change = s === null ? null : (
         <ChangeAsk
-          change={s}
-          title={false}
+          change={pointed ? { ...s, why: s.lands ?? '' } : s}
+          title={pointed}
           busy={busy}
           message={message}
           onApply={() => {
@@ -175,7 +167,29 @@ export function WorkoutReviewDetail({ view: v, reload }: { view: WorkoutReviewVi
             run(async () => ((await services.workoutReview.undo(v.sessionId)) ? null : 'Couldn’t undo: changed since'));
           }}
         />
+  );
+  return (
+    <ReviewSection title={pointed ? null : (s?.title ?? compareTitle)}>
+      {v.points.length === 0 ? null : (
+        <View>
+          {v.points.map((p, i) => (
+            <ReviewPoint key={p.id} statement={p.statement} line={p.line} more={p.more} picture={p.picture?.kind === 'sets' ? <CompareSets compare={p.picture.compare} /> : null} first={i === 0} open={points.isOpen(p.id)} onToggle={points.toggle(p.id)}>
+              {p.change ? change : null}
+            </ReviewPoint>
+          ))}
+        </View>
       )}
+      {c === null ? null : (
+        <>
+          {s === null ? null : (
+            <AppText variant="callout" color="text.secondary" numeric>
+              {compareTitle}
+            </AppText>
+          )}
+          <CompareSets compare={c} />
+        </>
+      )}
+      {pointed ? null : change}
       {q === null ? null : (
         <View style={{ gap: theme.space['3'] }}>
           <AppText variant="callout" color="text.secondary">

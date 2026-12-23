@@ -18,7 +18,7 @@ describe('planActionsView (Today plan rows, 7 Dec)', () => {
     expect(rows.map((r) => r.key)).toEqual(['block_done', 'changes', 'muscles', 'deload']);
     expect(rows[2]?.title).toBe('Biceps low');
     expect(rows[2]?.verb).toBe('Rebalance');
-    expect(rows[3]?.title).toBe('2 lifts stuck');
+    expect(rows[3]?.title).toBe('2 lifts not improving');
     expect(rows[0]?.sheet).toBeNull();
     expect(rows[1]?.sheet?.secondary).toBe('Close');
   });

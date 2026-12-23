@@ -37,7 +37,7 @@ describe('review failures', () => {
     await a.record('training', F);
     const [r] = await a.list();
     if (r === undefined) throw new Error('none');
-    expect(reviewFailureTitle(r)).toBe('Training review: nothing passed the check');
+    expect(reviewFailureTitle(r)).toBe('Coach review: nothing passed the check');
     expect(reviewFailureDetail(r)).toBe('headline: number · 62 s · 2 tries · answer 512, headline 96, lead 340');
     expect(formatReviewFailures([r], '0.1.0 (790)')).toBe('GymSmarter reviews not made\nBuild: 0.1.0 (790)\n2026-12-22T18:00:00.000Z training guard: headline: number · 62 s · 2 tries · answer 512, headline 96, lead 340');
   });

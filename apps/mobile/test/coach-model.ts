@@ -1,4 +1,5 @@
 import type { CoachModelPort, ModelEvent, ModelRequest } from '@fizz/coach';
+import type { TrainingReviewArgs, WorkoutReviewArgs } from '@fizz/schemas';
 import type { TextCoachState } from '@fizz/providers';
 
 /** (22 Dec) A review the app starts by itself (after a workout; the Training review), not part of the flow under test. */
@@ -51,6 +52,20 @@ export function contextWorkout(req: ModelRequest): ContextWorkout {
 
 export const toolCall = (name: string, args: unknown): ModelEvent[] => [{ type: 'tool_call', callId: `c-${name}`, name, arguments: JSON.stringify(args) }, { type: 'completed' }];
 export const replyWith = (message: string): ModelEvent[] => toolCall('reply', { message, offer: null });
+
+type Why<C> = { change: C; why: string };
+const point = { more: null, show: null, change: null };
+/** A Coach review's answer: a point for `line`, one for each change (its reason the line); with neither, one plain point. */
+export function trainingAnswer(o: { headline?: string; week?: string | null; line?: string; changes?: Why<NonNullable<TrainingReviewArgs['points'][number]['change']>>[]; points?: TrainingReviewArgs['points'] } = {}): TrainingReviewArgs {
+  const points = o.points ?? [...(o.line === undefined ? [] : [{ ...point, statement: 'Worth a look', line: o.line }]), ...(o.changes ?? []).map((c) => ({ ...point, statement: 'Worth changing', line: c.why, change: c.change }))];
+  return { headline: o.headline ?? 'You are getting stronger.', week: o.week ?? null, points: points.length > 0 || o.points !== undefined ? points : [{ ...point, statement: 'Keep it going', line: null }] };
+}
+/** A Workout review's answer, the same way. */
+export function workoutAnswer(o: { headline?: string; line?: string; win?: string | null; compare?: string | null; suggestion?: Why<NonNullable<WorkoutReviewArgs['points'][number]['change']>>; question?: WorkoutReviewArgs['question'] } = {}): WorkoutReviewArgs {
+  const show = o.win != null ? { kind: 'last_today' as const, exerciseId: o.win } : o.compare != null ? { kind: 'sets' as const, exerciseId: o.compare } : null;
+  const second = o.win != null && o.compare != null ? [{ ...point, statement: 'Set by set', line: null, show: { kind: 'sets' as const, exerciseId: o.compare } }] : [];
+  return { headline: o.headline ?? 'A solid day.', points: [{ ...point, statement: 'Worth a look', line: o.line ?? o.suggestion?.why ?? null, show, change: o.suggestion?.change ?? null }, ...second], question: o.question ?? null };
+}
 
 /** The model lowers every pending set of the workout's first exercise by 2.5 kg. */
 export const lowerPending = (reason = 'Hard.') => (req: ModelRequest): ModelEvent[] => {

@@ -1,13 +1,12 @@
-import type { TrainingReviewArgs, WorkoutReviewArgs } from '@fizz/schemas';
-
+import type { PlainTraining, PlainWorkout } from './plain-answers';
 import { L } from './six-week-block';
 
 /**
  * Answers as a model writes them over `six-week-block`: long leads, two-clause headlines, number words, percentages,
  * rounded weights, dates, ranges, curly quotes. Every sentence is true of that log.
  */
-const t = (headline: string, lead: string | null, changes: TrainingReviewArgs['changes'] = []): TrainingReviewArgs => ({ headline, lead, changes });
-export const TRAINING_ANSWERS: TrainingReviewArgs[] = [
+const t = (headline: string, lead: string | null, changes: PlainTraining['changes'] = []): PlainTraining => ({ headline, lead, changes });
+export const TRAINING_ANSWERS: PlainTraining[] = [
   t('Bench and deadlift are climbing, but your squat has run out of road.', 'You’ve squatted 115 kg three weeks running and gone from 5, 5, 4 to 4, 4, 3 while the effort climbed to RPE 10, so it isn’t recovering between weeks rather than lacking work. Next week, let the squat settle and keep the bench moving.', [{ change: { type: 'lighter_week' }, why: 'Squat reps have fallen for three weeks at the same 115 kg, and the last two sessions finished at RPE 10.' }]),
   t('A strong block for pressing and pulling from the floor, let down by a squat that has been going backwards since early December.', 'Bench has gone from 80 kg to 87.5 kg in five weeks, which puts your estimated max right on the 105 kg goal. Shoulder press is the one that’s paying for it: always after bench and rows, it’s slipped from 10, 9, 8 to 8, 7, 6 at the same 24 kg dumbbells.', [{ change: { type: 'move', day: 'Upper 1', exerciseId: L.press.id, position: 2 }, why: 'On Upper 2, where it comes second, you get about one more rep per set than on Upper 1, where it comes third.' }]),
   t('Your bench is on course; your squat isn’t.', 'Bench press is up roughly 9% on estimated max since week 1. Squat hasn’t moved off 115 kg since 1 December, and you hit RPE 10 on the last set both of the last two weeks.'),
@@ -24,11 +23,11 @@ export const TRAINING_ANSWERS: TrainingReviewArgs[] = [
   t('Rows are quietly going well.', 'Barbell row is up 5 kg, from 70 to 75 kg, and you’ve kept all three sets of eight the whole way. Nothing to change there.'),
 ];
 
-const w = (headline: string, lead: string | null, more: Partial<WorkoutReviewArgs> = {}): WorkoutReviewArgs => ({ headline, lead, winExerciseId: null, compareExerciseId: null, suggestion: null, question: null, ...more });
-export const WORKOUT_ANSWERS: WorkoutReviewArgs[] = [
-  w('Bench went up again, and you nearly held all your reps.', 'You took 87.5 kg for 6, 5, 5, up 2.5 kg on last week and only two reps short of the full eighteen. Shoulder press was the weak spot at 8, 7, 6, but it came after bench and rows.', { winExerciseId: L.bench.id }),
-  w('Heavier bench, tired shoulders.', 'Your shoulder press got 21 reps in total against 26 on 10 December, when it was second instead of third. That’s the order talking, not lost strength.', { compareExerciseId: L.press.id, suggestion: { change: { type: 'move', day: 'Upper 1', exerciseId: L.press.id, position: 2 }, why: 'You’ve had more reps on Upper 2 every time, where it’s done second: 10, 9, 7 last Thursday against 8, 7, 6 today.' } }),
-  w('A solid Upper 1: two lifts up, two the same or a touch lower.', 'Rows moved to 75 kg and you still got three sets of eight. Lateral raises matched last time exactly.', { winExerciseId: L.row.id }),
+const w = (headline: string, lead: string | null, more: Partial<PlainWorkout> = {}): PlainWorkout => ({ headline, lead, win: null, compare: null, suggestion: null, question: null, ...more });
+export const WORKOUT_ANSWERS: PlainWorkout[] = [
+  w('Bench went up again, and you nearly held all your reps.', 'You took 87.5 kg for 6, 5, 5, up 2.5 kg on last week and only two reps short of the full eighteen. Shoulder press was the weak spot at 8, 7, 6, but it came after bench and rows.', { win: L.bench.id }),
+  w('Heavier bench, tired shoulders.', 'Your shoulder press got 21 reps in total against 26 on 10 December, when it was second instead of third. That’s the order talking, not lost strength.', { compare: L.press.id, suggestion: { change: { type: 'move', day: 'Upper 1', exerciseId: L.press.id, position: 2 }, why: 'You’ve had more reps on Upper 2 every time, where it’s done second: 10, 9, 7 last Thursday against 8, 7, 6 today.' } }),
+  w('A solid Upper 1: two lifts up, two the same or a touch lower.', 'Rows moved to 75 kg and you still got three sets of eight. Lateral raises matched last time exactly.', { win: L.row.id }),
   w('You did all 12 planned sets in about an hour, with bench and rows both 2.5 kg heavier than a week ago.', null),
   w('Bench is up; shoulder press is down for the second week in a row.', 'Your first set of shoulder press was 8 reps, one fewer than on 7 December, at the same 24 kg per hand. If you’re not sleeping badly, it’s probably just the heavier bench.', { question: { text: 'Did your shoulders already feel tired when you got to the dumbbell press, or was it just hard going on the day?', replies: ['Already tired', 'Just a hard day today'] } }),
 ];

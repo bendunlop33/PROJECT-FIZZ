@@ -1616,7 +1616,8 @@ export function createAppServices(deps: AppServicesDeps) {
   // one `reviews` object is kept, so its own reads and the feed's see the same functions.
   const weeklyOnOpen = reviews.runOnOpen.bind(reviews);
   reviews.runOnOpen = async (opts) => {
-    const r = await weeklyOnOpen(opts);
+    // (22 Dec, coach-review §3) No code-only week review is made any more; the ones made before stay readable.
+    const r = deps.weeklyCoach === true ? await weeklyOnOpen(opts) : ({ kind: 'nothing' } as const);
     void workoutReview
       .resume()
       .catch(() => undefined)
@@ -1651,6 +1652,7 @@ export function createAppServices(deps: AppServicesDeps) {
     catalogueExercises,
     planContext: () => planSwap.context(),
     blocks: blockProgress,
+    blockReview,
     planMainLifts: planMainLiftsNow,
     muscleGoal: muscleGoalNow,
     changes: reviewChanges,
@@ -1704,7 +1706,7 @@ export function createAppServices(deps: AppServicesDeps) {
       .map((c) => ({ sessionId: c.sessionId, exerciseId: c.exerciseId, localDate: c.date, sortMs: c.startedMs - 1, name: c.view.name ?? '', set: c.view.set ?? '', accessibilityLabel: c.view.accessibilityLabel }));
     const reviewItems: FeedReviewInput[] = [];
     const trainingReviews = await trainingReview.past().catch(() => []);
-    for (const t of trainingReviews) if (t.toDate >= from) reviewItems.push({ reviewId: t.reviewId, reviewKind: 'training', localDate: t.toDate, sortMs: localMidnightUtcMs(t.toDate, tz), title: 'Training review', detail: t.by === 'code' ? `${t.headline.replace(/\.$/, '')}, built-in` : t.headline });
+    for (const t of trainingReviews) if (t.toDate >= from) reviewItems.push({ reviewId: t.reviewId, reviewKind: 'training', localDate: t.toDate, sortMs: localMidnightUtcMs(t.toDate, tz), title: 'Coach review', detail: t.by === 'code' ? `${t.headline.replace(/\.$/, '')}, built-in` : t.headline });
     const weeklyIds = await reviews.storedWeeklyIds().catch(() => []);
     for (const w of weeklyIds) {
       const localDate = addDays(w.monday, 6);
@@ -1719,7 +1721,8 @@ export function createAppServices(deps: AppServicesDeps) {
     const blocksRaw = await blockProgress.raw().catch(() => null);
     for (const b of blocksRaw?.blocks ?? []) {
       const endedAtUtc = b.endedAtUtc ?? (b.current && b.week.done ? nowUtc : null);
-      if (endedAtUtc === null) continue;
+      // Its own Coach review is the card, once there is one.
+      if (endedAtUtc === null || trainingReviews.some((t) => t.endOf === b.key)) continue;
       const localDate = localDateOf(toMs(endedAtUtc), tz);
       if (localDate < from) continue;
       const rec = await cachedBlockRecap(b.key).catch(() => null);

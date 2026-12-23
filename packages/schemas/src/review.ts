@@ -283,7 +283,7 @@ const ReviewAnswerSchema = z.enum(['open', 'applied', 'skipped', 'undone', 'stal
 export type ReviewAnswer = z.infer<typeof ReviewAnswerSchema>;
 const shortLine = (max: number) => z.string().trim().min(1).max(max);
 /** The longest coach text a review keeps (`ReviewCoachSchema` holds the same: verdict 200, lines 300). */
-export const REVIEW_TEXT_MAX = { headline: 140, lead: 300, why: 280, question: 160, reply: 32 } as const;
+export const REVIEW_TEXT_MAX = { headline: 140, lead: 300, why: 280, question: 160, reply: 32, statement: 100, line: 180, more: 800 } as const;
 
 /** One suggested change: code's title, the coach's checked reason, the log lines behind it, and its saved proposal. */
 const suggested = <T extends z.ZodType>(change: T) =>
@@ -294,6 +294,8 @@ const suggested = <T extends z.ZodType>(change: T) =>
     why: shortLine(300),
     /** Behind `Why?`: code's lines from the log. */
     evidence: z.array(shortLine(240)).max(6),
+    /** (22 Dec) Where it lands: `Push A, every week`, `Next block`. Absent: made before this. */
+    lands: shortLine(80).optional(),
     /** The proposal's `coach_actions` record; null for `draft_plan`, which opens the plan builder. */
     actionId: IdSchema.nullable(),
     status: ReviewAnswerSchema,
@@ -312,6 +314,32 @@ export const ReviewCompareSchema = z.object({
 });
 export type ReviewCompare = z.infer<typeof ReviewCompareSchema>;
 
+/** (22 Dec, coach-review §1) What every point of a review has: the coach's checked words; `changeId`: its change, if any. */
+const pointWords = {
+  id: z.string().min(1).max(128),
+  statement: shortLine(REVIEW_TEXT_MAX.statement),
+  line: shortLine(REVIEW_TEXT_MAX.line).nullable(),
+  /** The longer reasoning, once opened. */
+  more: shortLine(REVIEW_TEXT_MAX.more).nullable(),
+  changeId: z.string().min(1).max(128).nullable(),
+};
+
+const barValue = z.object({ value: z.number().min(0).max(100_000), text: shortLine(60) });
+/** Drawn by code from the log: the best set beside last time's, or the sets one by one. */
+export const WorkoutPictureSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('last_today'), exerciseId: IdSchema, name: shortLine(120), date: LocalDateSchema, before: barValue, now: barValue }),
+  z.object({ kind: z.literal('sets'), compare: ReviewCompareSchema }),
+]);
+export type WorkoutPicture = z.infer<typeof WorkoutPictureSchema>;
+
+/** Drawn from the review's own figures: a lift's line, the muscles that are short, the sessions done. */
+export const TrainingPictureSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('lift'), exerciseId: IdSchema }),
+  z.object({ kind: z.literal('muscles'), groups: z.array(MuscleGroupSchema).min(1).max(12) }),
+  z.object({ kind: z.literal('sessions') }),
+]);
+export type TrainingPicture = z.infer<typeof TrainingPictureSchema>;
+
 /** (S3) The after-workout review as shown, on its `post_session` review. */
 export const WorkoutReviewContentSchema = z.object({
   v: z.literal(1),
@@ -320,6 +348,8 @@ export const WorkoutReviewContentSchema = z.object({
   win: z.object({ exerciseId: IdSchema, name: shortLine(120), before: shortLine(60), now: shortLine(60) }).nullable(),
   compare: ReviewCompareSchema.nullable(),
   suggestion: suggested(WorkoutReviewChangeSchema).nullable(),
+  /** (22 Dec) Absent: a review made before points; its `lead`, `win` and `compare` are what it has. */
+  points: z.array(z.object({ ...pointWords, picture: WorkoutPictureSchema.nullable() })).max(2).optional(),
   /** `answer`: Ben's reply, his own words (data, rule 8). */
   question: z.object({ text: shortLine(REVIEW_TEXT_MAX.question), replies: z.array(shortLine(REVIEW_TEXT_MAX.reply)).max(2), answer: z.string().trim().min(1).max(500).nullable() }).nullable(),
 });
@@ -376,6 +406,12 @@ export const TrainingReviewContentSchema = z.object({
   headline: shortLine(REVIEW_TEXT_MAX.headline).nullable(),
   lead: shortLine(REVIEW_TEXT_MAX.lead).nullable(),
   changes: z.array(suggested(TrainingReviewChangeSchema)).max(6),
+  /** (22 Dec) Absent: a review made before points; it has `lead` and `changes`. */
+  points: z.array(z.object({ ...pointWords, picture: TrainingPictureSchema.nullable() })).max(3).optional(),
+  /** The coach's line about the week itself. */
+  weekLine: shortLine(REVIEW_TEXT_MAX.line).nullable().optional(),
+  /** Workouts done each week, as `weeks`; `planned` null: no plan. */
+  attendance: z.array(z.object({ monday: LocalDateSchema, done: z.int().min(0).max(100), planned: z.int().min(0).max(100).nullable() })).max(60).optional(),
 });
 export type TrainingReviewContent = z.infer<typeof TrainingReviewContentSchema>;
 

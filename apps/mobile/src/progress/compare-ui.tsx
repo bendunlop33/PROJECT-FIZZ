@@ -87,7 +87,7 @@ export function ReviewRow({ view, onOpen }: { view: TrainingReviewView; onOpen: 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Training review. ${headline}. ${sub}`}
+      accessibilityLabel={`Coach review. ${headline}. ${sub}`}
       onPress={onOpen}
       style={({ pressed }) => ({ paddingVertical: 14, flexDirection: 'row', alignItems: 'center', gap: theme.space['3'], borderTopWidth: theme.dividerWidth, borderTopColor: theme.colors['border.divider'], opacity: pressed ? 0.6 : 1 })}
     >

@@ -63,7 +63,7 @@ const KIND: Readonly<Record<ReviewFailure['kind'], string>> = {
   not_saved: 'couldn’t save',
   app_error: 'app error',
 };
-const NAME = { workout: 'Workout review', training: 'Training review' } as const;
+const NAME = { workout: 'Workout review', training: 'Coach review' } as const;
 
 /** `Training review: took too long`. */
 export const reviewFailureTitle = (r: ReviewFailureRecord): string => `${NAME[r.review]}: ${KIND[r.kind]}`;

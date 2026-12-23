@@ -1,15 +1,18 @@
+import { BLOCK_REVIEW_COPY } from '@fizz/domain';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { useRef, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
-import type { ProgressStackParams } from '../../navigation/types';
-import { TRAINING_REVIEW_KEPT_COPY, type TrainingChangeView, type TrainingLiftView, type TrainingReviewView } from '../../reviews/training-review-service';
-import { withWhy } from '../../reviews/review-inputs';
+import { newUuid } from '../../device/runtime';
+import type { ProgressStackParams, RootStackParams } from '../../navigation/types';
+import { TRAINING_REVIEW_COPY, type NextBlockView, type TrainingChangeView, type TrainingLiftView, type TrainingReviewView } from '../../reviews/training-review-service';
+import { ReviewPoint, useOpenPoint } from '../../reviews/ui/ReviewPoint';
 import { BuiltIn, ChangeAsk, MuscleSets, ReviewSection, ShapesView, TextTap } from '../../reviews/ui/kit';
 import { reviewChartLayout } from '../../reviews/ui/review-chart-layout';
 import { useDataChanged, useScreenData, useServices } from '../../shell/context';
 import { useTheme, type ColorToken } from '../../theme';
-import { AppText, Icon, StatusLine, TextButton } from '../../ui';
+import type { BlockRecapRef } from '../../services/block-review-service';
+import { AppText, Chip, Icon, PrimaryButton, StatusLine, TextButton } from '../../ui';
 
 /**
  * (Ben, 21–22 Dec; build-22dec S4; prototype training-review-21dec) Training review: one review for the week, a block's
@@ -21,13 +24,22 @@ const TONE: Readonly<Record<TrainingLiftView['status']['tone'], ColorToken>> = {
 
 export function TrainingReviewScreen() {
   const route = useRoute<RouteProp<ProgressStackParams, 'ProgressTrainingReview'>>();
+  return <CoachReview which={route.params?.reviewId} />;
+}
+
+/** (22 Dec, coach-review §3) A plan's review, from Today, Library and Earlier blocks: the same Coach review. */
+export function BlockReviewScreen() {
+  const p = useRoute<RouteProp<RootStackParams, 'BlockReview'>>().params;
+  return <CoachReview which={p?.blockKey !== undefined ? { blockKey: p.blockKey } : p?.planId !== undefined ? { planId: p.planId } : { current: true }} modal />;
+}
+
+function CoachReview({ which, modal = false }: { which: string | BlockRecapRef | undefined; modal?: boolean }) {
   const theme = useTheme();
   const navigation = useNavigation();
   const services = useServices();
   const changed = useDataChanged();
-  const reviewId = route.params?.reviewId;
   const [data, reload] = useScreenData(async (s) => {
-    const [view, about] = await Promise.all([s.trainingReview.view(reviewId), s.trainingReview.gender()]);
+    const [view, about] = await Promise.all([s.trainingReview.view(which), s.trainingReview.gender()]);
     return view === null ? null : { view, gender: about };
   });
   const [asking, setAsking] = useState(false);
@@ -47,7 +59,7 @@ export function TrainingReviewScreen() {
     void services.trainingReview
       .reviewNow()
       .then((r) => {
-        setNote(r.kind === 'nothing_new' ? 'Nothing new since this review' : r.kind === 'not_reviewed' && v?.state === 'done' ? withWhy(TRAINING_REVIEW_KEPT_COPY[r.status], r.why) : null);
+        setNote(r.kind === 'nothing_new' ? 'Nothing new since this review' : r.kind === 'not_reviewed' && v?.state === 'done' ? TRAINING_REVIEW_COPY[r.status] : null);
       })
       .finally(() => {
         setAsking(false);
@@ -64,19 +76,26 @@ export function TrainingReviewScreen() {
       ) : null}
       {v !== null && data.state === 'ready' ? (
         <>
-          <Head view={v} asking={asking} latest={reviewId === undefined} onAsk={ask} />
-          {v.lifts.length > 0 ? <Lifts lifts={v.lifts} /> : null}
-          {v.muscles.length > 0 ? (
+          {modal ? (
+            <View style={{ alignItems: 'flex-end', marginBottom: -24 }}>
+              <TextButton label="Done" onPress={() => { navigation.goBack(); }} />
+            </View>
+          ) : null}
+          <Head view={v} asking={asking} latest={v.canAsk} onAsk={ask} />
+          {v.points.length > 0 && v.reviewId !== null ? <Changes reviewId={v.reviewId} view={v} onChanged={reload} /> : null}
+          {v.nextBlock !== null ? <NextBlock next={v.nextBlock} onChanged={reload} /> : null}
+          {v.points.length === 0 && v.lifts.length > 0 ? <Lifts lifts={v.lifts} /> : null}
+          {v.points.length === 0 && v.muscles.length > 0 ? (
             <ReviewSection title={`Sets a week, ${v.scope}`}>
               <MuscleSets muscles={v.muscles} gender={data.value?.gender} />
             </ReviewSection>
           ) : null}
-          {v.changes.length > 0 && v.reviewId !== null ? <Changes reviewId={v.reviewId} changes={v.changes} onChanged={reload} /> : null}
+          {v.points.length === 0 && v.changes.length > 0 && v.reviewId !== null ? <Changes reviewId={v.reviewId} view={v} onChanged={reload} /> : null}
+          {v.feel !== null ? <Feel feel={v.feel} onChanged={reload} /> : null}
           <ReviewSection title={null}>
             <View>
-              {v.blockKey !== null ? <Link label="Block in full" onPress={() => { navigation.navigate('BlockReview', { blockKey: v.blockKey ?? '' }); }} /> : null}
-              {reviewId === undefined && v.state !== 'none' ? <Link label={asking || v.state === 'writing' ? 'Reviewing…' : 'Review now'} onPress={ask} /> : null}
-              <Link label="Past reviews" onPress={() => { navigation.navigate('Tabs', { screen: 'Progress', params: { initial: false, screen: 'ProgressPastReviews' } }); }} />
+              {v.canAsk && v.state !== 'none' ? <Link label={asking || v.state === 'writing' ? 'Reviewing…' : 'Review now'} onPress={ask} /> : null}
+              <Link label="Earlier" onPress={() => { navigation.navigate('Tabs', { screen: 'Progress', params: { initial: false, screen: 'ProgressPastReviews' } }); }} />
             </View>
             {note !== null ? (
               <AppText variant="callout" color="text.secondary" accessibilityLiveRegion="polite">
@@ -93,12 +112,12 @@ export function TrainingReviewScreen() {
 function Head({ view: v, asking, latest, onAsk }: { view: TrainingReviewView; asking: boolean; latest: boolean; onAsk: () => void }) {
   const theme = useTheme();
   const writing = asking || v.state === 'writing';
-  const status = writing ? 'Reviewing…' : v.statusText;
-  const retry = latest && !writing && (v.state === 'offline' || v.state === 'not_connected' || v.state === 'failed' || v.state === 'none');
+  const status = writing ? 'Reviewing…' : (v.statusText ?? v.notice);
+  const retry = latest && !writing && (v.notice !== null || v.state === 'offline' || v.state === 'not_connected' || v.state === 'failed' || v.state === 'none');
   return (
     <View style={{ gap: theme.space['3'] }}>
       <AppText variant="callout" color="text.secondary" numeric>
-        {v.meta}
+        {v.title}
       </AppText>
       <AppText variant="title1" accessibilityRole="header">
         {v.headline}
@@ -107,6 +126,11 @@ function Head({ view: v, asking, latest, onAsk }: { view: TrainingReviewView; as
       {v.lead !== null ? (
         <AppText variant="callout" color="text.secondary" numeric>
           {v.lead}
+        </AppText>
+      ) : null}
+      {v.week !== null ? (
+        <AppText variant="callout" color="text.secondary" numeric>
+          {v.end ? v.week.text : `This week: ${v.week.text}`}
         </AppText>
       ) : null}
       {status !== null || retry ? (
@@ -221,7 +245,8 @@ function LiftChart({ lift: l }: { lift: TrainingLiftView }) {
   );
 }
 
-function Changes({ reviewId, changes, onChanged }: { reviewId: string; changes: readonly TrainingChangeView[]; onChanged: () => void }) {
+function Changes({ reviewId, view: v, onChanged }: { reviewId: string; view: TrainingReviewView; onChanged: () => void }) {
+  const points = useOpenPoint();
   const theme = useTheme();
   const navigation = useNavigation();
   const services = useServices();
@@ -246,13 +271,10 @@ function Changes({ reviewId, changes, onChanged }: { reviewId: string; changes: 
         onChanged();
       });
   };
-  return (
-    <ReviewSection title="What I’d change">
-      <View>
-        {changes.map((c, i) => (
-          <View key={c.id} style={{ paddingTop: i === 0 ? 0 : 16, paddingBottom: 16, borderTopWidth: i === 0 ? 0 : theme.dividerWidth, borderTopColor: theme.colors['border.divider'] }}>
+  const ask = (c: TrainingChangeView, pointed: boolean) => (
             <ChangeAsk
-              change={c}
+              // Under a point its line is the reason; where it lands is what is left to say.
+              change={pointed ? { ...c, why: c.lands ?? '' } : c}
               applyLabel={c.opens === 'plan_builder' ? 'See draft' : 'Apply'}
               busy={busyId === c.id}
               message={message?.id === c.id ? message.text : null}
@@ -269,9 +291,129 @@ function Changes({ reviewId, changes, onChanged }: { reviewId: string; changes: 
               onSkip={run(c.id, async () => ((await services.trainingReview.skip(reviewId, c.id)) ? null : 'Couldn’t save. Try again.'))}
               onUndo={run(c.id, async () => ((await services.trainingReview.undo(reviewId, c.id)) ? null : 'Couldn’t undo: changed since'))}
             />
+  );
+  return (
+    <>
+      {v.points.length > 0 ? (
+        <ReviewSection title="Your progress">
+          <View>
+            {v.points.map((p, i) => (
+              <ReviewPoint key={p.id} statement={p.statement} line={p.line} more={p.more} picture={p.picture?.kind === 'lift' ? <LiftChart lift={p.picture.lift} /> : null} first={i === 0} open={points.isOpen(p.id)} onToggle={points.toggle(p.id)}>
+                {p.change === null ? null : ask(p.change, true)}
+              </ReviewPoint>
+            ))}
+          </View>
+        </ReviewSection>
+      ) : null}
+      {v.otherChanges.length > 0 ? (
+        <ReviewSection title={v.points.length > 0 ? null : 'What I’d change'}>
+          <View>
+            {v.otherChanges.map((c, i) => (
+              <View key={c.id} style={{ paddingTop: i === 0 ? 0 : 16, paddingBottom: 16, borderTopWidth: i === 0 ? 0 : theme.dividerWidth, borderTopColor: theme.colors['border.divider'] }}>
+                {ask(c, false)}
+              </View>
+            ))}
+          </View>
+        </ReviewSection>
+      ) : null}
+    </>
+  );
+}
+
+/** One write at a time, one op ID a choice, so a retried tap is the same write (rule 5). */
+function useBlockTap(onChanged: () => void) {
+  const changed = useDataChanged();
+  const busy = useRef(false);
+  const ops = useRef(new Map<string, string>());
+  const [message, setMessage] = useState<string | null>(null);
+  const run = (key: string, act: (opId: string) => Promise<{ ok: true } | { ok: false; message: string }>) => {
+    if (busy.current) return;
+    busy.current = true;
+    setMessage(null);
+    const opId = ops.current.get(key) ?? newUuid();
+    ops.current.set(key, opId);
+    void act(opId)
+      .then((o) => {
+        if (o.ok) ops.current.delete(key);
+        else setMessage(o.message);
+      })
+      .catch(() => {
+        setMessage('Couldn’t save. Try again.');
+      })
+      .finally(() => {
+        busy.current = false;
+        changed();
+        onChanged();
+      });
+  };
+  return { run, message };
+}
+
+/** `Next block`: one lift a row; one button starts it. */
+function NextBlock({ next: n, onChanged }: { next: NextBlockView; onChanged: () => void }) {
+  const theme = useTheme();
+  const services = useServices();
+  const { run, message } = useBlockTap(onChanged);
+  const ref = { blockKey: n.blockKey };
+  return (
+    <ReviewSection title="Next block">
+      <View style={{ gap: theme.space['3'] }}>
+        {n.rows.map((r) => (
+          <View key={r.exerciseId}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: theme.space['3'] }}>
+              <AppText variant="callout">{r.name}</AppText>
+              <AppText variant="callout" numeric>
+                {r.text}
+              </AppText>
+            </View>
+            {r.reason !== null ? (
+              <AppText variant="callout" color="text.secondary" numeric>
+                {r.reason}
+              </AppText>
+            ) : null}
           </View>
         ))}
+        {n.status === 'applied' ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 20 }}>
+            <AppText variant="callout" color="status.done">
+              Started
+            </AppText>
+            {n.canUndo ? <TextTap label="Undo" onPress={() => { run('undo', (op) => services.blockReview.undoNext(ref, op)); }} /> : null}
+          </View>
+        ) : n.canStart ? (
+          <View style={{ gap: theme.space['2'] }}>
+            <PrimaryButton label="Start next block" onPress={() => { run('start', (op) => services.blockReview.applyNext(ref, op)); }} />
+            {n.status === 'open' ? <TextTap label="Not yet" color="text.secondary" onPress={() => { run('skip', (op) => services.blockReview.skipNext(ref, op)); }} /> : null}
+          </View>
+        ) : null}
+        {message !== null ? <StatusLine icon="exclamationmark.triangle" tone="warning" text={message} /> : null}
       </View>
+    </ReviewSection>
+  );
+}
+
+/** The plan's own `How did it feel?`: one tap, tapped again to clear. */
+function Feel({ feel, onChanged }: { feel: NonNullable<TrainingReviewView['feel']>; onChanged: () => void }) {
+  const theme = useTheme();
+  const services = useServices();
+  const { run, message } = useBlockTap(onChanged);
+  return (
+    <ReviewSection title={BLOCK_REVIEW_COPY.feelHead}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space['2'] }}>
+        {BLOCK_REVIEW_COPY.feelOptions.map((o) => (
+          <Chip
+            key={o.value}
+            size="min"
+            label={o.label}
+            selected={feel.value === o.value}
+            onPress={() => {
+              const next = feel.value === o.value ? null : o.value;
+              run(`feel:${String(next)}`, (op) => services.blockReview.setFeel({ blockKey: feel.blockKey }, next, op));
+            }}
+          />
+        ))}
+      </View>
+      {message !== null ? <StatusLine icon="exclamationmark.triangle" tone="warning" text={message} /> : null}
     </ReviewSection>
   );
 }

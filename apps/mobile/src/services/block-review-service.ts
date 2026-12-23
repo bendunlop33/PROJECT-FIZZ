@@ -23,6 +23,7 @@ import {
   type TrainingBlock,
   reviewInsight,
   volumeGoalOfFocus,
+  priorityGroupsOf,
   type ReviewInsightView,
   type VolumeGoal,
 } from '@fizz/domain';
@@ -201,8 +202,9 @@ export function createBlockReviewService(deps: BlockReviewDeps) {
     const lastPlan = [...(await Promise.all(block.planIds.map((id) => repos().planDrafts.get(id).catch(() => null))))].reverse().find((x) => x !== null) ?? null;
     const focus = lastPlan === null ? null : (lastPlan.versions.find((v) => v.n === lastPlan.currentVersion) ?? lastPlan.versions.find((v) => v.n === lastPlan.applied?.versionN))?.builder?.answers.focus ?? null;
     const goal: VolumeGoal | null = training?.goal ?? (focus === null ? null : volumeGoalOfFocus(focus));
+    const lastAnswers = lastPlan === null ? null : ((lastPlan.versions.find((v) => v.n === lastPlan.currentVersion) ?? lastPlan.versions.find((v) => v.n === lastPlan.applied?.versionN))?.builder?.answers ?? null);
     const catalogue = new Map(deps.catalogueExercises().map((e) => [e.id, e] as const));
-    const facts = blockReviewFacts({ block, sessions: r.sessions, nameOf: r.nameOf, tz: p.timezone, planned: await plannedTops(p.id, block), targets, workoutFeels: feels, infoOf: (id) => catalogue.get(id) ?? null, goal });
+    const facts = blockReviewFacts({ block, sessions: r.sessions, nameOf: r.nameOf, tz: p.timezone, planned: await plannedTops(p.id, block), targets, workoutFeels: feels, infoOf: (id) => catalogue.get(id) ?? null, goal, priorities: priorityGroupsOf(lastAnswers?.priorities ?? []) });
     const review = await stateOf(p.id, block, p.timezone);
     const state: BlockReviewState = review?.blockReview ?? {};
     const waiting = block.current && block.week.done;
@@ -211,9 +213,11 @@ export function createBlockReviewService(deps: BlockReviewDeps) {
     if (state.next !== undefined && state.next.status !== 'undone') {
       next = { text: '', rows: [], status: state.next.status, made: made === null || state.next.status !== 'applied' ? null : { planId: made.id, version: made.version } };
     }
-    if (waiting && nextBlockOpen(state.next?.status)) {
+    // (22 Dec, coach-review §3) `Not yet` keeps the list and its `Start next block`.
+    if (waiting && state.next?.status !== 'applied') {
       const n = await nextRows(block, facts);
-      next = n === null ? null : { text: nextBlockText(n.weeks, n.rows), rows: n.rows, status: 'open', made: null };
+      const skipped = state.next?.status === 'skipped';
+      next = n === null ? null : { text: skipped ? BLOCK_REVIEW_COPY.skipped : nextBlockText(n.weeks, n.rows), rows: n.rows, status: skipped ? 'skipped' : 'open', made: null };
     } else if (next !== null && state.next?.status === 'applied') {
       next = { ...next, text: BLOCK_REVIEW_COPY.applied };
     } else if (next !== null) {
@@ -297,7 +301,7 @@ export function createBlockReviewService(deps: BlockReviewDeps) {
     },
 
     /**
-     * `Apply` on the next-block proposal: the builder's own `Start next block` path with the same answers. Refused as
+     * `Start next block` (and the old `Apply`), also after `Not yet`: the builder's own `Start next block` path with the same answers. Refused as
      * stale when the plan in use isn't the finished block's any more, or the proposal was already answered (rule 5).
      */
     async applyNext(ref: BlockRecapRef, opId: string): Promise<BlockRecapOutcome> {
@@ -307,7 +311,7 @@ export function createBlockReviewService(deps: BlockReviewDeps) {
       const { block, p, review } = first;
       // A retried tap (force-close after Apply, before the mark): the same op, the same result.
       if (review?.blockReview?.next?.opId === opId) return { ok: true, recap: first.recap };
-      if (!first.recap.waiting || !nextBlockOpen(review?.blockReview?.next?.status)) return { ok: false, reason: 'stale', message: BLOCK_REVIEW_SERVICE_COPY.stale };
+      if (!first.recap.waiting || review?.blockReview?.next?.status === 'applied') return { ok: false, reason: 'stale', message: BLOCK_REVIEW_SERVICE_COPY.stale };
       const inUse = await repos().planDrafts.applied(p.id).catch(() => null);
       if (inUse === null || !block.planIds.includes(inUse.id)) return { ok: false, reason: 'stale', message: BLOCK_REVIEW_SERVICE_COPY.stale };
       const s = await deps.planBuilder.open({ fromPlanId: first.recap.planId }).catch(() => null);

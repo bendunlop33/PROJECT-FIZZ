@@ -24,7 +24,7 @@ afterEach(async () => {
 const at = (date: string, hhmm: string) => Date.parse(`${date}T${hhmm}:00.000Z`);
 
 async function launch(): Promise<AppServices> {
-  return (await h.launch({ health: { port: fake, buildIncludesHealth: true } })).services;
+  return (await h.launch({ health: { port: fake, buildIncludesHealth: true }, weeklyCoach: true })).services;
 }
 
 async function readHealth(s: AppServices): Promise<void> {

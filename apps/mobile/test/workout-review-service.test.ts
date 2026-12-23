@@ -2,11 +2,10 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import type { CoachModelPort, ModelEvent, ModelRequest } from '@fizz/coach';
 import { isRecordSet } from '@fizz/domain';
-import type { WorkoutReviewArgs } from '@fizz/schemas';
 
 import type { AppServices } from '../src/services/app-services';
 import { benWithBlocks, DAY, logPlanDay } from './block-seed';
-import { CONNECTED, toolCall } from './coach-model';
+import { CONNECTED, toolCall, workoutAnswer } from './coach-model';
 import { createHarness, logWorkout, setUpGym, type Harness } from './harness';
 
 /** The after-workout review in the whole app on real SQLite (build-22dec S3): once by itself, stored, resumed, retried. */
@@ -26,7 +25,7 @@ class ReviewModel implements CoachModelPort {
     else yield* this.answer(request);
   }
 }
-const review = (over: Partial<WorkoutReviewArgs> = {}) => () => toolCall('workout_review', { headline: 'A solid day.', lead: null, winExerciseId: null, compareExerciseId: null, suggestion: null, question: null, ...over });
+const review = (over: Parameters<typeof workoutAnswer>[0] = {}) => () => toolCall('workout_review', workoutAnswer(over));
 
 let open: Harness[] = [];
 afterEach(async () => {
@@ -88,7 +87,7 @@ describe('the after-workout review', () => {
     const other = h.ids();
     await s.setup.saveGym({ gymId: other, name: 'Other gym', draft: s.coachingKnowledge.buildGymDraft('commercial', 'kg') });
     const pull = (load: number) => [{ exercise: 'Lat pulldown', sets: [{ load, reps: 8, rpe: 8 }] }];
-    model.answer = (r) => review({ winExerciseId: /Exercise IDs: \{"([^"]+)"/.exec(JSON.stringify(r.input).replaceAll('\\"', '"'))?.[1] ?? null })();
+    model.answer = (r) => review({ win: /Exercise IDs: \{"([^"]+)"/.exec(JSON.stringify(r.input).replaceAll('\\"', '"'))?.[1] ?? null })();
     const ids: string[] = [];
     for (const [gym, load] of [[gymId, 40], [other, 60], [other, 65], [gymId, 45]] as const) {
       ids.push(await logWorkout(h, s, gym, pull(load)));
@@ -104,7 +103,7 @@ describe('the after-workout review', () => {
   it('only a real record is a personal best; beating last time isn’t (second pass 2)', async () => {
     const model = new ReviewModel();
     const { h, s, gymId } = await app(model);
-    model.answer = (r) => review({ winExerciseId: /Exercise IDs: \{"([^"]+)"/.exec(JSON.stringify(r.input).replaceAll('\\"', '"'))?.[1] ?? null })();
+    model.answer = (r) => review({ win: /Exercise IDs: \{"([^"]+)"/.exec(JSON.stringify(r.input).replaceAll('\\"', '"'))?.[1] ?? null })();
     const out: (boolean | null)[] = [];
     for (const load of [100, 80, 82.5, 102.5]) {
       const id = await logWorkout(h, s, gymId, [{ exercise: 'Bench press', sets: [{ load, reps: 5, rpe: 8 }] }]);
@@ -119,12 +118,12 @@ describe('the after-workout review', () => {
   it('a headline of the coach’s that can’t be used: code’s is marked, and Recent never shows it (second pass 3)', async () => {
     const model = new ReviewModel();
     const { h, s, gymId } = await app(model);
-    model.answer = review({ headline: 'Up 40% already!', lead: 'Bench felt steady.' });
+    model.answer = review({ headline: 'Up 40% already!', line: 'Bench felt steady.' });
     const id = await logWorkout(h, s, gymId, BENCH);
-    expect(await settled(s, id)).toMatchObject({ state: 'done', by: 'code', lead: 'Bench felt steady.' });
-    expect((await s.workoutReview.headlines()).get(id)).toEqual({ headline: 'Bench felt steady', lead: null });
+    expect(await settled(s, id)).toMatchObject({ state: 'done', by: 'code', points: [{ line: 'Bench felt steady.' }] });
+    expect((await s.workoutReview.headlines()).get(id)).toEqual({ headline: 'Worth a look', lead: null });
     h.clockMs += DAY;
-    model.answer = review({ headline: 'Up 40% already!' });
+    model.answer = () => toolCall('workout_review', { headline: 'Up 40% already!', points: [], question: { text: 'Slept badly?', replies: [] } });
     const bare = await logWorkout(h, s, gymId, BENCH);
     expect(await settled(s, bare)).toMatchObject({ by: 'code' });
     expect((await s.workoutReview.headlines()).has(bare)).toBe(false);
@@ -146,7 +145,7 @@ describe('the after-workout review', () => {
     const model = new ReviewModel();
     const { h, s, gymId } = await app(model);
     const id = await logWorkout(h, s, gymId, BENCH);
-    expect(await settled(s, id)).toMatchObject({ state: 'offline', statusText: 'Not reviewed. You’re offline.', canRetry: true, lead: null, question: null, suggestion: null });
+    expect(await settled(s, id)).toMatchObject({ state: 'offline', statusText: 'Couldn’t review', canRetry: true, lead: null, question: null, suggestion: null });
     expect((await s.workoutReview.view(id))?.headline).toMatch(/ done\.$/);
     expect((await s.workoutReview.headlines()).size).toBe(0);
     for (const [answer, state] of [
@@ -154,7 +153,7 @@ describe('the after-workout review', () => {
       [() => [{ type: 'error', error: 'usage_limit' }], 'failed'],
       [() => [{ type: 'error', error: 'timeout' }], 'failed'],
       [() => toolCall('workout_review', { headline: 5 }), 'failed'],
-      [() => toolCall('workout_review', { headline: 'Up 40% already!', lead: null, winExerciseId: null, compareExerciseId: null, question: null, suggestion: null }), 'failed'],
+      [() => toolCall('workout_review', { headline: 'Up 40% already!', points: [], question: null }), 'failed'],
     ] satisfies [() => ModelEvent[], string][]) {
       model.answer = answer;
       await s.workoutReview.retry(id);
@@ -162,13 +161,13 @@ describe('the after-workout review', () => {
     }
     expect((await s.reviewFailures.list()).map((f) => [f.review, f.kind, f.detail])).toEqual([['workout', 'guard', 'headline: number'], ['workout', 'invalid_args', 'headline invalid_type'], ['workout', 'timeout', null], ['workout', 'usage_limit', null], ['workout', 'auth_expired', null]]);
     // A change of a kind that doesn't exist costs only itself.
-    model.answer = () => toolCall('workout_review', { headline: 'A solid day.', lead: null, winExerciseId: null, compareExerciseId: null, question: null, suggestion: { change: { type: 'delete_history' }, why: 'x' } });
+    model.answer = () => toolCall('workout_review', { headline: 'A solid day.', question: null, points: [{ statement: 'Worth a look', line: null, more: null, show: null, change: { type: 'delete_history' } }] });
     await s.workoutReview.retry(id);
     expect(await s.workoutReview.view(id)).toMatchObject({ state: 'done', by: 'coach', headline: 'A solid day.', suggestion: null });
     // With no coach in the build at all.
     const bare = await app(null);
     const other = await logWorkout(bare.h, bare.s, bare.gymId, BENCH);
-    expect(await settled(bare.s, other)).toMatchObject({ state: 'not_connected', statusText: 'Not reviewed. Coach not connected.' });
+    expect(await settled(bare.s, other)).toMatchObject({ state: 'not_connected', statusText: 'Couldn’t review' });
   });
 
   it('backups: nothing is stored without a review; once written, a backup right after holds it', async () => {

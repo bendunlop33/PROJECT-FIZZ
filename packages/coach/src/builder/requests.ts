@@ -60,8 +60,8 @@ const DESCRIPTIONS: Readonly<Record<BuilderCoachToolName, string>> = {
   // here; kept in this record only so `BuilderCoachToolName` stays total.
   plan_draft: 'Draft a new training plan by choosing answers to the existing plan questions (split, days, session length, main lifts, pairing, likes/never); see `plan-draft.ts`.',
   // (22 Dec) Built in `workout-review.ts` and `training-review.ts`.
-  workout_review: 'Review the workout Ben just finished: headline, lead, the lift to show as a win, the lift to compare, at most one plan change, at most one question. Null where there is nothing worth saying.',
-  training_review: 'Review Ben’s training over the period: a one-line verdict, a short lead, and up to 3 changes to his plan or goals, each with its reason from the data. None is fine.',
+  workout_review: 'Review the workout Ben just finished: headline, 1 or 2 points, at most one plan change, at most one question. Null where there is nothing worth saying.',
+  training_review: 'Review Ben’s training over the period: a one-line verdict, a line on the week, and 2 or 3 points, each with a picture and a change to his plan or goals where one is worth it.',
 };
 
 export function builderToolDefinition(name: BuilderCoachToolName): FunctionToolDefinition {

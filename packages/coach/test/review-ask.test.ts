@@ -23,7 +23,9 @@ function port(turns: Turn[]) {
   return { asked, p };
 }
 const answer = (args: unknown): ModelEvent[] => [{ type: 'tool_call', callId: 'c1', name: 'training_review', arguments: typeof args === 'string' ? args : JSON.stringify(args) }, { type: 'completed' }];
-const GOOD = { headline: 'Bench press is on course.', lead: null, changes: [] };
+const p = { statement: 'Bench press is moving', line: null, more: null, show: null, change: null };
+const GOOD = { headline: 'Bench press is on course.', week: null, points: [p] };
+const rest = { ...p, statement: 'Take it easier', line: 'You need a rest.', change: { type: 'lighter_week' } };
 const input = trainingInput();
 const ask = (p: CoachModelPort) =>
   askForReview({
@@ -33,7 +35,7 @@ const ask = (p: CoachModelPort) =>
     now: () => Date.now(),
     check: (a) => {
       const c = checkTrainingReview(a, input);
-      return { value: c, good: c.headline !== null, some: c.changes.length > 0, dropped: c.dropped };
+      return { value: c, good: c.headline !== null, some: c.points.length > 0, dropped: c.dropped };
     },
   });
 const last = (r: ModelRequest | undefined): string => {
@@ -46,7 +48,7 @@ describe('one repair', () => {
     ['not JSON', answer('{"headline":'), 'did not fit'],
     ['no words', answer({ headline: 5 }), 'headline'],
     ['text instead of an answer', [{ type: 'text_delta', delta: 'Nice work.' }, { type: 'completed' }] satisfies ModelEvent[], 'Answer by calling'],
-    ['every sentence fails the check', answer({ ...GOOD, headline: 'Bench is up 40%.' }), 'a number that is not in the data'],
+    ['every sentence fails the check', answer({ ...GOOD, points: [], headline: 'Bench is up 40%.' }), 'a number that is not in the data'],
   ])('%s: asked once more, saying what was wrong', async (_, first, said) => {
     const m = port([first, answer(GOOD)]);
     expect(await ask(m.p)).toMatchObject({ ok: true, value: { headline: GOOD.headline } });
@@ -57,24 +59,24 @@ describe('one repair', () => {
   });
 
   it('still wrong: failed, with the rule, sizes and tries, and no words', async () => {
-    const m = port([answer({ ...GOOD, headline: 'Bench is up 40%.', lead: 'I’ve changed your plan.' })]);
+    const m = port([answer({ ...GOOD, headline: 'Bench is up 40%.', points: [{ ...p, statement: 'I’ve changed your plan.' }] })]);
     const r = await ask(m.p);
     expect(m.asked).toHaveLength(2);
-    expect(r).toMatchObject({ ok: false, failure: { kind: 'guard', detail: 'headline: number; lead: claimed', sizes: { headline: 16, lead: 23, changes: 0 }, tries: 2 } });
+    expect(r).toMatchObject({ ok: false, failure: { kind: 'guard', detail: 'headline: number; statement: claimed', sizes: { headline: 16, points: 1, statement: 23, line: 0, more: 0 }, tries: 2 } });
     expect(JSON.stringify(r)).not.toMatch(/Bench|40|plan/);
   });
 
   it('a change that can be offered is kept when the headline stays wrong; a repair cut off is not called offline', async () => {
-    const some = { ...GOOD, headline: 'Bench is up 40%.', changes: [{ change: { type: 'lighter_week' }, why: 'You need a rest.' }] };
-    expect(await ask(port([answer(some), [{ type: 'error', error: 'network' }]]).p)).toMatchObject({ ok: true, value: { headline: null, changes: [{ title: 'Lighter week next week' }] } });
+    const some = { ...GOOD, headline: 'Bench is up 40%.', points: [rest] };
+    expect(await ask(port([answer(some), [{ type: 'error', error: 'network' }]]).p)).toMatchObject({ ok: true, value: { headline: null, points: [{ change: { title: 'Lighter week next week' } }] } });
     expect(await ask(port([answer({ headline: 5 }), [{ type: 'error', error: 'network' }]]).p)).toMatchObject({ ok: false, failure: { kind: 'invalid_args', detail: 'headline invalid_type; then network' } });
   });
 });
 
 describe('a part that can’t be used costs only itself', () => {
-  it('an unknown change, too many, an extra field, a missing lead, very long text', async () => {
-    const m = port([answer({ headline: GOOD.headline, notes: 'x', changes: [{ change: { type: 'delete_history' }, why: 'x' }, { change: { type: 'sets', day: 'Upper 2', exerciseId: 'x', sets: 900 }, why: 'x' }, ...[1, 2, 3, 4].map(() => ({ change: { type: 'lighter_week' }, why: `You need a rest. ${'And more. '.repeat(100)}` }))] })]);
-    expect(await ask(m.p)).toMatchObject({ ok: true, value: { headline: GOOD.headline, lead: null, changes: [{ title: 'Lighter week next week' }] } });
+  it('an unknown change, too many, an extra field, a missing line, very long text', async () => {
+    const m = port([answer({ headline: GOOD.headline, notes: 'x', points: [{ ...rest, change: { type: 'delete_history' } }, { ...rest, show: { kind: 'pie' }, more: `You need a rest. ${'And more. '.repeat(200)}` }, 'x', rest, rest] })]);
+    expect(await ask(m.p)).toMatchObject({ ok: true, value: { headline: GOOD.headline, week: null, points: [{ change: null }, { picture: null, change: { title: 'Lighter week next week' } }] } });
     expect(m.asked).toHaveLength(1);
   });
 });

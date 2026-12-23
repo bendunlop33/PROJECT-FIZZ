@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { TrainingReviewContentSchema, TrainingReviewSchema, WorkoutReviewContentSchema, type TrainingReviewArgs } from '@fizz/schemas';
+import { TrainingReviewContentSchema, TrainingReviewSchema, WorkoutReviewContentSchema } from '@fizz/schemas';
 
 import { checkTrainingReview, checkWorkoutReview, REVIEW_LENGTHS, reviewSentenceProblem, trainingGuardFacts, TRAINING_REVIEW_INSTRUCTIONS, WORKOUT_REVIEW_INSTRUCTIONS, workoutGuardFacts, type ReviewGuardFacts } from '../src/builder';
 import { splitSentences } from '../src/sentences';
 import { EASIER_SENTENCES, TRAINING_ANSWERS, TRAINING_SENTENCES, WORKOUT_ANSWERS, WORKOUT_SENTENCES } from './helpers/review-answers';
+import { plainTraining, trainingArgs, workoutArgs, type PlainTraining } from './helpers/plain-answers';
 import { L, trainingInput, workoutInput } from './helpers/six-week-block';
 
 /** (Build 789: `Not reviewed.`) Answers as a model writes them, over a realistic block: true ones stay, wrong ones don't. */
@@ -29,13 +30,13 @@ describe('true sentences are kept', () => {
 
   it('every answer gives a headline, a lead when it had one, and content the stored review takes', () => {
     for (const a of TRAINING_ANSWERS) {
-      const r = checkTrainingReview(a, trainingInput());
+      const r = plainTraining(checkTrainingReview(trainingArgs(a), trainingInput()));
       expect(r.headline, a.headline).not.toBeNull();
       expect(r.lead === null, a.lead ?? '').toBe(a.lead === null);
-      expect(TrainingReviewContentSchema.safeParse({ ...trainingInput().facts, headline: r.headline, lead: r.lead, changes: r.changes.map((c, i) => ({ ...c, id: String(i), actionId: null, status: 'open' })) }).success).toBe(true);
+      expect(TrainingReviewContentSchema.safeParse({ ...trainingInput().facts, headline: r.headline, lead: null, changes: r.changes.map(({ lands, ...c }, i) => ({ ...c, ...(lands === null ? {} : { lands }), id: String(i), actionId: null, status: 'open' })) }).success).toBe(true);
     }
     for (const a of WORKOUT_ANSWERS) {
-      const r = checkWorkoutReview(a, workoutInput());
+      const r = checkWorkoutReview(workoutArgs(a), workoutInput());
       expect(r.headlineBy, a.headline).toBe('coach');
       expect(WorkoutReviewContentSchema.safeParse(r.content).success).toBe(true);
     }
@@ -86,19 +87,19 @@ describe('wrong numbers are not', () => {
 });
 
 describe('lengths never lose a review', () => {
-  const args = (over: Partial<TrainingReviewArgs>): TrainingReviewArgs => ({ headline: 'Bench is on course.', lead: null, changes: [], ...over });
-  const check = (over: Partial<TrainingReviewArgs>) => checkTrainingReview(args(over), trainingInput());
-  const words = (n: number, start: string): string => `${start}${' and it keeps going'.repeat(20)}`.slice(0, n - 2).trimEnd() + 'g.';
+  const args = (over: Partial<PlainTraining>): PlainTraining => ({ headline: 'Bench is on course.', lead: null, changes: [], ...over });
+  const check = (over: Partial<PlainTraining>) => plainTraining(checkTrainingReview(trainingArgs(args(over)), trainingInput()));
+  const words = (n: number, start: string): string => `${start}${' and it keeps going'.repeat(60)}`.slice(0, n - 2).trimEnd() + 'g.';
 
   it('too long: cut at a whole sentence', () => {
-    const lead = `${words(200, 'Bench press is moving well')} ${words(150, 'Squat is not')}`;
+    const lead = `${words(300, 'Bench press is moving well')} ${words(250, 'Squat is not')}`;
     const r = check({ lead });
     expect(r.lead).toBe(splitSentences(lead)[0]);
-    expect(r.dropped).toEqual([expect.objectContaining({ field: 'lead', reason: 'length' })]);
+    expect(r.dropped).toEqual([expect.objectContaining({ field: 'more', reason: 'length' })]);
   });
 
   it('one long first sentence is shown up to the hard limit, past it only that part goes', () => {
-    for (const [field, { length, hard }] of [['headline', REVIEW_LENGTHS.headline], ['lead', REVIEW_LENGTHS.lead]] as const) {
+    for (const [field, { length, hard }] of [['headline', REVIEW_LENGTHS.headline], ['lead', REVIEW_LENGTHS.more]] as const) {
       const over = words(length + 15, 'Bench press is moving well');
       expect(check({ [field]: over })[field]).toBe(over);
       const far = check({ [field]: words(hard + 40, 'Bench press is moving well') });
@@ -108,7 +109,7 @@ describe('lengths never lose a review', () => {
   });
 
   it('a change keeps its long reason; the stored review holds the longest of each', () => {
-    const why = words(REVIEW_LENGTHS.why.hard, 'Curls are flat');
+    const why = words(REVIEW_LENGTHS.line.hard, 'Curls are flat');
     const r = check({ changes: [{ change: { type: 'sets', day: 'Upper 2', exerciseId: L.curl.id, sets: 4 }, why }] });
     expect(r.changes[0]?.why).toBe(why);
     const at = '2026-12-21T08:00:00.000Z';
@@ -118,13 +119,16 @@ describe('lengths never lose a review', () => {
       id, ownerId: id, version: 1, createdAtUtc: at, updatedAtUtc: at, createdAt: { utc: at, tz: 'Europe/London' }, inputsHash: 'h', facts: [], status: 'current', supersededById: null, opIds: ['op'],
       subject: { kind: 'training', weekMonday: '2026-12-14', scope: 'recent', planId: null, end: false },
       coach: { status: 'reviewed', verdict: long(REVIEW_LENGTHS.headline.hard), lines: [long(REVIEW_LENGTHS.lead.hard)], actionIds: [], numbersChecked: true },
-      training: { ...trainingInput().facts, headline: long(REVIEW_LENGTHS.headline.hard), lead: long(REVIEW_LENGTHS.lead.hard), changes: r.changes.map((c) => ({ ...c, id: 'c', actionId: null, status: 'open' })) },
+      training: { ...trainingInput().facts, headline: long(REVIEW_LENGTHS.headline.hard), lead: long(REVIEW_LENGTHS.lead.hard), changes: r.changes.map((c) => ({ ...c, lands: 'Upper 2, every week', id: 'c', actionId: null, status: 'open' })), weekLine: long(REVIEW_LENGTHS.week.hard), points: [{ id: 'p1', statement: long(REVIEW_LENGTHS.statement.hard), line: long(REVIEW_LENGTHS.line.hard), more: long(REVIEW_LENGTHS.more.hard), picture: { kind: 'sessions' }, changeId: 'c' }] },
     };
+    // One made before points opens as it was.
+    const older = { ...stored.training, points: undefined, weekLine: undefined };
+    expect(TrainingReviewSchema.safeParse({ ...stored, training: older }).success).toBe(true);
     expect(TrainingReviewSchema.safeParse(stored).error).toBeUndefined();
   });
 
   it('both prompts state the lengths wanted', () => {
-    for (const t of [TRAINING_REVIEW_INSTRUCTIONS, WORKOUT_REVIEW_INSTRUCTIONS]) for (const k of ['headline', 'lead', 'why'] as const) expect(t).toContain(`${String(REVIEW_LENGTHS[k].length)} characters`);
+    for (const t of [TRAINING_REVIEW_INSTRUCTIONS, WORKOUT_REVIEW_INSTRUCTIONS]) for (const k of ['headline', 'statement', 'line', 'more'] as const) expect(t).toContain(`${String(REVIEW_LENGTHS[k].length)} characters`);
     expect(WORKOUT_REVIEW_INSTRUCTIONS).toContain('24 characters');
     expect(WORKOUT_REVIEW_INSTRUCTIONS).toContain('120 characters');
   });

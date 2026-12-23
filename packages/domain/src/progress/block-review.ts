@@ -80,6 +80,8 @@ export interface BlockReviewInput {
   infoOf?: (exerciseId: string) => MuscleCreditInfo | null;
   /** The training goal the weekly set ranges are read for; absent: no ranges (no map colours, no muscle findings). */
   goal?: VolumeGoal | null;
+  /** Muscles Ben gives priority: their own range. */
+  priorities?: ReadonlySet<MuscleGroup>;
 }
 
 export type LiftMark = 'on' | 'below' | null;
@@ -112,6 +114,9 @@ export interface BlockReviewMuscle {
   group: MuscleGroup;
   /** Average direct sets per counted (non-deload) week, one decimal at most. */
   perWeek: number;
+  /** The same from other lifts: what the range is read with. */
+  fromOthers?: number;
+  priority?: boolean;
 }
 
 export interface BlockReviewFacts {
@@ -192,7 +197,7 @@ export function blockReviewFacts(input: BlockReviewInput): BlockReviewFacts {
   }
   const answered = counts.easy + counts.good + counts.hard;
 
-  const muscles = muscleWeekly(b, slots, sessions, input.infoOf);
+  const muscles = muscleWeekly(b, slots, sessions, input.infoOf).map((m) => (input.priorities?.has(m.group) === true ? { ...m, priority: true } : m));
 
   return {
     blockKey: b.key,
@@ -229,7 +234,7 @@ function muscleWeekly(b: TrainingBlock, slots: ReturnType<typeof blockWeekSlots>
   }
   return PLAN_MUSCLE_GROUPS.flatMap((g) => {
     const t = total.get(g);
-    return t === undefined || t.direct <= 0 ? [] : [{ group: g, perWeek: oneDecimal(t.direct / weeks.length) }];
+    return t === undefined || t.direct <= 0 ? [] : [{ group: g, perWeek: oneDecimal(t.direct / weeks.length), ...(t.assisted > 0 ? { fromOthers: t.assisted / weeks.length } : {}) }];
   });
 }
 
@@ -321,7 +326,7 @@ export function blockSummaryOf(facts: BlockReviewFacts, c: BlockSummaryContext):
       stalled: l.stalled,
     })),
     muscles: facts.muscles.map((m) => {
-      const range = goal === null ? null : directRange(goal, { priority: false, assisted: 0 });
+      const range = goal === null ? null : directRange(goal, { priority: m.priority === true, assisted: m.fromOthers ?? 0 });
       const st = range === null ? null : muscleStatus(m.perWeek, range);
       return { group: m.group, perWeek: m.perWeek, status: st === null ? null : st === 'below' ? 'low' : st === 'above' ? 'high' : 'in' };
     }),
@@ -353,6 +358,7 @@ function insightLiftOf(id: string, name: string, p: ReturnType<typeof liftInBloc
     bodyweight,
     stalled: p.noBest,
     stalledFor: p.noBest ? p.noGainRun : null,
+    ...(p.status === 'down' ? { down: true } : {}),
     painHeld: p.weeks.some((w) => w.skip === true && w.state === 'stalled'),
     ceiling: p.weeks.some((w) => w.ceiling === true && w.state === 'stalled'),
     e1rm,
@@ -375,6 +381,9 @@ function blockInsightInput(a: { b: TrainingBlock; slots: ReturnType<typeof block
   const muscles: InsightMuscle[] = [];
   if (input.infoOf !== undefined && goal !== null) {
     const infoOf = input.infoOf;
+    const totals: MuscleSetTotals = new Map();
+    const full = reached.filter((x) => !x.deload);
+    for (const w of full) for (const s of byWeek.get(w.week) ?? []) for (const e of s.exercises) addMuscleSets(totals, infoOf(e.exerciseId), e.sets.filter((x) => x.setType !== 'warmup' && x.reps !== null && x.reps > 0).length);
     for (const g of PLAN_MUSCLE_GROUPS) {
       const weeks = reached.map((w) => {
         let sets = 0;
@@ -385,7 +394,7 @@ function blockInsightInput(a: { b: TrainingBlock; slots: ReturnType<typeof block
       for (const w of reached.filter((x) => !x.deload)) for (const s of byWeek.get(w.week) ?? []) for (const e of s.exercises) if (directMuscleGroup(infoOf(e.exerciseId)) === g) contrib.set(e.exerciseName, (contrib.get(e.exerciseName) ?? 0) + e.sets.filter((x) => x.setType !== 'warmup' && x.reps !== null && x.reps > 0).length);
       const counted = weeks.filter((w) => !w.deload);
       const avg = counted.length === 0 ? null : oneDecimal(counted.reduce((n, w) => n + w.sets, 0) / counted.length);
-      const range = directRange(goal, { priority: false, assisted: 0 });
+      const range = directRange(goal, { priority: input.priorities?.has(g) === true, assisted: (totals.get(g)?.assisted ?? 0) / Math.max(1, full.length) });
       const n = Math.max(1, counted.length);
       muscles.push({ group: g, weeks, range: range === null ? null : { min: range.min, max: range.max }, avg, contributors: [...contrib].map(([name, sets]) => ({ name, sets: oneDecimal(sets / n) })).sort((x, y) => y.sets - x.sets) });
     }

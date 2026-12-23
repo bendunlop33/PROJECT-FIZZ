@@ -110,6 +110,12 @@ describe('blockReviewFacts', () => {
     const f = fixture();
     const block = trainingBlocks(f.plans, f.refs, NOW_MS, TZ, null, [])[0];
     if (block === undefined) throw new Error('no block');
+    // (22 Dec) A muscle is read with the sets it gets from other lifts, and its priority.
+    const heavy = f.sessions.map((x) => ({ ...x, exercises: x.exercises.map((e) => ({ ...e, sets: [...e.sets, ...e.sets, ...e.sets, ...e.sets] })) }));
+    const read = (secondaryMuscles: string[], priorities: ReadonlySet<'Triceps'> = new Set()) =>
+      blockReviewFacts({ block, sessions: heavy, nameOf, tz: TZ, goal: 'muscle', priorities, infoOf: () => ({ primaryMuscles: ['chest'], secondaryMuscles }) }).insight.muscles.find((m) => m.group === 'Triceps')?.range;
+    expect(read([])?.min).toBeGreaterThan(read(['triceps'])?.min ?? 99);
+    expect(read([], new Set(['Triceps']))).not.toEqual(read([]));
     const below = blockReviewFacts({ block, sessions: f.sessions, nameOf, tz: TZ, planned: new Map([[f.bench, { value: 107.5, unit: 'kg', reps: 8 }]]) });
     expect(below.lifts[0]?.mark).toBe('below');
     const none = blockReviewFacts({ block, sessions: f.sessions, nameOf, tz: TZ });

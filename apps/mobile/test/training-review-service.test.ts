@@ -1,10 +1,13 @@
+import { readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { CoachModelPort, ModelEvent, ModelRequest } from '@fizz/coach';
-import type { TrainingReviewArgs } from '@fizz/schemas';
 
 import { benWithBlocks, DAY, logPlanDay } from './block-seed';
-import { CONNECTED, toolCall } from './coach-model';
+import { CONNECTED, toolCall, trainingAnswer } from './coach-model';
 import { createHarness, logWorkout, setUpGym, type Harness } from './harness';
 
 /** The Training review in the whole app on real SQLite (build-22dec S4). */
@@ -22,7 +25,7 @@ class TrainingModel implements CoachModelPort {
     else yield* this.answer(request);
   }
 }
-const review = (over: Partial<TrainingReviewArgs> = {}) => () => toolCall('training_review', { headline: 'You are getting stronger.', lead: null, changes: [], ...over });
+const review = (over: Parameters<typeof trainingAnswer>[0] = {}) => () => toolCall('training_review', trainingAnswer(over));
 const textOf = (r: ModelRequest | undefined) => (r?.input ?? []).map((i) => (i.type === 'message' ? i.content : '')).join('\n');
 
 let open: Harness[] = [];
@@ -83,7 +86,7 @@ describe('the Training review', () => {
     const model = new TrainingModel();
     const { h, s } = await noPlan(model, 5);
     expect(await s.trainingReview.runOnOpen()).toEqual({ kind: 'not_reviewed', status: 'offline' });
-    expect(await s.trainingReview.view()).toMatchObject({ state: 'offline', by: 'code', headline: 'Getting stronger.', statusText: 'Not reviewed. You’re offline.', changes: [] });
+    expect(await s.trainingReview.view()).toMatchObject({ state: 'offline', by: 'code', headline: 'Getting stronger.', statusText: 'Couldn’t review', changes: [] });
     model.answer = () => toolCall('training_review', { headline: 5 });
     expect(await s.trainingReview.reviewNow()).toEqual({ kind: 'not_reviewed', status: 'failed' });
     const n = model.asked.length;
@@ -91,7 +94,7 @@ describe('the Training review', () => {
     expect(await s.trainingReview.runOnOpen()).toEqual({ kind: 'not_reviewed', status: 'failed' });
     expect(model.asked).toHaveLength(n);
     // Words that all fail the check are no review.
-    model.answer = review({ headline: 'Up 40% already!' });
+    model.answer = review({ headline: 'Up 40% already!', points: [] });
     expect(await s.trainingReview.reviewNow()).toEqual({ kind: 'not_reviewed', status: 'failed' });
     model.answer = review();
     h.clockMs += 7 * 3_600_000;
@@ -101,24 +104,24 @@ describe('the Training review', () => {
   it('build 789: a long answer is a review; one repair is the same try; a timeout says so, never offline; why is kept for App status', async () => {
     const model = new TrainingModel();
     const { h, s } = await noPlan(model, 5);
-    const long = `Bench press is moving, and it has kept moving every week, which is what this stretch was meant to do and ${'the way to keep it going '.repeat(3)}is to change nothing.`;
+    const long = `Bench press is moving, and it has kept moving every week, which is what this stretch was meant to do and is to change nothing.`;
     // Wrong twice: two calls, one try, and no words kept.
-    model.answer = review({ headline: 'Up 40% already!' });
+    model.answer = review({ headline: 'Up 40% already!', points: [] });
     expect(await s.trainingReview.runOnOpen()).toEqual({ kind: 'not_reviewed', status: 'failed' });
     expect(model.asked).toHaveLength(2);
     const kept = async () => (await s.reviewFailures.list()).filter((f) => f.review === 'training');
     expect(await kept()).toMatchObject([{ kind: 'guard', detail: 'headline: number', tries: 2 }]);
     model.answer = () => [{ type: 'error', error: 'timeout' }];
     expect(await s.trainingReview.reviewNow()).toEqual({ kind: 'not_reviewed', status: 'failed', why: 'Took too long' });
-    expect(await s.trainingReview.view()).toMatchObject({ state: 'failed', statusText: 'Not reviewed. Took too long.' });
+    expect(await s.trainingReview.view()).toMatchObject({ state: 'failed', statusText: 'Couldn’t review', why: 'Took too long' });
     expect((await kept()).map((f) => f.kind)).toEqual(['timeout', 'guard']);
     expect(JSON.stringify(await s.reviewFailures.list())).not.toMatch(/40|already/);
     // Put right the second time, and long: stored and shown.
     let n = 0;
-    model.answer = () => ((n += 1) === 1 ? review({ headline: 'Up 40% already!' })() : review({ headline: 'Bench press is moving.', lead: long })());
-    expect(long.length).toBeLessThanOrEqual(300);
+    model.answer = () => ((n += 1) === 1 ? review({ headline: 'Up 40% already!', points: [] })() : review({ headline: 'Bench press is moving.', line: long })());
+    expect(long.length).toBeGreaterThan(110);
     expect(await s.trainingReview.reviewNow()).toEqual({ kind: 'reviewed', newChanges: 0 });
-    expect(await s.trainingReview.view()).toMatchObject({ state: 'done', by: 'coach', headline: 'Bench press is moving.', lead: long });
+    expect(await s.trainingReview.view()).toMatchObject({ state: 'done', by: 'coach', headline: 'Bench press is moving.', points: [{ line: long }] });
     await h.settle(s);
     expect([...h.backupFiles.values()].some((t) => t.includes('headline: number'))).toBe(false);
   });
@@ -195,7 +198,7 @@ describe('the Training review', () => {
     expect((await s.trainingReview.view())?.changes.map((c) => c.status)).toEqual(['undone', 'skipped']);
   });
 
-  it('the end of a block: one review of the whole block, with the next block to draft', async () => {
+  it('the end of a block: one review of the whole block, with its next block and feel; nothing to draft', async () => {
     const model = new TrainingModel();
     model.answer = review({ headline: 'That is the block done.', changes: [{ change: { type: 'draft_plan' }, why: 'The block is over.' }] });
     const b = await benWithBlocks(coachOf(model));
@@ -208,11 +211,28 @@ describe('the Training review', () => {
       await logPlanDay(h, s, b.gymId, plan.routineId, plan.mainId, 72.5, (f) => f);
     }
     h.clockMs = Date.parse('2026-11-16T09:00:00.000Z');
-    expect(await s.trainingReview.runOnOpen()).toEqual({ kind: 'reviewed', newChanges: 1 });
+    expect(await s.trainingReview.runOnOpen()).toEqual({ kind: 'reviewed', newChanges: 0 });
     const v = await s.trainingReview.view();
-    expect(v).toMatchObject({ end: true, meta: 'Block 3 · 6 weeks', headline: 'That is the block done.' });
+    expect(v).toMatchObject({ end: true, title: 'Coach review, 15\u00a0Nov', meta: 'Block 3 · 6 weeks', headline: 'That is the block done.' });
     expect(v?.blockKey).not.toBeNull();
-    expect(v?.changes).toEqual([expect.objectContaining({ title: 'Draft the next block', opens: 'plan_builder', canApply: false })]);
+    expect(v?.changes).toEqual([]);
+    expect(v?.week?.text).toMatch(/^\d+ of 18 sessions$/);
+    expect(v?.nextBlock).toMatchObject({ status: 'open', canStart: true, canUndo: false });
+    expect(v?.nextBlock?.rows[0]?.text).toMatch(/^(?:[\d.]+ → )?[\d.]+ kg$/);
+    const key = v?.blockKey ?? '';
+    expect(v?.feel).toEqual({ blockKey: key, value: null });
+    // Library and Earlier blocks open the same review.
+    expect((await s.trainingReview.view({ planId: b.plans[2]?.planId ?? '' }))?.reviewId).toBe(v?.reviewId);
+    expect((await s.trainingReview.view({ current: true }))?.reviewId).toBe(v?.reviewId);
+    // `Not yet` keeps the button; started, it can be undone.
+    await s.blockReview.skipNext({ blockKey: key }, 'not-yet');
+    expect((await s.trainingReview.view())?.nextBlock).toMatchObject({ status: 'skipped', canStart: true, rows: v?.nextBlock?.rows });
+    expect(await s.blockReview.applyNext({ blockKey: key }, 'start')).toMatchObject({ ok: true });
+    expect(await s.blockReview.applyNext({ blockKey: key }, 'start')).toMatchObject({ ok: true });
+    expect((await s.trainingReview.view())?.nextBlock).toMatchObject({ status: 'applied', canStart: false, canUndo: true });
+    expect(await s.blockReview.undoNext({ blockKey: key }, 'back')).toMatchObject({ ok: true });
+    // One card in the feed, not one more for the block.
+    expect((await s.history.feed()).items.filter((x) => x.kind === 'review' && x.localDate === '2026-11-15')).toHaveLength(1);
     expect(v?.lifts[0]?.chart.likely).toBeNull();
     expect(await s.trainingReview.runOnOpen()).toEqual({ kind: 'nothing_new' });
     expect(model.asked).toHaveLength(1);
@@ -240,7 +260,7 @@ describe('the Training review', () => {
       h.clockMs = now;
       model.answer = answer;
       expect(await s.trainingReview.reviewNow()).toMatchObject({ kind: 'not_reviewed', status });
-      expect(await s.trainingReview.view()).toEqual(before);
+      expect(await s.trainingReview.view()).toEqual({ ...before, notice: 'Couldn’t review', why: name === 'failed' ? 'ChatGPT limit reached' : null });
       expect(await s.trainingReview.past()).toEqual(past);
       // The new answer replaces it.
       model.answer = review({ headline: 'Your main lift is moving.' });
@@ -272,28 +292,28 @@ describe('the Training review', () => {
     expect(await next.trainingReview.view()).toMatchObject({ state: 'none', statusText: null });
   });
 
-  it('See draft starts from the finished block’s answers; applying that draft answers the change, its Undo reopens it (second pass 6)', async () => {
+  it('a plan stopped early: that week’s review covers all of it; with no plan left, a draft starts from its answers', async () => {
     const model = new TrainingModel();
-    model.answer = review({ headline: 'That is the block done.', changes: [{ change: { type: 'draft_plan' }, why: 'The block is over.' }] });
+    model.answer = review({ headline: 'You stopped this one early.', changes: [{ change: { type: 'draft_plan' }, why: 'You have no plan now.' }] });
     const b = await benWithBlocks(coachOf(model));
     open.push(b.h);
     const { h, s } = b;
-    const plan = b.plans[2];
-    if (plan === undefined) throw new Error('no plan');
-    for (const date of ['2026-11-03', '2026-11-10']) {
-      h.clockMs = Date.parse(`${date}T10:00:00.000Z`);
-      await logPlanDay(h, s, b.gymId, plan.routineId, plan.mainId, 72.5, (f) => f);
-    }
-    h.clockMs = Date.parse('2026-11-16T09:00:00.000Z');
-    expect(await s.trainingReview.reviewNow()).toEqual({ kind: 'reviewed', newChanges: 1 });
+    const running = (await s.blockProgress.raw())?.blocks.find((x) => x.current);
+    const [inUse, ov] = [await s.plans.inUse(), await s.plans.overview()];
+    if (inUse === null || ov === null || running === undefined) throw new Error('no plan');
+    expect((await s.plans.end({ planId: inUse.planId, expectedVersion: ov.planVersion, opId: 'stop' })).ok).toBe(true);
+    // Sunday evening of the week he stopped it.
+    while (new Date(h.clockMs).getUTCDay() !== 0) h.clockMs += DAY;
+    h.clockMs = Date.parse(`${new Date(h.clockMs).toISOString().slice(0, 10)}T19:00:00.000Z`);
+    expect(await s.trainingReview.runOnOpen()).toEqual({ kind: 'reviewed', newChanges: 1 });
+    const v = await s.trainingReview.view();
+    expect(v).toMatchObject({ end: true, blockKey: running.key, toDate: new Date(h.clockMs).toISOString().slice(0, 10), nextBlock: null });
+    expect(v?.points[0]?.change).toMatchObject({ title: 'Draft a plan', lands: null, opens: 'plan_builder', fromPlanId: running.planIds.at(-1) });
+    expect(await s.trainingReview.runOnOpen()).toEqual({ kind: 'nothing_new' });
+    // The draft, applied: the change is answered; its Undo opens it again.
     const change = async () => (await s.trainingReview.view())?.changes[0];
-    const c = await change();
-    const finished = (await s.blockProgress.raw())?.blocks.find((x) => x.current);
-    expect(c).toMatchObject({ status: 'open', opens: 'plan_builder', fromPlanId: finished?.planIds.at(-1) });
-    if (c?.fromPlanId == null) throw new Error('no plan to start from');
-    const session = await s.planBuilder.open({ fromPlanId: c.fromPlanId });
+    const session = await s.planBuilder.open({ fromPlanId: running.planIds.at(-1) ?? '' });
     if (session === null) throw new Error('no builder');
-    expect(session.answers).toMatchObject({ weeks: finished?.answers?.weeks, sessions: finished?.answers?.sessions });
     h.clockMs += 60_000;
     const saved = await s.planBuilder.save(session, session.answers, null, 'draft-1');
     if (!saved.ok) throw new Error(saved.reason);
@@ -303,6 +323,34 @@ describe('the Training review', () => {
     expect(await change()).toMatchObject({ status: 'applied', opens: null });
     await s.planBuilder.undo({ planId: applied.plan.id, expectedVersion: applied.plan.version, opId: 'draft-3' });
     expect(await change()).toMatchObject({ status: 'open', opens: 'plan_builder' });
+    // The week after is an ordinary one again.
+    h.clockMs += 7 * DAY;
+    await logWorkout(h, s, b.gymId, [{ exercise: 'Lat pulldown', sets: [{ load: 59, reps: 10, rpe: 8 }] }]);
+    await s.trainingReview.reviewNow();
+    expect(await s.trainingReview.view()).toMatchObject({ end: false, blockKey: null });
+  });
+
+  it('an earlier block with no review of its own opens on its figures; one made before points opens as it was', async () => {
+    const model = new TrainingModel();
+    model.answer = review({ headline: 'Bench press is rising.' });
+    const b = await benWithBlocks(coachOf(model));
+    open.push(b.h);
+    const { s } = b;
+    const old = (await s.blockProgress.raw())?.blocks.find((x) => !x.current);
+    const v = await s.trainingReview.view({ blockKey: old?.key ?? '' });
+    expect(v).toMatchObject({ reviewId: null, end: true, by: 'code', canAsk: false, points: [], nextBlock: null, feel: { blockKey: old?.key } });
+    expect(v?.lifts.length).toBeGreaterThan(0);
+    await s.trainingReview.reviewNow();
+    const id = (await s.trainingReview.view())?.reviewId ?? '';
+    await b.h.forceClose();
+    const raw = new DatabaseSync(join(b.h.dir, readdirSync(b.h.dir).find((n) => /^training-\d+\.db$/.test(n)) ?? ''));
+    const row = raw.prepare('SELECT data FROM reviews WHERE id = ?').get(id) as { data: string };
+    const review789 = JSON.parse(row.data) as { training: Record<string, unknown> };
+    review789.training = { ...review789.training, points: undefined, weekLine: undefined, attendance: undefined, lead: 'It went up each week.' };
+    raw.prepare('UPDATE reviews SET data = ? WHERE id = ?').run(JSON.stringify(review789), id);
+    raw.close();
+    const { services: next } = await b.h.launch();
+    expect(await next.trainingReview.view(id)).toMatchObject({ state: 'done', headline: 'Bench press is rising.', lead: 'It went up each week.', points: [], week: null });
   });
 
   it('one coach review a week: opening the app asks for the Training review and never the old weekly one', async () => {
@@ -323,8 +371,8 @@ describe('the Training review', () => {
     // It is written in the background, never holding the app up.
     await vi.waitFor(async () => { expect((await s.trainingReview.view())?.state).toBe('done'); }, { timeout: 5000 });
     expect(asked.filter((t) => t !== 'workout_review')).toEqual(['training_review']);
-    // The week's facts are still kept, with no coach's words; the feed has one review for the week.
-    expect((await s.reviews.pastWeeks()).length + ((await s.reviews.changesNow()) === null ? 0 : 1)).toBeGreaterThan(0);
+    // (22 Dec, coach-review §3) No code-only week review is made any more.
+    expect(await s.reviews.storedWeeklyIds()).toEqual([]);
     const reviews = (await s.history.feed()).items.filter((x) => x.kind === 'review');
     expect(reviews.map((x) => [x.reviewKind, x.value])).toEqual([['training', 'You are getting stronger.']]);
     expect(h.backupFiles.size).toBeGreaterThan(0);

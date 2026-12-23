@@ -13,13 +13,13 @@ import {
   type HistoryLike,
   type LoggedItem,
 } from '@fizz/domain';
-import { WorkoutReviewContentSchema, type LoadConvention, type ReviewCompare, type TrainingReviewChange, type WorkoutReviewArgs, type WorkoutReviewContent, type WorkoutSet } from '@fizz/schemas';
+import { WorkoutReviewContentSchema, REVIEW_TEXT_MAX, type LoadConvention, type ReviewCompare, type TrainingReviewChange, type WorkoutReviewArgs, type WorkoutReviewChange, type WorkoutPicture, type WorkoutReviewContent, type WorkoutSet } from '@fizz/schemas';
 
 import type { ModelRequest } from '../model-port';
 import { EFFORT_WORDS_LINE } from '../numbers';
 import { OTHER_EQUIPMENT_LINE, trainingLogText, WORKOUT_REVIEW_INSTRUCTIONS, type CoachLogExercise, type CoachLogSession, type CoachLogSet } from './coach-review';
 import { builderToolDefinition } from './requests';
-import { guardReview, inSentence, ordinal, REVIEW_LENGTHS, type DroppedText, type GuardExercise, type ReviewGuardFacts } from './review-guard';
+import { guardPoint, guardReview, inSentence, ordinal, REVIEW_LENGTHS, type DroppedText, type GuardExercise, type ReviewGuardFacts } from './review-guard';
 
 /**
  * (Ben, 21–22 Dec; build-22dec S3) The after-workout review, pure: the log the coach reads (this workout and earlier
@@ -159,10 +159,10 @@ function past(input: WorkoutReviewInput, exerciseId: string): { session: ReviewL
 const isEasier = (s: ReviewLogSession): boolean => s.chose?.startsWith('Easier') === true;
 
 /** The lift he beat the last time on: more load for at least the same reps, or the same load for more; else null. */
-export function reviewWin(input: WorkoutReviewInput, exerciseId: string | null): WorkoutReviewContent['win'] {
-  if (exerciseId === null) return null;
+export function reviewWin(input: WorkoutReviewInput, exerciseId: string): Extract<WorkoutPicture, { kind: 'last_today' }> | null {
   const e = findIn(input.today, exerciseId);
-  const last = past(input, exerciseId)[0]?.e;
+  const lastTime = past(input, exerciseId)[0];
+  const last = lastTime?.e;
   if (e === null || last === undefined || e.pain === true || last.unit !== e.unit || last.convention !== e.convention) return null;
   const now = bestSet(e);
   const before = bestSet(last);
@@ -171,15 +171,16 @@ export function reviewWin(input: WorkoutReviewInput, exerciseId: string | null):
   const gained = e.convention === 'assistance' ? -dLoad : dLoad;
   const more = valueOf(now) - valueOf(before);
   if (!((gained > 0 && more >= 0) || (gained === 0 && more > 0))) return null;
-  return { exerciseId, name: e.name, before: setText(before), now: setText(now) };
+  // The bars are the weight; at the same weight, the reps (or seconds).
+  const bar = (s: ReviewLogSet) => ({ value: dLoad === 0 ? valueOf(s) : (s.load ?? 0), text: setText(s).slice(0, 60) });
+  return { kind: 'last_today', exerciseId, name: e.name, date: lastTime?.session.date ?? '', before: bar(before), now: bar(now) };
 }
 
 /**
  * This lift today beside one earlier session at the same load, set by set. A session where it was done at another place
  * in the workout is the more telling one, so it is picked first; else the newest. Null: nothing comparable.
  */
-export function reviewCompare(input: WorkoutReviewInput, exerciseId: string | null): ReviewCompare | null {
-  if (exerciseId === null) return null;
+export function reviewCompare(input: WorkoutReviewInput, exerciseId: string): ReviewCompare | null {
   const e = findIn(input.today, exerciseId);
   if (e === null) return null;
   const same = (x: ReviewLogExercise): boolean => x.unit === e.unit && x.convention === e.convention && x.done[0]?.load === e.done[0]?.load && (x.done[0]?.seconds === undefined) === (e.done[0]?.seconds === undefined);
@@ -317,7 +318,7 @@ export function workoutReviewText(input: WorkoutReviewInput): string {
     ...(log.some((s) => s.exercises.some((e) => e.otherEquipment === true)) ? [OTHER_EQUIPMENT_LINE] : []),
     ...(diffs.length === 0 ? others.length > 0 ? [] : ['No earlier session of these lifts.'] : ['Counted by code, today against the last time:', ...diffs.map((d) => `  ${d.line}`)]),
     ...others,
-    ...(input.plan === null ? ['No plan in use: suggestion must be null.'] : ['His plan now:', ...input.plan.map((d) => `  ${d.name}: ${d.exercises.map((e, i) => `${String(i + 1)}. ${e.name} ${String(e.sets)}${e.reps === null ? ' sets' : `x${e.reps}`}`).join(', ')}`)]),
+    ...(input.plan === null ? ['No plan in use: every change must be null.'] : ['His plan now:', ...input.plan.map((d) => `  ${d.name}: ${d.exercises.map((e, i) => `${String(i + 1)}. ${e.name} ${String(e.sets)}${e.reps === null ? ' sets' : `x${e.reps}`}`).join(', ')}`)]),
     ...(painful.length === 0 ? [] : [`Pain reported: ${painful.join(', ')}`]),
     ...(input.lastAnswer === null ? [] : [`After ${input.lastAnswer.date} you asked ${JSON.stringify(input.lastAnswer.question)} and he answered ${JSON.stringify(input.lastAnswer.answer)}`]),
     `Exercise IDs: ${JSON.stringify(Object.fromEntries([...ids].map(([id, name]) => [id, name])))}`,
@@ -403,18 +404,45 @@ export interface CheckedChange<C> {
   title: string;
   why: string;
   evidence: string[];
+  /** Where it lands: `Push A, every week`; null: said by its title. */
+  lands: string | null;
 }
 
 export interface CheckedWorkoutReview {
   content: WorkoutReviewContent;
   /** `code`: the coach's own couldn't be used. */
   headlineBy: 'coach' | 'code';
-  suggestion: CheckedChange<NonNullable<WorkoutReviewArgs['suggestion']>['change']> | null;
+  /** Its point is the one with a `changeId` (filled in once it is saved). */
+  suggestion: CheckedChange<WorkoutReviewChange> | null;
   /** What the check left out, by part. */
   dropped: DroppedText[];
 }
 
 export const workoutDoneHeadline = (name: string): string => `${name} done.`;
+
+function pictureOf(input: WorkoutReviewInput, show: NonNullable<WorkoutReviewArgs['points'][number]['show']>): WorkoutPicture | null {
+  if (show.kind === 'last_today') return reviewWin(input, show.exerciseId);
+  const compare = reviewCompare(input, show.exerciseId);
+  return compare === null ? null : { kind: 'sets', compare };
+}
+
+/** (22 Dec, coach-review §1) Where a change lands. `ended`: the plan it changes is over, so it waits for the next block. */
+export function changeLands(c: TrainingReviewChange, ended: boolean): string | null {
+  switch (c.type) {
+    case 'move':
+    case 'sets':
+    case 'add':
+      return ended ? 'Next block' : `${c.day.trim()}, every week`.slice(0, 80);
+    case 'swap':
+    case 'days_per_week':
+      return ended ? 'Next block' : 'Every week';
+    case 'lighter_week':
+      return 'Next week only';
+    case 'lift_goal':
+    case 'draft_plan':
+      return null;
+  }
+}
 
 /** The log lines of one exercise, newest first: what is behind `Why?`. */
 export function evidenceLines(sessions: readonly ReviewLogSession[], exerciseId: string, max = 3): string[] {
@@ -441,23 +469,31 @@ export function checkWorkoutReview(args: WorkoutReviewArgs, input: WorkoutReview
   };
   const own = guard('headline', args.headline);
   const headline = own ?? workoutDoneHeadline(input.today.name).slice(0, 80);
-  const lead = guard('lead', args.lead);
   const names = new Map<string, string>();
   for (const s of [input.today, ...input.earlier]) for (const e of s.exercises) names.set(e.exerciseId, e.name);
   for (const d of input.plan ?? []) for (const e of d.exercises) names.set(e.exerciseId, e.name);
   const pain = new Set([...input.painFlagged, ...input.today.exercises.filter((e) => e.pain === true).map((e) => e.exerciseId)]);
   const swappedIn = new Set(input.today.exercises.filter((e) => e.insteadOf !== undefined).map((e) => e.exerciseId));
   let suggestion: CheckedWorkoutReview['suggestion'] = null;
-  if (args.suggestion !== null) {
-    const c = args.suggestion.change;
-    const title = planChangeTitle(c, { plan: input.plan, names, painFlagged: pain, swappedIn });
-    const why = guard('why', args.suggestion.why);
-    if (title !== null && why !== null) suggestion = { change: c, title: title.slice(0, 120), why, evidence: evidenceLines([input.today, ...input.earlier], c.type === 'swap' ? c.addExerciseId : c.exerciseId) };
+  const points: NonNullable<WorkoutReviewContent['points']> = [];
+  const drawn = new Set<string>();
+  for (const [i, p] of args.points.slice(0, 2).entries()) {
+    const words = guardPoint(p, facts, (d) => dropped.push(d));
+    if (words === null) continue;
+    const key = p.show === null ? '' : `${p.show.kind}:${p.show.exerciseId}`;
+    const picture = p.show === null || drawn.has(key) ? null : pictureOf(input, p.show);
+    if (picture !== null) drawn.add(key);
+    const id = `p${String(i + 1)}`;
+    const c = p.change;
+    // A change whose reason didn't survive the check isn't offered.
+    const title: string | null = c === null || suggestion !== null || (words.line ?? words.more) === null ? null : planChangeTitle(c, { plan: input.plan, names, painFlagged: pain, swappedIn });
+    if (c !== null && title !== null) suggestion = { change: c, title: title.slice(0, 120), why: (words.line ?? words.statement).slice(0, REVIEW_TEXT_MAX.why), evidence: evidenceLines([input.today, ...input.earlier], c.type === 'swap' ? c.addExerciseId : c.exerciseId), lands: changeLands(c, false) };
+    points.push({ id, ...words, picture, changeId: c !== null && title !== null ? id : null });
   }
   const q = args.question === null ? null : guard('question', args.question.text);
   const replies = (args.question?.replies ?? []).map((r) => r.trim()).filter((r) => r !== '' && !/\d|https?:/i.test(r) && guard('reply', r) !== null);
   const question = q === null || !q.endsWith('?') ? null : { text: q, replies: [...new Set(replies)].slice(0, 2), answer: null };
-  const content = WorkoutReviewContentSchema.parse({ v: 1, headline, lead, win: reviewWin(input, args.winExerciseId), compare: reviewCompare(input, args.compareExerciseId), suggestion: null, question });
+  const content = WorkoutReviewContentSchema.parse({ v: 1, headline, lead: null, win: null, compare: null, suggestion: null, question, points });
   return { content, headlineBy: own === null ? 'code' : 'coach', suggestion, dropped };
 }
 

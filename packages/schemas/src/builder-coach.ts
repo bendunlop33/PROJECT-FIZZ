@@ -297,22 +297,38 @@ export type TrainingReviewChange = z.infer<typeof TrainingReviewChangeSchema>;
  */
 const REVIEW_ANSWER_MAX = 4000;
 
-/** `workout_review` (after a workout): code draws the win and the comparison for the lifts named; every number is checked. */
+/** (22 Dec, coach-review §1) A point's words. `line`: one short line under the statement; `more`: the reasoning once opened. */
+const pointText = { statement: coachText(REVIEW_ANSWER_MAX), line: coachText(REVIEW_ANSWER_MAX).nullable(), more: coachText(REVIEW_ANSWER_MAX).nullable() };
+
+/** `workout_review` (after a workout): code draws the picture asked for from the log; every number is checked. */
 export const WorkoutReviewArgsSchema = z.strictObject({
   headline: coachText(REVIEW_ANSWER_MAX),
-  lead: coachText(REVIEW_ANSWER_MAX).nullable(),
-  winExerciseId: RefSchema.nullable(),
-  compareExerciseId: RefSchema.nullable(),
-  suggestion: z.strictObject({ change: WorkoutReviewChangeSchema, why: coachText(REVIEW_ANSWER_MAX) }).nullable(),
+  points: z
+    .array(
+      z.strictObject({
+        ...pointText,
+        show: z.discriminatedUnion('kind', [z.strictObject({ kind: z.literal('last_today'), exerciseId: RefSchema }), z.strictObject({ kind: z.literal('sets'), exerciseId: RefSchema })]).nullable(),
+        change: WorkoutReviewChangeSchema.nullable(),
+      }),
+    )
+    .max(2),
   question: z.strictObject({ text: coachText(REVIEW_ANSWER_MAX), replies: z.array(coachText(REVIEW_ANSWER_MAX)).max(2) }).nullable(),
 });
 export type WorkoutReviewArgs = z.infer<typeof WorkoutReviewArgsSchema>;
 
-/** `training_review` (weekly, end of block, Review now): the verdict and up to 3 changes; the figures are code's. */
+/** `training_review` (the Coach review: weekly and when a plan ends): the points, each with at most one change. */
 export const TrainingReviewArgsSchema = z.strictObject({
   headline: coachText(REVIEW_ANSWER_MAX),
-  lead: coachText(REVIEW_ANSWER_MAX).nullable(),
-  changes: z.array(z.strictObject({ change: TrainingReviewChangeSchema, why: coachText(REVIEW_ANSWER_MAX) })).max(3),
+  week: coachText(REVIEW_ANSWER_MAX).nullable(),
+  points: z
+    .array(
+      z.strictObject({
+        ...pointText,
+        show: z.discriminatedUnion('kind', [z.strictObject({ kind: z.literal('lift'), exerciseId: RefSchema }), z.strictObject({ kind: z.literal('muscles') }), z.strictObject({ kind: z.literal('sessions') })]).nullable(),
+        change: TrainingReviewChangeSchema.nullable(),
+      }),
+    )
+    .max(3),
 });
 export type TrainingReviewArgs = z.infer<typeof TrainingReviewArgsSchema>;
 

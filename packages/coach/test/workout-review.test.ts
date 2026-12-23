@@ -16,6 +16,7 @@ import {
   type ReviewLogSet,
   type WorkoutReviewInput,
 } from '../src/builder';
+import { plainWorkout, workoutArgs, type PlainWorkout } from './helpers/plain-answers';
 import { WORKOUT_REVIEW_INSTRUCTIONS } from '../src/builder/coach-review';
 
 /** The after-workout review's words, figures and change (build-22dec S3), scenario by scenario from the mockup. */
@@ -43,35 +44,36 @@ const input = (over: Partial<WorkoutReviewInput> = {}): WorkoutReviewInput => ({
   lastAnswer: null,
   ...over,
 });
-const args = (over: Partial<WorkoutReviewArgs> = {}): WorkoutReviewArgs => ({ headline: 'Best bench yet.', lead: null, winExerciseId: null, compareExerciseId: null, suggestion: null, question: null, ...over });
+const args = (over: Partial<PlainWorkout> = {}): WorkoutReviewArgs => workoutArgs({ headline: 'Best bench yet.', lead: null, win: null, compare: null, suggestion: null, question: null, ...over });
+const check = (a: WorkoutReviewArgs, i: WorkoutReviewInput) => plainWorkout(checkWorkoutReview(a, i));
 const problem = (text: string, i = input()) => reviewSentenceProblem(text, workoutGuardFacts(i));
 
 describe('the after-workout review, by scenario', () => {
   it('a win and a fix: code draws the win and the comparison, and titles the move', () => {
-    const r = checkWorkoutReview(
+    const r = check(
       args({
         lead: 'Your shoulder press got 10 reps when it was first and 7, 5 and 4 when it was third.',
-        winExerciseId: BENCH,
-        compareExerciseId: PRESS,
+        win: BENCH,
+        compare: PRESS,
         suggestion: { change: { type: 'move', day: 'Push A', exerciseId: PRESS, position: 2 }, why: 'Bench and dips tire your shoulders first.' },
       }),
       input(),
     );
     expect(r.content.headline).toBe('Best bench yet.');
     expect(r.content.lead).toContain('10 reps');
-    expect(r.content.win).toEqual({ exerciseId: BENCH, name: 'Bench press', before: '82.5 kg × 6', now: '85 kg × 6' });
+    expect(r.content.win).toEqual({ kind: 'last_today', exerciseId: BENCH, name: 'Bench press', date: '2026-12-07', before: { value: 82.5, text: '82.5 kg × 6' }, now: { value: 85, text: '85 kg × 6' } });
     expect(r.content.compare).toMatchObject({ name: 'Shoulder press', loadText: '30 kg', tone: 'down', rows: [{ date: '2026-12-05', position: 1, values: [10, 10, 10], today: false }, { date: '2026-12-14', position: 3, values: [7, 5, 4], today: true }] });
-    expect(r.suggestion).toMatchObject({ title: 'Move shoulder press to 2nd in Push A', why: 'Bench and dips tire your shoulders first.' });
+    expect(r.suggestion).toMatchObject({ title: 'Move shoulder press to 2nd in Push A', why: 'Bench and dips tire your shoulders first.', lands: 'Push A, every week' });
     expect(r.suggestion?.evidence.map((x) => x.replace(/\u00a0/g, ' '))).toEqual(['14 Dec, done 3rd: 30 kg × 7, 5, 4', '7 Dec, done 3rd: 30 kg × 7, 6, 4', '5 Dec, done 1st: 30 kg × 10, 10, 10']);
   });
 
   it('ordinary: one line, nothing else', () => {
-    const r = checkWorkoutReview(args({ headline: 'A solid day, all as planned.' }), input());
+    const r = check(args({ headline: 'A solid day, all as planned.' }), input());
     expect(r).toMatchObject({ content: { headline: 'A solid day, all as planned.', lead: null, win: null, compare: null, question: null, suggestion: null }, suggestion: null });
   });
 
   it('a bad day: one off day isn’t a trend, and one question with two short replies', () => {
-    const r = checkWorkoutReview(args({ headline: 'A hard day.', lead: 'One off day isn’t a trend.', question: { text: 'Slept badly, or something else?', replies: ['Slept badly', 'Stressed'] } }), input());
+    const r = check(args({ headline: 'A hard day.', lead: 'One off day isn’t a trend.', question: { text: 'Slept badly, or something else?', replies: ['Slept badly', 'Stressed'] } }), input());
     expect(r.content.lead).toBe('One off day isn’t a trend.');
     expect(r.content.question).toEqual({ text: 'Slept badly, or something else?', replies: ['Slept badly', 'Stressed'], answer: null });
   });
@@ -98,14 +100,14 @@ describe('the after-workout review, by scenario', () => {
 
   it('cut short: what was missed, and sets moved to another day', () => {
     const today = day(1, '2026-12-14', 'Push A', [row(BENCH, 1, [s(85, 6), s(85, 6)]), row(PRESS, 2, [], { planned: [s(30, 8), s(30, 8)] })], { minutes: 32 });
-    const r = checkWorkoutReview(args({ headline: 'Shoulder press got cut.', lead: 'You did 2 of the 4 sets in 32 minutes.', suggestion: { change: { type: 'sets', day: 'pull b', exerciseId: PRESS, sets: 4 }, why: 'That makes up the 2 shoulder press sets.' } }), input({ today }));
+    const r = check(args({ headline: 'Shoulder press got cut.', lead: 'You did 2 of the 4 sets in 32 minutes.', suggestion: { change: { type: 'sets', day: 'pull b', exerciseId: PRESS, sets: 4 }, why: 'That makes up the 2 shoulder press sets.' } }), input({ today }));
     expect(r.content.lead).toBe('You did 2 of the 4 sets in 32 minutes.');
     expect(r.suggestion?.title).toBe('Add 2 shoulder press sets to Pull B');
   });
 
   it('the first time: no win or comparison to draw', () => {
     const i = input({ earlier: [] });
-    const r = checkWorkoutReview(args({ headline: 'These are your starting numbers.', winExerciseId: BENCH, compareExerciseId: BENCH }), i);
+    const r = check(args({ headline: 'These are your starting numbers.', win: BENCH, compare: BENCH }), i);
     expect(r.content).toMatchObject({ headline: 'These are your starting numbers.', win: null, compare: null });
     expect(workoutReviewText(i)).toContain('No earlier session of these lifts.');
   });
@@ -115,13 +117,13 @@ describe('the after-workout review, by scenario', () => {
       const i = input({ today: { ...input().today, ...more } });
       for (const t of ['Bench dropped today.', 'A weaker day.', 'Your press is down on last time.']) expect(problem(t, i), t).toBe('light');
       expect(problem('An easier day, as you chose.', i)).toBeNull();
-      expect(checkWorkoutReview(args({ headline: 'A poor day.', compareExerciseId: PRESS }), i).content).toMatchObject({ headline: 'Push A done.', compare: { tone: 'even' } });
+      expect(check(args({ headline: 'A poor day.', compare: PRESS }), i).content).toMatchObject({ headline: 'Push A done.', compare: { tone: 'even' } });
     }
   });
 
   it('he changed the plan: keep his swap', () => {
     const today = day(1, '2026-12-14', 'Push A', [row(DB, 1, [s(30, 10)], { insteadOf: 'Bench press' })]);
-    const r = checkWorkoutReview(args({ suggestion: { change: { type: 'swap', removeExerciseId: BENCH, addExerciseId: DB }, why: 'It went well.' } }), input({ today }));
+    const r = check(args({ suggestion: { change: { type: 'swap', removeExerciseId: BENCH, addExerciseId: DB }, why: 'It went well.' } }), input({ today }));
     expect(r.suggestion?.title).toBe('Keep dumbbell press for bench press in your plan');
     expect(workoutReviewText(input({ today }))).toContain('swapped in for Bench press');
   });
@@ -154,7 +156,7 @@ describe('what the guard leaves out', () => {
   });
 
   it('hides only the bad sentence; an unusable headline is code’s', () => {
-    const r = checkWorkoutReview(args({ headline: 'New 200 kg bench record!', lead: 'Bench went up 2.5 kg. You will reach 100 kg by March. Dips were steady.' }), input());
+    const r = check(args({ headline: 'New 200 kg bench record!', lead: 'Bench went up 2.5 kg. You will reach 100 kg by March. Dips were steady.' }), input());
     expect(r.content.headline).toBe('Push A done.');
     expect(r.content.lead).toBe('Bench went up 2.5 kg. Dips were steady.');
     expect(guardReviewText('**Bench** went up 2.5 kg.', workoutGuardFacts(input()), { max: 1, length: 80 })).toBe('Bench went up 2.5 kg.');
@@ -170,14 +172,14 @@ describe('what the guard leaves out', () => {
     expect(planChangeTitle({ type: 'add', day: 'Push A', exerciseId: PRESS, sets: 3, reps: 10 }, f)).toBeNull();
     expect(planChangeTitle({ type: 'move', day: 'Push A', exerciseId: PRESS, position: 2 }, { ...f, plan: null })).toBeNull();
     // A change whose reason can't be shown isn't offered.
-    expect(checkWorkoutReview(args({ suggestion: { change: { type: 'move', day: 'Push A', exerciseId: PRESS, position: 2 }, why: 'It will add 20 kg.' } }), input()).suggestion).toBeNull();
+    expect(check(args({ suggestion: { change: { type: 'move', day: 'Push A', exerciseId: PRESS, position: 2 }, why: 'It will add 20 kg.' } }), input()).suggestion).toBeNull();
   });
 
   it('any other change type, or a third reply, doesn’t parse', () => {
     const bad = (x: unknown) => WorkoutReviewArgsSchema.safeParse(x).success;
     expect(bad(args())).toBe(true);
-    expect(bad({ ...args(), suggestion: { change: { type: 'load', exerciseId: BENCH, value: 90 }, why: 'x' } })).toBe(false);
-    expect(bad({ ...args(), suggestion: { change: { type: 'lighter_week' }, why: 'x' } })).toBe(false);
+    expect(bad({ ...args(), points: [{ statement: 'x', line: null, more: null, show: null, change: { type: 'load', exerciseId: BENCH, value: 90 } }] })).toBe(false);
+    expect(bad({ ...args(), points: [{ statement: 'x', line: null, more: null, show: null, change: { type: 'lighter_week' } }] })).toBe(false);
     expect(bad({ ...args(), question: { text: 'Why?', replies: ['a', 'b', 'c'] } })).toBe(false);
     expect(bad({ ...args(), extra: 1 })).toBe(false);
   });
@@ -222,7 +224,7 @@ describe('only comparable equipment is compared (review build-22dec, finding 2)'
 
   it('the last time on this machine is the one to beat, past a newer one elsewhere', () => {
     const i = on(cable('b', [st(60, 8)]), cable('a', [st(70, 8)]), cable('b', [st(55, 8)]));
-    expect(reviewWin(i, BENCH)).toMatchObject({ before: '55 kg stack × 8', now: '60 kg stack × 8' });
+    expect(reviewWin(i, BENCH)).toMatchObject({ before: { value: 55, text: '55 kg stack × 8' }, now: { value: 60, text: '60 kg stack × 8' } });
     expect(workoutReviewText(i)).toContain('Cable row, against 2026-12-06: best set 5 kg more');
   });
 

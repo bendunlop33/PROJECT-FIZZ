@@ -91,9 +91,11 @@ export function ChangeAsk({ change: c, title = true, applyLabel = 'Apply', busy,
           {c.title}
         </AppText>
       ) : null}
-      <AppText variant="callout" color="text.secondary" numeric>
-        {c.why}
-      </AppText>
+      {c.why === '' ? null : (
+        <AppText variant="callout" color="text.secondary" numeric>
+          {c.why}
+        </AppText>
+      )}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 20, marginTop: theme.space['2'] }}>
         {open ? (
           <>

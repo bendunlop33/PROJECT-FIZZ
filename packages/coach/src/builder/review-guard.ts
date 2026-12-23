@@ -160,8 +160,8 @@ const near = (a: number, b: number): boolean => Math.abs(a - b) < 0.011;
 
 export type GuardReason = 'number' | 'diagnosis' | 'pain' | 'scope' | 'light' | 'claimed' | 'estimate' | 'link' | 'next_load' | 'length';
 
-/** Why a sentence can't be shown; null: it can. */
-export function reviewSentenceProblem(sentence: string, facts: ReviewGuardFacts): GuardReason | null {
+/** Why a sentence can't be shown; null: it can. `about`: what the point is about, for a sentence that names nothing itself. */
+export function reviewSentenceProblem(sentence: string, facts: ReviewGuardFacts, about: readonly GuardExercise[] = []): GuardReason | null {
   if (/https?:|www\.|\[[^\]]*\]\(/i.test(sentence)) return 'link';
   if (DIAGNOSIS.test(sentence)) return 'diagnosis';
   if (CLAIMED.test(sentence)) return 'claimed';
@@ -173,7 +173,7 @@ export function reviewSentenceProblem(sentence: string, facts: ReviewGuardFacts)
     if (NEXT_LOAD.test(sentence) && LOAD_NUMBER.test(sentence)) return 'next_load';
   } else if (E1RM.test(sentence) && /\d/.test(sentence.replace(/1 ?rm/gi, '')) && !ESTIMATE.test(sentence)) return 'estimate';
   if (facts.light === true && DECLINE.test(sentence.replace(NOT_A_DECLINE, ' '))) return 'light';
-  const from = named.length > 0 ? named : facts.exercises;
+  const from = named.length > 0 ? named : about.length > 0 ? about : facts.exercises;
   const loads = from.flatMap((e) => e.loads);
   const counts = [...facts.general, ...from.flatMap((e) => e.numbers), ...(/\b(?:reps?|seconds?)\b/i.test(sentence) ? from.flatMap((e) => e.totals ?? []) : []), ...(/\bmin(?:ute)?s?\b/i.test(sentence) ? (facts.minutes ?? []) : [])];
   const estimates = from.flatMap((e) => e.estimates ?? []);
@@ -231,6 +231,10 @@ export function reviewSentenceProblem(sentence: string, facts: ReviewGuardFacts)
 export const REVIEW_LENGTHS = {
   headline: { max: 1, length: 80, hard: REVIEW_TEXT_MAX.headline },
   lead: { max: 2, length: 260, hard: REVIEW_TEXT_MAX.lead },
+  statement: { max: 1, length: 60, hard: REVIEW_TEXT_MAX.statement },
+  line: { max: 2, length: 110, hard: REVIEW_TEXT_MAX.line },
+  more: { max: 5, length: 500, hard: REVIEW_TEXT_MAX.more },
+  week: { max: 1, length: 110, hard: REVIEW_TEXT_MAX.line },
   why: { max: 2, length: 200, hard: REVIEW_TEXT_MAX.why },
   question: { max: 2, length: 120, hard: REVIEW_TEXT_MAX.question },
   reply: { max: 1, length: 24, hard: REVIEW_TEXT_MAX.reply },
@@ -252,14 +256,14 @@ export interface GuardedText {
  * The sentences that can be shown, at most `max`, as one text, and what was left out. Markup taken off, never reworded.
  * Too long is cut at a whole sentence; a first sentence over `length` stands alone up to `hard`, else the part is dropped.
  */
-export function guardReview(text: string | null, facts: ReviewGuardFacts, opts: { max: number; length: number; hard?: number }): GuardedText {
+export function guardReview(text: string | null, facts: ReviewGuardFacts, opts: { max: number; length: number; hard?: number }, about?: readonly GuardExercise[]): GuardedText {
   const dropped: GuardedText['dropped'] = [];
   if (text === null) return { text: null, dropped };
   const clean = text.replace(/[*_`#>]+/g, '').replace(/\s+/g, ' ').trim();
   const kept: string[] = [];
   for (const sentence of splitSentences(clean)) {
     if (kept.length >= opts.max) break;
-    const reason = reviewSentenceProblem(sentence, facts);
+    const reason = reviewSentenceProblem(sentence, facts, about);
     if (reason !== null) {
       dropped.push({ reason, sentence });
       continue;
@@ -271,6 +275,20 @@ export function guardReview(text: string | null, facts: ReviewGuardFacts, opts: 
     kept.push(sentence);
   }
   return { text: kept.length === 0 ? null : kept.join(' '), dropped };
+}
+
+/** (22 Dec, coach-review §1) A point's words after the check; null: its statement can't be shown, so neither can the point. */
+export function guardPoint(p: { statement: string; line: string | null; more: string | null }, facts: ReviewGuardFacts, drop: (d: DroppedText) => void): { statement: string; line: string | null; more: string | null } | null {
+  const guard = (field: 'statement' | 'line' | 'more', text: string | null, about?: readonly GuardExercise[]): string | null => {
+    const r = guardReview(text, facts, REVIEW_LENGTHS[field], about);
+    for (const d of r.dropped) drop({ field, ...d });
+    return r.text;
+  };
+  const statement = guard('statement', p.statement);
+  if (statement === null) return null;
+  // `Flat for 3 weeks` under `Shoulder press is stuck` is about the shoulder press.
+  const about = namedExercises(statement, facts.exercises);
+  return { statement: statement.replace(/\.$/, ''), line: guard('line', p.line, about), more: guard('more', p.more, about) };
 }
 
 export const guardReviewText = (text: string | null, facts: ReviewGuardFacts, opts: { max: number; length: number; hard?: number }): string | null => guardReview(text, facts, opts).text;

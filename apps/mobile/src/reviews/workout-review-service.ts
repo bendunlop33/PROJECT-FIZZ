@@ -15,12 +15,12 @@
 import { askForReview, buildWorkoutReviewRequest, builderModelFor, checkWorkoutReview, WORKOUT_REVIEW_EARLIER_MAX, workoutDoneHeadline, workoutFactsLine, type CoachModelPort, type ReviewFailure, type TurnTimers, type WorkoutReviewInput } from '@fizz/coach';
 import { comparableItems, deriveId, feedWorkoutTitle, formatMinutes, isInHistory, stableStringify, toIso, toMs, workoutDurationMs, workoutMapMuscles, type HistoryWorkout, type WorkoutMapView } from '@fizz/domain';
 import type { Store } from '@fizz/persistence';
-import { BUILDER_COACH_TOOL, type Exercise, type ReviewAnswer, type ReviewCoach, type ReviewCompare, type SessionAggregate, type TrainingReview, type UserProfile, type WorkoutReviewChange, type WorkoutReviewContent, type ZonedTimestamp } from '@fizz/schemas';
+import { BUILDER_COACH_TOOL, type Exercise, type ReviewAnswer, type ReviewCoach, type ReviewCompare, type SessionAggregate, type TrainingReview, type UserProfile, type WorkoutPicture, type WorkoutReviewChange, type WorkoutReviewContent, type ZonedTimestamp } from '@fizz/schemas';
 
 import type { CoachAvailability } from '../coach/coach-service';
 import type { NextTimeView } from '../coach/next-time-view';
 import type { PlanSwapService } from '../services/plan-swap-service';
-import { createReviewReader, errorState, failedWhy, withWhy, type ReviewFailedWhy } from './review-inputs';
+import { createReviewReader, errorState, failedWhy, type ReviewFailedWhy } from './review-inputs';
 import type { ReviewFailures } from './review-failures';
 import type { ReviewAttempts } from './review-attempts';
 import { harderOn, REVIEW_CHANGE_COPY, type ReviewChangeOutcome, type ReviewChanges } from './review-changes';
@@ -56,6 +56,8 @@ export interface ReviewSuggestionView {
   why: string;
   /** Behind `Why?`. */
   evidence: string[];
+  /** `Push A, every week`. */
+  lands: string | null;
   status: ReviewAnswer;
   /** `Apply` and `Skip` while open; `Undo` once applied. */
   canApply: boolean;
@@ -74,8 +76,10 @@ export interface WorkoutReviewView {
   /** `65 min · 12 sets`. */
   meta: string;
   state: WorkoutReviewState;
-  /** `Reviewing…`, `Not reviewed. You’re offline.`; null when done. */
+  /** `Reviewing…`, `Couldn’t review`; null when done. */
   statusText: string | null;
+  /** Why it couldn't, when Ben can do something with it: never on the line itself. */
+  why: ReviewFailedWhy | null;
   canRetry: boolean;
   /** The coach's, else code's `Push A done.` */
   headline: string;
@@ -84,6 +88,8 @@ export interface WorkoutReviewView {
   win: WorkoutReviewContent['win'];
   compare: ReviewCompare | null;
   suggestion: ReviewSuggestionView | null;
+  /** (22 Dec, coach-review §2) Empty: made before points (`lead`, `win`, `compare`). `change`: the one is under this point. */
+  points: { id: string; statement: string; line: string | null; more: string | null; picture: WorkoutPicture | null; change: boolean }[];
   question: (NonNullable<WorkoutReviewContent['question']> & { reviewId: string }) | null;
   /** Code's: planned sets done and what was skipped; null with no plan. */
   facts: { planned: number; done: number; skipped: string[] } | null;
@@ -95,9 +101,9 @@ export interface WorkoutReviewView {
 
 export const WORKOUT_REVIEW_COPY = {
   writing: 'Reviewing…',
-  offline: 'Not reviewed. You’re offline.',
-  not_connected: 'Not reviewed. Coach not connected.',
-  failed: 'Not reviewed.',
+  offline: 'Couldn’t review',
+  not_connected: 'Couldn’t review',
+  failed: 'Couldn’t review',
   out_of_date: 'Out of date',
   missing: 'Not found',
 } as const;
@@ -117,6 +123,12 @@ export function workoutReviewHash(a: Pick<SessionAggregate, 'session' | 'exercis
 
 /** False: the coach's own headline couldn't be used, so `Push A done.` is code's. */
 const headlineByCoach = (r: TrainingReview | null): boolean => r?.coach.status === 'reviewed' && r.coach.verdict !== null;
+
+/** The best set a point shows, for the record check and an older layout. */
+const winOf = (c: WorkoutReviewContent): WorkoutReviewContent['win'] => {
+  const p = (c.points ?? []).find((x) => x.picture?.kind === 'last_today')?.picture;
+  return p?.kind === 'last_today' ? { exerciseId: p.exerciseId, name: p.name, before: p.before.text, now: p.now.text } : null;
+};
 
 export function createWorkoutReviewService(deps: WorkoutReviewServiceDeps) {
   const repos = () => deps.store().repos;
@@ -188,7 +200,7 @@ export function createWorkoutReviewService(deps: WorkoutReviewServiceDeps) {
       now: () => toMs(deps.now().utc),
       check: (args) => {
         const c = checkWorkoutReview(args, input);
-        return { value: c, good: c.headlineBy === 'coach', some: c.content.lead !== null || c.content.question !== null || c.content.win !== null || c.content.compare !== null || c.suggestion !== null, dropped: c.dropped };
+        return { value: c, good: c.headlineBy === 'coach' && (c.content.points ?? []).length > 0, some: c.headlineBy === 'coach' || (c.content.points ?? []).length > 0 || c.content.question !== null, dropped: c.dropped };
       },
     });
     if (!answer.ok) {
@@ -198,12 +210,16 @@ export function createWorkoutReviewService(deps: WorkoutReviewServiceDeps) {
     }
     const checked = answer.value;
     let content = checked.content;
+    let changeId: string | null = null;
     if (checked.suggestion !== null) {
       const s = checked.suggestion;
       const actionId = await deps.changes.propose({ change: s.change, plan: input.plan, reason: s.why, opId: `workout-review-change:${reviewId}:${deps.newId()}` });
-      if (actionId !== null) content = { ...content, suggestion: { id: actionId, change: s.change, title: s.title, why: s.why, evidence: s.evidence, actionId, status: 'open' } };
+      changeId = actionId;
+      if (actionId !== null) content = { ...content, suggestion: { id: actionId, change: s.change, title: s.title, why: s.why, evidence: s.evidence, ...(s.lands === null ? {} : { lands: s.lands }), actionId, status: 'open' } };
     }
-    return { coach: { status: 'reviewed', verdict: checked.headlineBy === 'coach' ? content.headline : null, lines: content.lead === null ? [] : [content.lead], actionIds: content.suggestion?.actionId == null ? [] : [content.suggestion.actionId], numbersChecked: true }, content };
+    // The check marks the point its change is on; the saved change has its own ID, or was refused.
+    content = { ...content, points: (content.points ?? []).map((p) => ({ ...p, changeId: p.changeId === null ? null : changeId })) };
+    return { coach: { status: 'reviewed', verdict: checked.headlineBy === 'coach' ? content.headline : null, lines: (content.points ?? []).flatMap((p) => p.line ?? []), actionIds: content.suggestion?.actionId == null ? [] : [content.suggestion.actionId], numbersChecked: true }, content };
   }
 
   async function run(sessionId: string): Promise<Run> {
@@ -289,7 +305,7 @@ export function createWorkoutReviewService(deps: WorkoutReviewServiceDeps) {
       if (now === 'applied' || now === 'undone') status = now;
       else if (now === 'gone') status = 'stale';
     }
-    return { id: s.id, title: s.title, why: s.why, evidence: s.evidence, status, canApply: status === 'open' && !outOfDate, canUndo: status === 'applied' };
+    return { id: s.id, title: s.title, lands: s.lands ?? null, why: s.why, evidence: s.evidence, status, canApply: status === 'open' && !outOfDate, canUndo: status === 'applied' };
   }
 
   async function mine(sessionId: string): Promise<{ owner: UserProfile; review: TrainingReview } | null> {
@@ -360,15 +376,17 @@ export function createWorkoutReviewService(deps: WorkoutReviewServiceDeps) {
         title,
         meta: [...(ms === null ? [] : [formatMinutes(ms)]), `${String(sets)} ${sets === 1 ? 'set' : 'sets'}`].join(' · '),
         state,
-        statusText: state === 'done' || state === 'none' ? null : withWhy(WORKOUT_REVIEW_COPY[state], state === 'failed' ? failedFor.get(sessionId) : null),
+        statusText: state === 'done' || state === 'none' ? null : WORKOUT_REVIEW_COPY[state],
+        why: state === 'failed' ? (failedFor.get(sessionId) ?? null) : null,
         canRetry: (state === 'none' && sets > 0) || state === 'offline' || state === 'not_connected' || state === 'failed' || state === 'out_of_date',
         headline: c?.headline ?? workoutDoneHeadline(title),
         by: c !== null && headlineByCoach(r) ? 'coach' : 'code',
         lead: c?.lead ?? null,
         // Figures of sets corrected since aren't drawn beside the corrected ones.
-        win: outOfDate ? null : (c?.win ?? null),
+        win: outOfDate || c === null ? null : (c.win ?? winOf(c)),
         compare: outOfDate ? null : (c?.compare ?? null),
         suggestion: r === null || c === null ? null : await suggestionView(r, outOfDate),
+        points: (c?.points ?? []).map(({ changeId, ...p }) => ({ ...p, picture: outOfDate ? null : p.picture, change: changeId !== null && changeId === c?.suggestion?.id })),
         question: r === null || c?.question == null || outOfDate ? null : { ...c.question, reviewId: r.id },
         facts: workoutFactsLine(a),
         map: workoutMapMuscles(a, info),
@@ -376,14 +394,14 @@ export function createWorkoutReviewService(deps: WorkoutReviewServiceDeps) {
       };
     },
 
-    /** Recent: each reviewed workout's headline, no full stop. Only the coach's words: its lead where the headline is code's. */
+    /** Recent: each reviewed workout's headline, no full stop. Only the coach's words: its lead or first point where the headline is code's. */
     async headlines(limit = 200): Promise<Map<string, WorkoutReviewLine>> {
       const owner = await deps.profile();
       const out = new Map<string, WorkoutReviewLine>();
       if (owner === null) return out;
       for (const r of await repos().reviews.listCurrent(owner.id, 'post_session', limit).catch(() => [] as TrainingReview[])) {
         if (r.subject.kind !== 'post_session' || r.workout === undefined || r.coach.status !== 'reviewed') continue;
-        const [headline, lead] = headlineByCoach(r) ? [r.workout.headline, r.workout.lead] : [r.workout.lead, null];
+        const [headline, lead] = headlineByCoach(r) ? [r.workout.headline, r.workout.lead] : [r.workout.lead ?? r.workout.points?.[0]?.statement ?? null, null];
         if (headline !== null) out.set(r.subject.sessionId, { headline: headline.replace(/\.$/, ''), lead });
       }
       return out;

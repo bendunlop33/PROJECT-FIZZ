@@ -1,12 +1,12 @@
 import { formatNumber, liftCandidates, LIFT_VERDICT_WORD, localDateText, trainingLiftLine, trainingReviewMeta, TRAINING_STATUS_WORD, type LiftCandidateWhy, type LiftPast } from '@fizz/domain';
-import type { MuscleGroup, TrainingReviewArgs, TrainingReviewChange, TrainingReviewContent } from '@fizz/schemas';
+import { REVIEW_TEXT_MAX, type MuscleGroup, type TrainingPicture, type TrainingReviewArgs, type TrainingReviewChange, type TrainingReviewContent } from '@fizz/schemas';
 
 import type { ModelRequest } from '../model-port';
 import { EFFORT_WORDS_LINE } from '../numbers';
 import { OTHER_EQUIPMENT_LINE, trainingLogText, TRAINING_REVIEW_INSTRUCTIONS } from './coach-review';
 import { builderToolDefinition } from './requests';
-import { guardReview, inSentence, REVIEW_LENGTHS, type DroppedText, type GuardExercise, type ReviewGuardFacts } from './review-guard';
-import { evidenceLines, markOtherEquipment, planChangeTitle, type CheckedChange, type ReviewLogSession, type ReviewPlanDayView } from './workout-review';
+import { guardPoint, guardReview, inSentence, REVIEW_LENGTHS, type DroppedText, type GuardExercise, type ReviewGuardFacts } from './review-guard';
+import { changeLands, evidenceLines, markOtherEquipment, planChangeTitle, type CheckedChange, type ReviewLogSession, type ReviewPlanDayView } from './workout-review';
 
 /**
  * (Ben, 21–22 Dec; build-22dec S4) The Training review, pure: what the coach reads (code's figures and the whole log of
@@ -16,8 +16,10 @@ import { evidenceLines, markOtherEquipment, planChangeTitle, type CheckedChange,
 export interface TrainingReviewCoachInput {
   /** Code's figures (`trainingReviewFacts`). */
   facts: TrainingReviewContent;
-  /** The end of a block. */
+  /** The end of a plan, run to its last week or stopped early. */
   end: boolean;
+  /** At the end: that plan is still the one in use, so a change is for the next block. */
+  waiting?: boolean;
   /** The period's workouts, any order. */
   sessions: readonly ReviewLogSession[];
   plan: readonly ReviewPlanDayView[] | null;
@@ -67,7 +69,7 @@ export function trainingReviewText(input: TrainingReviewCoachInput): string {
   return [
     DATA_LINE,
     `Period: ${trainingReviewMeta(facts, input.end)}${input.end ? ', just finished' : ''}; weeks from ${facts.weeks[0] ?? ''} to ${facts.weeks.at(-1) ?? ''}; ${String(facts.sessions)} workouts.`,
-    ...(facts.block === null ? ['No plan in use.'] : []),
+    ...(input.plan === null ? ['No plan in use.'] : input.end && input.waiting !== true ? ['He has moved on to another plan since: any change is for that one, below.'] : []),
     `Workouts a week: ${input.attendance.map((a) => `${a.monday} ${String(a.done)}${a.planned === null ? '' : ` of ${String(a.planned)}`}`).join(', ')}`,
     'Main lifts, counted by code, one figure a week, oldest first (- is none; easier, deload and painful workouts left out of these figures only):',
     ...lifts,
@@ -241,7 +243,8 @@ function titleOf(c: TrainingReviewChange, input: TrainingReviewCoachInput, names
       return `Change ${inSentence(l.name)} goal from ${formatNumber(l.goal.value)} to ${kg(c.value, l.unit)}`;
     }
     case 'draft_plan':
-      return input.end ? 'Draft the next block' : input.plan === null ? 'Draft a plan' : null;
+      // A plan that just ended has its next block worked out already.
+      return input.plan === null && input.waiting !== true ? 'Draft a plan' : null;
   }
 }
 
@@ -273,47 +276,74 @@ function evidenceOf(c: TrainingReviewChange, input: TrainingReviewCoachInput): s
   }
 }
 
+export interface CheckedTrainingPoint {
+  statement: string;
+  line: string | null;
+  more: string | null;
+  picture: TrainingPicture | null;
+  change: CheckedTrainingChange | null;
+}
+
 export interface CheckedTrainingReview {
   /** Null: nothing the coach wrote could be used, so code's own verdict is shown. */
   headline: string | null;
-  lead: string | null;
-  changes: CheckedTrainingChange[];
+  week: string | null;
+  points: CheckedTrainingPoint[];
   /** What the check left out, by part: for the one repair and the failure record. */
   dropped: DroppedText[];
 }
 
-/** The coach's answer as it can be shown. */
+/** At most this many lifts get a picture. */
+const LIFT_PICTURES_MAX = 2;
+
+/** The coach's answer as it can be shown: a picture only of what code offers, a change only where it may be made. */
 export function checkTrainingReview(args: TrainingReviewArgs, input: TrainingReviewCoachInput): CheckedTrainingReview {
   const facts = trainingGuardFacts(input);
   const names = namesOf(input);
   const taken = new Set(input.already.map((a) => a.exerciseId));
   const dropped: DroppedText[] = [];
-  const guard = (field: keyof typeof REVIEW_LENGTHS, text: string | null, f: ReviewGuardFacts): string | null => {
-    const g = guardReview(text, f, REVIEW_LENGTHS[field]);
+  const guard = (field: 'headline' | 'week', text: string | null): string | null => {
+    const g = guardReview(text, facts, REVIEW_LENGTHS[field]);
     dropped.push(...g.dropped.map((d) => ({ field, ...d })));
     return g.text;
   };
-  const headline = guard('headline', args.headline, facts);
-  const lead = guard('lead', args.lead, facts);
-  const changes: CheckedTrainingChange[] = [];
-  for (const { change: c, why } of args.changes) {
-    const target = targetOf(c);
-    if (changes.length >= 3 || taken.has(target)) continue;
-    const title = titleOf(c, input, names);
-    if (title === null) continue;
-    // The change's own number may be in its reason.
+  const headline = guard('headline', args.headline);
+  const week = input.end ? null : guard('week', args.week);
+  const offered = new Set(liftCandidates(input.facts.lifts).map((c) => c.exerciseId));
+  const short = input.facts.muscles.filter((m) => m.status === 'below').map((m) => m.group);
+  const drawn: TrainingPicture[] = [];
+  const pictureOf = (show: TrainingReviewArgs['points'][number]['show']): TrainingPicture | null => {
+    if (show === null || drawn.some((d) => d.kind === show.kind && (d.kind !== 'lift' || show.kind !== 'lift' || d.exerciseId === show.exerciseId))) return null;
+    if (show.kind === 'lift') return offered.has(show.exerciseId) && drawn.filter((d) => d.kind === 'lift').length < LIFT_PICTURES_MAX ? { kind: 'lift', exerciseId: show.exerciseId } : null;
+    if (show.kind === 'muscles') return short.length === 0 ? null : { kind: 'muscles', groups: short };
+    return input.attendance.length === 0 ? null : { kind: 'sessions' };
+  };
+  const points: CheckedTrainingPoint[] = [];
+  for (const p of args.points.slice(0, 3)) {
+    const c = p.change;
+    const title = c === null || taken.has(targetOf(c)) ? null : titleOf(c, input, names);
+    // The change's own number may be in the words of its point.
     const own: ReviewGuardFacts =
-      c.type === 'sets' || c.type === 'add'
-        ? { ...facts, exercises: facts.exercises.map((e) => (e.name === names.get(c.exerciseId) ? { ...e, numbers: [...e.numbers, c.sets] } : e)) }
-        : c.type === 'lift_goal'
-          ? { ...facts, exercises: facts.exercises.map((e) => (e.name === names.get(c.exerciseId) ? { ...e, loads: [...e.loads, c.value] } : e)) }
-          : c.type === 'days_per_week'
-            ? { ...facts, general: [...facts.general, c.days] }
-            : facts;
-    const reason = guard('why', why, own);
-    if (reason === null) continue;
-    taken.add(target);
-    changes.push({ change: c, title: title.slice(0, 120), why: reason, evidence: evidenceOf(c, input).map((e) => e.slice(0, 240)) });
+      c === null || title === null
+        ? facts
+        : c.type === 'sets' || c.type === 'add'
+          ? { ...facts, exercises: facts.exercises.map((e) => (e.name === names.get(c.exerciseId) ? { ...e, numbers: [...e.numbers, c.sets] } : e)) }
+          : c.type === 'lift_goal'
+            ? { ...facts, exercises: facts.exercises.map((e) => (e.name === names.get(c.exerciseId) ? { ...e, loads: [...e.loads, c.value] } : e)) }
+            : c.type === 'days_per_week'
+              ? { ...facts, general: [...facts.general, c.days] }
+              : facts;
+    const words = guardPoint(p, own, (d) => dropped.push(d));
+    if (words === null) continue;
+    const picture = pictureOf(p.show);
+    if (picture !== null) drawn.push(picture);
+    let change: CheckedTrainingChange | null = null;
+    // A change whose reason didn't survive the check isn't offered.
+    if (c !== null && title !== null && (words.line ?? words.more) !== null) {
+      taken.add(targetOf(c));
+      change = { change: c, title: title.slice(0, 120), why: (words.line ?? words.statement).slice(0, REVIEW_TEXT_MAX.why), evidence: evidenceOf(c, input).map((e) => e.slice(0, 240)), lands: changeLands(c, input.end && input.waiting === true) };
+    }
+    points.push({ ...words, picture, change });
   }
-  return { headline, lead, changes, dropped };
+  return { headline, week, points, dropped };
 }

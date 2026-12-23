@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { TrainingReviewArgsSchema, type TrainingReviewArgs, type TrainingReviewContent } from '@fizz/schemas';
 
 import { buildTrainingReviewRequest, checkTrainingReview, reviewSentenceProblem, trainingGuardFacts, trainingReviewText, type ReviewLogExercise, type ReviewLogSession, type TrainingReviewCoachInput } from '../src/builder';
+import { plainTraining, trainingArgs, type PlainTraining } from './helpers/plain-answers';
 
 /** The Training review's words and changes (build-22dec S4), against hostile and wrong answers too. */
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -38,13 +39,39 @@ const input = (over: Partial<TrainingReviewCoachInput> = {}): TrainingReviewCoac
   answers: [],
   ...over,
 });
-const args = (over: Partial<TrainingReviewArgs> = {}): TrainingReviewArgs => ({ headline: 'Pressing is on course; arms are not.', lead: null, changes: [], ...over });
+const args = (over: Partial<PlainTraining> = {}): TrainingReviewArgs => trainingArgs({ headline: 'Pressing is on course; arms are not.', lead: null, changes: [], ...over });
+const check = (a: TrainingReviewArgs, i: TrainingReviewCoachInput) => plainTraining(checkTrainingReview(a, i));
 const sets = (n: number, exerciseId = CURL) => ({ type: 'sets' as const, day: 'Pull A', exerciseId, sets: n });
 const problem = (t: string, i = input()) => reviewSentenceProblem(t, trainingGuardFacts(i));
 
 describe('the Training review', () => {
+  it('(22 Dec) points: a picture only of what code offers, once each; where a change lands; a line is about its statement’s lift', () => {
+    const lifts = FACTS.lifts.map((l) => (l.exerciseId === CURL ? { ...l, sessions: 6, trend: 'stuck' as const, sinceBest: 3 } : { ...l, trend: 'up' as const, status: 'on_course' as const }));
+    const i = input({ facts: { ...FACTS, lifts } });
+    const p = { line: null, more: null, change: null };
+    const r = checkTrainingReview({ headline: 'Pressing is up; curls are not.', week: 'All 3 sessions done.', points: [
+      { ...p, statement: 'Barbell curl is stuck', line: 'No new best for 3 weeks. It sits at 87.5 kg.', show: { kind: 'lift', exerciseId: CURL }, change: sets(4) },
+      { ...p, statement: 'Bench press is climbing', show: { kind: 'lift', exerciseId: BENCH } },
+      { ...p, statement: 'Biceps are short', show: { kind: 'muscles' } },
+    ] }, i);
+    expect(r.week).toBe('All 3 sessions done.');
+    expect(r.points.map((x) => x.picture)).toEqual([{ kind: 'lift', exerciseId: CURL }, null, { kind: 'muscles', groups: ['Biceps'] }]);
+    // Bench press's weight, said under the curl.
+    expect(r.points[0]).toMatchObject({ line: 'No new best for 3 weeks.', change: { lands: 'Pull A, every week' } });
+    expect(r.dropped).toEqual([expect.objectContaining({ field: 'line', reason: 'number' })]);
+    const none = input({ facts: { ...FACTS, muscles: FACTS.muscles.map((m) => ({ ...m, status: 'in' as const })) }, attendance: [] });
+    const same = checkTrainingReview({ headline: 'Steady.', week: null, points: (['muscles', 'sessions'] as const).map((kind) => ({ ...p, statement: 'Worth a look', show: { kind } })) }, none);
+    expect(same.points.map((x) => x.picture)).toEqual([null, null]);
+  });
+
+  it('(22 Dec) a plan that ended: changes are for the next block, no line on the week', () => {
+    const r = checkTrainingReview({ headline: 'That is the block done.', week: 'A good week.', points: [{ statement: 'Arms fell short', line: 'Do more next time.', more: null, show: null, change: sets(4) }] }, input({ end: true, waiting: true }));
+    expect(r).toMatchObject({ week: null, points: [{ change: { lands: 'Next block' } }] });
+    expect(trainingReviewText(input({ end: true, waiting: false }))).toContain('moved on to another plan');
+  });
+
   it('words, a change and what is behind it', () => {
-    const r = checkTrainingReview(args({ lead: 'Bench is likely 103 to 107 kg by the end of the block. Biceps get 5 sets a week, under the 8 they need.', changes: [{ change: sets(5), why: 'Biceps get 5 of 8 sets a week, and barbell curl is flat.' }] }), input());
+    const r = check(args({ lead: 'Bench is likely 103 to 107 kg by the end of the block. Biceps get 5 sets a week, under the 8 they need.', changes: [{ change: sets(5), why: 'Biceps get 5 of 8 sets a week, and barbell curl is flat.' }] }), input());
     expect(r.headline).toBe('Pressing is on course; arms are not.');
     expect(r.lead).toContain('103 to 107 kg');
     expect(r.changes).toHaveLength(1);
@@ -80,12 +107,12 @@ describe('the Training review', () => {
     expect(problem('Your bench press will be 115 kg by the end.')).toBe('number');
     expect(problem('You did 12 workouts in 4 weeks.')).toBeNull();
     expect(problem('That looks like tendinitis.')).toBe('diagnosis');
-    const all = checkTrainingReview(args({ headline: 'Up 40 kg!', lead: 'I’ve changed your plan.' }), input());
+    const all = check(args({ headline: 'Up 40 kg!', lead: 'I’ve changed your plan.' }), input());
     expect(all).toMatchObject({ headline: null, lead: null, changes: [] });
   });
 
   it('changes that can’t be made, or not twice, are never offered', () => {
-    const only = (change: TrainingReviewArgs['changes'][number]['change'], i = input()) => checkTrainingReview(args({ changes: [{ change, why: 'It is time for it.' }] }), i).changes.map((c) => c.title);
+    const only = (change: PlainTraining['changes'][number]['change'], i = input()) => check(args({ changes: [{ change, why: 'It is time for it.' }] }), i).changes.map((c) => c.title);
     expect(only(sets(9))).toEqual([]);
     expect(only(sets(3))).toEqual([]);
     expect(only({ type: 'sets', day: 'Leg day', exerciseId: CURL, sets: 4 })).toEqual([]);
@@ -96,7 +123,8 @@ describe('the Training review', () => {
     expect(only({ type: 'lighter_week' })).toEqual(['Lighter week next week']);
     expect(only({ type: 'lighter_week' }, input({ end: true }))).toEqual([]);
     expect(only({ type: 'draft_plan' })).toEqual([]);
-    expect(only({ type: 'draft_plan' }, input({ end: true }))).toEqual(['Draft the next block']);
+    // The next block of a plan that ended is worked out already.
+    expect(only({ type: 'draft_plan' }, input({ end: true, waiting: true }))).toEqual([]);
     expect(only({ type: 'draft_plan' }, input({ plan: null }))).toEqual(['Draft a plan']);
     expect(only({ type: 'days_per_week', days: 2 })).toEqual([]);
     expect(only({ type: 'days_per_week', days: 3 })).toEqual(['Train 3 days a week']);
@@ -105,10 +133,10 @@ describe('the Training review', () => {
     expect(only(sets(4), pain)).toEqual([]);
     expect(only(sets(2), pain)).toEqual(['Take 1 barbell curl set off Pull A']);
     expect(only({ type: 'lift_goal', exerciseId: BENCH, value: 110 }, pain)).toEqual([]);
-    const twice = checkTrainingReview(args({ changes: [{ change: sets(4), why: 'Do more.' }, { change: sets(5), why: 'Do more.' }] }), input());
+    const twice = check(args({ changes: [{ change: sets(4), why: 'Do more.' }, { change: sets(5), why: 'Do more.' }] }), input());
     expect(twice.changes).toHaveLength(1);
     // Its reason didn't survive the check: no change without one.
-    expect(checkTrainingReview(args({ changes: [{ change: sets(4), why: 'It grows 30% faster.' }] }), input()).changes).toEqual([]);
+    expect(check(args({ changes: [{ change: sets(4), why: 'It grows 30% faster.' }] }), input()).changes).toEqual([]);
   });
 
   it('the schema takes no other kind of change, and at most 3', () => {
