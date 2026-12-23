@@ -57,10 +57,11 @@ describe('block progress (real SQLite)', () => {
   it('a stalled lift’s Next week: the coach’s bigger change (3 → 4 sets) with Skip / Apply; Apply then Undo, each a versioned write', async () => {
     let model = new StepModel([]);
     ben = await benWithBlocks({ coach: { model: () => model, connection: () => Promise.resolve(CONNECTED) } });
-    // The plan day's accessory (straight working sets): stalled 3 weeks (ST2).
+    // The plan day's accessory (straight working sets): down, 3 weeks without a best (ST2).
     const id = ben.accessory.exerciseId;
     const d = await ben.s.blockProgress.liftDetail(null, id, 'connected');
-    expect(d?.view.pill).toEqual({ text: 'Stuck 3 weeks', tone: 'stalled' });
+    expect(d?.view.pill).toEqual({ text: '−16%', tone: 'neutral' });
+    expect(d?.view.stalled).toBe(true);
     expect(d?.view.latestSessionId).toBe(ben.accessory.latestSessionId);
     // The coach's Summary review of that workout (rule 3: a clear signal, two weeks with no gain): one bigger change.
     model = new StepModel([

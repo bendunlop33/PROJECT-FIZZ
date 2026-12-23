@@ -1,5 +1,4 @@
 import {
-  exercisePool,
   feedActivityOf,
   withLinkedSource,
   feedWorkoutOf,
@@ -704,7 +703,8 @@ export function createTodaySessionService(deps: TodaySessionDeps) {
 
   async function exerciseIndex(): Promise<Map<string, Exercise>> {
     const out = new Map<string, Exercise>();
-    for (const e of exercisePool(await repos().exercises.list().catch(() => [] as Exercise[]), deps.catalogueExercises())) out.set(e.id, e);
+    for (const e of deps.catalogueExercises()) out.set(e.id, e);
+    for (const e of await repos().exercises.list().catch(() => [] as Exercise[])) out.set(e.id, e);
     return out;
   }
 

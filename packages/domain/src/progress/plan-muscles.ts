@@ -388,7 +388,7 @@ export function planMusclesView(input: PlanMusclesInput): PlanMusclesView {
 /**
  * The coach's compact view of the plan (YOUR DATA `plan.inUse.muscles`): the typical week's direct sets per group with
  * the assisted ones and the range, so "does my plan train enough biceps" is answered from code's numbers.
- * `Biceps 0 direct (+9 from other lifts) · range 4–8 · below`. Then (Ben, 2 Nov, VC3) each day above the per-session cap,
+ * `Biceps 0 direct, 9 from other lifts · range 4–8 · below`. Then (Ben, 2 Nov, VC3) each day above the per-session cap,
  * `Chest 10 on Push A · above 8`, so the coach can say why Rebalance moves sets off that day.
  */
 export function muscleVolumeLines(typical: readonly PlanMuscleDay[], g: MuscleGoalInput, infoOf: InfoOf): string[] {
@@ -399,7 +399,7 @@ export function muscleVolumeLines(typical: readonly PlanMuscleDay[], g: MuscleGo
     const t = totals.get(m) ?? { direct: 0, assisted: 0 };
     const r = ranges.get(m) ?? null;
     const st = r === null ? null : muscleStatus(t.direct, r);
-    return [`${m} ${setsText(t.direct)} direct${t.assisted > 0 ? ` (+${setsText(t.assisted)} from other lifts)` : ''}`, r === null ? 'no goal range' : `range ${String(r.min)}–${String(r.max)}`, st === null || r === null ? null : st !== 'in' ? st : overTarget(t.direct, r) ? `above range, not flagged up to ${String(MUSCLE_FLAG_CEILING)}` : 'in range'].filter((x): x is string => x !== null).join(' · ');
+    return [`${m} ${setsText(t.direct)} direct${t.assisted > 0 ? `, ${setsText(t.assisted)} from other lifts` : ''}`, r === null ? 'no goal range' : `range ${String(r.min)}–${String(r.max)}`, st === null || r === null ? null : st !== 'in' ? st : overTarget(t.direct, r) ? `above range, not flagged up to ${String(MUSCLE_FLAG_CEILING)}` : 'in range'].filter((x): x is string => x !== null).join(' · ');
   }).concat(perDay);
 }
 

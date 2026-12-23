@@ -271,7 +271,7 @@ describe('the coach pauses the plan when Ben asks (Ben, 20 Oct: "pause eg if go 
     expect(seen[0]?.tools).toContain('pause_plan');
     // (Ben, 30 Oct) The plan days' exercises come with it (what `propose_plan_swap` swaps).
     // (Ben, 1 Nov) And the plan's muscle lines (YOUR DATA plan.inUse.muscles: direct sets per group, the range when there is a goal).
-    expect(seen[0]?.plan).toEqual({ today: '2026-10-15', inUse: { name: '4-day plan', paused: null, days: expect.any(Array) as unknown, muscles: expect.arrayContaining(['Chest 6 direct · no goal range']) as unknown } });
+    expect(seen[0]?.plan).toEqual({ today: '2026-10-15', inUse: { name: '4-day plan', paused: null, days: expect.any(Array) as unknown, muscles: expect.arrayContaining(['Chest 6 direct, 1½ from other lifts · no goal range']) as unknown } });
     const card = r.cards.find((c) => c.record.detail.kind === 'pause_plan')?.record;
     expect(card).toMatchObject({ status: 'committed', detail: { kind: 'pause_plan', action: 'pause', untilDate: '2026-11-03' } });
     expect(nbsp((await s.plans.overview())?.paused?.text)).toBe('Paused · until 3 Nov');

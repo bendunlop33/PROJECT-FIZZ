@@ -125,8 +125,9 @@ describe('the coach can explain the schedule (Ben, 11 Nov)', () => {
     expect(data.build).toBeUndefined();
     expect(names).toEqual(expect.arrayContaining(['get_recent_actions', 'propose_week', 'reply']));
     // Measured on this fixture before: two medium requests of 56,084 characters (the first reply held: "Answer held; asked
-    // for the plan change."), and plan work gets no lighter retry. Now one low request of about 53,400 with the fact.
-    expect(requestChars(req ?? { instructions: '', input: [], tools: [] })).toBeLessThan(55_000);
+    // for the plan change."), and plan work gets no lighter retry. Now one low request of about 53,400 with the fact
+    // (22 Dec: 55,170, as each muscle's line now carries its sets from other lifts, which were missing before).
+    expect(requestChars(req ?? { instructions: '', input: [], tools: [] })).toBeLessThan(55_500);
   });
 
   it('a Garmin strength workout on the missed Tuesday: the fact says so and points to Log a past workout', async () => {

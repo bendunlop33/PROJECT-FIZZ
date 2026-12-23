@@ -103,8 +103,8 @@ export function createPlanSwapService(deps: PlanSwapServiceDeps) {
   const repos = () => deps.store().repos;
 
   async function pool(p: UserProfile): Promise<{ all: Exercise[]; of: (idOrKey: string) => Exercise | null }> {
-    const byId = new Map<string, Exercise>();
-    for (const e of exercisePool(await repos().exercises.list().catch(() => [] as Exercise[]), deps.catalogueExercises?.() ?? [])) if (e.ownerId === null || e.ownerId === p.id) byId.set(e.id, e);
+    const stored = (await repos().exercises.list().catch(() => [] as Exercise[])).filter((e) => e.ownerId === null || e.ownerId === p.id);
+    const byId = new Map(exercisePool(stored, deps.catalogueExercises?.() ?? []).map((e) => [e.id, e] as const));
     const byKey = new Map<string, Exercise>();
     for (const e of byId.values()) if (e.catalogueKey != null && !byKey.has(e.catalogueKey)) byKey.set(e.catalogueKey, e);
     return { all: [...byId.values()], of: (x) => byId.get(x) ?? byKey.get(x) ?? null };

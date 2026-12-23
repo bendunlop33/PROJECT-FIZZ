@@ -51,6 +51,7 @@ import {
   type CoachModelPort,
 } from '@fizz/coach';
 import {
+  exercisePool as withCatalogue,
   addDays,
   changesContentKey,
   coachChangesView,
@@ -230,8 +231,7 @@ export function createWeeklyReviewService(deps: WeeklyReviewServiceDeps) {
 
   async function exercisePool(): Promise<Map<string, Exercise>> {
     const pool = new Map<string, Exercise>();
-    for (const e of await repos().exercises.list().catch(() => [] as Exercise[])) pool.set(e.id, e);
-    for (const e of deps.catalogueExercises?.() ?? []) if (!pool.has(e.id)) pool.set(e.id, e);
+    for (const e of withCatalogue(await repos().exercises.list().catch(() => [] as Exercise[]), deps.catalogueExercises?.() ?? [])) pool.set(e.id, e);
     return pool;
   }
 

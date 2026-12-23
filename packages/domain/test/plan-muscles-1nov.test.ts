@@ -211,7 +211,7 @@ describe('Plan › Muscles view: weeks, deload, lead-in, skips, block average', 
 
   it('the coach’s compact lines and the offer key', () => {
     const lines = muscleVolumeLines(typical, MUSCLE, infoOf);
-    expect(lines).toContain('Biceps 0 direct (+6½ from other lifts) · range 4–8 · below');
+    expect(lines).toContain('Biceps 0 direct, 6½ from other lifts · range 4–8 · below');
     expect(planMuscleKey('p1', typical)).toBe(planMuscleKey('p1', [...typical].reverse()));
     expect(planMuscleKey('p1', typical)).not.toBe(planMuscleKey('p1', typical.slice(1)));
   });

@@ -241,7 +241,7 @@ export function createWorkoutEditService(deps: WorkoutEditDeps) {
         for (const row of rows) {
           if (row.removed !== undefined) continue;
           const n = sets.filter((s) => s.sessionExerciseId === row.id && WORK.has(s.setType) && keep(s.status)).length;
-          addMuscleSets(totals, env.exercise(row.exerciseId), n);
+          addMuscleSets(totals, env.muscled(row.exerciseId), n);
         }
       };
       for (const w of finished.sessions) if (w.session.id !== a.session.id) count(w.exercises, w.sets, (st) => st === 'completed');
@@ -256,7 +256,7 @@ export function createWorkoutEditService(deps: WorkoutEditDeps) {
         weekly: weeklyNeeds(totals, training?.goal ?? null),
         pool,
         workout: a,
-        musclesOf: (id) => env.exercise(id),
+        musclesOf: (id) => env.muscled(id),
         deload,
       });
       if (picked.length === 0) return [];
